@@ -28,7 +28,7 @@
 - Verified organizers (Ghana Card checked, payout account name matches): **next-day payouts**.
 - If the organizer cancels, every buyer gets a full refund (ticket plus fees).
 
-**How tickets are protected (locked).** Each ticket is a QR code that is digitally signed (Ed25519) and **changes every 30 seconds**, so a screenshot sent over WhatsApp stops working almost immediately. Scanners check tickets **offline**. If a phone screen is cracked, there is an 8-character backup code. For risky shows an optional 15-second mode exists.
+**How tickets are protected (locked).** Each ticket is a QR code that is digitally signed (Ed25519) and **changes every 30 seconds** (default), so a screenshot sent over WhatsApp stops working almost immediately. Buyers **open the ticket once online** before the event; after that the pass and rotating QR work **offline** from the PWA cache. Scanners verify signatures **offline in under 1 second**. Optional **Fixed QR** (off by default) allows a static, single-use QR for small low-risk events. Backup: 8-character code or name + phone at the gate. For risky shows an optional 15-second mode exists. Confirmation **email via Resend** (not the live QR) plus WhatsApp when approved.
 
 **How we build it.** One Next.js website on Vercel (London), one Supabase database (London) with a separate test copy, Paystack for payments, WhatsApp Cloud API for tickets and reminders, Cloudflare for poster storage and bot protection. Roughly **free while building**, then about **US$45 a month** at launch (Vercel Pro US$20 plus Supabase Pro US$25). This is the same tested approach as SokoChat, adapted for tickets.
 
@@ -59,7 +59,7 @@ Make it as easy to sell tickets to a 30-person dinner in Osu as to a 30,000-pers
 |---|---|---|
 | High stacked fees | Ayatickets about 7.5% to 9% combined; Tix.africa 7.5% plus GH¢ 5 per ticket (that GH¢ 5 alone is 10% of a GH¢ 50 ticket) | Free under 500 guests; 5% all-in above; no fixed per-ticket fee |
 | Fees revealed late | Common on Eventbrite and Ticketmaster style checkouts | One all-in price shown on the tier itself |
-| Screenshot-able tickets | Static QR codes get resold to many people | Signed QR that changes every 30 seconds |
+| Screenshot-able tickets | Static QR codes get resold to many people | Signed QR that changes every 30 seconds (default); optional Fixed QR is single-use only |
 | Confusing handoffs | Tidal Rave's "Get Tickets" button leaves the event page for a general box office showing a different event | The buyer never leaves the event page; checkout opens on top of it |
 | Hard-to-trust policies | Tidal Rave's policy says sales are final, only a partial refund even if the organizer cancels, a GH¢ 2,000 penalty if a ticket will not scan, and no backup way in | Full refund if the organizer cancels; backup code; staff can look a ticket up by name and phone |
 | Fraud | Fake promoters, resold screenshots, forged payment alerts, gate collusion | Section 6.5 |
@@ -98,8 +98,11 @@ These were decided with the owner on 28 November 2026. They override any older d
 - **Verified organizers:** **next-day** payouts.
 
 ### 2.4 Tickets and QR
-- Ed25519-signed tickets. The visible code **rotates every 30 seconds**, works **offline**, and comes with an **8-character backup code**.
-- Optional **15-second mode** for high-risk shows.
+- Ed25519-signed tickets. The visible code **rotates every 30 seconds** (default), generated **on-device** after the pass is opened once online and cached in the **PWA**. Works **offline** at the gate; scanners verify the signature **offline in under 1 second**.
+- **8-character backup code**; gate staff can also look up **name + phone**.
+- Optional **15-second mode** for high-risk shows (admin).
+- Organizer setting **Fixed QR** for small/low-risk events: **OFF by default**. When on, a static QR may work from a screenshot but is **single-use** (first scan wins; later scans show amber/red with original scan time).
+- **Ticket email** on payment: **Resend** (free tier at launch). Magic link to the live pass, backup code, Add to Wallet—**no rotating QR in email**. Buyers are told to open the ticket once before leaving home. **Day-of reminder** by email and WhatsApp repeats that nudge.
 
 ### 2.5 Stack
 - One **Next.js (App Router)** app on **Vercel, London**.
@@ -107,7 +110,8 @@ These were decided with the owner on 28 November 2026. They override any older d
 - Ticket holds and money movements are done by **Postgres functions with row locks**. A row lock makes the database handle one buyer at a time on the last ticket, so two people can never get it. **No Redis.**
 - **Inbox and outbox tables** with a **minute-by-minute worker** run by Supabase `pg_cron` and `pg_net`. **No Trigger.dev or Inngest.**
 - **Paystack** with a **subaccount per organizer**. A payment counts as paid only after the **webhook signature is checked** and a **server-to-server verify call** confirms it. Everything is **idempotent**, meaning that repeating a message by mistake never charges or issues twice.
-- **WhatsApp Cloud API directly from Meta** (not through a reseller) for ticket delivery, reminders and organizer alerts. Since October 2026 utility messages are charged by Meta. A real sending number needs business registration.
+- **Resend** for transactional email (ticket confirmation, reminders, refund notices). Free tier at launch; **Cloudflare Email Sending** is a possible later switch.
+- **WhatsApp Cloud API directly from Meta** (not through a reseller) for ticket links, day-of and pre-event reminders, and organizer alerts. Since October 2026 utility messages are charged by Meta. A real sending number needs business registration.
 - **Cloudflare:** R2 for posters, Turnstile (bot check) on checkout and free-ticket claims, DNS and registrar.
 - **PostHog (EU)** and **Sentry** on free plans.
 - **Rate limits** per action with a 429 "slow down" answer, plus **daily caps** on one-time codes and messages.
@@ -145,9 +149,9 @@ All screens are designed phone-first (390 px wide) and tested on iPhone Safari f
 4. **Checkout opens as a panel over the event page**, with no page reload and no account. Three fields only: full name, phone (+233 formatting for 024, 054, 055, 059 MTN; 020, 050 Telecel; 027, 057, 026 AT) and email. MoMo is shown first, cards second.
 5. **Tickets are held for 10 minutes** while the buyer pays, with a clear countdown.
 6. **MoMo waiting screen.** The buyer stays on a calm waiting panel with a countdown and plain instructions: "Approve the prompt on your phone, or dial *170# then My Approvals." If the prompt times out: "Your MoMo prompt timed out. Tap to resend it. Your tickets are still held for 6 minutes."
-7. **Success.** The ticket appears right away on the page, and is sent by WhatsApp (and by email until a real WhatsApp number is approved).
-8. **Before the event.** A reminder arrives 24 hours and 2 hours before. The ticket is saved to the phone for offline use 24 hours before doors open.
-9. **At the gate.** Opens the ticket, raises the screen brightness, shows the rotating QR. If the screen is damaged, reads out the 8-character backup code.
+7. **Success.** The ticket appears right away on the page. **Email via Resend** arrives within a minute: event details, a secure **magic link** to the live ticket, the **backup code**, and **Add to Wallet**. The email does **not** show the rotating QR; it tells the buyer to **open the ticket once before leaving home** so the pass caches for offline use. WhatsApp sends a short link when the business number is approved.
+8. **Before the event.** Reminders at 24 hours and 2 hours before (email + WhatsApp when available). On **event day**, email and WhatsApp repeat the nudge: open the ticket once while online if they have not already. After one online open, the pass and **on-device rotating QR** work offline (PWA cache).
+9. **At the gate.** Opens the cached ticket, raises screen brightness, shows the rotating QR (or a **Fixed QR** if the organizer turned that on). Scanner verifies offline in under 1 second. If the screen is damaged, reads the 8-character backup code; gate staff can **search by name + phone**.
 10. **If things go wrong.** If the event is cancelled the buyer gets a full refund automatically (section 6.4). If payment succeeded but no ticket arrived, "Find my ticket" works with phone number plus a one-time code.
 
 **Free events** use the same page. The buyer claims a ticket with a confirmed phone number and a bot check. No payment step.
@@ -155,7 +159,7 @@ All screens are designed phone-first (390 px wide) and tested on iPhone Safari f
 ### 3.2 Organizer
 
 1. **Signs up** with email or phone and creates an organizer profile (name, logo, WhatsApp contact).
-2. **Creates an event in about 60 seconds** ("Gathering mode"): poster, title, date and time, end time, venue and map pin, one or more tiers (name, price, quantity), refund rule (pick from two choices), and capacity. The event is a **draft** until published.
+2. **Creates an event in about 60 seconds** ("Gathering mode"): poster, title, date and time, end time, venue and map pin, one or more tiers (name, price, quantity), refund rule (pick from two choices), capacity, and optional **Fixed QR** (off by default; for small low-risk events where a static single-use QR is acceptable). The event is a **draft** until published.
 3. **Publishes and shares.** A link and a ready-made share card are generated.
 4. **To collect money**, the organizer completes a payout setup: the MoMo wallet or bank account for payouts. New organizers start in "escrow" mode (section 6.2). Before the first payout the organizer completes **Ghana Card verification** (section 11.4).
 5. **Dashboard** (five simple tabs, from our research):
@@ -226,17 +230,18 @@ A safe, empty, well-mapped project.
 
 ### 4.2 Slice 2: Signed QR tickets
 
-**Includes:** ticket issue after payment, signed QR with 30-second rotation, ticket page (the buyer's "pass"), backup code, saving for offline use, delivery by email and WhatsApp (WhatsApp when a number is approved), "Find my ticket".
+**Includes:** ticket issue after payment, signed QR with 30-second rotation (or Fixed QR when enabled), ticket page (the buyer's "pass"), backup code, **PWA offline cache** after one online open, **on-device** rotating QR generation, **Resend** confirmation email (magic link, backup code, Add to Wallet—no live QR in email), WhatsApp when a number is approved, day-of email + WhatsApp nudge, "Find my ticket".
 
 **Acceptance criteria**
 1. One paid ticket creates exactly one ticket row; a repeated webhook never creates a second.
-2. The ticket page shows a QR that **changes every 30 seconds** with a visible countdown ring (numbers in a fixed-width font so they do not jitter).
-3. A tampered ticket (any field edited) fails signature checking. A code copied from a screenshot older than the allowed window fails.
-4. The pass keeps working in airplane mode after being opened once online (stored on the phone).
-5. The 8-character backup code is shown under the QR. The characters avoid look-alikes (no 0/O, 1/I).
-6. The buyer receives their ticket link by WhatsApp or email within 1 minute of payment.
-7. The device clock offset is measured when the pass is opened online, so the code is correct even if the phone clock is a few minutes wrong.
+2. Default: the ticket page shows a QR that **changes every 30 seconds** with a visible countdown ring (numbers in a fixed-width font so they do not jitter). **Fixed QR events:** static QR; first gate scan succeeds; a screenshot scanned later shows **amber ALREADY SCANNED** with the original scan time.
+3. A tampered ticket (any field edited) fails signature checking. In rotating mode, a code copied from a screenshot older than the allowed window fails.
+4. After **one online open**, the pass works in airplane mode: **PWA cache** holds what is needed; the **rotating QR is computed on-device** with no internet.
+5. The 8-character backup code is shown under the QR and in the confirmation email. The characters avoid look-alikes (no 0/O, 1/I).
+6. Within 1 minute of payment, **Resend** delivers email with event details, magic link, backup code, Add to Wallet, and copy that says to open the ticket once before leaving home (no rotating QR in the email). WhatsApp sends a link when approved.
+7. The device clock offset is measured when the pass is opened online, so the on-device code is correct even if the phone clock is a few minutes wrong.
 8. A 15-second mode can be switched on per event by an admin (not by the organizer) and the pass and scanner both follow it.
+9. On event day, buyers who have not cached the pass get the same nudge by **email and WhatsApp**.
 
 ### 4.3 Slice 3: Offline scanner page
 
@@ -306,7 +311,7 @@ This is a sketch to agree on shape. The exact tables are designed in Slice 0.
 | `organizers`, `organizer_members` | Organizer accounts and who belongs to them |
 | `organizer_verifications` | Ghana Card check status, payout-name match, verified date, reviewer |
 | `payout_accounts` | Where the organizer is paid (MoMo or bank recipient), name-match result |
-| `events` | Title, slug, venue, start and end time, capacity, status, refund rule, QR mode (30s or 15s) |
+| `events` | Title, slug, venue, start and end time, capacity, status, refund rule, QR mode (30s or 15s), `fixed_qr` (boolean, default false) |
 | `ticket_tiers` | Name, price in pesewas, quantity, `admits_count` (1 for now, so squad tickets later need no rebuild), sale window, zone |
 | `ticket_holds` | A buyer's 10-minute reservation of tickets (expires automatically) |
 | `orders`, `order_items` | A purchase: buyer details, fee breakdown, total, status |
@@ -454,7 +459,7 @@ So the design has **two payout modes**, switchable per organizer:
 | Threat | What the scammer does | What stops it |
 |---|---|---|
 | **Fake promoter ("ghost event")** | Copies a real artist's poster, sells 200 tickets, disappears | Ghana Card name matched to payout account; escrow until 24 hours after the event; manual review for large or celebrity events; "Verified" badge only when checks pass; "Report this event" button; a ready evidence packet for Ghana Police CID and the Cyber Security Authority |
-| **Resold screenshots** | Sells one QR screenshot to 10 people over WhatsApp or Instagram | QR changes every 30 seconds; first scan wins; clear warning "Never pay a personal number for a ticket"; "Verified official link" mark on event pages; face-value resale inside the app later |
+| **Resold screenshots** | Sells one QR screenshot to 10 people over WhatsApp or Instagram | Default: QR changes every 30 seconds so screenshots go stale; first scan wins. **Fixed QR** (organizer opt-in, off by default): static QR is **single-use**—only the first scan is valid; later copies get amber/red with original scan time. Warnings and verified official links; face-value resale inside the app later |
 | **Whole-pass sharing** | Sends the pass **link**, not a screenshot | First scan wins and the duplicate is flagged; resending a ticket makes a fresh link and revokes the old one; later, binding a pass to the first device that opens it |
 | **Fake payment proof** | Shows a forged MoMo alert or forges a webhook | Tickets only come from a signed webhook **plus** a verify call; no manual "I paid" screenshots |
 | **Bots buying all tickets** | Scripts the checkout | Turnstile, per-IP and per-phone limits, max 10 tickets per order, per-phone cap per event |
@@ -467,28 +472,38 @@ So the design has **two payout modes**, switchable per organizer:
 ## 7. QR codes and the scanner
 
 ### 7.1 What a ticket contains
-- **Fixed, signed part:** ticket ID, event ID, zone, valid-from and valid-until, a revocation counter, and an **Ed25519 digital signature** made with the event's private key. The private key never leaves the server and never goes to a browser. The matching public key goes in the gate pack so scanners can check the signature with no internet. Editing any field makes the signature fail.
-- **Rotating part:** a 6-digit code made from a secret seed for that ticket and the current time slice (HMAC-SHA256). The pass page and the gate pack both hold the seed, so both can compute the code with no internet.
-- **Backup code:** 8 characters, no look-alike letters or digits, shown under the QR.
+- **Fixed, signed part:** ticket ID, event ID, zone, valid-from and valid-until, a revocation counter, and an **Ed25519 digital signature** made with the event's private key. The private key never leaves the server. For the buyer pass, only what is needed to verify and rotate is delivered after auth (magic link); the matching **public key** goes in the gate pack so scanners can check the signature with no internet. Editing any field makes the signature fail.
+- **Rotating part (default mode):** a 6-digit code made from a secret seed for that ticket and the current time slice (HMAC-SHA256). After the buyer opens the ticket **once online**, the seed and clock offset live in the **PWA cache** and the QR is **generated on-device** with no internet. The gate pack holds the same seeds so scanners can validate offline.
+- **Fixed QR mode** (organizer setting, **off by default**): the QR payload is **static** (still signed). Intended for small, low-risk events. A screenshot can get someone in **once** only.
+- **Backup code:** 8 characters, no look-alike letters or digits, on the pass and in the confirmation email.
+- **Gate fallback:** staff can **search by name + phone** when QR and backup code fail.
 
 The QR is kept small and sparse so budget phone cameras read it quickly at about 20 cm, even in dim light.
 
-### 7.2 Rotation rules (locked)
-- **Default rotation: every 30 seconds.**
+### 7.2 Rotation and offline pass (locked)
+- **Default rotation: every 30 seconds**, computed on the buyer's phone after one online load.
+- **Offline rule:** the buyer must **open the ticket once while online** (at home or on Wi‑Fi) before heading out. Confirmation **email and WhatsApp do not embed the rotating QR**; they link to the live pass and say to open it once before leaving home. A **day-of reminder** (email + WhatsApp) repeats that nudge.
+- **PWA cache:** one online open saves the pass assets and secrets needed for offline rotation. The ticket keeps working in airplane mode at the gate.
+- **Scanner target:** signature verification **offline in under 1 second** on a mid-range phone (section 4.3).
 - **High-risk shows: optional 15-second mode**, switched on per event by admin.
 - The scanner accepts the current time slice plus **one slice either side** (about 30 seconds of clock difference tolerated in the default mode; two slices in 15-second mode).
-- **Clock offset:** when the pass is opened online, the page stores `server time minus phone time`. The code uses the corrected time, so a phone with a wrong clock still works offline.
-- **Early caching:** the pass is stored on the phone 24 hours before doors open. For big shows the organizer can **hide the QR until 4 hours before doors**, while still caching early.
-- **On the iPhone:** Safari cannot raise screen brightness for a web page. The pass instead shows a bright white card with the instruction "Turn your brightness up", and keeps the screen awake while it is open. The ticket page encourages "Add to Home Screen", because Safari clears stored data for sites that are not used for about a week.
+- **Clock offset:** when the pass is opened online, the page stores `server time minus phone time`. On-device rotation uses the corrected time.
+- **Early caching:** the pass can be stored from 24 hours before doors open. For big shows the organizer can **hide the QR until 4 hours before doors**, while still caching early.
+- **On the iPhone:** Safari cannot raise screen brightness for a web page. The pass shows a bright white card with "Turn your brightness up", and keeps the screen awake. Encourage **Add to Home Screen** so cache is not cleared casually.
+
+### 7.2.1 Fixed QR (organizer setting, off by default)
+- **Purpose:** deliberately **defeats rotating-QR screenshot resale** on most events (section 6.5), while letting trusted hosts of **small, low-risk gatherings** use a simpler static code.
+- **Behavior:** static signed QR. **First scan at the gate marks the ticket used.** Any later scan—including from a forwarded screenshot—shows **amber or red ALREADY SCANNED** with the **original scan time** (and gate if known).
+- **Not for large or high-risk shows:** default remains rotating QR; admins can refuse Fixed QR on flagged events.
 
 ### 7.3 Gate packs
 Before doors open, gate staff tap **Download gate pack** on the scanner page. The pack holds, in encrypted browser storage: the event's public key, each ticket's seed, zone and status, and the list of voided tickets. It is bound to that one staff link and stops syncing when the link is revoked. It is refreshed whenever the phone has signal (sales continue until the doors close).
 
 ### 7.4 What the scanner checks (offline, in this order)
-1. The signature is valid for this event's public key.
+1. The signature is valid for this event's public key (**under 1 second** on device).
 2. The ticket has not been voided, and its revocation counter matches.
 3. Zone and time window are right for this gate.
-4. The rotating code matches within the allowed slices.
+4. **Rotating mode:** the time-slice code matches within the allowed slices. **Fixed QR mode:** skip rotation; enforce **single-use** (if already scanned, amber/red with first scan time).
 5. The ticket has not already been scanned on **this** phone (or on any phone that has synced).
 6. Record the scan locally, show the verdict, and sync when possible.
 
@@ -505,16 +520,24 @@ With only a web page, two phones that are both offline **cannot tell each other*
 
 ---
 
-## 8. WhatsApp and notifications
+## 8. Email, WhatsApp and notifications
 
+### 8.1 Ticket email (Resend, locked)
+- On **payment confirmation**, send a transactional email through **Resend** (free tier at launch). **Cloudflare Email Sending** is a possible later switch if volume or deliverability needs it.
+- **Email content:** event title, date, venue, tier, order reference; a **secure magic link** to the live ticket page; the **8-character backup code**; an **Add to Wallet** button (where the platform supports it).
+- **What email must not do:** it does **not** include the **rotating QR** (which would be stale and would train screenshot sharing). Plain copy: **"Open your ticket once while you have internet, before you leave home, so it works offline at the gate."**
+- The success page shows the ticket immediately; email is the durable receipt and re-entry path.
+
+### 8.2 WhatsApp (Meta Cloud API)
 **Use WhatsApp Cloud API directly from Meta.** No reseller.
 
 | Message | When | Notes |
 |---|---|---|
-| Ticket delivery | After payment | Short message with a button to open the ticket |
-| Reminder | 24 hours and 2 hours before doors | Opt-out honored |
+| Ticket link | After payment (when number approved) | Short message with button to open the ticket; same "open once online" nudge as email |
+| Reminder | 24 hours and 2 hours before doors | Opt-out honored; email too |
+| **Day-of nudge** | Morning of event (or fixed hours before doors) | **Email + WhatsApp:** open the ticket once online if not already cached |
 | Organizer alerts | First sale, milestones, refund requests, payout sent, scanner link ready | |
-| Refund and change notices | Cancel, postpone, refund sent, refund needs details | Also by email |
+| Refund and change notices | Cancel, postpone, refund sent, refund needs details | Also by email (Resend) |
 
 **How it works:** anything to send is written to the `outbox_messages` table. The minute worker sends it, records delivery receipts, retries with waiting time between tries, and stops after a set number of failures. Incoming WhatsApp messages (replies, opt-outs) arrive by a verified webhook and are stored in `inbox_events` first.
 
@@ -523,8 +546,8 @@ With only a web page, two phones that are both offline **cannot tell each other*
 - **Cost:** utility messages have been charged by Meta since 1 October 2026. The SokoChat estimate was about US$0.004 per message; it must be checked on Meta's own rate card before launch.
 - **24-hour window:** outside the window, only approved templates are sent.
 - **Opt-out:** a buyer can stop reminders at any time. Never send marketing to a buyer who did not agree.
-- **Free test number now:** until the business is registered, WhatsApp can only message a short list of test numbers. **So the pass is always also on the success page and sent by email**, and WhatsApp is added when the real number is approved.
-- **One-time codes** (for "Find my ticket") use email first. WhatsApp or SMS codes are paid and capped per phone and per day.
+- **Free test number now:** until the business is registered, WhatsApp can only message a short list of test numbers. **Resend email is the primary delivery path from day one**; WhatsApp is added when the real number is approved.
+- **One-time codes** (for "Find my ticket") use **Resend email** first. WhatsApp or SMS codes are paid and capped per phone and per day.
 - **SMS and USSD** are later.
 
 ---
@@ -546,7 +569,7 @@ flowchart LR
     K --> D
     K --> P
     K --> M["Meta WhatsApp Cloud API"]
-    K --> E["Email provider"]
+    K --> E["Resend (email)"]
     W --> R["Cloudflare R2 (posters)"]
     W --> T["Cloudflare Turnstile (bot check)"]
     W -.-> X["PostHog EU and Sentry"]
@@ -562,7 +585,7 @@ flowchart LR
 | Stopping double-sales | **Postgres functions with row locks** | The database handles one buyer at a time on scarce stock. No Redis, one less paid service |
 | Background work | **Inbox and outbox tables** with a **minute worker** run by Supabase `pg_cron` and `pg_net` | Free. No Trigger.dev or Inngest. Vercel's free plan only allows a daily scheduled job, so it is not used for this. The worker endpoint is protected by a secret (named `CRON_SECRET`) |
 | Payments | **Paystack Ghana**: MoMo (MTN, Telecel, AT) and cards. A **subaccount per organizer**. Signature check, then a verify call, always idempotent | One provider that covers MoMo and cards. Details in section 6 |
-| Messages | **WhatsApp Cloud API** directly from Meta; email as fallback | Where Ghanaian buyers already are |
+| Messages | **Resend** for transactional email; **WhatsApp Cloud API** directly from Meta for links and reminders | Email works before WhatsApp Business is approved; Resend free tier at launch |
 | Files and bots | **Cloudflare R2** (posters), **Turnstile**, DNS and registrar | Free tier is enough to start |
 | Insight and errors | **PostHog EU** (consent first, no personal data, spending limit of US$0) and **Sentry** free tier, both set not to send personal data | Free, privacy-first |
 | Slowing abuse | Rate limits kept in the database: per action, per IP, per user, per organizer, per phone. The answer is **429** with a "try again in" time. **Daily caps** on one-time codes and outbound messages | No extra service needed |
@@ -630,7 +653,7 @@ Fake payment success via the redirect page; replayed or forged webhooks; ticket 
 - **Register with the Data Protection Commission as a data controller before launch.**
 - Collect only what is needed: name, phone and email for buyers; verification documents for organizers.
 - Show a plain **Privacy Notice** at checkout. Marketing messages need a clear opt-in.
-- Keep a **data map**: each kind of personal data, why we keep it, how long, who can see it, and which outside companies handle it (Supabase, Vercel, Paystack, Meta, email provider, error tracking).
+- Keep a **data map**: each kind of personal data, why we keep it, how long, who can see it, and which outside companies handle it (Supabase, Vercel, Paystack, Meta, **Resend**, error tracking).
 - Offer **delete** and **access** requests, and have a **breach plan**: who decides, who is told (the Commission and affected people, as the lawyer advises), and how quickly.
 - **Data stored in London** (Supabase and Vercel): the lawyer and the Commission must confirm this is acceptable for Ghanaian personal data, or the data is moved first. SokoChat treats this as a launch blocker; so do we.
 - Be GDPR-friendly where it is cheap (diaspora buyers).
@@ -674,7 +697,7 @@ These come from the Big Winner playbook and are binding for all agents on this p
 
 | When | Item | Cost |
 |---|---|---|
-| **While building** | Vercel free, Supabase free (two projects), Cloudflare free, PostHog free, Sentry free, private GitHub repo | about **US$0** (plus your Cursor usage) |
+| **While building** | Vercel free, Supabase free (two projects), Cloudflare free, **Resend free tier**, PostHog free, Sentry free, private GitHub repo | about **US$0** (plus your Cursor usage) |
 | **From the first paying organizer** | **Vercel Pro** | **US$20 per month** |
 | **From soft launch** | **Supabase Pro** | **US$25 per month** |
 | **Per message** | WhatsApp utility messages (ticket delivery, reminders) | Charged by Meta since 1 Oct 2026. Rough budget only: 1,000 tickets with 3 messages each at about US$0.004 is about US$12. **Rate to be confirmed on Meta's rate card** |
@@ -743,7 +766,6 @@ Nothing on this list is software, and none of it can be done by an agent. Each o
 13. **15-second QR mode:** switched on by admin only (my plan), or by organizers too?
 14. **First organizers and first event:** who are the first 10 to 20 organizers, and what is the date and size of the first real event? This sets the timeline.
 15. **Diaspora and foreign cards:** are they needed for the first event? If yes, we must first confirm what Paystack Ghana supports.
-16. **Email sender:** which domain and address do ticket emails come from until the real domain exists?
 
 ---
 

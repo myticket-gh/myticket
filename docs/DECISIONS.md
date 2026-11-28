@@ -11,14 +11,14 @@ All entries dated **2026-11-28**. "Locked" means decided with the owner (Outer S
 | D-05 | **Prices shown all-in** on the tier, checkout and receipt, written like "GH¢ 250" | Locked | 6.1, 10 |
 | D-06 | **New or unverified organizers:** money held until 24 hours after the event ends | Locked | 6.2 |
 | D-07 | **Verified organizers:** next-day payouts. Definition of "verified" to be confirmed | Locked (definition: to confirm) | 6.2 |
-| D-08 | **QR tickets are Ed25519-signed,** rotate every 30 seconds, work offline, with an 8-character backup code | Locked | 7 |
+| D-08 | **QR tickets are Ed25519-signed,** rotate every 30 seconds **on-device** after one online open (PWA cache), work offline, with an 8-character backup code. Optional **Fixed QR** per D-34 | Locked | 7 |
 | D-09 | **Optional 15-second QR mode** for high-risk shows, switched on by admin | Locked (who switches it: to confirm) | 7.2 |
 | D-10 | **One Next.js App Router app on Vercel, London.** Vercel Pro (US$20/month) before the first paying organizer | Locked | 9 |
 | D-11 | **Supabase staging and prod projects, London.** Login for all roles. RLS on every table with tests. Agents touch staging only | Locked | 9, 12 |
 | D-12 | **Ticket holds and money changes use Postgres functions with row locks.** No Redis | Locked | 5, 9 |
 | D-13 | **Inbox and outbox tables with a minute worker** (Supabase pg_cron and pg_net). No Trigger.dev or Inngest | Locked | 9 |
 | D-14 | **Paystack with a subaccount per organizer.** Paid only after webhook signature check and a verify call. Idempotent | Locked | 6.3 |
-| D-15 | **Meta WhatsApp Cloud API directly** for tickets, reminders and organizer alerts. Utility templates are charged since Oct 2026. A real number needs business registration | Locked | 8 |
+| D-15 | **Meta WhatsApp Cloud API directly** for ticket links, reminders and organizer alerts. Utility templates are charged since Oct 2026. A real number needs business registration | Locked | 8.2 |
 | D-16 | **Cloudflare:** R2 for posters, Turnstile on checkout and free claims, DNS and registrar | Locked | 9 |
 | D-17 | **PostHog EU and Sentry on free plans,** no personal data sent | Locked | 9, 11 |
 | D-18 | **Per-action rate limits** with 429 answers, plus daily caps on one-time codes and messages | Locked | 9 |
@@ -35,3 +35,6 @@ All entries dated **2026-11-28**. "Locked" means decided with the owner (Outer S
 | D-29 | **Escrow is built as two payout modes** (held in My Ticket's Paystack balance for new organizers, split for verified), pending a lawyer's opinion. Fallback: next-day payouts for all with caps and a reserve | Proposed, needs the owner's answer | 6.2 |
 | D-30 | **Ghana Card KYC (by hand first) and matching payout name** before any organizer payout | Adopted from Drive documents | 11.4 |
 | D-31 | **No real money** until business registration, Paystack Registered Business, lawyer sign-off, DPC registration, security review and the owner's written approval | Adopted | 4.6, 14 |
+| D-32 | **Ticket email on payment confirmation via Resend** (free tier at launch; Cloudflare Email Sending is a possible later switch). Email includes event details, a secure magic link to the live ticket, the backup code, and an Add to Wallet button. It does **not** include the rotating QR; it tells buyers to open the ticket once before leaving home. **Day-of reminder** (email + WhatsApp) repeats that nudge | Locked | 8, 4.2 |
+| D-33 | **Offline ticket pass:** opening the ticket once online saves it in the **PWA cache**; the rotating 30-second QR is then generated **on-device** with no internet. The scanner verifies the Ed25519 signature **offline in under 1 second**. Fallbacks: 8-character backup code, or name + phone lookup at the gate | Locked | 7, 4.2, 4.3 |
+| D-34 | **Rotating QR defeats screenshot resale** by design (anti–fake-seller fraud). Organizer setting **Fixed QR** for small/low-risk events: **OFF by default**. When on, a **static** QR works from a screenshot but is **single-use**—first scan marks it used; later copies get **amber/red ALREADY SCANNED** with the original scan time | Locked | 7, 6.5, 3.2 |
