@@ -26,7 +26,7 @@
 - **Free events:** first **100** free; then **GH¢0.50 per ticket** in packs (**50/100/150/250 = GH¢25/50/75/125**); **WhatsApp GH¢0.50 per ticket** add-on for free events.
 
 **How money is kept safe (locked).**
-- **Mode A next-day payouts** with sales limits (**GH¢3,000 → GH¢10,000**, higher on request; limits answered within one working day; raises above **GH¢10,000** need the owner). Paystack **split** to the organizer's subaccount; refund reserve from platform fees; organizers **liable** for refunds (D-49).
+- **Paystack split**, **next working day**: **GH¢3,000** per event until the organiser's **first clean event**, then **GH¢10,000** per event (higher limits on request; raises above **GH¢10,000** need the owner, D-47). Refund reserve from platform fees; organizers **liable** for refunds (D-49).
 - If the organizer cancels, buyers get the **ticket price back**; **fees are non-refundable** (D-41). **Date change:** each buyer chooses keep or refund (ticket price) within **14 days**; doing nothing means keep (D-42).
 
 **How tickets are protected (locked).** Each ticket is a QR code that is digitally signed (Ed25519) and **changes every 30 seconds** (default), so a screenshot sent over WhatsApp stops working almost immediately. Buyers **open the ticket once online** before the event; after that the pass and rotating QR work **offline** from the PWA cache. Scanners verify signatures **offline in under 1 second**. Optional **Fixed QR** (off by default) allows a static, single-use QR for small low-risk events. Backup: 8-character code or name + phone at the gate. For risky shows an optional 15-second mode exists. Confirmation **email via Resend** (not the live QR) plus WhatsApp when approved.
@@ -39,12 +39,12 @@
 1. Event page, web checkout, and **WhatsApp buying** (same holds and verify-before-issue path).
 2. Signed QR tickets.
 3. Offline scanner page.
-4. Organizer payouts (Mode A), sales limits, and refunds.
+4. Organizer split payouts, sales limits, and refunds.
 
 Squad tickets, resale at face value, USSD (dial-a-code buying) and native apps come after one real event has worked from start to finish.
 
 **Three things to know now.**
-1. **The biggest risk is money and trust, not technology.** Mode A uses Paystack splits (subaccounts **cannot hold funds**, Paystack support 10 Nov 2026).
+1. **The biggest risk is money and trust, not technology.** Payouts use Paystack **splits** only (subaccounts **cannot hold funds**, Paystack support 10 Nov 2026).
 2. **Real money and a real WhatsApp number both wait for business registration** (company, Data Protection Commission registration, Paystack account suitable for splits).
 3. **Remaining decisions** are in section 16. Most Slice 1 blockers on fees and payouts are **closed** (D-38–D-49, D-56–D-62).
 
@@ -98,7 +98,7 @@ These were decided with the owner on 28–29 November 2026. They override any ol
 - Fees are calculated once in the database, in whole pesewas, with tests for the published formula.
 
 ### 2.3 Payouts (D-49)
-- **Mode A next-day payouts:** Paystack **split** to organizer subaccount; **next working day**. New organizer **GH¢3,000** sales cap rising to **GH¢10,000**; organisers **request higher limits** (answered within **1 working day**); raises above **GH¢10,000** need the **owner** (D-47). Refund reserve from platform fees; organizer refund liability.
+- **Paystack split only**, **next working day**. New organiser **GH¢3,000** face-value sales **per event** until **one clean event**; then **GH¢10,000 per event**. Organisers **request higher limits** (answered within **1 working day**); raises above **GH¢10,000** need the **owner** (D-47). Refund reserve from platform fees; organiser refund liability.
 
 ### 2.4 Tickets and QR
 - Ed25519-signed tickets. The visible code **rotates every 30 seconds** (default), generated **on-device** after the pass is opened once online and cached in the **PWA**. Works **offline** at the gate; scanners verify the signature **offline in under 1 second**.
@@ -139,7 +139,7 @@ These were decided with the owner on 28–29 November 2026. They override any ol
 - Scams, cancellation and refund policy as in section 6.
 
 ### 2.8 Build order
-1. Event page, web MoMo checkout, and WhatsApp buying. 2. Signed QR tickets. 3. Offline scanner page. 4. Organizer payouts (Mode A), sales limits, and refunds. Later: squad tickets, resale, USSD, native apps.
+1. Event page, web MoMo checkout, and WhatsApp buying. 2. Signed QR tickets. 3. Offline scanner page. 4. Organizer split payouts, sales limits, and refunds. Later: squad tickets, resale, USSD, native apps.
 
 ### 2.9 How we work
 Propose before building. Stacked pull requests (small changes that build on each other). The builder tests its own work, then a separate reviewer checks it. Fresh preview links for you to look at. Agents only touch the Supabase **staging** project. Nothing goes to production without your explicit approval. No secrets in chat. Budget GitHub Actions minutes and Vercel builds. Lock the design system before building screens. Label all sample data. Details in section 12.
@@ -172,7 +172,7 @@ All screens are designed phone-first (390 px wide) and tested on iPhone Safari f
 1. **Signs up** with email or phone and creates an organizer profile (name, logo, WhatsApp contact).
 2. **Creates an event in about 60 seconds** ("Gathering mode"): poster, title, date and time, end time, venue and map pin, one or more tiers (name, price, quantity), refund rule (pick from two choices), capacity, optional **Fixed QR** (off by default), and **WhatsApp sales on/off (on by default, wm1, D-60)**. **No registration questions, message-all-guests, or drag-to-reorder at launch** (D-48). The event is a **draft** until published.
 3. **Publishes and shares.** A link and a ready-made share card are generated.
-4. **To collect money**, the organizer completes payout setup (MoMo or bank subaccount). Sales use **Mode A** split payouts with **sales limits and limit requests** (section 6.2, D-49). New organizers start at **GH¢3,000** cap, can **request a higher limit** (answered within one working day); raises above **GH¢10,000** need the owner. Before the first payout: **Ghana Card verification** (section 11.4). Free events above **100** registrations require **prepaid ticket packs** (section 6.1). **Daily sales email on by default**, only on days with sales (D-51).
+4. **To collect money**, the organizer completes payout setup (MoMo or bank subaccount). Sales use **Paystack split** payouts with **sales limits and limit requests** (section 6.2, D-49). **GH¢3,000** per event until **one clean event**, then **GH¢10,000** per event; can **request a higher limit** (answered within one working day); raises above **GH¢10,000** need the owner. Before the first payout: **Ghana Card verification** (section 11.4). Free events above **100** registrations require **prepaid ticket packs** (section 6.1). **Daily sales email on by default**, only on days with sales (D-51).
 5. **Dashboard** (five simple tabs, from our research):
    - **Overview:** tickets sold versus capacity, gross sales, the exact amount the organizer will receive, today's sales.
    - **Guests:** searchable list by name or phone, add a free (comp) ticket, export to a spreadsheet (CSV). Organizers always see their own attendees' contact details.
@@ -277,8 +277,8 @@ A safe, empty, well-mapped project.
 **Includes:** organizer verification (Ghana Card, payout name matching), Paystack **split** payouts (next working day), **sales limits and limit requests (D-49)**, refund reserve accounting, money ledger, organizer Money tab, free-ticket **pack purchases**, event cancel and date change, automatic refunds per **D-41** and **D-42**, admin review queue.
 
 **Acceptance criteria**
-1. Paid tickets on a **Mode A** event split to the organizer subaccount; the Money tab shows **next working day** settlement per Paystack rules.
-2. **Sales limits (D-49):** new organisers start at **GH¢3,000** cap rising to **GH¢10,000**; limit **requests** answered within **1 working day**; raises above **GH¢10,000** need the owner.
+1. Paid tickets **split** to the organizer subaccount at payment time; the Money tab shows **next working day** settlement per Paystack rules.
+2. **Sales limits (D-49):** **GH¢3,000** per event until **one clean event**, then **GH¢10,000** per event; limit **requests** answered within **1 working day**; raises above **GH¢10,000** need the owner.
 3. **Money always adds up:** every sale, fee, refund and payout is recorded as balanced entries (debits equal credits) in whole pesewas. A reconciliation report shows 0 difference.
 4. Cancelling an event stops payouts, voids all tickets, and starts a refund of **ticket price** for every buyer (**fees non-refundable**, D-41). Pressing cancel three times creates exactly one batch of refunds.
 5. Refunds go back to the buyer's original payment method for the **ticket price** (not fees, D-41).
@@ -324,7 +324,7 @@ This is a sketch to agree on shape. The exact tables are designed in Slice 0.
 | `organizers`, `organizer_members` | Organizer accounts and who belongs to them |
 | `organizer_verifications` | Ghana Card check status, payout-name match, verified date, reviewer |
 | `payout_accounts` | Where the organizer is paid (MoMo or bank recipient), name-match result |
-| `events` | Title, slug, venue, start and end time, capacity, status, refund rule, QR mode (30s or 15s), `fixed_qr` (boolean, default false), `payout_mode` (`mode_a` or `mode_b`, **locked at first paid ticket**), `free_ticket_allowance` (default 100), `whatsapp_delivery_enabled` |
+| `events` | Title, slug, venue, start and end time, capacity, status, refund rule, QR mode (30s or 15s), `fixed_qr` (boolean, default false), `free_ticket_allowance` (default 100), `whatsapp_delivery_enabled`. Payouts always use Paystack **split** to the organiser subaccount (no per-event payout-mode flag). |
 | `organizer_free_ticket_packs` | Prepaid MoMo purchases for free registrations above allowance (tickets bought, tickets used) |
 | `ticket_tiers` | Name, price in pesewas, quantity, `admits_count` (1 for now, so squad tickets later need no rebuild), sale window, zone |
 | `ticket_holds` | A buyer's 10-minute reservation of tickets (expires automatically) |
@@ -344,7 +344,7 @@ This is a sketch to agree on shape. The exact tables are designed in Slice 0.
 
 ### 5.3 Money accounts (double-entry sketch)
 
-Each payment creates balanced entries between accounts such as: `buyer_payment_clearing`, `escrow_held` (money we are holding for an organizer), `organizer_payable`, `platform_fee_revenue`, `processor_fee_expense`, `refunds_payable`, `payouts_paid`. At any moment the sum of debits equals the sum of credits, and a daily check compares our books to Paystack.
+Each payment creates balanced entries between accounts such as: `buyer_payment_clearing`, `organizer_payable`, `platform_fee_revenue`, `processor_fee_expense`, `refunds_payable`, `payouts_paid`. At any moment the sum of debits equals the sum of credits, and a daily check compares our books to Paystack.
 
 ### 5.4 Order and payment lifecycle
 
@@ -419,25 +419,24 @@ Rules:
 | Above allowance | **GH¢0.50 per ticket**, bought in packs **50 / 100 / 150 / 250** = **GH¢25 / 50 / 75 / 125** before registration reopens |
 | WhatsApp delivery | Optional add-on: **GH¢0.50 per ticket** for free events |
 
-### 6.2 Payout modes and timing (locked, D-49)
+### 6.2 Payout timing — Paystack split only (locked, D-49)
 
 **Paystack facts (Ghana, documented):**
-- A Paystack **subaccount cannot hold funds** for a delayed release (Paystack support, **10 Nov 2026**). Settlement follows Paystack's normal split schedule.
-- **Transfers** cost about **GH¢1** (MoMo) or **GH¢8** (bank) per payout—budget these in Mode B.
-- Paystack refunds draw from the organizer's pending payout then the platform balance; Paystack does **not** refund its **1.95%** processing fee.
-
-#### Mode A — split payouts (**launch default**)
+- A Paystack **subaccount cannot hold funds** for a delayed release (Paystack support, **10 Nov 2026**). Settlement follows Paystack's normal **split** schedule—this is the only payout model at launch.
+- Paystack refunds draw from the organizer's pending payout then the platform balance; Paystack does **not** refund its **1.95%** processing fee. Where a refund must be sent manually, Paystack **Transfers** cost about **GH¢1** (MoMo) or **GH¢8** (bank)—budget those for refund operations, not ticket payouts.
+- All ticket revenue pays out via **split** to organiser subaccounts; My Ticket does not hold organiser ticket money in its own balance for release later.
 
 | Topic | Rule |
 |---|---|
 | Money flow | Paystack **split** at payment time to the organizer **subaccount** (platform fee to main account) |
-| Organizer timing | **Next working day** per Paystack settlement (not a custom hold) |
-| New organizer cap | Starts at **GH¢3,000** ticket **face-value** sales, rising to **GH¢10,000** per the limit ladder |
+| Organizer timing | **Next working day** per Paystack settlement |
+| New organizer cap | **GH¢3,000** ticket **face-value** sales **per event** until **one clean event** (ended, not cancelled, no open refund or dispute **72 hours** after end) |
+| Standard per-event cap | **GH¢10,000** ticket face-value sales **per event** after a clean event (and default for organisers past the new-organiser gate) |
 | Limit requests | Organiser requests a higher limit (**lm1 → lr1 → lr2**); platform answers within **1 working day**; raises above **GH¢10,000** need the **owner** (D-47) |
 | Refund reserve | **Slice of platform fee** set aside in ledger accounts (exact percentage in implementation plan; funded from each sale) |
 | Refund liability | **Organizer is contractually liable**; shortfalls recovered from **later payouts** |
 
-Launch uses **Mode A next-day payouts only** (D-49), not third-party escrow in My Ticket's balance.
+**Escrow or post-event hold-and-transfer payouts are out of scope** for this spec; they can be revisited later if product and legal requirements change.
 
 **Automatic safety checks on every payout:**
 - The event is not cancelled and has no open report, refund request or dispute.
@@ -703,7 +702,7 @@ Fake payment success via the redirect page; replayed or forged webhooks; **forge
 - **Open decision:** whether we keep photos of ID cards at all, or only record "checked by X on date Y".
 
 ### 11.5 Other regulatory notes (to confirm with the lawyer)
-- **Payments:** work only through licensed rails (Paystack). **Never offer wallets or stored value.** **Mode B** holding of third-party money needs lawyer sign-off (section 6.2, BoG Notice 43).
+- **Payments:** work only through licensed rails (Paystack **splits**). **Never offer wallets or stored value** and do not hold organiser ticket proceeds for delayed release (section 6.2).
 - **Tax:** record platform fee revenue cleanly; organizers are responsible for their own tax (written in the Terms). VAT registration and the Ghana Revenue Authority's e-VAT come as revenue grows (our Drive documents say around GH¢ 750,000 per year).
 - **Cyber security:** report incidents to the Cyber Security Authority as the lawyer advises.
 
@@ -740,7 +739,7 @@ These come from the Big Winner playbook and are binding for all agents on this p
 | **Per message** | WhatsApp utility messages (ticket delivery, reminders) | Charged by Meta since 1 Oct 2026. Rough budget only: 1,000 tickets with 3 messages each at about US$0.004 is about US$12. **Rate to be confirmed on Meta's rate card** |
 | **Per paid ticket** | Paystack 1.95% on (ticket + platform fee) | **Paid by buyer** inside the all-in price (D-39) |
 | **One-off** | Business registration, Data Protection Commission registration, domain name | Official fees; get current figures |
-| **One-off** | Lawyer (Mode A/B payouts, Terms, Privacy, trademark) | Get two quotes |
+| **One-off** | Lawyer (split payouts, caps, Terms, Privacy, trademark) | Get two quotes |
 | **One-off** | Independent security review before real money | SokoChat estimate US$300 to 800 |
 | **Not in version 1** | Hubtel, USSD rental, the US$1,500 gate hardware kit, Redis, Trigger.dev or Inngest, Cloudflare Workers | **US$0** (deferred) |
 
@@ -755,7 +754,7 @@ Nothing on this list is software, and none of it can be done by an agent. Each o
 | What | Blocks | Who |
 |---|---|---|
 | **Register a Ghanaian company** (Registrar of Companies), get a TIN | Paystack Registered Business, real WhatsApp number, signing contracts | You |
-| **Paystack account** with **subaccounts and splits** (Mode A) | Live paid tickets at launch | You |
+| **Paystack account** with **subaccounts and splits** | Live paid tickets at launch | You |
 | **Lawyer review** of Terms, Privacy, refunds, cookies, splits, and data in London | Public launch and real money (D-50) | Lawyer |
 | **Terms and Privacy Notice** (Organizer Terms: caps, refund liability, fraud) | Public launch after lawyer approval | Lawyer |
 | **Data Protection Commission registration** (Act 843) | Public launch | You |
@@ -828,9 +827,8 @@ Where an older document disagreed with a locked decision, the locked decision wo
 | **Host Pro subscription** | GH¢ 500 to 750 per month at 0% fee (Cluster A and B) | **Later,** not decided |
 | **Instant payout fee** | 1.5% for instant T+0 payouts (Cluster B) | **Later** |
 | **Payouts at launch** | 100% held until 24 hours after the event end for **everyone** for the first 6 months (Blueprint, Cluster B) | **Superseded 28 Nov 2026:** was 24h hold new / next-day verified (D-06, D-07) |
-| **Payouts, SPEC v1 (D-06/29)** | Mode H hold 24h after event / Mode S split; escrow in main account | **Mode A** split, next working day, caps (D-37). **Mode B** hold+Transfer later |
-| **24h escrow / Mode B launch path** | Hold 24h after event | **Mode A next-day** with sales limits and limit requests (**D-49**) |
-| **Payout ladder** | Tier 2: 50% drawdown from 7 days before; Tier 3: up to 70% advances to vendors with a 20% to 30% reserve and cancellation insurance (Blueprint, Cluster B) | **Later.** Replaced by Mode A caps and clean-event gate (D-37) |
+| **Payouts, SPEC v1 (D-06/29)** | Mode H hold 24h after event / Mode S split; hold in main account | **Paystack split**, next working day, **GH¢3,000** until clean event then **GH¢10,000** per event, limit requests (**D-49**) |
+| **Payout ladder** | Tier 2: 50% drawdown from 7 days before; Tier 3: up to 70% advances to vendors with a 20% to 30% reserve and cancellation insurance (Blueprint, Cluster B) | **Later.** Replaced by split payouts, caps, and clean-event gate (**D-49**) |
 | **Foreign-currency custody** | Hold USD, GBP, EUR unconverted in separate sub-accounts (Blueprint, Cluster B) | **Not in version 1** (cedis only) |
 | **QR rotation** | **15 seconds** (Blueprint, Fee Schedule, Combined, Trust, Anti-Fraud) | **30 seconds** default; **15 seconds** optional |
 | **Clock tolerance** | Plus or minus 30 seconds as 15-second slices, two back and two forward | One slice either side in 30-second mode; two in 15-second mode |
