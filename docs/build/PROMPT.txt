@@ -1,0 +1,359 @@
+Status: applied on branch `spec/master-spec` as of the D-63 to D-143 update (D-01–D-62 kept; D-57 AT Money note added). This file is the historical brief.
+
+# Brief for one cloud agent run (spec-only, not a build agent)
+
+Draft only. Not started, not pushed. Run only after the owner says go (updated 30 Nov 2026, t146u).
+
+Repo: myticket-gh/myticket. Branch: `spec/master-spec` (PR #1). Do NOT merge, do NOT open new PRs, do NOT touch any other branch or file.
+
+1. Check out `spec/master-spec`.
+2. Edit only `docs/DECISIONS.md` and `docs/SPEC.md`:
+   - Append the rows in DECISIONS-additions.md (below) to the decision table: D-38 to D-143, 106 rows, no gaps, including D-63 (hosting on Cloudflare). If D-38 is already taken, number from the next free id and keep the cross-references consistent.
+   - Mark superseded or amended older rows as the new rows say:
+     - D-38, D-40, D-41 supersede the older fee, free-ticket and "full refund including fees" rows.
+     - D-63 supersedes any Vercel hosting row.
+     - D-64 supersedes "Featured deferred" in D-48.
+     - D-94 amends the older "seller price on cards" rule: mark that row "Superseded by D-94". D-105 is recorded as deferred (after launch).
+     - D-91, D-111, D-112 amend D-87; D-136 amends D-112; D-109 amends D-49 and D-88; D-113 amends D-102.
+     - D-122 (refunds never include fees) amends D-110 and D-119 and supersedes every "full refund" / "including fees" wording.
+     - D-123: only the 30-second rotating QR ships; no 15-second mode anywhere. Closes §16 #13.
+     - D-118 is the rewritten version (organisers see only each buyer's name and ticket type; never phone or email). Use this wording, not the older t133u one.
+     - D-134 closes the D-115 open point, D-138 closes the D-117 open points, D-139 closes the D-118 open point.
+     - D-142 sets the free-ticket warning at 90 of 100; D-143 renames the network in D-57 to "AT Money".
+   - Apply every change in SPEC-changes.md (below), including the "v13: hosting on Cloudflare (D-63)" section and the line-numbered edits in the t134u/t135u and t136u sections, and nothing else. Line numbers refer to the master spec as of 30 Nov 2026; if they have moved, match the quoted text instead.
+3. One commit: "spec: owner's locked decisions D-38 to D-143 (v12, v13, v13.1, t127u fix pass, t133u–t146u)". Push to `spec/master-spec` only.
+4. Reply with the commit sha and a short list of sections changed. No secrets in commits or messages (secret names only).
+
+(Paste DECISIONS-additions.md and SPEC-changes.md under this brief. The D-63 row and the hosting edits from SPEC-hosting-change.md are already in them, so don't paste that file too, or D-63 gets added twice.)
+
+Also: the existing SPEC.md text may differ from the section headings assumed below; apply each change against the real text and report anything you couldn't map. Don't invent decisions.
+
+## DECISIONS-additions.md
+# DECISIONS.md additions (v12, 29 Nov 2026)
+
+Append to the decision table in `docs/DECISIONS.md` on branch `spec/master-spec`, after the last existing row (D-37). Where a row supersedes an older one, also mark the older row "Superseded by D-xx". Number from the next free id if D-38 is taken.
+
+| ID | Decision | Status | Spec section |
+|---|---|---|---|
+| D-38 | **Buyer fee: 6% + GH¢1.50 per paid ticket**, shown all-in. Email and WhatsApp messages are included in it. Supersedes "6% + GH¢1 per ticket" and the separate GH¢3 WhatsApp charge. | Locked (owner) | 2.2, 6.1 |
+| D-39 | **Paystack's 1.95% is paid by the buyer**, inside the all-in price shown at checkout. | Locked (owner) | 2.2, 6.1 |
+| D-40 | **Free events:** first 100 free tickets cost nothing. After that GH¢0.50 per ticket, bought in packs of 50 / 100 / 150 / 250 = GH¢25 / 50 / 75 / 125. WhatsApp delivery for free events is a GH¢0.50 per-ticket add-on. Supersedes "GH¢1 each, exact GH¢0.50–GH¢1 TBD". | Locked (owner) | 2.2, 6.1 |
+| D-41 | **Organiser cancels:** buyers get the ticket price back; fees are non-refundable. Supersedes the "full refund including fees" guarantee. | Locked (owner) | 6.4 |
+| D-42 | **Date change:** each buyer chooses keep or refund (ticket price) within 14 days of being told. Doing nothing means keep. One refund per ticket. | Locked (owner) | 6.4, 3.1 |
+| D-43 | **Transfers close 1 hour before the event starts.** | Locked (owner) | 3.1, 7 |
+| D-44 | **Wallet backup QR:** Apple/Google Wallet passes carry a fixed, single-use backup QR. The switch is on by default per event; turning it off doesn't break passes already added. Google Wallet is kept. | Locked (owner) | 2.4, 7.1 |
+| D-45 | **Payment records are kept 6 years**, including after account deletion. | Locked (owner) | 11.3 |
+| D-46 | **Gate lock:** after 5 wrong typed backup codes, code entry on that scanner locks for 5 minutes (works offline). QR scanning is never locked. The organiser (owner or co-host) is alerted and can unlock sooner, giving 5 new tries. Every lock and unlock is logged. | Locked (owner) | 3.3, 7.4, 11.2 |
+| D-47 | **Admin roles:** only the owner has admin access at launch. A support role comes later (check documents, handle reports, resend tickets, prepare limit raises up to GH¢10,000; can't release payouts, approve bigger raises, freeze organisers or add staff). Big limit raises (above GH¢10,000) always need the owner's approval. | Locked (owner) | 3.4, 11.1 |
+| D-48 | **Deferred features are hidden at launch** (frames kept for later, no entry points): interests onboarding (o2), registration questions (m6/m7), message all guests (m12), drag to reorder (m1/m10), message the host (b4), host Follow and follower counts, per-gate scanner options and wrong-zone verdict (m17/s13d), Get featured (p1). | Locked (owner) | 4.5, 15 |
+| D-49 | **Sales limits and limit requests:** Mode A next-day payouts with a GH¢3,000 cap for new organisers, rising to GH¢10,000; organisers can request a higher limit (lm1 → lr1 → lr2), answered within 1 working day; raises above GH¢10,000 need the owner (D-47). | Locked (owner) | 4.4, 6.2 |
+| D-50 | **Legal pages stay drafts** (terms, privacy, refunds, cookies) until a lawyer reviews them. No real money before that (see existing no-real-money row). | Locked (owner) | 14 |
+| D-51 | **Organiser daily sales email is on by default**, sent only on days with sales; can be turned off. | Locked (owner) | 8 |
+| D-52 | **Find my tickets** sends a code by WhatsApp or email (buyer's choice). | Locked (owner) | 3.1, 8 |
+| D-53 | **No SMS** anywhere at launch. Messages go by email and WhatsApp only. | Locked (owner) | 8 |
+| D-54 | **Launch cities: Accra, Kumasi, Tema, Takoradi.** | Locked (owner) | 1.3, 2.7 |
+| D-55 | **Support contacts** (WhatsApp number, help/press/privacy emails) are placeholders until the owner provides them. | Open | 16 |
+
+## v13 additions (29 Nov 2026, owner t90u "add it now", t97u "start")
+
+| ID | Decision | Status | Spec section |
+|---|---|---|---|
+| D-56 | **WhatsApp ticket buying is in for launch.** Guests (no account) buy in the official My Ticket WhatsApp chat with reply buttons and short lists (no Flows yet): event → date (if 2+) → ticket type → quantity 1–10 → review with the same all-in price as the website → Pay. Entry: "Get tickets on WhatsApp" on the event page (deep link with event code) or messaging the number / typing a code or name. Screens wa1–wa17. | Locked (owner) | 3.1, 4.1, 8 |
+| D-57 | **WhatsApp payment:** confirm MoMo number (default the chat number) and network (MTN / Telecel / AirtelTigo; *named "AT Money" per D-143*), then a Paystack MoMo Charge prompt with 180 s to approve; pay-link fallback to web checkout. Timeout, decline, insufficient funds and hold expiry take no money and offer retry. Needs Paystack to confirm MoMo Charge on our account. | Locked (owner); Paystack check open | 6.3 |
+| D-58 | **Issue only after verification:** a WhatsApp order becomes tickets only after the Paystack webhook signature is verified and the transaction is re-checked; then the QR ticket (image + link) is sent in chat, plus email if given. The phone number links the tickets to Find my tickets. | Locked (owner) | 5.4, 6.3, 7 |
+| D-59 | **Chat features:** coupons, free events (Confirm instead of Pay), sold out → waitlist, sales paused, TICKETS resend, HELP with a separate human support number, STOP/START for reminders. | Locked (owner) | 8 |
+| D-60 | **Organiser setting:** WhatsApp sales on/off per event, **on by default** (wm1, from m0); when off, the bot points buyers to the website. Same prices, coupons, holds, limits and waitlist as the website. | Locked (owner) | 3.2 |
+| D-61 | **Anti-fraud and limits:** pay only in the official My Ticket chat; we never ask for screenshots, PINs or payment outside MoMo prompts and myticket.gh links. Max 10 tickets per order and per phone per event; rate limits per phone. | Locked (owner) | 6.5, 11.2 |
+| D-62 | **WhatsApp platform:** My Ticket's own Meta app and WhatsApp Business Account (Meta test number now; real number, display name and business verification later). Secret names only: WHATSAPP_ACCESS_TOKEN, WHATSAPP_APP_SECRET, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_VERIFY_TOKEN, WHATSAPP_TEST_ALLOWLIST. Webhook GET verify-token handshake; POST X-Hub-Signature-256 HMAC check, fail closed. Inbox/outbox tables with a pg_cron worker. Free-form replies inside the 24-hour window; Utility templates outside it, submitted after the production domain exists. Never shared with SokoChat. | Locked (owner) | 8, 9, 11.1 |
+| D-63 | **Hosting on Cloudflare.** The Next.js PWA runs on Cloudflare Workers via the OpenNext Cloudflare adapter (vinext if it fits better), with preview/staging deploys on Cloudflare and production only with the owner's approval. Secrets are Cloudflare Worker secrets (names only). Scheduled jobs stay on Supabase pg_cron + pg_net; Cloudflare Cron Triggers only for Worker-side jobs. Supabase, Paystack, Resend, PostHog, Sentry and Turnstile unchanged. Reason: Vercel's free account is paused until 29 Dec 2026 and Vercel Hobby forbids commercial use. Supersedes any Vercel hosting row. | Locked (owner t104u) | 2.5, 9 |
+
+## v13.1 additions (29 Nov 2026, owner t108u "keep Featured build now … keep everything else", t110u Appearance "yes")
+
+| ID | Decision | Status | Spec section |
+|---|---|---|---|
+| D-64 | **Featured is in for launch.** Organisers buy slots: GH¢100/day Accra homepage, GH¢40/day top of a category, GH¢250/day all 4 cities, paid via Paystack (fe1 placement → fe2 preview → p1 dates and pay → fe3 receipt; fe4 My featured slots with active / scheduled / waiting / ended / not approved). Paid placements are always labelled "Featured", never "Sponsored". Supersedes "Featured deferred" in D-48. | Locked (owner) | 2.7, 3.2, 6.1 |
+| D-65 | **Featured review:** every new slot waits for owner review (ad9 calendar, ad13 approve or refuse). Refusal is only for safety or policy (fake or scam, illegal, misleading, payout not verified). A refused slot gets the Featured price back **without fees**: the Paystack 1.95% is not refunded (owner t111u). Unused days are refunded if the event is cancelled. Organiser told by WhatsApp + email. | Locked (owner); slot counts open | 3.2, 6.4 |
+| D-66 | **Continue with Google signs in and signs up:** a new account goes to a3 (finish profile + phone, button "Create account"); a returning user goes straight in (a5, or back to where they were). | Locked (owner) | 3.1 |
+| D-67 | **Tablet and desktop use the wide Luma-style layout** (as d2/e1) on every screen, never a centred phone column. Phone <768 as drawn; tablet 768–1023 (content 720, sheets become dialogs); desktop 1024+ (content 960, organiser/admin 1200, 360 side panel). | Locked (owner) | 2.6 |
+| D-68 | **Theme: light by default; dark follows the system setting.** Dark tokens defined (tokens.css / tokens.json). | Locked (owner) | 2.6 |
+| D-69 | **Appearance setting:** Account settings (a9 → ap1) offers System / Light / Dark, System by default. The choice is remembered on the device and on the account when signed in. | Locked (owner, t110u) | 2.6, 3.1 |
+| D-70 | **Changing phone number is allowed** with a WhatsApp code sent to the new number and then an email code (ph1–ph4). Tickets, the WhatsApp chat and Find my tickets move to the new number; the old number is told. Name and password are editable (nm1, pwd1). | Locked (owner) | 3.1, 11 |
+| D-71 | **Free WhatsApp claiming is free.** The GH¢0.50 per-ticket add-on (D-40) covers only messages we send first (reminders, updates), not tickets claimed in the chat. | Locked (owner) | 6.1, 8 |
+| D-72 | **WhatsApp prices are all-in**, the same as the event page (e.g. Crew of 4 GH¢979.09). | Locked (owner) | 8 |
+| D-73 | **English only at launch.** | Locked (owner) | 1.3 |
+| D-74 | **Organiser alerts go by WhatsApp + email; no web push at launch.** | Locked (owner) | 8 |
+| D-75 | **Coupons on the web checkout** (s04 "Have a coupon?" → s04c applied, s04d wrong / expired / used up) and in WhatsApp (wa7b). | Locked (owner) | 3.1, 6.1 |
+| D-76 | **Back rule:** back = previous screen in history; closing a sheet = its parent; deep links with no history fall back to the named screen. s07 guest → fm1 (signed in → a6); after Pay by link from WhatsApp, s06 offers no back to the chat. | Locked (owner) | 3 |
+| D-77 | **Timers warn and extend:** ticket hold warns at 2 minutes and can add 5 minutes once (tw1, wa18); MoMo prompt offers resend; waitlist offer reminds at 15 minutes; gate lock can be extended. | Locked (owner) | 3.1, 7 |
+| D-78 | **Standard screen states:** skeleton loading, generic error with retry, empty state with one action, organiser offline/cached banner, busy/disabled Pay button, inline field errors, toasts; wrong/expired code screens (cx1–cx3); ticket states (tk1–tk6); cancelled event state (m0c). | Locked (owner) | 3, 4 |
+| D-79 | **WhatsApp message rules:** link buttons (cta_url, exactly one URL) and reply buttons (up to 3) are sent as separate messages; reply titles stay within 20 characters. One placeholder number everywhere: +233 30 000 0000. | Locked (owner) | 8 |
+| D-80 | **iPhone Safari baseline and accessibility** (ax2): viewport-fit=cover, safe areas, 100dvh, 16px inputs, theme-color (light/dark), no tap highlight, :active states, overscroll containment, one-time-code autofill and paste, help in a consistent place, focus trap/return in sheets, sticky bars never hide focused fields. | Locked (owner) | 2.6, 11 |
+| D-81 | **Paystack 1.95% is added on top of Featured prices** (same gross-up as tickets: total = price / 0.9805). Example: Accra homepage 7 days GH¢ 700.00 + Paystack fee GH¢ 13.92 = GH¢ 713.92. Shown as price, Paystack fee and total on p1 and the fe3 receipt. (owner t111u) | Locked (owner) | 6.1 |
+| D-82 | **Admin and legal pages have their own back arrow**: ad3–ad13 go back to the admin dashboard (ad2; ad4 back to ad3); lg1–lg3 and ck1 go back to the previous screen (d1 when opened directly). (owner t111u) | Locked (owner) | 3, 12 |
+| D-83 | **Featured slots per day (owner t112u): 3 for each placement.** Accra homepage 3 a day; top of a category 3 a day per category per city; all 4 cities 3 a day. Each city's Featured row shows at most 3 events a day, and all-4-cities slots count toward each city's 3: Accra homepage slots on sale for a day = 3 minus all-4-cities slots sold for that day; the other 3 cities' rows are filled only by all-4-cities slots. When a day is full it can't be picked. Revisit after slots sell out regularly. | Locked (owner) | 3.2, 6.1 |
+| D-84 | **Featured date picker shows availability (owner t113u).** p1 has a month calendar for the chosen placement: open days look normal; days with 1–2 of 3 spots left show "N left"; full days are greyed, crossed out, labelled "Full" and can't be tapped (aria-disabled); days after the event are dimmed. A run (3 days / 7 days / until event) can't cross a full day. Availability counts all-4-cities slots toward each city's 3 (D-83) and is re-checked when paying, so a day that fills while the organiser is paying is refused before charging. | Locked (owner) | 3.2 |
+| D-85 | **Date-change limit (owner t118u):** an organiser can change an event's date at most **2 times**, and each new date must be within **90 days** of announcing the change. Going past either limit means the event counts as cancelled and buyers get the ticket price back (fees non-refundable, D-41). Each allowed change still gives buyers the 14-day keep-or-refund choice (D-42). Screens: m13 and md1 show "Date changes left: N of 2"; md1's date picker only allows dates up to 90 days ahead; md2 is the blocked state (0 of 2) offering Cancel event (m14). Server enforces both limits. | Locked (owner) | 6.4 |
+| D-86 | **Sign-in order, phone and desktop (owner t123u D1):** 1) Continue with Google; 2) email, then a 6-digit code **and** a one-click "Sign in" link in the same email (10 minutes, single use; a link opened in a different browser asks "Sign in on this browser?" first, a2l); 3) "Use WhatsApp instead": the same 6-digit code on WhatsApp (a2w); 4) passkey **optional**, offered only when the browser reports passkey support (WebAuthn conditional UI / autofill and a small "Use a passkey" link), never the main or only path. Password stays optional. No "Face ID" wording anywhere: say "your device's fingerprint, face or PIN, or your phone". Code fields: 6 segmented boxes, type with the keyboard, paste the whole code, `autocomplete="one-time-code"`, `inputmode="numeric"`, auto-submit on the 6th digit; no on-screen keypad drawn on desktop. | Locked (owner) | 3.1, 11 |
+| D-87 | **Confirm it's you (step-up) (owner t123u D4):** before a payout account change, email change, cancel event or refunds, account delete, and adding or removing co-hosts or gate staff, the user confirms with a 6-digit code by email (default) or WhatsApp, or a passkey if the device has one. A confirm lasts 10 minutes and covers that one action only; a recent Google sign-in does not count. Phone change keeps its WhatsApp + email check (ph1–ph3). Frames sx1, sx2. | Locked (owner) | 3.1, 3.3, 11 |
+| D-88 | **Payout account change (owner t123u D4):** after a change (po1 → sx1), payouts are held for 24 hours, the old MoMo number gets a WhatsApp alert and the organiser gets an email; "Not you? Freeze payouts" stops payouts and opens support (po2). The new account must be in the Ghana Card name. Backend enforces the hold. | Locked (owner) | 6.3, 11 |
+| D-89 | **Admin second step (owner t123u D5):** owner signs in with Google, then a passkey or hardware security key (ad1b): this device's fingerprint, face or PIN, a phone via QR, or a USB/NFC key. Backup: authenticator app (TOTP) code or one of 10 printed single-use recovery codes (ad1c). Email and WhatsApp codes never work for admin. | Locked (owner) | 11.1 |
+| D-90 | **Desktop drawings (owner t123u D2, D3, D6):** keep the thin browser bar, no phone address pill; one search box (header), holding the query on /search; Help hides the header search so only "Search help" shows; desktop says "this device", not "this phone"; "Add to Apple Wallet" becomes "Send the Wallet pass to my phone" on desktop; desktop buttons size to content (max 360px) except in side panels and dialogs; the page behind a desktop dialog is the desktop Discover, inert. Guest list rows have a visible ⋯ menu (swipe is only a phone shortcut). | Locked (owner) | 2.6 |
+| D-91 | **Change email (owner t124u, amends D-87):** a9 Email → Confirm it's you with a code to the **current** email (or WhatsApp to the account phone, or a passkey) → enter the new email (refused if another account uses it) → 6-digit code to the **new** email (10 minutes, 3 tries, resend after 60 s) → changed. The old email gets a notice with a single-use "Not you? Secure account" link valid 7 days: it puts the old email back, removes the new one, signs out every session and pauses payouts 24 hours for sellers. Google sign-in stays linked to the Google account, not the contact email. Frames sx1e, ec1, ec1e, ec2, ec2e, ec3, ecm, ec4 (+ `-dt` except ecm). | Locked (owner) | 3.1, 8, 11 |
+
+## t127u fix pass additions (30 Nov 2026, owner t130u "Start the fixes with everything else as you recommended", "After launch"), draft, not pushed
+| ID | Decision | Status | Spec § |
+|---|---|---|---|
+| D-92 | **Fixed-theme screens:** the gate scanner (s12, sc1–sc8), scan verdicts (s13a–s13d), the live ticket (s07, mt1, mt2, s07a), toasts and drawings of other apps (Paystack, WhatsApp, email clients, Wallet passes, OS keyboards) keep one look in light and dark. Everything else follows the Appearance setting. Tokens added: `--surface`, `--on-accent`, `--field-border` (3:1 on both themes), `--ph`, dark `--danger` #FF8A80, `--ink-2`, note tints `--note-warn/ok/amber/danger`, `--gold-ink`; the public footer is always #16120E. | Locked (owner) | 2.6 |
+| D-93 | **Fee names:** "Booking fee" (6% + GH¢1.50, includes email and WhatsApp delivery) and "Payment fee" (1.95%) on every screen, receipt, email, legal page and admin view. | Locked (owner) | 4, 5 |
+| D-94 | **All-in prices on every card** (Discover, category, search, host, saved, related rows) with decimals, plus "Prices include all fees". Amends the earlier "seller price, no decimals, Fees shown at checkout" rule. Money never wraps (non-breaking space after GH¢). | Locked (owner) | 4 |
+| D-95 | **Payment fee on free-event packs and WhatsApp add-on:** packs GH¢25/50/75/125 become GH¢25.50/50.99/76.49/127.49 (price / 0.9805), shown as price + payment fee + total, as on Featured (D-81). | Locked (owner) | 4.4 |
+| D-96 | **Wallet button per platform:** iPhone "Add to Apple Wallet", Android "Add to Google Wallet" (s06a, s07a, w1a → gw1), desktop "Send the Wallet pass to my phone". Android install tip pw1a next to the iPhone tip pw1. | Locked (owner) | 5 |
+| D-97 | **Sign-in returns to where it started** (event page, checkout with the hold kept, Saved…); the account menu only when sign-in started from the avatar. | Locked (owner) | 3.1 |
+| D-98 | **Closing checkout keeps the hold** until its timer ends; the event page shows "2 tickets held for 7:42 · Continue" (b1h). Back from checkout goes to Choose tickets. | Locked (owner) | 4.2 |
+| D-99 | **Related rows on the event page:** "More from {organiser}" (max 4 upcoming) and "More like this in {city}" (max 6, same city and type of event, next 30 days, max 2 per organiser, at most one Featured card, in slot 2, always labelled). Hidden when empty; not personalised ("Never based on what you browse"); placed below the details; on sold-out, ended and cancelled pages the rows move up under the status. Desktop: "More from" in the left column, "More like this" as a grid below. No Follow at launch. | Locked (owner) | 2.3 |
+| D-100 | **Lineup and Good to know:** optional blocks on the event page (artists or speakers with role and set time; age, doors and last entry, re-entry, dress code, parking, access, refund line added automatically). Edited in c1l from Manage event. | Locked (owner) | 2.3, 6 |
+| D-101 | **Share kit:** each event gets a short link `myticket.gh/s/{code}` and a printable A4 QR poster (PDF) plus QR PNG (qp1, from Manage event and the "no sales yet" state). The poster QR opens the event page; it is never a ticket. | Locked (owner) | 6 |
+| D-102 | **Events over several days and day passes:** up to 7 consecutive days, each with its own times; passes per day plus a full pass; one QR per ticket, the scanner admits it once per day it covers; capacity counted per day (c1m, s03m). | Locked (owner) | 6, 7 |
+| D-103 | **Promoter tracking links:** `?p={code}` per promoter (pl1, pl2); a sale counts for the last link opened within 7 days before payment; organisers see opens, tickets and sales per link; promoters never see buyer data; paying promoters is outside My Ticket. | Locked (owner) | 6 |
+| D-104 | **Footer and board clean-up:** "Report an event" opens a report form with an event-link field (rp2); "Delete my data" leads to the account deletion steps (sign in, then da1); Contact us shows a sent state (ct2). Legacy wide frames d2, e1, wd1–wd5 are archived (superseded, kept as backup); their two-pane and dashboard ideas are now in the -dt frames. | Locked (owner) | 9, 12 |
+| D-105 | **"Organiser pays the fees" is after launch.** Recorded only; buyers pay the fees at launch. | Deferred (owner t130u) | 4 |
+| D-106 | **Fonts unchanged.** Syne and JetBrains Mono subsets lack ɛ/ɔ/Ɛ/Ɔ; those letters fall back to Inter. No font change. | Locked (owner) | 2.6 |
+| D-107 | **In-place actions with toasts:** Save toggles in place ("Saved · See saved", Undo); leaving a waitlist shows a toast with Undo; admin queue actions open the next item with a toast; wrong phone or email codes show an inline error (ph2e, ph3e); a rejected coupon offers "Try another code". | Locked (owner) | 2.6, 3, 11 |
+| D-108 | **Back and close return to the opener** (Help centre, calendar and share sheets). | Locked (owner) | 2.6 |
+
+## t133u loophole-review additions (30 Nov 2026, owner t133u "do that and approve all recommendation"), draft, not pushed
+
+Source: `reviews/agent-loophole-review.md` (decisions 1–13). Screens and briefs are not updated yet.
+
+| ID | Decision | Status | Spec § |
+|---|---|---|---|
+| D-109 | **My Ticket controls payout timing (refund funding).** Every organiser's Paystack subaccount is set to manual settlement. The backend requests settlement each working day for accounts that aren't held, so normal payouts still arrive the next working day. Holds (D-88 24 hours, freeze, over-cap money, refund recovery) simply skip that day's request. Refunds are paid from held money first; anything already paid out becomes an organiser debt, recovered from later payouts. Amends D-49 and D-88. **Pending Paystack confirmation** of manual settlement and how it is triggered, refunds on settled split transactions, and MoMo refunds to the same wallet. | Locked (owner t133u); Paystack check open | 2.3, 6.2, 6.4 |
+| D-110 | **Late and duplicate payments are refunded automatically, ticket price only (amended by D-122, owner t134u: refunds never include fees).** One order per hold (idempotency key per order). A payment that arrives after the timer issues the ticket if stock and the sales cap still allow it; otherwise the ticket price is refunded automatically. A second successful charge on an order that is already paid has its ticket price refunded automatically. The booking fee and payment fee are never refunded. Buyer copy says "No money has been taken so far" (never "No money was taken" before the outcome is final), and says the fees are non-refundable. New states: still checking (s05c), late success (s06L), auto-refund notice (+ email em6 and a WhatsApp message); "Check payment status" on s05b. | Locked (owner t133u, amended t134u) | 5, 6.3 |
+| D-111 | **A WhatsApp code alone can't change a payout account or cancel an event.** Those two actions need an email code or a passkey. The phone number is verified with a WhatsApp code at sign-up (a3); a3's "We never use it for sign-in codes" line is removed. Amends D-87. | Locked (owner t133u) | 3.1, 11 |
+| D-112 | **Confirm it's you before adding a passkey, setting or changing a password, or removing a sign-in method,** plus an email and WhatsApp alert each time. Amends D-87. | Locked (owner t133u) | 3.1, 11 |
+| D-113 | **Events over several days (amends D-102):** (1) no Wallet backup QR for passes that cover more than one day (single-day passes keep it per D-44); (2) a "day" is that session's own start-to-end window (e.g. 4 PM–1 AM is one day); (3) a pass is sold out when any day it covers is full. *Proposed with it, not yet asked:* transfers close 1 hour before the first session the pass covers; cancelling one day refunds that day's share. | Locked (owner t133u); 2 details to confirm | 6, 7 |
+| D-114 | **Transfers:** the sender can cancel a transfer while it is unclaimed; an unclaimed transfer returns to the sender automatically at the 1-hour cut-off (D-43). One claim deadline on every screen: the cut-off. | Locked (owner t133u) | 3.1, 7 |
+| D-115 | **Free guest-list tickets and 100%-off coupons are allowed.** A ticket that costs GH¢ 0 counts as a free ticket: it uses the event's free 100 and pays no booking or payment fee. A discount can never be more than the ticket price. *Open:* whether GH¢ 0 tickets beyond the free 100 need a pack (D-40), as free events do. *Closed by D-134: they do.* | Locked (owner t133u); 1 detail open | 3.2, 6.1 |
+| D-116 | **Organisers can buy more free-event tickets after publishing,** in the same packs with the payment fee (D-95). m0 and s10 get a "Free tickets running out · add a pack" state. | Locked (owner t133u) | 4.4, 6.1 |
+| D-117 | **Co-host permissions:** co-hosts can edit event details, manage guests and make coupons up to 50% off. Only the owner can move the date, cancel the event or buy Featured. Payouts stay owner-only. *Open:* WhatsApp sales toggle, visibility, ticket prices and scanner unlock for co-hosts. *Closed by D-138: owner only.* | Locked (owner t133u); some actions open | 3.2, 11 |
+| D-118 | **Organisers see only each buyer's name and ticket type** (rewritten, owner t136u: "keep buyer's name and ticket type"). They don't see the buyer's phone number or email, in any organiser or co-host view or export. The Privacy page stays as it is (lg2: "The organiser of the event you attend (name and ticket type)"). The backup code is still hidden from organiser and co-host views (m9). *Replaces the t133u wording "Organisers see their buyers' full phone and email".* *Screens (owner t136u "Remove phone and email from organiser screens, keep last 4 digits at the gate"):* organiser screens show no buyer phone or email (m8 and m8-dt guest list: rows show only name and ticket type, search is "Search name or code"; m9 and m9-dt guest detail: name only, gate hint "Ask for the name on the ticket"). The gate keeps the last 4 phone digits to confirm the right person (s12, sc4, s13c unchanged; master spec §7.3 "search by name or phone" stays for gate staff). rp1 keeps the refund-destination digits (not buyer contact). m9 and m9-dt no longer show the backup code (owner t137u "yes"). *Still open:* whether the organiser guest export (CSV, the m8 "Download list" button) stays, and what columns it has. *Closed by D-139: it stays, with Name, Ticket type and Checked in only.* | Locked (owner t133u, rewritten t136u) | 3.2, 11.3, 14 |
+| D-119 | **A Featured slot not reviewed before its day starts doesn't run,** and the Featured price for that day is refunded; the 1.95% payment fee is not refunded (amended by D-122, owner t134u). This now matches a refusal (D-65). | Locked (owner t133u, amended t134u) | 3.2, 6.4 |
+| D-120 | **Gate staff sign in with a personal link plus a one-time code.** The link is per person and revocable. On first open, a 6-digit code goes to the invited phone or email. The gate pack is bound to that device. No My Ticket account is needed (m11 copy changes). | Locked (owner t133u) | 3.3, 7.3, 11 |
+| D-121 | **Orders over the sales cap are blocked.** The cap counts paid ticket prices plus live holds across all of the organiser's events, inside the hold transaction. An order that would cross the cap is refused with clear copy. All of that organiser's events pause at the cap. Only late payments (D-110) can go over it, and that money is held (D-109). | Locked (owner t133u) | 4.4, 6.2 |
+
+## t134u additions (30 Nov 2026, owner t134u "refunds never includes fees, keep rotating qr, approve everything else"), draft, not pushed
+
+| ID | Decision | Status | Spec § |
+|---|---|---|---|
+| D-122 | **Refunds never include fees (global).** Every refund returns the ticket price only (or, for Featured, the slot price only). The booking fee and the payment fee are never refunded, in every case: organiser cancels (D-41); date-change refunds (D-42); events treated as cancelled after the date-change limits (D-85); late or duplicate payments (amends D-110); Featured refused (D-65), not reviewed in time (amends D-119), removed after auto-approval (D-131) or unused days on a cancelled event (D-64); events shut down or washed out (master spec §6.4). Supersedes every "full refund", "full amount paid", "100% of what they paid" and "everything back, including fees" line in the master spec. | Locked (owner t134u) | 0, 3.1, 3.2, 4.4, 6.3, 6.4 |
+| D-123 | **No 15-second QR mode (replaced, owner t135u: "Just the normal 30-second rotating QR, drop 15-second mode").** Only the normal 30-second rotating QR ships (spec §0, §7): one slice either side at the scanner, the offline gate pack and "Screenshots won't scan" all stay as they are. The optional 15-second mode is dropped, with no admin toggle and no 15-second countdown. Closes master spec §16 open question #13 as "no 15-second mode". ~~Earlier t134u wording: "The 15-second rotating QR mode is in for launch"~~, now withdrawn. Admin proposal item 12 stands as recommended: not at launch. | Locked (owner t135u) | 0, 4.2, 7, 16 |
+| D-124 | **Featured is approved automatically** when all 8 checks pass: organiser verified with no flags (1 clean event, or 30+ days with no flags); event public, on sale and on or after the slot dates; text moderation; poster moderation; no outside phone numbers or payment links in the text; no match on the owner's famous-names list; price within GH¢ 5–5,000 (and later the category and city median band); slot availability re-checked at payment. Any failed check goes to ad13. The system never refuses. Unreviewed slots follow D-119. *Copy (owner t136u "leave featured"):* the p1, fe1 and fe3 wording "usually within 2 hours" stays unchanged for now; the "Most slots go live within minutes" copy is not applied. | Locked (owner t134u; copy note t136u) | 3.2 |
+| D-125 | **Moderation service:** OpenAI's free Moderation API (`omni-moderation-latest`) checks event text and posters. lg2 Privacy names it as a processor (US). Secret name only: `OPENAI_API_KEY`, set through a secure box, staging first. Reading text on posters (OCR) comes later. | Locked (owner t134u) | 11, 14 |
+| D-126 | **Organiser verification:** the Ghana Card is checked by hand at launch. The payout account name is compared automatically with the Ghana Card name (Paystack account-name lookup; MoMo support to confirm with Paystack); a mismatch sends gp1 "Needs a fix" automatically. A paid ID service comes later. | Locked (owner t134u); Paystack check open | 11.4 |
+| D-127 | **Cap raises up to GH¢ 10,000 are approved automatically** when the checks pass: verified with names matching, no open report, freeze or debt, account 14+ days old, request ≤ capacity × average price, and 1+ past event with check-ins. Money above the old GH¢ 3,000 is held until that event ends cleanly (D-109). Otherwise the request goes to ad8. No automatic yes after a timeout. Above GH¢ 10,000 always needs the owner (D-47). | Locked (owner t134u) | 4.4, 6.2 |
+| D-128 | **New events publish straight away** after text and poster moderation. A flag or famous-name match keeps the event live but holds its payouts and blocks Featured until the owner looks. Only a clear safety hit unpublishes it at once (reversible, logged). | Locked (owner t134u) | 3.4 |
+| D-129 | **Reports protect automatically:** 1 believable "scam" or "pay outside the app" report from a ticket holder holds that event's payouts and blocks Featured; 3 reports from different people in 24 hours (or 2 from ticket holders) also pause sales; 2+ "didn't happen" reports from ticket holders after the event hold payouts. Dismiss, freeze, cancel and refunds stay with the owner. Holds stay until reviewed. | Locked (owner t134u) | 6.5, 3.4 |
+| D-130 | **Refund safety stop:** if an organiser's cancellation would leave them owing more than GH¢ 2,000, or needs more than My Ticket's Paystack balance, the part covered by held money is refunded at once (ticket price only, D-122). The rest waits for the owner, and buyers see "Refund in progress". | Locked (owner t134u) | 6.4 |
+| D-131 | **Removing an auto-approved Featured slot:** the Featured price for the unused days is refunded; the payment fee is not (D-122). | Locked (owner t134u) | 3.2 |
+| D-132 | **The 24-hour payout-change hold releases automatically** when the new account name matches the Ghana Card and nothing is flagged (no freeze, no more than 1 change in 30 days, not within 72 hours of an event, no open report). Otherwise the owner decides. | Locked (owner t134u) | 6.3, 11 |
+| D-133 | **The master spec's GH¢ 15,000 hand-check rule (§3.4 #2) is dropped,** because raises above GH¢ 10,000 already need the owner. Automatic rules can only approve or hold, never refuse, freeze, cancel or move money somewhere new. Every rule is logged as "System" in ad11 and can be switched off on a new admin page, ad14 "Automatic rules" (passkey re-check). Person-only items: Ghana Card check at launch, raises above GH¢ 10,000, refunds outside the rules, chargebacks, freezes, blocks, staff, check-in reversal, ledger-mismatch restart. Date changes stay automatic; a date change on an event with an open report or held payouts keeps those payouts held until the new date passes cleanly (one line in md1). | Locked (owner t134u) | 3.4, 11 |
+
+*Screens t138u (owner t138u "do that"):* D-110 s05g, s05c, s06L, s06R, em6, em7, wa19, s05/s05b copy · D-111 a3v, a3 copy · D-112 sx1p, em8, a9 row · D-113 s07m, s03m, c1m · D-114 t6, t7, t3, t4 · D-115 m8g, m4z · D-116 m0f, fp1 (s10 state not drawn yet) · D-117 m10r, m10, m11 · D-120 sc0, m11, gs1 · D-121 s04x · D-124 to D-133 ad14, ad5f, ad13, ad4, ad5, ad6, ad2 · loophole B-04 random ticket and refund addresses, pp0. Desktop organiser nav "Messages" removed (deferred feature).
+
+## t140u additions (30 Nov 2026, owner t140u "approve", all 7 gap recommendations), draft, not pushed
+
+| ID | Decision | Status | Spec § |
+|---|---|---|---|
+| D-134 | **Free events show "Free tickets running out" on the event dashboard** (s10f) as well as Manage event (m0f), with "Add a pack" (fp1). Completes D-116. Free tickets past the first 100 still need a pack (D-40, D-115 open point closed: GH¢ 0 tickets beyond the free 100 need a pack too). | Locked (owner t140u) | 4.4, 6.1 |
+| D-135 | **"Refund in progress" when the refund safety stop applies (D-130):** organiser view rp1w (held money refunded at once, the rest waits for My Ticket, the organiser owes the rest) and admin view ad7w ("Waiting for you" tab in ad7, "Refund the rest" or "Keep waiting"). Ticket price only (D-122). *Not drawn:* the buyer's own "Refund in progress" ticket state. *Drawn in t141u as tk7 (D-141).* | Locked (owner t140u) | 6.4 |
+| D-136 | **Adding a passkey (amends D-112):** confirm-it's-you stays, but it is skipped when the user signed in less than 10 minutes ago, so a4 right after sign-up asks no code. An email and WhatsApp alert (em8) always goes out. sx1p copy says so. | Locked (owner t140u) | 3.1, 11 |
+| D-137 | **Removing a sign-in method** needs confirm-it's-you (D-112): a9r sheet ("Remove Google sign-in?") → sx1p → a9, plus the alert. The email code can't be removed. **Wrong sign-up code:** a3ve (2 tries left, Send a new code, Change number). | Locked (owner t140u) | 3.1 |
+| D-138 | **Co-hosts can't** change ticket prices, change visibility, use WhatsApp sales or unlock a locked scanner. Owner only (closes the D-117 open points). m10r and m10 updated. | Locked (owner t140u) | 3.2, 11 |
+| D-139 | **Organiser guest-list download stays** (m8 "Download list" → m8d): a CSV with only Name, Ticket type and Checked in. No phone, email or backup code (closes the D-118 open point). | Locked (owner t140u) | 3.2, 14 |
+| D-140 | **The "refund" icon is added to the icon set** (app.js), so md1, md2 and b1s stop showing a blank space. | Locked (owner t140u) | design system |
+| D-141 | **Buyers see "Refund in progress" on their ticket** when the refund safety stop holds part of a cancellation refund (D-130): tk7 (phone + tk7-dt) shows the ticket price only (GH¢ 250.00 to the original MoMo), "Fees are non-refundable", and "usually takes up to 5 working days"; it turns into tk3 "Refunded" once sent. *The timing is pending Paystack confirmation* (refund times for MoMo and card, and how long the owner check may take). Owner t141u "yes". | Locked (owner t141u); timing pending Paystack | 6.4 |
+
+## t146u additions (30 Nov 2026, owner t146s895), draft, not pushed
+
+| ID | Decision | Status | Spec § |
+|---|---|---|---|
+| D-142 | **"Free tickets running out" shows from 90 of the free 100** (90 used, 10 or fewer left) on Manage event (m0f) and the event dashboard (s10f), with "Add a pack" (fp1). The screens draw the state at 92 of 100 ("8 left"); no copy names the number 90. Completes D-116 and D-134. | Locked (owner t146u) | 4.4, 6.1 |
+| D-143 | **The third mobile money network is called "AT Money"** everywhere buyers and organisers pick a network or see it named (checkout s04, tw1, tw2, s04x; WhatsApp wa8; payout set-up s17; payout change po1, sx1, sx2; the "ways to pay" list on Discover d1), as Paystack names it. Never "AirtelTigo". Amends the D-57 wording. The small payment-logo badges in footers still show the brand mark "AT", like "VISA"; owner to confirm if those should read "AT Money" too. | Locked (owner t146u) | 6.3, 8 |
+
+## SPEC-changes.md
+# docs/SPEC.md changes (v12, 29 Nov 2026; brought up to D-143 on 30 Nov 2026, t146u)
+
+Edit `docs/SPEC.md` on branch `spec/master-spec` only. Change only what is listed. Keep section numbers. Add a line under the title: "Updated 30 Nov 2026 with the owner's locked decisions D-38 to D-143 (see DECISIONS.md)."
+
+## 0. One-page summary
+- Fees line: "6% + GH¢1.50 per paid ticket, all-in, email and WhatsApp included; buyer also covers Paystack 1.95% inside the all-in price."
+- Free events: "first 100 free, then GH¢0.50 per ticket in packs (50/100/150/250 = GH¢25/50/75/125); WhatsApp GH¢0.50 per ticket add-on."
+- Payouts: replace any 24-hour escrow / "Mode B later 24 hours after event" wording with "Mode A next-day payouts with sales limits (GH¢3,000 → GH¢10,000, higher on request)."
+- Cities: Accra, Kumasi, Tema, Takoradi. No SMS.
+
+## 2. Locked decisions
+- 2.2 Fees: replace "6% + GH¢1 per ticket" with D-38 and D-39; replace the free-event "GH¢1 each, exact GH¢0.50–GH¢1 TBD" text with D-40; remove the GH¢3 WhatsApp charge.
+- 2.3 Payouts: D-49 (Mode A, caps, limit requests); remove 24h escrow / Mode B.
+- 2.4 Tickets and QR: add D-44 (Wallet fixed single-use backup QR, on by default, old passes keep working, Google Wallet kept) and D-43 (transfers close 1 hour before).
+- 2.7 Product: add D-48 (deferred features hidden), D-51 (daily email on by default), D-52 (Find my tickets by WhatsApp or email), D-53 (no SMS), D-54 (4 cities).
+
+## 3. User journeys
+- 3.1 Buyer: date change → keep or refund within 14 days, default keep (D-42); transfers close 1 hour before (D-43); Find my tickets code by WhatsApp or email (D-52). Checkout has no registration questions step at launch.
+- 3.2 Organizer: no registration questions, no message-all-guests, no drag to reorder at launch (D-48); can unlock a locked scanner (D-46); can request a higher limit (D-49); daily email on by default (D-51).
+- 3.3 Gate staff: backup-code lock D-46 (5 wrong codes → 5-minute lock on code entry, QR never locked, organiser can unlock).
+- 3.4 Admin: owner only at launch, support role later, raises above GH¢10,000 need the owner (D-47). Screens ad1–ad12.
+
+## 4. MVP scope by slice
+- 4.3 Slice 3 scanner: add the backup-code keypad (no look-alike characters), the 5-try / 5-minute lock, and the organiser unlock (sc5–sc8).
+- 4.4 Slice 4: rename "Organizer payouts with escrow (and refunds)" to "Organizer payouts, sales limits and refunds"; replace escrow content with D-49; refunds per D-41 and D-42.
+- 4.5 Later: add the D-48 list.
+
+## 6. Payments, escrow, refunds and fraud
+- 6.1 Prices and fees: D-38, D-39, D-40 with a worked example: GH¢100 ticket → fee GH¢7.50 (6% + GH¢1.50) → Paystack 1.95% on the total, all shown as one all-in price.
+- 6.2 Payout timing: D-49 replaces escrow.
+- 6.4 Cancellations and postponements: organiser cancel → ticket price back, fees non-refundable (D-41); date change → keep or refund within 14 days, default keep (D-42). Remove "full refund including fees".
+
+## 7. QR codes and the scanner
+- 7.1: Wallet backup QR (D-44).
+- 7.4: add the backup-code check and the lock (D-46).
+
+## 8. WhatsApp and notifications
+- Email and WhatsApp included in the fee for paid events; GH¢0.50 per-ticket WhatsApp add-on for free events; no SMS (D-53); daily organiser email on by default (D-51); Find my tickets code by WhatsApp or email (D-52); organiser alert when a scanner locks (D-46).
+
+## 11. Security and privacy
+- 11.1: admin owner-only allow-list, passkey, audit log for every admin action and every scanner lock/unlock (D-46, D-47).
+- 11.2: backup-code guessing → lock (D-46).
+- 11.3: payment records kept 6 years, also after account deletion (D-45).
+
+## 14. Legal and business prerequisites
+- Legal pages stay drafts until legal review (D-50).
+
+## 16. Open questions
+- Remove questions now decided (fees, free-event pack price, WhatsApp price, escrow vs caps, lock time, admin roles).
+- Keep or add: real support WhatsApp number and emails (D-55); when to add the support role.
+
+## Appendix A. Superseded values
+- Add rows: "6% + GH¢1" → D-38; "GH¢1 per free ticket (TBD)" → D-40; "WhatsApp GH¢3" → D-38/D-40; "24h escrow / Mode B" → D-49; "full refund including fees" → D-41.
+- In the "Kept from the older documents" paragraph, remove "the full-refund guarantee including fees" and change "the 14-day postponement refund window" to "the 14-day date-change keep-or-refund window (default keep)".
+
+## v13: WhatsApp ticket buying (D-56 to D-62)
+- 0. Summary: add "Buy in the My Ticket WhatsApp chat too (MoMo prompt, same all-in price)."
+- 2.7 Product: add D-56, D-60. Remove "WhatsApp only delivers tickets" wording wherever it says buying happens only on the website.
+- 3.1 Buyer: add the WhatsApp journey (D-56 to D-59), screens wa1–wa17.
+- 3.2 Organizer: WhatsApp sales toggle per event, on by default (D-60, wm1).
+- 4.1 Slice 1: add WhatsApp buying (chat state machine, MoMo Charge, pay-link fallback) on the same holds and verify-before-issue path.
+- 6.3 Payment flow: add the MoMo Charge path with 180 s approval and failure handling (D-57, D-58).
+- 6.5 Fraud: fake numbers and fake pay links; official-chat line; per-phone limits (D-61).
+- 8. WhatsApp: own number and WABA, inbox/outbox, 24-hour window, templates after the prod domain, STOP/START, HELP with a separate support number (D-59, D-62).
+- 11.1/11.2: webhook HMAC fail-closed, secret names only, no PII in logs (D-62).
+- 16. Open questions: Paystack MoMo Charge access; real WhatsApp number, display name and business verification; template wording.
+
+## v13: hosting on Cloudflare (D-63)
+Full text: `SPEC-hosting-change.md` (same folder).
+- 0. Summary and 2.5 Stack: replace "Vercel" hosting with "Cloudflare Workers (Next.js via OpenNext)".
+- 9.1 Diagram: replace the Vercel box with "Cloudflare Workers (Next.js, static assets)"; keep Supabase, Paystack, Resend, WhatsApp Cloud API, PostHog, Sentry.
+- 9.2 Choices: hosting = Cloudflare (free tier allows commercial use; Vercel paused/Hobby non-commercial). Replace any Vercel cron with pg_cron + pg_net (outbox worker) or Cloudflare Cron Triggers.
+- 9.4 Environments: local → Cloudflare preview/staging Worker → production Worker (locked, owner approval). Env vars → Cloudflare Worker secrets (names only) and `wrangler.jsonc` vars.
+- 11.1 Security: secrets set with wrangler or the Cloudflare dashboard, never in code or logs; WAF/rate limiting via Cloudflare.
+- 12. How we build: preview deploys on Cloudflare instead of Vercel previews.
+- 13. Costs: replace Vercel lines with Cloudflare Workers (free tier; Workers Paid about $5/month if limits are reached).
+- Appendix A: add "Vercel hosting" → superseded by D-63.
+
+## v13.1: fix pass, Featured, layouts, theme, account (D-64 to D-85)
+
+- **2.6 Platforms and design:** wide Luma-style layout at 768+ for every screen (D-67); light by default, dark follows the system, Appearance setting System / Light / Dark (D-68, D-69); iPhone Safari baseline and accessibility rules (D-80). Design files: `designs/v13.1/tokens.css`, `tokens.json`, `COMPONENTS.md`; Figma file AJNsqlKKJoUXt4C0KbZO57: phone board node 87-2 (285 frames) and desktop board node 91-2 (204 frames), sent t143u. **Desktop (t120u):** every app screen has a full desktop frame `<id>-dt` (155 frames at t120u, 204 after t127u–t141u; 1440 wide) with the desktop header, the full public footer on public and buyer pages and a slim footer on organiser and admin tools; these frames are the source of truth at 768+. 63 screens have no desktop frame on purpose (WhatsApp and email screens, scanner camera and gate-staff link, wallet passes, iPhone tip, deferred).
+- **2.7 / 3.2 Featured:** in for launch with prices GH¢100 / 40 / 250 per day plus the Paystack 1.95% on top (D-81), owner review; a refused slot gets the Featured price back without fees, and unused days are refunded if the event is cancelled (D-64, D-65). Remove Featured from the deferred list (D-48).
+- **3 / 12 Navigation:** admin and legal pages get their own back arrow (D-82).
+- **3.1 Buyer and account journeys:** Google routing (D-66); phone change with WhatsApp + email codes, name and password edits (D-70); web coupons (D-75); timer warnings (D-77); back rule (D-76); code and ticket states (D-78).
+- **6.1 Fees:** WhatsApp prices all-in (D-72); free WhatsApp claiming is free, the GH¢0.50 add-on covers only messages we send first (D-71); featured slot prices (D-64).
+- **8 WhatsApp and notifications:** separate link and reply messages, one placeholder number (D-79); organiser alerts by WhatsApp + email, no web push (D-74).
+- **1.3 Scope:** English only at launch (D-73).
+- **3.2 Featured slots:** 3 a day per placement; each city row shows at most 3, all-4-cities slots count toward each city's 3 (D-83). p1 date picker shows Open / N left / Full, full days can't be picked (D-84).
+- **6.4 Date changes (t118u):** at most 2 date changes per event, each new date within 90 days of announcing the change; past either limit the event is treated as cancelled and buyers get the ticket price back, fees non-refundable. Each change keeps the 14-day keep-or-refund window (D-42). Screens m13, md1 (changes left + 90-day picker), md2 (no changes left → Cancel event) (D-85).
+
+## t123u: desktop sign-in, confirm it's you, admin second step (D-86 to D-90), draft, not pushed
+- **3.1 Sign-in:** Google, then email code or one-click link, then WhatsApp code, then an optional passkey only when the device supports it; code boxes support keyboard, paste and one-time-code autofill (D-86).
+- **3.1 / 3.3 / 11 Confirm it's you:** 6-digit code by email or WhatsApp, or passkey, valid 10 minutes for one action: payout change, email change, cancel or refund, account delete, co-hosts and gate staff (D-87).
+- **6.3 Payouts:** 24-hour hold plus WhatsApp alert to the old number after a payout-account change (D-88).
+- **11.1 Admin:** Google plus passkey or security key; authenticator app and printed recovery codes as backup; no email or WhatsApp codes (D-89).
+- **2.6 Desktop drawings:** single browser bar, one search box, "this device" wording, Wallet pass sent to the phone, content-width buttons (D-90). Design files: `designs/v13.1/DESKTOP-REVIEW-t123u.md`, frames a2w, a2l, sx1, sx2, po1, po2, ad1b, ad1c (phone and `-dt`).
+- **3.1 / 11 Change email (t124u):** confirm with the current email, verify the new email with a 6-digit code, notify the old email with a 7-day "Secure account" undo link that restores it, signs out all sessions and pauses payouts 24 hours (D-91, amends D-87).
+
+## t127u: fix pass (D-92 to D-108), draft, not pushed
+- **2.6 Theme and tokens:** fixed-theme screens list and the new tokens (D-92); fonts unchanged with Inter fallback for ɛ/ɔ (D-106); toasts and in-place actions (D-107); back/close to the opener (D-108).
+- **4 Prices:** fee names Booking fee / Payment fee (D-93); all-in prices on every card (D-94, amends the "seller price on cards" rule); payment fee on free-event packs and WhatsApp add-on (D-95); "organiser pays the fees" deferred (D-105).
+- **4.2 Checkout:** closing checkout keeps the hold (D-98); sign-in returns to the origin (D-97, 3.1).
+- **5 Tickets:** Wallet button per platform, Android install tip (D-96).
+- **2.3 Event page:** related rows rules, lineup and Good to know (D-99, D-100).
+- **6 Organisers:** share kit with short link and QR poster (D-101); events over several days and day passes (D-102); promoter tracking links (D-103).
+- **9 / 12 Public pages:** footer report form, Delete my data path, contact sent state; legacy wide frames archived (D-104).
+- Design files: `designs/v13.1/FULL-AUDIT-t127u.md` (72 findings) and `FIXPASS-PROGRESS-t127u.md`; new frames b1s, b1h, s03m, s06a, s07a, w1a, pw1a, c1l, c1m, qp1, pl1, pl2, rp2, ct2, ph2e, ph3e, tst1.
+
+## t133u: loophole-review decisions (D-109 to D-121), draft, not pushed
+Source: `reviews/agent-loophole-review.md`. Screens and agent briefs are updated later, only with the owner's go.
+- **2.3 / 6.2 Payouts:** manual settlement on every subaccount, daily settlement request by the backend for accounts not held, so payouts are still next working day; holds skip the request; refunds use held money first, then become organiser debt (D-109, amends D-49/D-88). Add to 16 Open questions: Paystack confirmation of manual settlement, refunds on settled splits, MoMo refunds to the same wallet.
+- **5 / 6.3 Payment flow:** one order per hold; late payment → ticket if stock and cap allow, otherwise the ticket price is refunded; a duplicate successful charge → ticket price refunded; fees never refunded (D-122); copy "No money has been taken so far"; states s05c, s06L, auto-refund notice, em6 (D-110).
+- **3.1 / 11 Accounts and step-up:** verify the phone by WhatsApp code at sign-up (a3); payout change and cancel event need an email code or passkey, never a WhatsApp code alone (D-111); Confirm it's you plus an alert before adding a passkey, setting or changing a password, or removing a sign-in method (D-112).
+- **6 / 7 Multi-day events:** no Wallet backup QR on multi-day passes; a day = the session window; a pass is sold out when any covered day is full; to confirm: transfer cut-off before the first covered session, per-day refund share (D-113, amends D-102).
+- **3.1 / 7 Transfers:** cancel while unclaimed; auto-return at the 1-hour cut-off; one claim deadline (D-114).
+- **3.2 / 6.1 Prices:** GH¢ 0 tickets (guest list, 100%-off coupons) are free tickets: they use the free 100 and pay no fees; a discount never exceeds the price (D-115); free-ticket packs can be bought after publishing (D-116).
+- **3.2 / 11 Roles:** co-host can edit details, guests and coupons up to 50%; only the owner moves the date, cancels, buys Featured or touches payouts (D-117). Organisers see only each buyer's name and ticket type, never phone or email (D-118 as rewritten t136u; Privacy lg2 already says so); backup code hidden from organiser views (D-118).
+- **3.2 / 6.4 Featured:** a slot not reviewed before its day starts doesn't run and the Featured price for that day is refunded, payment fee kept (D-119 as amended by D-122).
+- **3.3 / 7.3 Gate staff:** personal revocable link plus a 6-digit code on first open; pack bound to the device; no account (D-120).
+- **4.4 / 6.2 Caps:** paid ticket prices plus live holds across all events, checked in the hold transaction; orders that would cross the cap are refused; all events pause at the cap; only late payments may exceed it, and that money is held (D-121).
+- **Appendix A:** "No money was taken" wording → D-110; "gate staff sign in with the shared sign-in sheet" → D-120.
+
+## t134u/t135u: refunds never include fees, no 15-second QR, automatic admin rules (D-122 to D-133), draft, not pushed
+- **Refunds, ticket price only (D-122).** Change these master-spec lines, which still promise fees back (only §6.4's table row was covered before):
+  - §0 (line 29) "every buyer gets a full refund (ticket plus fees)" → "every buyer gets the ticket price back; fees are non-refundable".
+  - §1 competitor table (line 64) "Full refund if the organizer cancels" → "Ticket price back if the organizer cancels".
+  - §3.1 #10 (line 151) "full refund automatically" → "the ticket price back automatically".
+  - §3.2 #8 (line 169) "automatic full refunds" → "automatic ticket-price refunds".
+  - §4.1 #8 (line 222) late payment "refunded automatically" → "ticket price refunded automatically; fees non-refundable".
+  - §4.4 #5 (line 266) "full amount paid (ticket plus fees)" → "ticket price; fees are non-refundable".
+  - §6.4 (line 430) "you get everything back, including fees" → "you get the ticket price back; fees are non-refundable".
+  - §6.4 table (line 434) → ticket price only (already listed under D-41).
+  - §6.4 table (line 436) "Unscanned tickets get a full refund" → "the ticket price back".
+  - §6.4 table (line 439) "refunded automatically" → "ticket price refunded automatically".
+  - §15 #2 (line 714, later feature: return to pool) "refunded in full" → "refunded the ticket price"; note only, out of scope at launch.
+- **Featured (D-122, D-119, D-131):** every Featured refund is the slot price only.
+- **QR, no 15-second mode (D-123, owner t135u).** Only the 30-second rotating QR ships. Remove the 15-second mode from the master spec:
+  - §2 features (line 102) "Optional 15-second mode for high-risk shows": delete.
+  - §4.2 acceptance #8 (line 239) "A 15-second mode can be switched on per event by an admin…": delete.
+  - §7 (line 478) "High-risk shows: optional 15-second mode…": delete. Line 479: drop "; two slices in 15-second mode".
+  - §16 #13 (line 743) "15-second QR mode: admin only, or organizers too?": mark closed, "No 15-second mode (D-123)".
+  - Appendix A (lines 766–767): the resolution becomes "30 seconds only, no 15-second mode (D-123)" and "one slice either side".
+- **3.4 Admin (D-124 to D-133):**
+  - automatic Featured approval (8 checks) (D-124);
+  - OpenAI moderation (Privacy page lists it; OCR later) (D-125);
+  - Ghana Card by hand plus automatic name match (D-126);
+  - automatic raises up to GH¢ 10,000 with the money above GH¢ 3,000 held (D-127);
+  - new events live and flagged ones held (D-128);
+  - report thresholds (D-129);
+  - refund safety stop at GH¢ 2,000 or our balance (D-130);
+  - automatic 24-hour hold release (D-132);
+  - drop the GH¢ 15,000 hand-check (D-133);
+  - rules can only approve or hold, are logged as "System", and can be switched off in ad14 (D-133).
+- **16 Open questions:** #13 closed, no 15-second mode (D-123); Paystack MoMo name lookup (D-126); legal review of keeping fees on late and duplicate payments (D-122, with D-50).
+
+## t136u: buyer details and Featured wording, draft, not pushed
+- **3.2 Organiser guests (D-118, rewritten):** organisers and co-hosts see only each buyer's name and ticket type. Change master spec line 163: "searchable list by name or phone … export to a spreadsheet (CSV). Organizers always see their own attendees' contact details" → "searchable list by name or ticket code … export (name, ticket type, check-in status). Organisers don't see buyers' phone numbers or email". *Open:* whether the CSV export stays at all. *Closed by D-139 (t140u): it stays, with Name, Ticket type and Checked in only.*
+- **7.3 Gate (decided t136u):** gate staff keep "search by name or phone" (line 243) and the last 4 phone digits on the verdict screens. No change.
+- **Screens done (t136u):** m8, m8-dt, m9, m9-dt no longer show buyer phone or email.
+- **3.2 Featured copy:** p1, fe1 and fe3 keep "usually within 2 hours" for now (owner t136u "leave featured"); D-124 automatic approval is unchanged.
+
+## t140u: gap decisions D-134 to D-140, draft, not pushed
+- **3.1 Account:** adding a passkey skips the code within 10 minutes of sign-in (alert always sent) (D-136); removing a sign-in method needs confirm-it's-you; the email code can't be removed; wrong sign-up code state a3ve (D-137).
+- **3.2 Co-hosts:** add "can't change ticket prices, visibility or WhatsApp sales, or unlock the scanner" to the co-host rules (D-138).
+- **3.2 Guest export:** master spec line 163 "export to a spreadsheet (CSV)" stays, with columns Name, Ticket type, Checked in only (D-139).
+- **4.4 / 6.1 Free events:** dashboard shows "Free tickets running out · Add a pack" from 90 of the free 100 (D-134; threshold confirmed by the owner in t146u as D-142; the screens draw the state at 92 of 100).
+- **6.4 Refunds:** when the safety stop (D-130) applies, organiser and admin see "Refund in progress"; buyers see "Refund in progress" (D-135; buyer ticket state drawn in t141u as tk7, D-141).
+- **Screens done (t140u):** new s10f, rp1w, ad7w, a9r, a3ve, m8d (+ -dt each); changed sx1p, m10r, m10, ad7 (+ -dt); refund icon in app.js (D-140).
+
+## t141u: buyer "Refund in progress" (D-141), draft, not pushed
+- **6.4 Refunds:** when D-130 holds part of a refund, the buyer's ticket shows "Refund in progress", the ticket price amount and "usually takes up to 5 working days" (timing pending Paystack confirmation). Screens done: tk7, tk7-dt.
+
+## t146u: free-ticket warning threshold, AT Money, guest-list frames (D-142, D-143), draft, not pushed
+- **4.4 / 6.1 Free events:** "Free tickets running out · Add a pack" shows once 90 of the free 100 are used (D-142).
+- **6.3 Payment flow / 8 WhatsApp:** the network is named "AT Money" everywhere (D-143); replace any "AirtelTigo" or bare "AT" network name in the spec text with "AT Money".
+- **Screens done (t146u):** m8g, m8d (+ -dt) now draw the corrected guest list behind their sheets (no buyer phone digits, "Search name or code", D-118); s17 (+ -dt) network choice reads "AT Money".

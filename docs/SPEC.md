@@ -1,6 +1,6 @@
 # My Ticket: Master Spec v1
 
-**Updated 29 Nov 2026** with the owner's locked decisions **D-38 to D-55** (see [`DECISIONS.md`](./DECISIONS.md)). **v13 (same date):** WhatsApp ticket buying **D-56 to D-62**.
+**Updated 30 Nov 2026** with the owner's locked decisions **D-38 to D-143** (see [`DECISIONS.md`](./DECISIONS.md)). Earlier on 29 Nov: D-38 to D-62 (fees, payouts, WhatsApp buying). 30 Nov: D-63 to D-143 (Cloudflare hosting, Featured, fee names, no 15-second QR, automatic admin rules, guest privacy, AT Money, and the rest).
 
 **Date:** 28 November 2026 (Accra time)
 **Status:** Draft for the owner's review. Nothing in this document has been built yet.
@@ -16,7 +16,7 @@
 **What it is.** My Ticket is a website (a *PWA*, which means it opens in the browser and can be added to the phone's home screen like an app) where anyone in Ghana can sell tickets to an event and anyone can buy one in under a minute with Mobile Money. Ghana first. Native iPhone and Android apps come later.
 
 **Who it is for.**
-- **Buyers** pay with MTN, Telecel or AT Mobile Money first, or a card. No account needed. They get a ticket they can open on their phone, even with no internet at the gate.
+- **Buyers** pay with MTN, Telecel or AT Money first, or a card. No account needed. They get a ticket they can open on their phone, even with no internet at the gate.
 - **Organizers** (hosts) create an event page in about a minute, share the link on WhatsApp and Instagram, and watch sales and payouts in one place.
 - **Gate staff** scan tickets with a black-screen scanner page that keeps working with no signal.
 - **You and your team (admin)** review new organizers, freeze fraud, and handle refunds.
@@ -29,9 +29,9 @@
 - **Paystack split**, **next working day**: **GH¢3,000** per event until the organiser's **first clean event**, then **GH¢10,000** per event (higher limits on request; raises above **GH¢10,000** need the owner, D-47). Refund reserve from platform fees; organizers **liable** for refunds (D-49).
 - If the organizer cancels, buyers get the **ticket price back**; **fees are non-refundable** (D-41). **Date change:** each buyer chooses keep or refund (ticket price) within **14 days**; doing nothing means keep (D-42).
 
-**How tickets are protected (locked).** Each ticket is a QR code that is digitally signed (Ed25519) and **changes every 30 seconds** (default), so a screenshot sent over WhatsApp stops working almost immediately. Buyers **open the ticket once online** before the event; after that the pass and rotating QR work **offline** from the PWA cache. Scanners verify signatures **offline in under 1 second**. Optional **Fixed QR** (off by default) allows a static, single-use QR for small low-risk events. Backup: 8-character code or name + phone at the gate. For risky shows an optional 15-second mode exists. Confirmation **email via Resend** (not the live QR) plus WhatsApp when approved.
+**How tickets are protected (locked).** Each ticket is a QR code that is digitally signed (Ed25519) and **changes every 30 seconds**, so a screenshot sent over WhatsApp stops working almost immediately. Buyers **open the ticket once online** before the event; after that the pass and rotating QR work **offline** from the PWA cache. Scanners verify signatures **offline in under 1 second**. Optional **Fixed QR** (off by default) allows a static, single-use QR for small low-risk events. Backup: 8-character code or name + phone at the gate. There is **no 15-second mode** (D-123). Confirmation **email via Resend** (not the live QR) plus WhatsApp when approved.
 
-**How we build it.** One Next.js website on Vercel (London), one Supabase database (London) with a separate test copy, Paystack for payments, WhatsApp Cloud API for tickets and reminders, Cloudflare for poster storage and bot protection. Roughly **free while building**, then about **US$45 a month** at launch (Vercel Pro US$20 plus Supabase Pro US$25). This is the same tested approach as SokoChat, adapted for tickets.
+**How we build it.** One Next.js website on **Cloudflare Workers** (via **OpenNext**), one Supabase database (London) with a separate test copy, Paystack for payments, WhatsApp Cloud API for tickets and reminders, Cloudflare also for poster storage (R2) and bot protection (Turnstile). Roughly **free while building**, then about **US$25 a month** at launch (Supabase Pro), plus **Workers Paid about US$5/month** only if Cloudflare free-tier limits are reached (D-63). This is the same tested approach as SokoChat, adapted for tickets and moved off Vercel.
 
 **Channels.** Event page and Mobile Money checkout on the web; **buy in the My Ticket WhatsApp chat too** (MoMo prompt, same all-in price) (D-56). **Launch cities:** Accra, Kumasi, Tema, Takoradi (D-54). **No SMS** at launch (D-53).
 
@@ -86,7 +86,7 @@ One organizer sells tickets to a real event, buyers pay by MoMo, every buyer rec
 
 ## 2. Locked decisions
 
-These were decided with the owner on 28–29 November 2026. They override any older document. They are logged one by one in [`DECISIONS.md`](./DECISIONS.md) (through **D-62**).
+These were decided with the owner on 28–29 November 2026. They override any older document. They are logged one by one in [`DECISIONS.md`](./DECISIONS.md) (through **D-143**).
 
 ### 2.1 Platform
 - **Web app (PWA) first, native apps later.**
@@ -99,18 +99,18 @@ These were decided with the owner on 28–29 November 2026. They override any ol
 
 ### 2.3 Payouts (D-49)
 - **Paystack split only**, **next working day**. New organiser **GH¢3,000** face-value sales **per event** until **one clean event**; then **GH¢10,000 per event**. Organisers **request higher limits** (answered within **1 working day**); raises above **GH¢10,000** need the **owner** (D-47). Refund reserve from platform fees; organiser refund liability.
+- **Manual settlement (D-109, amends D-49):** every subaccount uses manual settlement; the backend requests settlement daily for accounts that are not held, so payouts are still next working day; held accounts skip the request. Refunds use held money first, then become organiser debt.
 
 ### 2.4 Tickets and QR
-- Ed25519-signed tickets. The visible code **rotates every 30 seconds** (default), generated **on-device** after the pass is opened once online and cached in the **PWA**. Works **offline** at the gate; scanners verify the signature **offline in under 1 second**.
+- Ed25519-signed tickets. The visible code **rotates every 30 seconds**, generated **on-device** after the pass is opened once online and cached in the **PWA**. Works **offline** at the gate; scanners verify the signature **offline in under 1 second**.
 - **8-character backup code**; gate staff can also look up **name + phone**.
-- Optional **15-second mode** for high-risk shows (admin).
 - Organizer setting **Fixed QR** for small/low-risk events: **OFF by default**. When on, a static QR may work from a screenshot but is **single-use** (first scan wins; later scans show amber/red with original scan time).
 - **Ticket email** on payment: **Resend** (free tier at launch). Magic link to the live pass, backup code, Add to Wallet—**no rotating QR in email**. Buyers are told to open the ticket once before leaving home. **Day-of reminder** by email and WhatsApp repeats that nudge.
 - **Wallet backup QR (D-44):** Apple/Google Wallet passes carry a **fixed, single-use backup QR**; **on by default** per event; turning it off does not break passes already added. **Google Wallet kept.**
 - **Transfers close 1 hour before event start (D-43).**
 
 ### 2.5 Stack
-- One **Next.js (App Router)** app on **Vercel, London**.
+- One **Next.js (App Router)** app on **Cloudflare Workers** via the **OpenNext** Cloudflare adapter (D-63). Preview and staging deploys on Cloudflare; production only with the owner's approval.
 - **Supabase** (London), a **staging** project and a **prod** project. Supabase login for every role. **Row-level security (RLS)** on every table, with automated tests that prove it. RLS means the database itself decides which rows each person may see, even if the website code has a bug.
 - Ticket holds and money movements are done by **Postgres functions with row locks**. A row lock makes the database handle one buyer at a time on the last ticket, so two people can never get it. **No Redis.**
 - **Inbox and outbox tables** with a **minute-by-minute worker** run by Supabase `pg_cron` and `pg_net`. **No Trigger.dev or Inngest.**
@@ -120,21 +120,24 @@ These were decided with the owner on 28–29 November 2026. They override any ol
 - **Cloudflare:** R2 for posters, Turnstile (bot check) on checkout and free-ticket claims, DNS and registrar.
 - **PostHog (EU)** and **Sentry** on free plans.
 - **Rate limits** per action with a 429 "slow down" answer, plus **daily caps** on one-time codes and messages.
-- **Costs:** about free while building. Vercel Pro US$20 plus Supabase Pro US$25 at launch.
+- **Costs:** about free while building. Cloudflare Workers free tier (Workers Paid about US$5/month if limits are reached) plus Supabase Pro US$25 at launch (D-63).
 
 ### 2.6 Design
 - Fonts: **Syne** (headlines), **Inter** (text), **JetBrains Mono** (prices, counters, codes).
 - Colors: **Paper #F7F2EA**, **Ink #16120E**, **Ember #D9441E**, **Gold #F0B323**, **Forest #0E5A3A**.
 - **Pure black** scanner screens. **No purple gradients. No glass or blur effects.**
-- Prices are written like **GH¢ 250**.
-- Figma file: https://www.figma.com/design/AJNsqlKKJoUXt4C0KbZO57
+- Prices are written like **GH¢ 250**. **Booking fee** (6% + GH¢1.50, includes email and WhatsApp) and **Payment fee** (1.95%) are the names used on every screen, receipt, email, legal page and admin view (D-93). Every event card shows the **all-in price** with decimals, plus "Prices include all fees" (D-94).
+- **Layout (D-67):** wide Luma-style layout at **768+** for every screen. **Theme (D-68, D-69, D-92):** light by default, dark follows the system, Appearance setting System / Light / Dark. The gate scanner, scan verdicts, the live ticket, toasts, and drawings of other apps keep one look in light and dark. iPhone Safari is the baseline; accessibility rules in D-80. Fonts unchanged, with Inter fallback for ɛ/ɔ (D-106).
+- Figma file: https://www.figma.com/design/AJNsqlKKJoUXt4C0KbZO57 — phone and desktop boards in v13.1. Every app screen has a full desktop frame at 1440 wide (`<id>-dt`) with the desktop header; 63 screens have no desktop frame on purpose (WhatsApp and email screens, scanner camera, wallet passes, iPhone tip, deferred). Desktop drawings use a single browser bar, one search box, "this device" wording, Wallet pass sent to the phone, and content-width buttons (D-90).
 
 ### 2.7 Product
-- All-in pricing, guest checkout on **web and WhatsApp (D-56)**, **MoMo first** (MTN, Telecel, AT), then cards. **WhatsApp sales on/off per event, on by default (D-60).**
+- All-in pricing, guest checkout on **web and WhatsApp (D-56)**, **MoMo first** (MTN, Telecel, AT Money), then cards. **WhatsApp sales on/off per event, on by default (D-60).**
 - **Launch cities:** Accra, Kumasi, Tema, Takoradi (D-54). **No SMS** at launch (D-53).
 - **Find my tickets** code by **WhatsApp or email**, buyer's choice (D-52).
 - **Organiser daily sales email on by default**, only on days with sales; can be turned off (D-51).
-- **Deferred at launch (hidden, D-48):** interests onboarding, registration questions, message all guests, drag to reorder, message the host, host Follow counts, per-gate scanner options and wrong-zone verdict, Get featured.
+- **Featured is in for launch (D-64, D-65, D-81):** prices GH¢100 / 40 / 250 per day plus the Payment fee (Paystack 1.95%) on top, owner review; a refused slot gets the Featured price back without fees; unused days are refunded if the event is cancelled. 3 slots a day per placement; an all-4-cities slot counts toward each city's 3 (D-83). A slot not reviewed before its day starts does not run and the Featured price for that day is refunded, payment fee kept (D-119, D-122).
+- **Deferred at launch (hidden, D-48; Featured removed from this list by D-64):** interests onboarding, registration questions, message all guests, drag to reorder, message the host, host Follow counts, per-gate scanner options and wrong-zone verdict.
+- **English only at launch (D-73).**
 - **Squad (group) tickets**, **face-value resale** and **USSD** come later.
 - Scams, cancellation and refund policy as in section 6.
 
@@ -142,7 +145,7 @@ These were decided with the owner on 28–29 November 2026. They override any ol
 1. Event page, web MoMo checkout, and WhatsApp buying. 2. Signed QR tickets. 3. Offline scanner page. 4. Organizer split payouts, sales limits, and refunds. Later: squad tickets, resale, USSD, native apps.
 
 ### 2.9 How we work
-Propose before building. Stacked pull requests (small changes that build on each other). The builder tests its own work, then a separate reviewer checks it. Fresh preview links for you to look at. Agents only touch the Supabase **staging** project. Nothing goes to production without your explicit approval. No secrets in chat. Budget GitHub Actions minutes and Vercel builds. Lock the design system before building screens. Label all sample data. Details in section 12.
+Propose before building. Stacked pull requests (small changes that build on each other). The builder tests its own work, then a separate reviewer checks it. Fresh preview links for you to look at. Agents only touch the Supabase **staging** project. Nothing goes to production without your explicit approval. No secrets in chat. Budget GitHub Actions minutes and Cloudflare preview deploys. Lock the design system before building screens. Label all sample data. Details in section 12.
 
 ---
 
@@ -155,7 +158,7 @@ All screens are designed phone-first (390 px wide) and tested on iPhone Safari f
 1. **Gets a link** from a friend on WhatsApp or Instagram. The link preview shows poster, title, date, price and venue (an automatically made 1200 by 630 share card).
 2. **Event page** (`/e/{slug}`): poster, date and time, venue with map pin, the host's name with a "Verified" badge if applicable, the tiers with **all-in prices** (for example "GH¢ 262.50"), the refund rule in one plain sentence, and a bottom button "Get ticket" within thumb reach. No competing events are shown on a host's page.
 3. **Picks a tier and quantity** (up to 10 per order by default).
-4. **Checkout opens as a panel over the event page**, with no page reload and no account. Three fields only: full name, phone (+233 formatting for 024, 054, 055, 059 MTN; 020, 050 Telecel; 027, 057, 026 AT) and email. MoMo is shown first, cards second. **No registration-questions step at launch** (D-48).
+4. **Checkout opens as a panel over the event page**, with no page reload and no account. Three fields only: full name, phone (+233 formatting for 024, 054, 055, 059 MTN; 020, 050 Telecel; 027, 057, 026 AT Money) and email. MoMo is shown first, cards second. **No registration-questions step at launch** (D-48).
 5. **Tickets are held for 10 minutes** while the buyer pays, with a clear countdown.
 6. **MoMo waiting screen.** The buyer stays on a calm waiting panel with a countdown and plain instructions: "Approve the prompt on your phone, or dial *170# then My Approvals." If the prompt times out: "Your MoMo prompt timed out. Tap to resend it. Your tickets are still held for 6 minutes."
 7. **Success.** The ticket appears right away on the page. **Email via Resend** arrives within a minute: event details, a secure **magic link** to the live ticket, the **backup code**, and **Add to Wallet**. The email does **not** show the rotating QR; it tells the buyer to **open the ticket once before leaving home** so the pass caches for offline use. WhatsApp sends a short link when the business number is approved.
@@ -163,9 +166,11 @@ All screens are designed phone-first (390 px wide) and tested on iPhone Safari f
 9. **At the gate.** Opens the cached ticket, raises screen brightness, shows the rotating QR (or a **Fixed QR** if the organizer turned that on). Scanner verifies offline in under 1 second. If the screen is damaged, reads the 8-character backup code; gate staff can **search by name + phone**.
 10. **If things go wrong.** If the event is cancelled the buyer gets the **ticket price back** (fees non-refundable, section 6.4, D-41). If the event **date changes**, each buyer chooses **keep or refund (ticket price)** within **14 days** of notice; **doing nothing means keep** (D-42). **Ticket transfers close 1 hour before the event starts** (D-43). If payment succeeded but no ticket arrived, **Find my tickets** sends a one-time code by **WhatsApp or email** (buyer's choice, D-52).
 
-**WhatsApp buying (D-56–D-59, screens wa1–wa17).** Entry: **"Get tickets on WhatsApp"** on the event page (deep link with event code) or message the official My Ticket number / type an event code or name. Flow: event → date (if 2+) → ticket type → quantity **1–10** → review (same all-in price as the website) → **Pay** (or **Confirm** on free events). **MoMo:** confirm number (default the chat number) and network, then **Paystack MoMo Charge** (**180 s** to approve); pay-link fallback to web checkout (D-57). Tickets issue **only after webhook verify** (D-58). Chat also supports coupons, waitlist when sold out, sales paused, **TICKETS** resend, **HELP** (human support number), **STOP/START** reminders (D-59). Pay only in the **official My Ticket chat** (D-61).
+**WhatsApp buying (D-56–D-59, screens wa1–wa17).** Entry: **"Get tickets on WhatsApp"** on the event page (deep link with event code) or message the official My Ticket number / type an event code or name. Flow: event → date (if 2+) → ticket type → quantity **1–10** → review (same all-in price as the website) → **Pay** (or **Confirm** on free events). **MoMo:** confirm number (default the chat number) and network, then **Paystack MoMo Charge** (**180 s** to approve); network named **MTN / Telecel / AT Money** (D-143); pay-link fallback to web checkout (D-57). Tickets issue **only after webhook verify** (D-58). Chat also supports coupons, waitlist when sold out, sales paused, **TICKETS** resend, **HELP** (human support number), **STOP/START** reminders (D-59). Pay only in the **official My Ticket chat** (D-61).
 
-**Free events** use the same page (and WhatsApp **Confirm** flow). The buyer claims a ticket with a confirmed phone number and a bot check. **Buyer pays GH¢0.** Ticket arrives by **Resend email** and in-app QR by default; **WhatsApp delivery (GH¢0.50/ticket)** only if the organizer bought that add-on (D-40). Organizer sees how many of the **100** free allowance tickets remain; beyond that they must **buy packs (50/100/150/250)** before registrations reopen.
+**Free events** use the same page (and WhatsApp **Confirm** flow). The buyer claims a ticket with a confirmed phone number and a bot check. **Buyer pays GH¢0.** Ticket arrives by **Resend email** and in-app QR by default; **WhatsApp delivery (GH¢0.50/ticket)** only if the organizer bought that add-on (D-40). Organizer sees how many of the **100** free allowance tickets remain; beyond that they must **buy packs (50/100/150/250)** before registrations reopen. The dashboard shows **"Free tickets running out · Add a pack"** once **90 of the free 100** are used (D-142).
+
+**Sign-in (D-86, D-97):** Google, then email code or one-click link, then WhatsApp code, then an optional passkey only when the device supports it; sign-in returns to where it started (event page, checkout with the hold kept, Saved), or the account menu only when sign-in started from the avatar. **Confirm it's you (D-87, D-111, D-112):** 6-digit code by email or WhatsApp, or passkey, for 10 minutes and one action (payout change, email change, cancel or refund, account delete, co-hosts and gate staff). Payout change and cancel event need an email code or passkey, never a WhatsApp code alone (D-111). Adding a passkey, setting or changing a password, or removing a sign-in method also needs Confirm it's you plus an alert (D-112). Phone is verified by WhatsApp code at sign-up (D-111). **Transfers (D-114):** the sender can cancel while unclaimed; unclaimed transfers auto-return at the 1-hour cut-off; one claim deadline. **GH¢ 0 tickets** (guest list, 100%-off coupons) are free tickets: they use the free 100 and pay no fees (D-115).
 
 ### 3.2 Organizer
 
@@ -175,17 +180,18 @@ All screens are designed phone-first (390 px wide) and tested on iPhone Safari f
 4. **To collect money**, the organizer completes payout setup (MoMo or bank subaccount). Sales use **Paystack split** payouts with **sales limits and limit requests** (section 6.2, D-49). **GH¢3,000** per event until **one clean event**, then **GH¢10,000** per event; can **request a higher limit** (answered within one working day); raises above **GH¢10,000** need the owner. Before the first payout: **Ghana Card verification** (section 11.4). Free events above **100** registrations require **prepaid ticket packs** (section 6.1). **Daily sales email on by default**, only on days with sales (D-51).
 5. **Dashboard** (five simple tabs, from our research):
    - **Overview:** tickets sold versus capacity, gross sales, the exact amount the organizer will receive, today's sales.
-   - **Guests:** searchable list by name or phone, add a free (comp) ticket, export to a spreadsheet (CSV). Organizers always see their own attendees' contact details.
+   - **Guests:** searchable list by name or ticket code, add a free (comp) ticket, export a CSV with **Name, Ticket type and Checked in** only (D-118, D-139). Organisers and co-hosts see only each buyer's name and ticket type; never phone, email or the backup code.
    - **Marketing:** the link, the share card, a printable QR poster. (Promo codes, ambassador links and message blasts come later.)
    - **Money:** every pesewa explained: sales, fees, refunds, money held, payout date, payout history.
    - **Gate:** create scanner links for staff, see live check-in counts.
 6. **Day of the event.** Opens the Gate tab, sends scanner links to staff by WhatsApp, watches check-ins.
 7. **After the event.** The payout runs on schedule. The organizer receives a payout message with the amount and reference.
-8. **If the event must change.** The organizer can **change the date** (buyers get keep-or-refund choice, D-42) or **cancel** (ticket-price refunds, D-41). See section 6.4. The organiser can **unlock a scanner** locked after too many wrong backup codes (D-46).
+8. **If the event must change.** The organizer can **change the date** (buyers get keep-or-refund choice, D-42) or **cancel** (ticket-price refunds, D-41). See section 6.4. The organiser can **unlock a scanner** locked after too many wrong backup codes (D-46). **Date changes (D-85):** at most 2 per event, each new date within 90 days of announcing the change; past either limit the event is treated as cancelled and buyers get the ticket price back, fees non-refundable; each change keeps the 14-day keep-or-refund window (D-42).
+- **Featured (D-64, D-81, D-83, D-84):** organiser can buy Featured slots (p1 date picker shows Open / N left / Full). **Co-hosts (D-117, D-138):** a co-host can edit details, guests and coupons up to 50%; they cannot change ticket prices, visibility or WhatsApp sales, unlock the scanner, move the date, cancel, buy Featured, or touch payouts. Only the owner does those. **Free-ticket packs** can be bought after publishing (D-116). **Share kit** with a short link and a QR poster (D-101). Events over several days and day passes (D-102, D-113).
 
 ### 3.3 Gate staff
 
-1. Receives a **private scanner link** by WhatsApp. The link is for one event and one person, expires, and can be revoked by the organizer. An optional 6-digit PIN adds a second lock.
+1. Receives a **personal, revocable scanner link** by WhatsApp, plus a **6-digit code on first open**; the pack is bound to the device; gate staff have **no account** (D-120). The link is for one event and one person, expires, and can be revoked by the organizer.
 2. Opens the link on their phone. Taps **Download gate pack** while there is signal (ideally the day before). A green tick shows when the pack is ready.
 3. The scanner shows a **pure black screen** with the camera. Each scan gives a full-screen answer: **green VALID**, **red INVALID**, **amber ALREADY SCANNED** (with time and gate), **amber WRONG ZONE**. Large tap targets (at least 56 px).
 4. **Backup entry:** a keypad to type the **8-character code** (no look-alike characters). After **5 wrong codes**, **code entry locks for 5 minutes** on that scanner (works offline); **QR scanning is never locked** (D-46). The organiser is alerted and can **unlock sooner** (5 new tries); every lock and unlock is logged. Also **search by name or phone** for people who lost their phone, with a note that staff should ask for ID.
@@ -197,12 +203,13 @@ All screens are designed phone-first (390 px wide) and tested on iPhone Safari f
 **Owner only at launch (D-47).** A **support role** comes later (documents, reports, resend tickets, prepare limit raises up to **GH¢10,000**; cannot release payouts, approve bigger raises, freeze organisers, or add staff). Raises above **GH¢10,000** always need the owner. Screens **ad1–ad12**.
 
 1. **Organizer review queue:** new organizers, Ghana Card checks, payout-name matching, approve or reject.
-2. **Event review queue:** any new organizer whose event is expected to sell more than **GH¢ 15,000**, or that names a well-known artist or venue, is checked by hand before promotion and payout.
-3. **Reports and freezes:** receive "report this event" messages, freeze an organizer or event (stops payouts and new sales).
+2. **Event review queue:** new events go **live** and flagged ones are **held** (D-128). The old **GH¢ 15,000 hand-check** is dropped (D-133).
+3. **Reports and freezes:** receive "report this event" messages, freeze an organizer or event (stops payouts and new sales). Report thresholds per D-129.
 4. **Cancel event** (the "kill switch"): revokes tickets and starts refunds for everyone. Needs a fresh passkey or one-time code and a written reason.
-5. **Payouts:** see what is scheduled, held, or flagged (for example sales with no check-ins recorded 24 hours after the event).
-6. **Audit log:** every admin action, **scanner lock, and scanner unlock** is recorded with who, what, when, and why (D-46, D-47).
-7. Admin accounts require a passkey or authenticator code on an **owner allow-list** at launch.
+5. **Payouts:** see what is scheduled, held, or flagged (for example sales with no check-ins recorded 24 hours after the event). Automatic **24-hour hold release** (D-132).
+6. **Audit log:** every admin action, **scanner lock, and scanner unlock** is recorded with who, what, when, and why (D-46, D-47). Automatic rules are logged as **"System"** and can be switched off in ad14 (D-133).
+7. Admin sign-in is **Google plus passkey or security key**; authenticator app and printed recovery codes as backup; **no email or WhatsApp codes** (D-89). Admin accounts sit on an **owner allow-list** at launch.
+8. **Automatic admin rules (D-124 to D-133)** can only **approve or hold**. They never refuse, freeze, cancel or move money. They cover: automatic Featured approval (8 checks, D-124); OpenAI moderation of text and posters (Privacy page lists it; reading text on posters comes later, D-125); Ghana Card by hand plus automatic name match (D-126); automatic limit raises up to GH¢ 10,000 with money above GH¢ 3,000 held (D-127); refund safety stop at GH¢ 2,000 or our balance (D-130), shown as "Refund in progress" until sent (D-135, D-141).
 
 ---
 
@@ -215,7 +222,7 @@ Each slice is a small, reviewable chunk that ends with something you can see and
 A safe, empty, well-mapped project.
 
 - Repo layout, branch protection, CI checks, stacked-PR flow.
-- Environments: local, staging (Supabase staging plus Vercel preview), production (locked until approved).
+- Environments: local, staging (Supabase staging plus Cloudflare preview/staging Worker), production (locked until approved).
 - Design system (colors, fonts, buttons, tier rows, bottom sheet) locked **before** any screen.
 - Login for all roles. Base database tables with RLS and the RLS test suite.
 - Inbox, outbox and the minute worker (empty but running).
@@ -236,7 +243,7 @@ A safe, empty, well-mapped project.
 5. A hold expires after 10 minutes and the tickets go back on sale.
 6. **A payment is marked paid only** after the webhook signature is valid **and** a verify call to Paystack confirms the amount, currency and reference. A forged webhook gets a 401. A replayed webhook changes nothing.
 7. If the webhook is lost, the payment is still found and completed within 5 minutes by the worker and by the page checking status.
-8. A late payment that arrives after a hold expired either issues the ticket (if stock remains) or is refunded automatically (if sold out).
+8. A late payment that arrives after a hold expired either issues the ticket (if stock and the cap allow) or the **ticket price is refunded automatically; fees are non-refundable** (D-110, D-122). A duplicate successful charge is also refunded the ticket price only. Checkout copy: "No money has been taken so far." Closing checkout keeps the hold (D-98).
 9. Free events can be claimed with a confirmed phone and the bot check. A per-phone limit applies.
 10. The page works on iPhone Safari at 320 to 430 px wide; the initial checkout download stays under **150 KB** of JavaScript; no content is hidden behind a login.
 11. All sample events and sample data are visibly labelled "Example".
@@ -253,8 +260,7 @@ A safe, empty, well-mapped project.
 5. The 8-character backup code is shown under the QR and in the confirmation email. The characters avoid look-alikes (no 0/O, 1/I).
 6. Within 1 minute of payment, **Resend** delivers email with event details, magic link, backup code, Add to Wallet, and copy that says to open the ticket once before leaving home (no rotating QR in the email). WhatsApp sends a link when approved.
 7. The device clock offset is measured when the pass is opened online, so the on-device code is correct even if the phone clock is a few minutes wrong.
-8. A 15-second mode can be switched on per event by an admin (not by the organizer) and the pass and scanner both follow it.
-9. On event day, buyers who have not cached the pass get the same nudge by **email and WhatsApp**.
+8. On event day, buyers who have not cached the pass get the same nudge by **email and WhatsApp**.
 
 ### 4.3 Slice 3: Offline scanner page
 
@@ -290,7 +296,7 @@ A safe, empty, well-mapped project.
 
 ### 4.5 After the slices (Later, only after one real event succeeds)
 
-Squad tickets; face-value resale ("Return to pool"); USSD; host pages and follow; promo codes and ambassador links; message blasts; native scanner; native buyer app. **Hidden at launch (D-48, no entry points):** interests onboarding (o2), registration questions (m6/m7), message all guests (m12), drag to reorder (m1/m10), message the host (b4), host Follow and follower counts, per-gate scanner options and wrong-zone verdict (m17/s13d), Get featured (p1). See section 15.
+Squad tickets; face-value resale ("Return to pool"); USSD; host pages and follow; promo codes and ambassador links; message blasts; native scanner; native buyer app. **Hidden at launch (D-48, no entry points):** interests onboarding (o2), registration questions (m6/m7), message all guests (m12), drag to reorder (m1/m10), message the host (b4), host Follow and follower counts, per-gate scanner options and wrong-zone verdict (m17/s13d). **Featured (p1) is in for launch (D-64).** See section 15.
 
 ### 4.6 Gate before real money
 
@@ -385,6 +391,8 @@ A hold is a row with an expiry time. A database function counts available ticket
 
 ### 6.1 Prices and fees (exact rules)
 
+Fee names on every screen, receipt, email, legal page and admin view: **Booking fee** (6% + GH¢1.50, includes email and WhatsApp delivery) and **Payment fee** (1.95%) (D-93). All-in prices on every card, with decimals, plus "Prices include all fees"; money never wraps (D-94). Free-event packs GH¢25 / 50 / 75 / 125 become GH¢25.50 / 50.99 / 76.49 / 127.49 after the payment fee (price / 0.9805), shown as price + payment fee + total, as on Featured (D-95). Featured slot prices are GH¢100 / 40 / 250 per day plus the payment fee (D-81). Free WhatsApp claiming is free; the GH¢0.50 add-on covers only messages we send first (D-71). WhatsApp prices are shown all-in (D-72). **"Free tickets running out · Add a pack"** shows once 90 of the free 100 are used (D-142). GH¢ 0 tickets (guest list, 100%-off coupons) are free tickets and use the free 100 (D-115); a discount never exceeds the price. **Caps (D-121):** paid ticket prices plus live holds across all events are checked in the hold transaction; orders that would cross the cap are refused; all events pause at the cap; only late payments may exceed it, and that money is held.
+
 #### Paid tickets (locked, D-38, D-39)
 
 | | Rule |
@@ -421,6 +429,8 @@ Rules:
 
 ### 6.2 Payout timing — Paystack split only (locked, D-49)
 
+**Manual settlement (D-109, amends D-49 and D-88):** every organiser subaccount is set to manual settlement. The backend sends a daily settlement request for accounts that are not held, so payouts remain next working day; holds skip the request. Refunds use held money first, then become organiser debt. A payout-account change still has a **24-hour hold** plus a WhatsApp alert to the old number (D-88). **Open:** Paystack to confirm manual settlement, refunds on settled splits, and MoMo refunds to the same wallet.
+
 **Paystack facts (Ghana, documented):**
 - A Paystack **subaccount cannot hold funds** for a delayed release (Paystack support, **10 Nov 2026**). Settlement follows Paystack's normal **split** schedule—this is the only payout model at launch.
 - Paystack refunds draw from the organizer's pending payout then the platform balance; Paystack does **not** refund its **1.95%** processing fee. Where a refund must be sent manually, Paystack **Transfers** cost about **GH¢1** (MoMo) or **GH¢8** (bank)—budget those for refund operations, not ticket payouts.
@@ -456,9 +466,11 @@ Rules:
 8. **If no webhook arrives:** the success page asks our server for the status every few seconds, and the minute worker re-checks every pending payment with Paystack's verify call for the first minutes, then hourly for a day. A payment in an unknown state is never dropped.
 9. **Timeouts and retries:** every outside call has a timeout; retries only happen where repeating is safe; anything that fails repeatedly goes to a "dead" list and alerts the owner.
 
-**WhatsApp checkout (D-57, D-58):** same hold and verify path. Buyer confirms MoMo number (default the WhatsApp number) and network, then **Paystack MoMo Charge** with **180 seconds** to approve. Timeout, decline, insufficient funds, or hold expiry take **no money** and offer retry. **Pay-link fallback** opens web checkout on myticket.gh. Tickets and WhatsApp QR image send **only after** webhook signature check **and** verify call succeed.
+**WhatsApp checkout (D-57, D-58):** same hold and verify path. Buyer confirms MoMo number (default the WhatsApp number) and network (**MTN / Telecel / AT Money**, D-143), then **Paystack MoMo Charge** with **180 seconds** to approve. Timeout, decline, insufficient funds, or hold expiry take **no money** and offer retry. **Pay-link fallback** opens web checkout on myticket.gh. Tickets and WhatsApp QR image send **only after** webhook signature check **and** verify call succeed.
 
 ### 6.4 Cancellations, postponements and refunds (policy in plain English)
+
+**Refunds never include fees (D-122).** That applies to organiser cancels, date-change refunds, late or duplicate payments, Featured slot refunds, and every other refund. When the refund safety stop (D-130) holds part of a cancellation refund, organiser and admin, and the buyer on their ticket (tk7), see **"Refund in progress"**: the ticket price only, "Fees are non-refundable", and "usually takes up to 5 working days"; it becomes "Refunded" once sent (D-135, D-141). Timing is pending Paystack confirmation.
 
 **What the buyer sees on every event page:** "If this event is cancelled you get the **ticket price** back. **Fees are not refunded.**"
 
@@ -466,10 +478,10 @@ Rules:
 |---|---|---|
 | **Organizer cancels the event** | **Ticket price** back automatically to the same MoMo or card (**fees non-refundable**, D-41). We start the refund within 5 minutes. Paystack and the mobile networks may take **3 to 10 working days** to show it. | Organizer or admin presses Cancel; the system does the rest |
 | **Event date changes** | Each buyer chooses **keep** (ticket stays valid) or **refund (ticket price)** within **14 days** of notice. **Doing nothing means keep.** One refund per ticket (D-42). | Organizer sets the new date |
-| **Event shut down at the gate or washed out** | Unscanned tickets get a full refund; scanned tickets on multi-day events get a fair share back (decided from scan logs). Admin reviews in the first version. | Admin |
+| **Event shut down at the gate or washed out** | Unscanned tickets get the **ticket price back**; scanned tickets on multi-day events get a fair share of the ticket price back (decided from scan logs). Fees are never refunded (D-122). Admin reviews in the first version. | Admin |
 | **Buyer changes their mind** | Depends on the organizer's refund rule, shown **before** purchase: **(a) "No refunds unless the event is cancelled or changed"** (default) or **(b) "Refund until 48 hours before the event."** In both, the refund is of the full ticket price paid. (Face-value return-to-pool resale comes later.) | Buyer taps Request refund |
 | **Ticket will not scan** | **Never** the buyer's fault. Use the backup code or look the person up at the gate. No repurchase, no penalty. | Gate staff |
-| **Paid but no ticket** | The ticket is issued once payment is verified. If the event sold out in the meantime, the buyer is refunded automatically. | System |
+| **Paid but no ticket** | The ticket is issued once payment is verified. If the event sold out in the meantime, the buyer is refunded the **ticket price** automatically (fees non-refundable, D-110, D-122). | System |
 
 **Fees on cancel:** platform and Paystack fees are **not refunded** to the buyer (D-41). Paystack's non-refundable 1.95% is absorbed per Organizer Terms and the refund reserve where applicable.
 
@@ -500,6 +512,8 @@ Rules:
 ## 7. QR codes and the scanner
 
 ### 7.1 What a ticket contains
+
+**Wallet button (D-96):** iPhone shows "Add to Apple Wallet", Android shows "Add to Google Wallet", desktop shows "Send the Wallet pass to my phone". An Android install tip sits next to the iPhone tip. Wallet passes carry the fixed, single-use backup QR (D-44). **Multi-day passes (D-113, amends D-102):** no Wallet backup QR on multi-day passes; a day is the session window; a pass is sold out when any covered day is full. Transfer cut-off before the first covered session, and per-day refund share, are still to confirm (section 16).
 - **Fixed, signed part:** ticket ID, event ID, zone, valid-from and valid-until, a revocation counter, and an **Ed25519 digital signature** made with the event's private key. The private key never leaves the server. For the buyer pass, only what is needed to verify and rotate is delivered after auth (magic link); the matching **public key** goes in the gate pack so scanners can check the signature with no internet. Editing any field makes the signature fail.
 - **Rotating part (default mode):** a 6-digit code made from a secret seed for that ticket and the current time slice (HMAC-SHA256). After the buyer opens the ticket **once online**, the seed and clock offset live in the **PWA cache** and the QR is **generated on-device** with no internet. The gate pack holds the same seeds so scanners can validate offline.
 - **Fixed QR mode** (organizer setting, **off by default**): the QR payload is **static** (still signed). Intended for small, low-risk events. A screenshot can get someone in **once** only.
@@ -514,8 +528,7 @@ The QR is kept small and sparse so budget phone cameras read it quickly at about
 - **Offline rule:** the buyer must **open the ticket once while online** (at home or on Wi‑Fi) before heading out. Confirmation **email and WhatsApp do not embed the rotating QR**; they link to the live pass and say to open it once before leaving home. A **day-of reminder** (email + WhatsApp) repeats that nudge.
 - **PWA cache:** one online open saves the pass assets and secrets needed for offline rotation. The ticket keeps working in airplane mode at the gate.
 - **Scanner target:** signature verification **offline in under 1 second** on a mid-range phone (section 4.3).
-- **High-risk shows: optional 15-second mode**, switched on per event by admin.
-- The scanner accepts the current time slice plus **one slice either side** (about 30 seconds of clock difference tolerated in the default mode; two slices in 15-second mode).
+- The scanner accepts the current time slice plus **one slice either side** (about 30 seconds of clock difference tolerated; **30-second rotation only**, D-123).
 - **Clock offset:** when the pass is opened online, the page stores `server time minus phone time`. On-device rotation uses the corrected time.
 - **Early caching:** the pass can be stored from 24 hours before doors open. For big shows the organizer can **hide the QR until 4 hours before doors**, while still caching early.
 - **On the iPhone:** Safari cannot raise screen brightness for a web page. The pass shows a bright white card with "Turn your brightness up", and keeps the screen awake. Encourage **Add to Home Screen** so cache is not cleared casually.
@@ -562,6 +575,8 @@ With only a web page, two phones that are both offline **cannot tell each other*
 
 ### 8.2 WhatsApp (Meta Cloud API) — buying, delivery, platform (D-56–D-62)
 
+The third mobile-money network is named **AT Money** everywhere buyers and organisers pick a network or see it named (D-143). Never "AirtelTigo". Footer payment-logo badges may still show the brand mark "AT", like "VISA".
+
 **My Ticket's own Meta app and WhatsApp Business Account** (test number now; production number, display name, and business verification later). **Never shared with SokoChat.** Secret names only: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_TEST_ALLOWLIST`.
 
 | Message | When | Notes |
@@ -592,7 +607,7 @@ With only a web page, two phones that are both offline **cannot tell each other*
 
 ```mermaid
 flowchart LR
-    B["Buyer phone (Safari PWA)"] --> W["Next.js app on Vercel (London)"]
+    B["Buyer phone (Safari PWA)"] --> W["Cloudflare Workers (Next.js, static assets)"]
     O["Organizer (phone or laptop)"] --> W
     G["Gate staff (scanner page, offline)"] --> W
     A["Admin"] --> W
@@ -613,12 +628,12 @@ flowchart LR
 
 | Piece | Choice | Why |
 |---|---|---|
-| App and hosting | One Next.js App Router app on **Vercel**, London region | One thing to build, host and understand. Vercel's free plan is **non-commercial only**, so **Vercel Pro (US$20/month) is required before the first paying organizer** |
+| App and hosting | One Next.js App Router app on **Cloudflare Workers** via **OpenNext** (D-63) | One thing to build, host and understand. Cloudflare's free tier **allows commercial use**. Vercel Hobby forbids commercial use, and the Vercel account was paused; hosting moved to Cloudflare (D-63). |
 | Database, login, files | **Supabase**, London. Separate **staging** and **prod** projects | Database, login and security rules in one place. Agents only ever touch staging. Supabase Pro (US$25/month) at launch |
 | Who can see what | **RLS** on every table, plus a test suite | The database enforces privacy even if code has a bug |
 | Stopping double-sales | **Postgres functions with row locks** | The database handles one buyer at a time on scarce stock. No Redis, one less paid service |
-| Background work | **Inbox and outbox tables** with a **minute worker** run by Supabase `pg_cron` and `pg_net` | Free. No Trigger.dev or Inngest. Vercel's free plan only allows a daily scheduled job, so it is not used for this. The worker endpoint is protected by a secret (named `CRON_SECRET`) |
-| Payments | **Paystack Ghana**: MoMo (MTN, Telecel, AT) and cards. A **subaccount per organizer**. Signature check, then a verify call, always idempotent | One provider that covers MoMo and cards. Details in section 6 |
+| Background work | **Inbox and outbox tables** with a **minute worker** run by Supabase `pg_cron` and `pg_net`. Cloudflare Cron Triggers only for Worker-side jobs (D-63). | Free. No Trigger.dev or Inngest. The worker endpoint is protected by a secret (named `CRON_SECRET`) |
+| Payments | **Paystack Ghana**: MoMo (MTN, Telecel, AT Money) and cards. A **subaccount per organizer**. Signature check, then a verify call, always idempotent | One provider that covers MoMo and cards. Details in section 6 |
 | Messages | **Resend** for transactional email; **WhatsApp Cloud API** directly from Meta for links and reminders | Email works before WhatsApp Business is approved; Resend free tier at launch |
 | Files and bots | **Cloudflare R2** (posters), **Turnstile**, DNS and registrar | Free tier is enough to start |
 | Insight and errors | **PostHog EU** (consent first, no personal data, spending limit of US$0) and **Sentry** free tier, both set not to send personal data | Free, privacy-first |
@@ -629,9 +644,9 @@ flowchart LR
 
 ### 9.4 Environments
 - **Local:** each builder's own sandbox with sample data labelled "Example".
-- **Staging:** Vercel preview deployments plus the Supabase **staging** project, Paystack **test** keys, WhatsApp **test** number. Outgoing messages from staging only go to approved test numbers.
-- **Production:** Supabase **prod**, Paystack live keys, real number. **Locked until you give written approval.** Each environment has its own keys, database, signing keys and webhook addresses. A preview never touches production.
-- **Three things to prepare before the first build** (learned the hard way on SokoChat): a Vercel bypass secret (so reviewers can open protected previews), a **staging-only** Supabase service key, and the `CRON_SECRET`. They are set in the tools' settings, never pasted in chat or committed to the repo.
+- **Staging:** Cloudflare preview/staging Worker plus the Supabase **staging** project, Paystack **test** keys, WhatsApp **test** number. Outgoing messages from staging only go to approved test numbers.
+- **Production:** production Worker, Supabase **prod**, Paystack live keys, real number. **Locked until you give written approval.** Each environment has its own keys, database, signing keys and webhook addresses. A preview never touches production. Secrets are **Cloudflare Worker secrets** (names only) and `wrangler.jsonc` vars (D-63).
+- **Three things to prepare before the first build** (learned the hard way on SokoChat): Cloudflare preview access for reviewers, a **staging-only** Supabase service key, and the `CRON_SECRET`. They are set in the tools' settings (wrangler or the Cloudflare dashboard), never pasted in chat or committed to the repo.
 
 ### 9.5 Targets (carried over from our blueprint, to be measured)
 | Target | Value |
@@ -673,7 +688,7 @@ Lock these in Slice 0 **before** any screen is built.
 2. All money and ticket changes go through locked, repeat-safe database functions.
 3. Payment webhooks are signature-checked on the raw body before they are read; every payment is re-verified with Paystack before it counts. **WhatsApp webhooks:** HMAC **fail closed**; secret names only (D-62).
 4. Rate limits per action, with a 429 answer; daily caps on one-time codes and messages; Turnstile on checkout and free claims.
-5. Secrets live only in environment settings. Never in the repo, chat, or logs. If a secret leaks, it is replaced.
+5. Secrets live only in environment settings (set with wrangler or the Cloudflare dashboard, never in code or logs). WAF and rate limiting via Cloudflare (D-63). If a secret leaks, it is replaced.
 6. Staging and production never share keys, databases, or webhook addresses.
 7. No personal data (names, phones, emails) goes to analytics or error tracking.
 8. Every **admin action**, every **scanner lock/unlock**, and every money event is written to the audit log (D-46, D-47).
@@ -688,10 +703,10 @@ Fake payment success via the redirect page; replayed or forged webhooks; **forge
 - **Register with the Data Protection Commission as a data controller before launch.**
 - Collect only what is needed: name, phone and email for buyers; verification documents for organizers.
 - Show a plain **Privacy Notice** at checkout. Marketing messages need a clear opt-in.
-- Keep a **data map**: each kind of personal data, why we keep it, how long, who can see it, and which outside companies handle it (Supabase, Vercel, Paystack, Meta, **Resend**, error tracking).
+- Keep a **data map**: each kind of personal data, why we keep it, how long, who can see it, and which outside companies handle it (Supabase, Cloudflare, Paystack, Meta, **Resend**, error tracking).
 - Offer **delete** and **access** requests, and have a **breach plan**: who decides, who is told (the Commission and affected people, as the lawyer advises), and how quickly.
 - **Payment records retained 6 years**, including after account deletion (D-45).
-- **Data stored in London** (Supabase and Vercel): the lawyer and the Commission must confirm this is acceptable for Ghanaian personal data, or the data is moved first. SokoChat treats this as a launch blocker; so do we.
+- **Data stored in London** (Supabase; the app runs on Cloudflare Workers): the lawyer and the Commission must confirm this is acceptable for Ghanaian personal data, or the data is moved first. SokoChat treats this as a launch blocker; so do we.
 - Be GDPR-friendly where it is cheap (diaspora buyers).
 
 ### 11.4 Organizer identity check (KYC) before payouts
@@ -715,12 +730,12 @@ These come from the Big Winner playbook and are binding for all agents on this p
 1. **Propose before building.** A short proposal, your yes, then work.
 2. **Stacked pull requests.** Small changes, each building on the last, named `cursor/<feature>-<suffix>`.
 3. **Builder tests, then reviewer.** The builder checks its own work at phone width. A separate reviewer runs the full checks (320 to 430 px and desktop, iPhone Safari first) and sends fixes back. You only get a link once a screen passes.
-4. **Fresh preview links.** Vercel preview share links expire in minutes, so a fresh one is created and checked in a clean browser each time.
+4. **Fresh preview links.** Cloudflare preview links are created and checked in a clean browser each time (D-63).
 5. **One screen at a time.** You batch your notes. Merge only when you say "merge", after one CI check.
 6. **Agents touch Supabase staging only.** Never prod.
 7. **Never promote to production** without your explicit approval.
 8. **No secrets in chat.** Names of secrets only.
-9. **Budget GitHub Actions minutes and Vercel builds.** SokoChat hit both limits and Vercel paused it for 24 hours. We batch pushes, avoid auto-previews on drafts, and run the full test matrix only at gates.
+9. **Budget GitHub Actions minutes and Cloudflare preview deploys.** SokoChat hit build-minute limits (and a Vercel pause) in the past. We batch pushes, avoid auto-previews on drafts, and run the full test matrix only at gates.
 10. **Lock the design system before screens.**
 11. **Label sample data** ("Example") and keep a clean placeholder for missing images.
 12. **"Stop" means stop everything.**
@@ -733,15 +748,15 @@ These come from the Big Winner playbook and are binding for all agents on this p
 
 | When | Item | Cost |
 |---|---|---|
-| **While building** | Vercel free, Supabase free (two projects), Cloudflare free, **Resend free tier**, PostHog free, Sentry free, private GitHub repo | about **US$0** (plus your Cursor usage) |
-| **From the first paying organizer** | **Vercel Pro** | **US$20 per month** |
+| **While building** | Cloudflare Workers free, Supabase free (two projects), Cloudflare R2/Turnstile/DNS free, **Resend free tier**, PostHog free, Sentry free, private GitHub repo | about **US$0** (plus your Cursor usage) |
+| **If Cloudflare free-tier limits are reached** | **Workers Paid** | about **US$5 per month** (D-63) |
 | **From soft launch** | **Supabase Pro** | **US$25 per month** |
 | **Per message** | WhatsApp utility messages (ticket delivery, reminders) | Charged by Meta since 1 Oct 2026. Rough budget only: 1,000 tickets with 3 messages each at about US$0.004 is about US$12. **Rate to be confirmed on Meta's rate card** |
 | **Per paid ticket** | Paystack 1.95% on (ticket + platform fee) | **Paid by buyer** inside the all-in price (D-39) |
 | **One-off** | Business registration, Data Protection Commission registration, domain name | Official fees; get current figures |
 | **One-off** | Lawyer (split payouts, caps, Terms, Privacy, trademark) | Get two quotes |
 | **One-off** | Independent security review before real money | SokoChat estimate US$300 to 800 |
-| **Not in version 1** | Hubtel, USSD rental, the US$1,500 gate hardware kit, Redis, Trigger.dev or Inngest, Cloudflare Workers | **US$0** (deferred) |
+| **Not in version 1** | Hubtel, USSD rental, the US$1,500 gate hardware kit, Redis, Trigger.dev or Inngest | **US$0** (deferred) |
 
 **Rough revenue picture (paid tickets):** On **GH¢ 100** tickets, platform fee is **GH¢ 7.50** (6% + GH¢1.50) before Paystack pass-through. On **GH¢ 100,000** face-value sales (mixed prices), platform fees are roughly **6% × face + GH¢1.50 × ticket count**. **Free events:** revenue from **packs** above 100 free tickets and **GH¢0.50 WhatsApp** add-ons. Paystack's 1.95% is buyer-paid pass-through; My Ticket nets the **6% + GH¢1.50** component minus reserves and refunds.
 
@@ -770,7 +785,7 @@ Nothing on this list is software, and none of it can be done by an agent. Each o
 ## 15. Out of scope for version 1 (later, in this order)
 
 1. **Squad (group) tickets.** Duo, trio and crew bundles, with the saving shown in plain numbers (Tidal Rave shows "from GH¢ 400 down to GH¢ 300 per raver"). Every person still gets their own QR. The data model already carries `admits_count`.
-2. **Face-value resale ("Return to pool").** A buyer who cannot attend returns the ticket, it is revoked and offered to the next person at face value. The seller is refunded in full. (The 70/30 uplift-sharing idea from the Drive docs is dropped for now.)
+2. **Face-value resale ("Return to pool").** A buyer who cannot attend returns the ticket, it is revoked and offered to the next person at face value. The seller is refunded the ticket price (fees non-refundable; out of scope at launch, D-122). (The 70/30 uplift-sharing idea from the Drive docs is dropped for now.)
 3. **WhatsApp Flows** (rich in-chat UI beyond reply buttons; launch uses buttons and short lists per D-56).
 4. **USSD** (dial a code to buy on a simple phone), through a licensed provider.
 5. **Host pages and follow** (`/@brand`), city guides, promo codes, ambassador links with commission, message blasts, vendor and sponsor booths.
@@ -798,10 +813,15 @@ Nothing on this list is software, and none of it can be done by an agent. Each o
 9. **Buyer refund default:** "No refunds unless cancelled or changed" (my default) or "Refund until 48 hours before"? Currently each organizer chooses between the two. Is that right?
 10. **Dropped from version 1:** 105% platform credit instead of cash refunds, and the 70/30 resale-uplift split. Are you happy with both being dropped?
 11. **ID photos:** do we store Ghana Card images, or only record that a person checked them?
-12. **15-second QR mode:** switched on by admin only (my plan), or by organizers too?
+12. **15-second QR mode:** **Closed.** No 15-second mode ships; 30-second rotating QR only (D-123).
 13. **First organizers and first event:** who are the first 10 to 20 organizers, and what is the date and size of the first real event? This sets the timeline.
 14. **Diaspora and foreign cards:** are they needed for the first event? If yes, we must first confirm what Paystack Ghana supports.
 15. **Name, trademark, and domain** (deferred from Slice 1): Is "My Ticket" final? Search name, `.gh` domain, and social handles before public branding.
+16. **Paystack to confirm (D-109, D-141):** manual settlement on subaccounts; refunds after split payments settle; MoMo refunds to the same wallet; refund timing for MoMo and card, and how long an owner check may take.
+17. **Paystack MoMo name lookup** for automatic Ghana Card name match (D-126).
+18. **Legal review** of keeping fees on late and duplicate payments (D-122, with D-50).
+19. **Multi-day details (D-113):** transfer cut-off before the first covered session, and per-day refund share.
+20. **Email-code limits:** 3 tries, 60-second resend (to confirm).
 
 ---
 
@@ -830,14 +850,14 @@ Where an older document disagreed with a locked decision, the locked decision wo
 | **Payouts, SPEC v1 (D-06/29)** | Mode H hold 24h after event / Mode S split; hold in main account | **Paystack split**, next working day, **GH¢3,000** until clean event then **GH¢10,000** per event, limit requests (**D-49**) |
 | **Payout ladder** | Tier 2: 50% drawdown from 7 days before; Tier 3: up to 70% advances to vendors with a 20% to 30% reserve and cancellation insurance (Blueprint, Cluster B) | **Later.** Replaced by split payouts, caps, and clean-event gate (**D-49**) |
 | **Foreign-currency custody** | Hold USD, GBP, EUR unconverted in separate sub-accounts (Blueprint, Cluster B) | **Not in version 1** (cedis only) |
-| **QR rotation** | **15 seconds** (Blueprint, Fee Schedule, Combined, Trust, Anti-Fraud) | **30 seconds** default; **15 seconds** optional |
-| **Clock tolerance** | Plus or minus 30 seconds as 15-second slices, two back and two forward | One slice either side in 30-second mode; two in 15-second mode |
+| **QR rotation** | **15 seconds** (Blueprint, Fee Schedule, Combined, Trust, Anti-Fraud); later **30 seconds** default with optional 15-second mode | **30 seconds only**, no 15-second mode (**D-123**) |
+| **Clock tolerance** | Plus or minus 30 seconds as 15-second slices, two back and two forward | One slice either side (**D-123**) |
 | **Auto-brightness on the pass** | The pass raises screen brightness automatically | **Not possible in iPhone Safari.** A bright card and an instruction instead |
 | **Inventory lock** | Upstash Redis Lua script (Blueprint) | **Postgres functions with row locks** |
 | **Background jobs** | Trigger.dev or Inngest (Blueprint, Cluster B) | **Inbox and outbox tables with a minute worker** (Supabase `pg_cron` and `pg_net`) |
 | **Payment recheck timing** | At 15, 30, 60, 180 and 300 seconds (Blueprint) | The page checks every few seconds while the buyer waits; the **worker re-checks every minute** for the first minutes, then hourly |
 | **Edge layer** | Cloudflare Workers for rate limiting and queueing (Blueprint) | Database rate limits plus Turnstile. Cloudflare is used for R2, Turnstile and DNS |
-| **Hosting** | "Vercel and/or Cloudflare" (Blueprint) | **Vercel, London** |
+| **Hosting** | "Vercel and/or Cloudflare" (Blueprint); later **Vercel, London** (D-10) | **Cloudflare Workers (Next.js via OpenNext)** (**D-63**) |
 | **Repo layout** | pnpm and Turborepo monorepo with web, scanner and shared packages (Blueprint) | **One plain repo** for now |
 | **Database access library** | Drizzle (Blueprint) | **Decided in Slice 0** |
 | **Scanner** | Expo native app with SQLite from day one (Blueprint) | **Offline scanner page in the web app first;** Expo later |
@@ -851,6 +871,10 @@ Where an older document disagreed with a locked decision, the locked decision wo
 | **Kill switch** | Dual control with a passkey and a one-time code from two people (Cluster B) | Admin passkey or authenticator code with a written reason; second approver when a second admin exists |
 | **Roadmap and chaos gates** | 90-day week-by-week plan and six chaos gates (Blueprint section 8) | Replaced by the four slices and the "Gate before real money" (section 4.6). The intent of the chaos gates is kept as tests |
 | **6-agent studio** | Six specialized AI agents with a three-layer instruction harness (Blueprint) | Cursor cloud agents: builder, then separate reviewer, stacked PRs (section 12) |
+| **Card prices** | Seller price on cards, fees shown at checkout | **All-in prices on every card**, with decimals (D-94) |
+| **Network name** | AirtelTigo / AT | **AT Money** (D-143) |
+| **"No money was taken" copy** | Earlier wording | **"No money has been taken so far"** (D-110) |
+| **Gate staff access** | Shared sign-in sheet | Personal revocable link plus a 6-digit code on first open; pack bound to the device; no account (D-120) |
 
 **Kept from the older documents (not superseded):** the 150 KB checkout target; **all-in pricing**; the 8-character backup code; 24-hour pre-caching and the optional hidden QR; Ghana Card KYC before payouts; Act 843 registration; the **14-day date-change keep-or-refund window (default keep)**; 10-minute ticket holds; the organizer dashboard layout; the "steal versus reject" list from the competitor research; PostHog and Sentry.
 
