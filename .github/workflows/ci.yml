@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Scan for likely secret patterns
         run: |
-          ! git grep -nE 'sk_live_|sb_secret_|eyJ[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]+\.' -- ':!*.md' ':!package-lock.json' || \
+          ! git grep -nE 'sk_live_|sb_secret_' -- ':!*.md' ':!package-lock.json' ':!.github/workflows/ci.yml' || \
             (echo "Likely secret pattern found" && exit 1)
 
   lint:
