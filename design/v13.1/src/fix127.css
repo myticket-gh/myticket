@@ -1,0 +1,64 @@
+/* t127u fix pass: colour-token root cause + contrast + targets. Loaded after dark131.css. */
+:root{--surface:#FFFFFF;--on-accent:#FFFFFF;--field-border:#8C8170;--ph:#786D5F;--danger:#9C1C14;--ink-2:#3D352D;
+ --note-warn:#FFFBF0;--note-ok:#F3F8F4;--note-amber:#FFF4E5;--note-danger:#FBE3E1;--gold-ink:#6B4A00;--fixed-dark:#16120E;--fixed-light:#F7F2EA}
+.theme-dark{--surface:#1C1814;--field-border:#7A6E60;--ph:#9A8F80;--danger:#FF8A80;--ink-2:#D8CFC2;
+ --note-warn:#2E2610;--note-ok:#12301F;--note-amber:#33240F;--note-danger:#3A1612;--gold-ink:#F0B323}
+/* C-02 input boundaries 3:1 */
+.field,.otp div,.ta,.net{box-shadow:inset 0 0 0 1.5px var(--field-border)}
+.field.focus{box-shadow:inset 0 0 0 2px var(--ink)}
+/* C-03 placeholder */
+.field .ph,.ta .ph{color:var(--ph)}
+/* C-01 public footer is always a dark surface */
+.foot,.dfoot.pub{background:#16120E!important;color:#F7F2EA}
+.foot a,.dfoot.pub a{color:#F7F2EA}
+.foot h4,.dfoot.pub h4{color:#BDB2A3}
+.soc{background:#2B2621;color:#F7F2EA}
+/* C-09 Featured label on posters */
+.spons{color:#F7F2EA}
+/* C-10 ink on gold is fixed dark */
+.avatar:not([style*="background"]),.fcount,[style*="background:var(--gold)"]{color:#16120E}
+/* C-17 placeholder tag in dark */
+.theme-dark .ph-tag{color:#F0B323;background:#3A2E10}
+.theme-dark .badge.b-gold{color:#F0B323;background:#3A2E10}
+/* C-12 WhatsApp green buttons: dark text */
+.wa-btn{background:#25D366!important;color:#0B141A!important}
+/* C-15 small text on ember uses ember-deep */
+.on-ember-sm{background:#B93A19!important;color:#FFFFFF!important}
+/* S-01 standalone links get a 44px hit area without changing the look */
+.screen .link:not(p .link),.desk .link:not(p .link){display:inline-block;padding-top:12px!important;padding-bottom:12px!important;margin-top:-12px;margin-bottom:-12px;line-height:20px}
+/* S-02 icon buttons 44px */
+.iconbtn{min-width:44px;min-height:44px}
+/* S-04 chips get a 44px hit area */
+/* S-03 stepper */
+.step-btn{width:44px!important;height:44px!important}
+/* dark: fixed-theme frames (gate scanner, verdicts) and third-party mocks never follow the app's dark mode (D-92) */
+/* C-13/C-14 unavailable rows: dim the picture, keep the words readable */
+.dimmed [data-poster],.dimmed .pp,.dimmed img{opacity:.45}
+.dimmed .n,.dimmed .nm,.dimmed .v{color:var(--muted)}
+.tier.out{opacity:1}.tier.out .nm,.tier.out .mt{color:var(--muted)}
+/* C-15 */
+.badge.b-ember{color:#8F2B10}.theme-dark .badge.b-ember{color:#FF8A63}
+/* footer keeps its own light-on-dark token values in both modes */
+.foot,.dfoot.pub{--paper:#F7F2EA;--ink:#16120E;--muted:#BDB2A3;--line:#3A332C}
+.foot .wordmark,.dfoot.pub .wordmark{color:#F7F2EA}
+/* OS keyboard and notification mocks never follow the app theme */
+.theme-dark .kb{color:#000}
+/* S-05 FAQ rows */
+.q{min-height:44px;display:flex;align-items:center}
+/* S-03 quantity stepper */
+.stepper button{min-width:44px;min-height:44px}
+.chip{min-height:44px}
+.faq .ans{color:var(--ink-2)}
+.field{flex-shrink:0}
+.optcard,.tier,.card{flex-shrink:0}
+/* t127u: toasts are always dark (same in both themes), action in gold */
+.toast{background:#16120E !important;color:#F7F2EA !important}
+.theme-dark .toast{box-shadow:inset 0 0 0 1px #4A4038}
+.inkfix{background:#16120E !important}
+.theme-dark .inkfix{box-shadow:inset 0 0 0 1px #4A4038}
+.desk .toast{top:800px !important;bottom:auto !important;box-shadow:0 10px 30px rgba(22,18,14,.28) !important}
+.theme-dark .desk .toast,.desk.theme-dark .toast{box-shadow:inset 0 0 0 1px #4A4038,0 10px 30px rgba(0,0,0,.5) !important}
+.desk .rrow{flex-wrap:wrap;row-gap:20px;overflow:visible !important}
+.theme-dark .toastspec{box-shadow:inset 0 0 0 1px #4A4038}
+.desk .rrow{max-width:540px}
+.theme-dark .rcard>div:first-child{outline:1px solid #3A332B;outline-offset:-1px}
