@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { claimFree, placeHold, simulateLocalPayment, startPayment } from "@/lib/checkout/server";
+import { checkoutLinkForOrder, claimFree, placeHold, redeemCoupon, simulateLocalPayment, startPayment } from "@/lib/checkout/server";
 import { memoryStore } from "@/lib/checkout/memory";
 import { quoteOrder } from "@/lib/fees/quote";
 import { allowAction } from "@/lib/rate-limit/memory";
@@ -13,6 +13,7 @@ import {
   whatsappRateOk,
   type CatalogueEvent,
 } from "@/lib/whatsapp/remote";
+import { whatsappSenderAllowed } from "@/lib/whatsapp/guard";
 import { whatsappSignatureOk } from "@/lib/whatsapp/signature";
 import { takeTurn } from "@/lib/whatsapp/turn";
 
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
   const messages = readWhatsappMessages(payload);
   let replay = false;
   for (const message of messages) {
-    if (!allowedPhone(message.from)) continue;
+    if (!whatsappSenderAllowed(message.from)) continue;
     if (!allowAction(`whatsapp:${message.from}`, 20, 10 * 60 * 1000)) continue;
     if (!(await whatsappRateOk(message.from))) continue;
     if ((await acceptWhatsappInbox(message.id, { from: message.from })) === "replay") {
@@ -55,12 +56,6 @@ export async function POST(request: Request) {
     await saveWhatsappSession(next.session);
   }
   return NextResponse.json({ ok: true, replay });
-}
-
-function allowedPhone(phone: string): boolean {
-  const list = process.env.WHATSAPP_TEST_ALLOWLIST?.split(",").map((item) => item.replace(/\D/g, "")).filter(Boolean);
-  if (!list || list.length === 0) return true;
-  return list.includes(phone.replace(/\D/g, ""));
 }
 
 function memoryEvents(): CatalogueEvent[] {
@@ -122,7 +117,7 @@ function depsFor(phone: string) {
         humanCheck: "whatsapp",
       });
     },
-    pay(orderId: string, name: string, network?: string) {
+    pay(orderId: string, name: string, network?: string, momoPhone?: string) {
       const picked = network === "telecel" ? "telecel" : network === "at" || network === "atmoney" ? "at" : "mtn";
       return startPayment({
         orderId,
@@ -130,7 +125,7 @@ function depsFor(phone: string) {
         channel: "momo",
         network: picked,
         name,
-        phone: e164,
+        phone: momoPhone || e164,
         email: process.env.WHATSAPP_CHARGE_EMAIL || "buyer@messages.myticket.test",
         turnstileToken: null,
         remoteIp: null,
@@ -150,6 +145,12 @@ function depsFor(phone: string) {
         remoteIp: null,
         humanCheck: "whatsapp",
       });
+    },
+    coupon(orderId: string, code: string) {
+      return redeemCoupon(orderId, code);
+    },
+    payLink(orderId: string) {
+      return checkoutLinkForOrder(orderId, process.env.WHATSAPP_CHARGE_EMAIL || "buyer@messages.myticket.test");
     },
     markLocal(reference: string) {
       return simulateLocalPayment(reference);

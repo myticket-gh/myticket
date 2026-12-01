@@ -13,6 +13,15 @@ export const WHATSAPP_TEMPLATES = {
   salesOff: "wa_sales_off",
   rateLimit: "wa_rate_limit",
   notFound: "wa_not_found",
+  coupon: "wa_coupon",
+  couponRejected: "wa_coupon_rejected",
+  network: "wa_network",
+  date: "wa_date",
+  holdEnding: "wa_hold_ending",
+  declined: "wa_declined",
+  timeout: "wa_timeout",
+  insufficient: "wa_insufficient",
+  ticketsResend: "wa_tickets_resend",
 } as const;
 
 export const SUPPORT_NUMBER = "+233 30 000 0000";

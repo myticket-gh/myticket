@@ -1,4 +1,4 @@
-export type WaStep = "consent" | "pick" | "tier" | "qty" | "name" | "review" | "network" | "wait" | "done";
+export type WaStep = "consent" | "pick" | "date" | "tier" | "qty" | "name" | "review" | "network" | "wait" | "done";
 
 export type WaSession = {
   phone: string;
@@ -13,6 +13,11 @@ export type WaSession = {
   name?: string;
   orderId?: string;
   reference?: string;
+  momoPhone?: string;
+  posterUrl?: string;
+  expiresAt?: string;
+  holdWarned?: boolean;
+  dateId?: string;
 };
 
 type Bag = { sessions: Map<string, WaSession>; inbox: Set<string> };

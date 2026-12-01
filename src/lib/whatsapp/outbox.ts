@@ -1,5 +1,6 @@
 import { memoryStore } from "@/lib/checkout/memory";
 
+import { type WaOutbound } from "./outbound";
 import { persistWhatsappOutbox, sessionByReference } from "./remote";
 import { WHATSAPP_TEMPLATES } from "./templates";
 
@@ -10,6 +11,8 @@ export type WaOutboxItem = {
   to: string;
   body: string;
   status: "pending" | "sent";
+  imageUrl?: string;
+  message?: WaOutbound;
 };
 
 type Bag = { items: WaOutboxItem[] };
@@ -37,23 +40,46 @@ export function markWhatsappOutboxSent(id: string) {
   if (item) item.status = "sent";
 }
 
-export function enqueueTicketLink(input: { reference: string; to: string; title: string; path: string }) {
-  if (bag().items.some((item) => item.reference === input.reference && item.template === WHATSAPP_TEMPLATES.ticketLink)) return;
-  const body = `You're in for ${input.title}. Open your ticket: ${input.path}. This is not a QR code.`;
+export async function enqueueTicketLink(input: {
+  reference: string;
+  to: string;
+  title: string;
+  path: string;
+  imageUrl?: string;
+  resend?: boolean;
+}) {
+  const template = input.resend ? WHATSAPP_TEMPLATES.ticketsResend : WHATSAPP_TEMPLATES.ticketLink;
+  if (!input.resend && bag().items.some((item) => item.reference === input.reference && item.template === template)) return;
+  const body = input.resend
+    ? `Your ticket: ${input.path}. This is not a QR code.`
+    : `You're in for ${input.title}. Open your ticket: ${input.path}. This is not a QR code.`;
+  const imageUrl = input.imageUrl?.startsWith("https://") ? input.imageUrl : undefined;
+  const message: WaOutbound = { text: body, template, ...(imageUrl ? { imageUrl } : {}) };
   bag().items.push({
     id: crypto.randomUUID(),
     reference: input.reference,
-    template: WHATSAPP_TEMPLATES.ticketLink,
+    template,
     to: input.to,
     body,
     status: "pending",
+    imageUrl,
+    message,
   });
-  void persistWhatsappOutbox({
-    reference: input.reference,
+  await persistWhatsappOutbox({ reference: input.reference, to: input.to, body, template }).catch(() => undefined);
+}
+
+export async function enqueueNotice(input: { to: string; body: string; template: string }) {
+  const message: WaOutbound = { text: input.body, template: input.template };
+  bag().items.push({
+    id: crypto.randomUUID(),
+    reference: "",
+    template: input.template,
     to: input.to,
-    body,
-    template: WHATSAPP_TEMPLATES.ticketLink,
-  }).catch(() => undefined);
+    body: input.body,
+    status: "pending",
+    message,
+  });
+  await persistWhatsappOutbox({ reference: "", to: input.to, body: input.body, template: input.template }).catch(() => undefined);
 }
 
 /** Called after the existing verify/mark path. Does not issue tickets itself. */
@@ -62,5 +88,11 @@ export async function queueWhatsappTicket(reference: string) {
   if (!session) return;
   const current = memoryStore().status(reference);
   const title = session.eventTitle || current?.event?.title || "your event";
-  enqueueTicketLink({ reference, to: session.phone, title, path: `/c/${reference}` });
+  await enqueueTicketLink({
+    reference,
+    to: session.phone,
+    title,
+    path: `/c/${reference}`,
+    imageUrl: session.posterUrl,
+  });
 }

@@ -14,7 +14,11 @@ export async function whatsappSignatureOk(rawBody: string, header: string | null
   );
   const signed = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody));
   const hex = [...new Uint8Array(signed)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  const left = new TextEncoder().encode(hex);
+  const right = new TextEncoder().encode(given);
+  const subtle = crypto.subtle as SubtleCrypto & { timingSafeEqual?: (a: BufferSource, b: BufferSource) => boolean };
+  if (typeof subtle.timingSafeEqual === "function") return subtle.timingSafeEqual(left, right);
   let diff = 0;
-  for (let i = 0; i < hex.length; i += 1) diff |= hex.charCodeAt(i) ^ given.charCodeAt(i);
+  for (let i = 0; i < left.length; i += 1) diff |= left[i] ^ right[i];
   return diff === 0;
 }

@@ -4,7 +4,7 @@
 create table if not exists public.whatsapp_sessions (
   phone text primary key,
   state jsonb not null,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default pg_catalog.now()
 );
 
 alter table public.whatsapp_sessions enable row level security;
@@ -21,16 +21,16 @@ returns jsonb
 language sql
 stable
 security definer
-set search_path = pg_catalog, public
+set search_path = ''
 as $$
-  select coalesce(jsonb_agg(jsonb_build_object(
+  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
     'id', e.id,
     'slug', e.slug,
     'title', e.title,
     'whatsapp_sales', e.whatsapp_sales,
     'status', e.status,
     'tiers', (
-      select coalesce(jsonb_agg(jsonb_build_object(
+      select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
         'id', t.id,
         'name', t.name,
         'price_pesewas', t.price_pesewas,
@@ -38,11 +38,11 @@ as $$
         'remaining', greatest(
           t.quantity
           - coalesce((
-              select sum(h.quantity) from public.ticket_holds h
-              where h.tier_id = t.id and h.status = 'active' and h.expires_at > now()
+              select pg_catalog.sum(h.quantity) from public.ticket_holds h
+              where h.tier_id = t.id and h.status = 'active' and h.expires_at > pg_catalog.now()
             ), 0::bigint)::int
           - coalesce((
-              select sum(oi.quantity) from public.order_items oi
+              select pg_catalog.sum(oi.quantity) from public.order_items oi
               join public.orders o on o.id = oi.order_id
               where oi.tier_id = t.id and o.status = 'paid'
             ), 0::bigint)::int,
@@ -61,7 +61,7 @@ returns jsonb
 language sql
 stable
 security invoker
-set search_path = pg_catalog, public
+set search_path = ''
 as $$
   select private.whatsapp_catalogue();
 $$;
@@ -76,7 +76,7 @@ returns jsonb
 language plpgsql
 stable
 security definer
-set search_path = pg_catalog, public
+set search_path = ''
 as $$
 declare
   v_event public.events%rowtype;
@@ -87,15 +87,15 @@ declare
 begin
   select * into v_event from public.events where slug = p_slug;
   if v_event.id is null or v_event.status not in ('published', 'ended', 'cancelled') then
-    return jsonb_build_object('found', false);
+    return pg_catalog.jsonb_build_object('found', false);
   end if;
   if v_event.visibility = 'private' and v_event.private_key is distinct from nullif(p_key, '') then
-    return jsonb_build_object('found', true, 'private', true);
+    return pg_catalog.jsonb_build_object('found', true, 'private', true);
   end if;
 
   select display_name into v_host from public.organizers where id = v_event.organizer_id;
   select sales_cap_pesewas into v_cap from public.organizers where id = v_event.organizer_id;
-  select coalesce(sum(ord.face_value_pesewas), 0::bigint)::int into v_committed
+  select coalesce(pg_catalog.sum(ord.face_value_pesewas), 0::bigint)::int into v_committed
   from public.orders ord
   where ord.organizer_id = v_event.organizer_id
     and (
@@ -104,12 +104,12 @@ begin
         ord.status in ('held', 'pending_payment')
         and exists (
           select 1 from public.ticket_holds h
-          where h.id = ord.hold_id and h.status = 'active' and h.expires_at > now()
+          where h.id = ord.hold_id and h.status = 'active' and h.expires_at > pg_catalog.now()
         )
       )
     );
 
-  select coalesce(jsonb_agg(jsonb_build_object(
+  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
     'id', t.id,
     'name', t.name,
     'price_pesewas', t.price_pesewas,
@@ -117,11 +117,11 @@ begin
     'remaining', greatest(
       t.quantity
       - coalesce((
-          select sum(h.quantity) from public.ticket_holds h
-          where h.tier_id = t.id and h.status = 'active' and h.expires_at > now()
+          select pg_catalog.sum(h.quantity) from public.ticket_holds h
+          where h.tier_id = t.id and h.status = 'active' and h.expires_at > pg_catalog.now()
         ), 0::bigint)::int
       - coalesce((
-          select sum(oi.quantity) from public.order_items oi
+          select pg_catalog.sum(oi.quantity) from public.order_items oi
           join public.orders o on o.id = oi.order_id
           where oi.tier_id = t.id and o.status = 'paid'
         ), 0::bigint)::int,
@@ -131,7 +131,7 @@ begin
   from public.ticket_tiers t
   where t.event_id = v_event.id;
 
-  return jsonb_build_object(
+  return pg_catalog.jsonb_build_object(
     'found', true,
     'private', false,
     'id', v_event.id,

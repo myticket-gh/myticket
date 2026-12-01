@@ -48,6 +48,7 @@ type Payment = {
   channel: string;
   idempotencyKey: string;
   result?: string;
+  authorizationUrl?: string;
 };
 type Coupon = {
   eventId: string;
@@ -497,6 +498,13 @@ class MemoryStore {
     order.phone = input.phone;
     order.email = input.email;
     return { ok: true as const, replay: false, reference, amountPesewas: order.buyerTotalPesewas };
+  }
+
+  rememberCheckoutLink(reference: string, url: string) {
+    const payment = this.payments.find((item) => item.reference === reference && item.status === "pending");
+    if (!payment || !url.startsWith("https://checkout.paystack.com/")) return "";
+    if (!payment.authorizationUrl) payment.authorizationUrl = url;
+    return payment.authorizationUrl;
   }
 
   markPaid(reference: string, amount: number, currency: string) {
