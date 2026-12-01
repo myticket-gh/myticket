@@ -3,8 +3,8 @@
 import { useAnalytics } from "./AnalyticsProvider";
 
 export function ConsentBanner() {
-  const { consent, setConsent } = useAnalytics();
-  if (consent !== "unknown") return null;
+  const { consent, ready, setConsent } = useAnalytics();
+  if (!ready || consent !== "unknown") return null;
 
   return (
     <div
@@ -14,12 +14,12 @@ export function ConsentBanner() {
         position: "fixed",
         left: 16,
         right: 16,
-        bottom: 16,
+        bottom: "calc(88px + env(safe-area-inset-bottom))",
         padding: 16,
         background: "var(--ink)",
         color: "var(--paper)",
         borderRadius: "var(--r-md)",
-        zIndex: 50,
+        zIndex: 30,
         fontSize: 15,
       }}
     >

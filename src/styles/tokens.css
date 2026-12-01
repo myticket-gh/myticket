@@ -19,6 +19,7 @@
   /* Gold fill stays #F0B323 in both themes; the label must stay dark ink or it fails in dark mode. */
   --on-gold: #16120e;
   --focus: var(--ink);
+  --scrim: rgba(22, 18, 14, 0.48);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -38,6 +39,7 @@
     --btn-fg: #ffffff;
     --on-gold: #16120e;
     --focus: var(--ink);
+    --scrim: rgba(0, 0, 0, 0.62);
   }
 }
 
@@ -57,4 +59,5 @@
   --btn-fg: #ffffff;
   --on-gold: #16120e;
   --focus: var(--ink);
+  --scrim: rgba(0, 0, 0, 0.62);
 }

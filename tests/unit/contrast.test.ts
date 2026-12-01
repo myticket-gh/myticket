@@ -75,4 +75,13 @@ describe("theme contrast WCAG 2.2 AA", () => {
     expect(tokens).toContain("--on-gold: #16120e");
     expect(tokens).toContain("--btn-fg: #ffffff");
   });
+
+  it("keeps the share card on Paper with Ink text, not Ember under the words", () => {
+    const card = readFileSync(path.join(process.cwd(), "src/app/e/[slug]/opengraph-image.tsx"), "utf8");
+    expect(card).toContain('const PAPER = "#F7F2EA"');
+    expect(card).toContain('const INK = "#16120E"');
+    expect(card).toContain('const ON_GOLD = "#16120E"');
+    expect(card).toContain('const EMBER_DEEP = "#B93A19"');
+    expect(card).not.toMatch(/color:\s*"#(D9441E|F0643E|FF8A63)"/i);
+  });
 });

@@ -1,0 +1,299 @@
+import { createServiceClient } from "@/lib/supabase/server";
+import { quoteOrder } from "@/lib/fees/quote";
+import { verifyTransaction, chargeTestMobileMoney, networkToProvider, assertPaystackTestSecret } from "@/lib/payments/paystack";
+import { turnstileOk } from "@/lib/turnstile/verify";
+
+import { checkoutMessage } from "./copy";
+import { guestPhone, validEmail, validTicketName } from "./guest";
+import { isLocalPreview, memoryStore } from "./memory";
+
+type Json = Record<string, unknown>;
+
+function row(data: unknown): Json {
+  return data && typeof data === "object" ? (data as Json) : {};
+}
+
+function message(code: unknown): string {
+  return checkoutMessage(typeof code === "string" ? code : undefined);
+}
+
+async function rpc(name: string, args: Json): Promise<Json> {
+  const supabase = createServiceClient();
+  if (!supabase) throw new Error("unconfigured");
+  const { data, error } = await supabase.rpc(name, args);
+  if (error) throw new Error(error.message);
+  return row(data);
+}
+
+export async function placeHold(input: { eventId: string; tierId: string; quantity: number; idempotencyKey: string }) {
+  if (isLocalPreview()) {
+    const result = await memoryStore().createHold(input.eventId, input.tierId, input.quantity, input.idempotencyKey);
+    return result;
+  }
+  const data = await rpc("create_hold", {
+    p_event_id: input.eventId,
+    p_tier_id: input.tierId,
+    p_quantity: input.quantity,
+    p_idempotency_key: input.idempotencyKey,
+  });
+  if (data.ok !== true) return { ok: false, error: data.error, message: message(data.error) };
+  return {
+    ok: true,
+    replay: data.replay === true,
+    holdId: data.hold_id,
+    orderId: data.order_id,
+    expiresAt: data.expires_at,
+    buyerTotalPesewas: data.buyer_total_pesewas,
+    quote: data.quote,
+  };
+}
+
+export async function redeemCoupon(orderId: string, code: string) {
+  const result = isLocalPreview()
+    ? await Promise.resolve(memoryStore().applyCoupon(orderId, code))
+    : await (async () => {
+        const data = await rpc("apply_coupon", { p_order_id: orderId, p_code: code });
+        if (data.ok !== true) return { ok: false as const, error: data.error, message: message(data.error) };
+        return { ok: true as const, quote: data.quote, code: String(data.code ?? code) };
+      })();
+  if (!result.ok) return result;
+  const quote = row(result.quote);
+  return {
+    ok: true as const,
+    code: result.code,
+    buyerTotalPesewas: Number(quote.buyerTotalPesewas ?? quote.buyer_total_pesewas),
+  };
+}
+
+export async function extendCheckoutHold(holdId: string) {
+  if (isLocalPreview()) return memoryStore().extendHold(holdId);
+  const data = await rpc("extend_hold", { p_hold_id: holdId });
+  return { ok: data.ok === true, error: data.error, expiresAt: data.expires_at };
+}
+
+export async function startPayment(input: {
+  orderId: string;
+  idempotencyKey: string;
+  channel: "momo" | "card";
+  network: string | null;
+  name: string;
+  phone: string;
+  email: string;
+  turnstileToken: string | null;
+  remoteIp: string | null;
+}) {
+  if (!validTicketName(input.name)) return { ok: false as const, error: "bad_name", message: message("bad_name") };
+  const phone = guestPhone(input.phone);
+  if (!phone) return { ok: false as const, error: "bad_phone", message: message("bad_phone") };
+  if (!validEmail(input.email)) return { ok: false as const, error: "bad_email", message: message("bad_email") };
+  const human = await turnstileOk({
+    token: input.turnstileToken,
+    secret: process.env.TURNSTILE_SECRET_KEY,
+    environment: process.env.ENVIRONMENT ?? "local",
+    remoteIp: input.remoteIp,
+  });
+  if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
+
+  const created = isLocalPreview()
+    ? memoryStore().createPayment({ ...input, phone })
+    : await (async () => {
+        const data = await rpc("create_payment_attempt", {
+          p_order_id: input.orderId,
+          p_idempotency_key: input.idempotencyKey,
+          p_channel: input.channel,
+          p_network: input.network,
+          p_buyer_name: input.name,
+          p_buyer_phone: phone,
+          p_buyer_email: input.email,
+        });
+        if (data.ok !== true) return { ok: false as const, error: String(data.error ?? "not_found") };
+        return {
+          ok: true as const,
+          replay: data.replay === true,
+          reference: String(data.reference),
+          amountPesewas: Number(data.amount_pesewas),
+        };
+      })();
+
+  if (!created.ok) return { ...created, message: message(created.error) };
+
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const localStub = (process.env.ENVIRONMENT ?? "local") === "local" && !secret;
+  if (localStub) {
+    return { ...created, mode: "local-stub" as const, phone };
+  }
+  if (input.channel === "card") {
+    if (!process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY) {
+      return { ok: false as const, error: "paystack_missing", message: message("paystack_missing") };
+    }
+    return { ...created, mode: "card" as const, phone };
+  }
+  const provider = networkToProvider(input.network ?? "");
+  if (!provider) return { ok: false as const, error: "bad_phone", message: message("bad_phone") };
+  try {
+    assertPaystackTestSecret(secret);
+    const charged = await chargeTestMobileMoney(
+      {
+        email: input.email.trim(),
+        amountPesewas: created.amountPesewas,
+        reference: created.reference,
+        phone,
+        provider,
+      },
+      secret ?? "",
+    );
+    if (!charged.ok) return { ok: false as const, error: "paystack_missing", message: message("paystack_missing") };
+  } catch {
+    return { ok: false as const, error: "paystack_missing", message: message("paystack_missing") };
+  }
+  return { ...created, mode: "paystack" as const, phone };
+}
+
+export async function simulateLocalPayment(reference: string) {
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  if ((process.env.ENVIRONMENT ?? "local") !== "local" || secret) {
+    return { ok: false as const, error: "not_found" };
+  }
+  if (!isLocalPreview()) return { ok: false as const, error: "not_found" };
+  const current = memoryStore().status(reference);
+  if (!current?.payment) return { ok: false as const, error: "not_found" };
+  return memoryStore().markPaid(reference, current.payment.amountPesewas, "GHS");
+}
+
+export async function claimFree(input: {
+  eventId: string;
+  tierId: string;
+  quantity: number;
+  name: string;
+  phone: string;
+  phoneAgain: string;
+  idempotencyKey: string;
+  turnstileToken: string | null;
+  remoteIp: string | null;
+}) {
+  if (!validTicketName(input.name)) return { ok: false as const, error: "bad_name", message: message("bad_name") };
+  const phone = guestPhone(input.phone);
+  const again = guestPhone(input.phoneAgain);
+  if (!phone || phone !== again) return { ok: false as const, error: "bad_phone", message: message("bad_phone") };
+  const human = await turnstileOk({
+    token: input.turnstileToken,
+    secret: process.env.TURNSTILE_SECRET_KEY,
+    environment: process.env.ENVIRONMENT ?? "local",
+    remoteIp: input.remoteIp,
+  });
+  if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
+
+  if (isLocalPreview()) {
+    const result = await memoryStore().freeClaim({
+      eventId: input.eventId,
+      tierId: input.tierId,
+      quantity: input.quantity,
+      name: input.name,
+      phone,
+      key: input.idempotencyKey,
+    });
+    if (!result.ok) return result;
+    return { ok: true as const, reference: `free_${result.orderId}` };
+  }
+  const data = await rpc("free_claim", {
+    p_event_id: input.eventId,
+    p_tier_id: input.tierId,
+    p_quantity: input.quantity,
+    p_buyer_name: input.name,
+    p_buyer_phone: phone,
+    p_idempotency_key: input.idempotencyKey,
+  });
+  if (data.ok !== true) return { ok: false as const, error: data.error, message: message(data.error) };
+  return { ok: true as const, reference: `free_${data.order_id}` };
+}
+
+export async function paymentStatus(reference: string) {
+  if (isLocalPreview()) {
+    const current = memoryStore().status(reference);
+    if (!current?.order || !current.event) return null;
+    return {
+      reference,
+      paymentStatus: current.payment?.status ?? "verified",
+      result: current.payment?.result ?? current.order.outcome ?? "free",
+      outcome: current.order.outcome ?? null,
+      orderStatus: current.order.status,
+      title: current.event.title,
+      buyerName: current.order.name ?? "",
+      buyerTotalPesewas: current.order.buyerTotalPesewas,
+      slug: current.event.slug,
+    };
+  }
+  const supabase = createServiceClient();
+  if (!supabase) return null;
+  if (reference.startsWith("free_")) {
+    const id = reference.slice(5);
+    const { data } = await supabase
+      .from("orders")
+      .select("id, status, outcome, buyer_name, buyer_total_pesewas, event_id, events(title, slug)")
+      .eq("id", id)
+      .maybeSingle();
+    if (!data) return null;
+    const event = data.events as { title?: string; slug?: string } | null;
+    return {
+      reference,
+      paymentStatus: "verified",
+      result: data.outcome ?? "free",
+      outcome: data.outcome,
+      orderStatus: data.status,
+      title: event?.title ?? "Event",
+      buyerName: data.buyer_name ?? "",
+      buyerTotalPesewas: data.buyer_total_pesewas,
+      slug: event?.slug ?? "",
+    };
+  }
+  const { data } = await supabase
+    .from("payments")
+    .select("reference, status, amount_pesewas, orders(status, outcome, buyer_name, buyer_total_pesewas, events(title, slug))")
+    .eq("reference", reference)
+    .maybeSingle();
+  if (!data) return null;
+  const order = data.orders as {
+    status?: string;
+    outcome?: string;
+    buyer_name?: string;
+    buyer_total_pesewas?: number;
+    events?: { title?: string; slug?: string };
+  } | null;
+  return {
+    reference,
+    paymentStatus: data.status,
+    result: order?.outcome ?? data.status,
+    outcome: order?.outcome ?? null,
+    orderStatus: order?.status ?? "pending_payment",
+    title: order?.events?.title ?? "Event",
+    buyerName: order?.buyer_name ?? "",
+    buyerTotalPesewas: order?.buyer_total_pesewas ?? data.amount_pesewas,
+    slug: order?.events?.slug ?? "",
+  };
+}
+
+export async function markPaidFromVerify(reference: string, amount: number, currency: string) {
+  if (isLocalPreview()) return memoryStore().markPaid(reference, amount, currency);
+  return row(await rpc("mark_order_paid", { p_reference: reference, p_amount: amount, p_currency: currency })) as {
+    ok: boolean;
+    result: string;
+  };
+}
+
+export async function verifyAndMark(reference: string) {
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  if (!secret) return null;
+  let verified;
+  try {
+    verified = await verifyTransaction(reference, secret);
+  } catch {
+    return null;
+  }
+  if (!verified.ok) return verified;
+  const marked = await markPaidFromVerify(verified.reference, verified.amountPesewas, verified.currency);
+  return { verified, marked };
+}
+
+export function allInPesewas(pricePesewas: number, admitsCount: number): number {
+  return quoteOrder([{ unitPricePesewas: pricePesewas, quantity: 1, admitsCount }]).buyerTotalPesewas;
+}

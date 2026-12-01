@@ -1,0 +1,98 @@
+import { allInPesewas } from "@/lib/checkout/server";
+import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
+import type { PublicEvent, PublicTier } from "@/lib/events/types";
+import { createClient } from "@/lib/supabase/server";
+
+type RemoteTier = {
+  id: string;
+  name: string;
+  price_pesewas: number;
+  admits_count: number;
+  remaining: number;
+};
+
+type RemoteEvent = {
+  found?: boolean;
+  private?: boolean;
+  id?: string;
+  slug?: string;
+  title?: string;
+  venue?: string;
+  description?: string;
+  starts_at?: string;
+  ends_at?: string;
+  host_name?: string;
+  poster_url?: string;
+  is_example?: boolean;
+  status?: string;
+  tiers?: RemoteTier[];
+  cap_blocked?: boolean;
+};
+
+function mapRemote(data: RemoteEvent): PublicEvent | null {
+  if (!data.found) return null;
+  if (data.private) {
+    return {
+      id: data.id ?? "",
+      slug: data.slug ?? "",
+      title: "Private event",
+      venue: "",
+      description: "",
+      startsAt: "",
+      endsAt: "",
+      hostName: "",
+      posterUrl: "",
+      isExample: false,
+      status: "published",
+      privateLocked: true,
+      capBlocked: false,
+      tiers: [],
+    };
+  }
+  const tiers: PublicTier[] = (data.tiers ?? []).map((tier) => ({
+    id: tier.id,
+    name: tier.name,
+    pricePesewas: tier.price_pesewas,
+    admitsCount: tier.admits_count,
+    remaining: tier.remaining,
+  }));
+  const ended = data.ends_at ? new Date(data.ends_at).getTime() < Date.now() : false;
+  const status = ended ? "ended" : data.status === "cancelled" ? "cancelled" : "published";
+  return {
+    id: data.id ?? "",
+    slug: data.slug ?? "",
+    title: data.title ?? "Event",
+    venue: data.venue ?? "",
+    description: data.description ?? "",
+    startsAt: data.starts_at ?? "",
+    endsAt: data.ends_at ?? "",
+    hostName: data.host_name ?? "",
+    posterUrl: data.poster_url || "/posters/example-poster.svg",
+    isExample: Boolean(data.is_example),
+    status,
+    privateLocked: false,
+    capBlocked: Boolean(data.cap_blocked),
+    tiers,
+  };
+}
+
+export async function loadPublicEvent(slug: string, key?: string): Promise<PublicEvent | null> {
+  if (isLocalPreview()) return memoryStore().getEvent(slug, key);
+  try {
+    const supabase = await createClient();
+    const { data, error } = await Promise.race([
+      supabase.rpc("public_event", { p_slug: slug, p_key: key ?? "" }),
+      new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error("public_event timed out")), 4000);
+      }),
+    ]);
+    if (error || !data) return null;
+    return mapRemote(data as RemoteEvent);
+  } catch {
+    return null;
+  }
+}
+
+export function tierAllIn(tier: PublicTier): number {
+  return allInPesewas(tier.pricePesewas, tier.admitsCount);
+}

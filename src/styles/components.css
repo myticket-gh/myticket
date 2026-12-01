@@ -91,7 +91,8 @@
   box-shadow: inset 0 0 0 2px var(--ink);
 }
 .tier.sold-out {
-  opacity: 0.55;
+  color: var(--ink-2);
+  background: var(--sand);
 }
 .tier .price {
   font-family: var(--mono);
@@ -101,7 +102,7 @@
 .sheet-scrim {
   position: fixed;
   inset: 0;
-  background: rgba(22, 18, 14, 0.48);
+  background: var(--scrim);
   z-index: 40;
 }
 .sheet {
