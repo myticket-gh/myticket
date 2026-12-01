@@ -1,6 +1,4 @@
 -- Example-labelled sample data only (D-24). Fixed UUIDs for local RLS tests.
-alter table auth.users disable trigger on_auth_user_created;
-
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -31,12 +29,23 @@ values
    'email', now(), now(), now())
 on conflict do nothing;
 
+-- on_auth_user_created may add placeholder profiles; replace with fixed test IDs
+delete from public.profiles
+where user_id in (
+  'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1',
+  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb2',
+  'cccccccc-cccc-cccc-cccc-ccccccccccc3'
+);
+
 insert into public.profiles (id, user_id, display_name, role)
 values
   ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1', 'Example Organiser A', 'organiser'),
   ('22222222-2222-2222-2222-222222222222', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb2', 'Example Organiser B', 'organiser'),
   ('33333333-3333-3333-3333-333333333333', 'cccccccc-cccc-cccc-cccc-ccccccccccc3', 'Example Buyer C', 'buyer')
-on conflict (id) do nothing;
+on conflict (user_id) do update
+set id = excluded.id,
+    display_name = excluded.display_name,
+    role = excluded.role;
 
 insert into public.organizers (id, owner_profile_id, slug, display_name)
 values
@@ -60,5 +69,3 @@ insert into public.orders (id, organizer_id, buyer_profile_id)
 values
   ('88888888-8888-8888-8888-888888888888', '44444444-4444-4444-4444-444444444444', '33333333-3333-3333-3333-333333333333')
 on conflict (id) do nothing;
-
-alter table auth.users enable trigger on_auth_user_created;
