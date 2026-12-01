@@ -1,0 +1,266 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import postgres from "postgres";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+/**
+ * Issues tickets through the real service_role role on local Postgres.
+ * External HTTP is not called. A missing grant fails these tests.
+ */
+const holder = vi.hoisted(() => ({ sql: null as postgres.Sql | null }));
+
+const RPC: Record<string, Array<[string, string]>> = {
+  order_for_ticket_issue: [["p_reference", "text"]],
+  list_issued_tickets: [["p_order_id", "uuid"]],
+  insert_issued_ticket: [
+    ["p_order_id", "uuid"],
+    ["p_seq", "int"],
+    ["p_event_id", "uuid"],
+    ["p_tier_id", "uuid"],
+    ["p_holder_name", "text"],
+    ["p_public_token", "text"],
+    ["p_public_key", "text"],
+    ["p_private_ciphertext", "text"],
+    ["p_key_id", "text"],
+    ["p_backup_ciphertext", "text"],
+    ["p_fixed_qr", "boolean"],
+  ],
+  enqueue_outbox: [
+    ["p_channel", "text"],
+    ["p_template", "text"],
+    ["p_payload", "jsonb"],
+  ],
+  ticket_verify_material: [["p_token", "text"]],
+};
+
+async function callRpc(name: string, args: Record<string, unknown>) {
+  const spec = RPC[name];
+  const sql = holder.sql;
+  if (!spec || !sql) return { data: null, error: { message: name } };
+  const values = spec.map(([key]) => args[key]);
+  const casts = spec.map(([, cast], index) => `$${index + 1}::${cast}`).join(", ");
+  try {
+    const rows = await sql.begin(async (tx) => {
+      await tx.unsafe("set local role service_role");
+      return tx.unsafe(`select public.${name}(${casts}) as result`, values as never[]);
+    });
+    return { data: rows[0]?.result ?? null, error: null };
+  } catch (err) {
+    return { data: null, error: { message: err instanceof Error ? err.message : "db" } };
+  }
+}
+
+vi.mock("@/lib/supabase/server", () => ({
+  createServiceClient: () => ({
+    rpc: (name: string, args: Record<string, unknown>) => callRpc(name, args),
+  }),
+}));
+
+const databaseUrl = "postgresql://postgres@127.0.0.1:5432/myticket_slice2";
+
+function preprocess(name: string, source: string): string {
+  if (!name.includes("20251201000006")) return source;
+  return source
+    .replace(/create extension if not exists pg_cron with schema extensions;/g, "select 1;")
+    .replace(/do \$net\$[\s\S]*?\$net\$;/g, "select 1;");
+}
+
+async function resetAndMigrate(sql: postgres.Sql) {
+  await sql.unsafe(`
+    drop schema if exists public cascade;
+    drop schema if exists private cascade;
+    drop schema if exists auth cascade;
+    drop schema if exists extensions cascade;
+    create schema public;
+    create schema auth;
+    grant all on schema public to postgres;
+    create table auth.users (
+      id uuid primary key,
+      email text,
+      raw_user_meta_data jsonb default '{}'::jsonb,
+      raw_app_meta_data jsonb default '{}'::jsonb
+    );
+    create or replace function auth.uid() returns uuid language sql stable as $fn$
+      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+    $fn$;
+  `);
+  await sql.unsafe(`
+    do $$ begin
+      if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+      if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+      if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
+    end $$;
+    grant anon, authenticated, service_role to postgres;
+  `);
+  const dir = path.join(process.cwd(), "supabase/migrations");
+  const files = readdirSync(dir).filter((name) => name.endsWith(".sql")).sort();
+  for (const name of files) {
+    await sql.unsafe(preprocess(name, readFileSync(path.join(dir, name), "utf8")));
+  }
+}
+
+async function reachable(): Promise<boolean> {
+  const admin = postgres("postgresql://postgres@127.0.0.1:5432/postgres", { max: 1, connect_timeout: 2, onnotice: () => undefined });
+  try {
+    await admin.unsafe("select 1");
+    await admin.unsafe("create database myticket_slice2").catch(() => undefined);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    await admin.end({ timeout: 1 }).catch(() => undefined);
+  }
+}
+
+const ready = await reachable();
+
+describe.skipIf(!ready)("ticket database", () => {
+  const sql = postgres(databaseUrl, { max: 8, onnotice: () => undefined });
+
+  beforeAll(async () => {
+    holder.sql = sql;
+    await resetAndMigrate(sql);
+    vi.stubEnv("APP_ENV", "local");
+    vi.stubEnv("ENVIRONMENT", "local");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-service-role");
+    vi.stubEnv("TICKET_KEY_ENCRYPTION_KID", "test");
+    vi.stubEnv("TICKET_KEY_ENCRYPTION_KEYS", `test:${Buffer.alloc(32, 4).toString("base64url")}`);
+  }, 60_000);
+
+  afterAll(async () => {
+    holder.sql = null;
+    await sql.end({ timeout: 2 });
+  });
+
+  it("issues four crew tickets once, hides them from anon, and leases the email once", async () => {
+    const { issueTickets } = await import("@/lib/tickets/issue");
+    await sql`
+      insert into auth.users (id, email)
+      values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1', 'example-organiser-a@example.test')
+    `;
+    const [profile] = await sql<{ id: string }[]>`
+      select id from public.profiles where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1'
+    `;
+    await sql`
+      insert into public.organizers (id, owner_profile_id, slug, display_name)
+      values ('44444444-4444-4444-4444-444444444444', ${profile.id}, 'example-a', 'Example A')
+    `;
+    await sql`
+      insert into public.events (id, organizer_id, title, slug, status, visibility, is_example, starts_at, venue_name, fixed_qr)
+      values (
+        '66666666-6666-6666-6666-666666666666',
+        '44444444-4444-4444-4444-444444444444',
+        'Example Crew Night',
+        'example-crew',
+        'published',
+        'public',
+        true,
+        now(),
+        'Example Yard',
+        false
+      )
+    `;
+    await sql`
+      insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity, admits_count)
+      values ('12121212-1212-1212-1212-121212121212', '66666666-6666-6666-6666-666666666666', 'Crew of 4', 90000, 10, 4)
+    `;
+    const [quoted] = await sql<{ buyer: number }[]>`
+      select (private.quote_order_fees('[{"unit_price_pesewas":90000,"quantity":1,"admits_count":4}]'::jsonb)->>'buyer_total_pesewas')::int as buyer
+    `;
+    const [held] = await sql<{ create_hold: { ok: boolean; order_id: string } }[]>`
+      select public.create_hold(
+        '66666666-6666-6666-6666-666666666666'::uuid,
+        '12121212-1212-1212-1212-121212121212'::uuid,
+        1,
+        'crew-live-key-0001'
+      ) as create_hold
+    `;
+    expect(held.create_hold.ok).toBe(true);
+    const [attempt] = await sql<{ create_payment_attempt: { ok: boolean; reference: string; amount_pesewas: number } }[]>`
+      select public.create_payment_attempt(
+        ${held.create_hold.order_id}::uuid,
+        'crew-pay-0001',
+        'momo',
+        'mtn',
+        'Ama Mensah',
+        '+233241110000',
+        'ama@example.test'
+      ) as create_payment_attempt
+    `;
+    expect(attempt.create_payment_attempt.amount_pesewas).toBe(quoted.buyer);
+    const [paid] = await sql<{ mark_order_paid: { result: string } }[]>`
+      select public.mark_order_paid(${attempt.create_payment_attempt.reference}, ${quoted.buyer}, 'GHS') as mark_order_paid
+    `;
+    expect(paid.mark_order_paid.result).toBe("issued");
+
+    const reference = attempt.create_payment_attempt.reference;
+    const first = await issueTickets(reference);
+    const second = await issueTickets(reference);
+    expect(first.tickets).toHaveLength(4);
+    expect(first.tickets[0]?.holderName).toBe("Ama Mensah");
+    expect(first.tickets[3]?.holderName).toBe("Guest of Ama Mensah");
+    expect(second.replay).toBe(true);
+    expect(second.tickets.map((ticket) => ticket.token)).toEqual(first.tickets.map((ticket) => ticket.token));
+
+    const [count] = await sql.begin(async (tx) => {
+      await tx.unsafe("set local role service_role");
+      return tx<{ n: number }[]>`select count(*)::int as n from public.tickets`;
+    });
+    expect(count.n).toBe(4);
+
+    await expect(
+      sql.begin(async (tx) => {
+        await tx.unsafe("set local role anon");
+        return tx`select count(*) from public.tickets`;
+      }),
+    ).rejects.toThrow(/permission denied/);
+
+    const [material] = await sql.begin(async (tx) => {
+      await tx.unsafe("set local role service_role");
+      return tx<{ result: Record<string, unknown> }[]>`
+        select public.ticket_verify_material(${first.tickets[0]!.token}) as result
+      `;
+    });
+    expect(material.result.public_key).toBeTruthy();
+    expect(material.result.private_ciphertext).toBeUndefined();
+
+    const [emails] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.outbox_messages
+      where template_id = 'ticket_confirmation' and channel = 'email'
+    `;
+    expect(emails.n).toBe(1);
+
+    const claims = await Promise.all(
+      ["worker-one-aaaa", "worker-two-bbbb"].map((owner) =>
+        sql.begin(async (tx) => {
+          await tx.unsafe("set local role service_role");
+          const rows = await tx<{ result: unknown[] }[]>`
+            select public.claim_email_outbox(20, ${owner}) as result
+          `;
+          return Array.isArray(rows[0]?.result) ? rows[0].result.length : 0;
+        }),
+      ),
+    );
+    expect(claims.reduce((sum, count) => sum + count, 0)).toBe(1);
+
+    const [nudged] = await sql.begin(async (tx) => {
+      await tx.unsafe("set local role service_role");
+      return tx<{ n: number }[]>`select public.queue_day_of_nudges() as n`;
+    });
+    const [again] = await sql.begin(async (tx) => {
+      await tx.unsafe("set local role service_role");
+      return tx<{ n: number }[]>`select public.queue_day_of_nudges() as n`;
+    });
+    expect(nudged.n).toBeGreaterThan(0);
+    expect(again.n).toBe(0);
+
+    const [recovery] = await sql<{ ok: boolean }[]>`
+      select has_table_privilege('service_role', 'public.ticket_recovery_codes', 'insert') as ok
+    `;
+    const [hidden] = await sql<{ ok: boolean }[]>`
+      select has_table_privilege('anon', 'public.ticket_recovery_codes', 'select') as ok
+    `;
+    expect(recovery.ok).toBe(true);
+    expect(hidden.ok).toBe(false);
+  }, 60_000);
+});

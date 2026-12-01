@@ -78,6 +78,7 @@ export type MemoryEvent = {
   privateKey?: string;
   organizerId: string;
   whatsappSales?: boolean;
+  fixedQr?: boolean;
   tiers: Tier[];
 };
 

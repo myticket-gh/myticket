@@ -65,6 +65,7 @@ const RPC_ARGS: Record<string, Array<[string, string]>> = {
   queue_whatsapp_hold_warnings: [["p_now", "timestamptz"]],
   note_whatsapp_rate_limit: [["p_phone", "text"]],
   release_whatsapp_inbox: [["p_message_id", "text"]],
+  queue_day_of_nudges: [],
 };
 
 const TABLES = new Set([
