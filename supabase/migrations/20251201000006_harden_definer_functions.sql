@@ -250,9 +250,10 @@ as $$
   select private.sweep_expired_outbox_leases();
 $$;
 
-revoke all on function public.is_platform_admin() from public;
-revoke all on function public.sweep_expired_outbox_leases() from public;
+revoke all on function public.is_platform_admin() from public, anon;
 grant execute on function public.is_platform_admin() to authenticated;
+
+revoke all on function public.sweep_expired_outbox_leases() from public, anon, authenticated;
 grant execute on function public.sweep_expired_outbox_leases() to service_role;
 
 -- Explicit grants: RLS helpers for authenticated only; worker/audit for service_role only
