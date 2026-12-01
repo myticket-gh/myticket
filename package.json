@@ -9,7 +9,11 @@
     "lint": "eslint src tests",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install --with-deps chromium webkit",
     "test:db-rls": "supabase test db",
+    "db:check": "drizzle-kit check",
+    "db:drift": "node scripts/db-drift.mjs",
     "db:reset": "supabase db reset"
   },
   "dependencies": {
@@ -18,6 +22,7 @@
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.49.4",
     "drizzle-orm": "^0.44.2",
+    "jose": "^6.0.11",
     "next": "15.5.29",
     "postgres": "^3.4.7",
     "posthog-js": "^1.255.0",
@@ -26,6 +31,7 @@
     "zod": "^3.25.56"
   },
   "devDependencies": {
+    "@playwright/test": "^1.55.1",
     "@eslint/eslintrc": "^3.3.1",
     "@types/node": "^22.15.21",
     "@types/react": "^19.1.6",
