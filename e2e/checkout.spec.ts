@@ -40,7 +40,7 @@ test.describe("slice 1 checkout", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/e/example-highlife");
     await expect(page.getByText("Example", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(/GH¢\s*109\.64/)).toBeVisible();
+    await expect(page.getByText(/GH¢\s*109\.64/).first()).toBeVisible();
     await noHorizontalScroll(page);
     await expectAccessible(page);
 

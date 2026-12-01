@@ -30,7 +30,16 @@ const NOTICES: Record<string, string> = {
   "poster-type": "Use a JPG, PNG, or WebP poster under 5 MB.",
   saved: "Saved.",
   published: "The event is live.",
+  pack: "Pack saved on this computer. It is a test record, and no money moved.",
+  paystack_missing: "Buying a pack needs the Paystack test key. Nothing was saved.",
 };
+
+export const FREE_PACKS = [
+  { size: 50, pricePesewas: 2550 },
+  { size: 100, pricePesewas: 5099 },
+  { size: 150, pricePesewas: 7649 },
+  { size: 250, pricePesewas: 12749 },
+] as const;
 
 export function noticeText(code: string | undefined): string | null {
   if (!code) return null;
@@ -160,6 +169,42 @@ export async function loadSales(eventId: string) {
   };
 }
 
+function couponFromForm(form: FormData): {
+  code: string;
+  kind: "percent" | "fixed";
+  percentOff?: number;
+  amountOffPesewas?: number;
+  maxUses?: number;
+  expiresAt?: number;
+} | null {
+  const kind = form.get("kind") === "fixed" ? "fixed" : "percent";
+  const code = String(form.get("code") ?? "").trim().toUpperCase();
+  if (!code) return null;
+  const value = String(form.get("value") ?? "");
+  let percentOff: number | undefined;
+  let amountOffPesewas: number | undefined;
+  if (kind === "percent") {
+    const raw = Number(value);
+    if (!Number.isInteger(raw) || raw < 1 || raw > 100) return null;
+    percentOff = raw;
+  } else {
+    const pesewas = cedisToPesewas(value);
+    if (pesewas == null) return null;
+    amountOffPesewas = pesewas;
+  }
+  const maxRaw = String(form.get("maxUses") ?? "").trim();
+  let maxUses: number | undefined;
+  if (maxRaw) {
+    const parsed = Number(maxRaw);
+    if (!Number.isInteger(parsed) || parsed < 1) return null;
+    maxUses = parsed;
+  }
+  const expiresRaw = String(form.get("expires") ?? "").trim();
+  const expiresAt = expiresRaw ? Date.parse(expiresRaw) : undefined;
+  if (expiresRaw && Number.isNaN(expiresAt)) return null;
+  return { code, kind, percentOff, amountOffPesewas, maxUses, expiresAt };
+}
+
 function go(path: string, notice?: string): never {
   const url = notice ? `${path}${path.includes("?") ? "&" : "?"}notice=${encodeURIComponent(notice)}` : path;
   redirect(url);
@@ -212,18 +257,23 @@ function handleLocal(action: string, form: FormData): never {
     go(`/organizer/events/${String(form.get("eventId"))}`, "poster-stub");
   }
   if (action === "coupon") {
-    const kind = form.get("kind") === "fixed" ? "fixed" : "percent";
-    const raw = Number(form.get("value"));
+    const saved = couponFromForm(form);
+    if (!saved) go(`/organizer/events/${String(form.get("eventId"))}`, "needs_fix");
     store.upsertCoupon({
       eventId: String(form.get("eventId")),
-      code: String(form.get("code") ?? "").trim().toUpperCase(),
-      kind,
-      percentOff: kind === "percent" ? raw : undefined,
-      amountOffPesewas: kind === "fixed" ? Math.round(raw * 100) : undefined,
+      ...saved,
       uses: 0,
       active: true,
     });
     go(`/organizer/events/${String(form.get("eventId"))}`, "saved");
+  }
+  if (action === "pack") {
+    const size = Number(form.get("size"));
+    const pack = FREE_PACKS.find((item) => item.size === size);
+    const eventId = String(form.get("eventId"));
+    if (!pack) go(`/organizer/events/${eventId}`, "needs_fix");
+    const bought = store.buyPack(eventId, pack.size, pack.pricePesewas);
+    go(`/organizer/events/${eventId}`, bought.ok ? "pack" : "needs_fix");
   }
   if (action === "invalidate") {
     store.invalidateCoupon(String(form.get("eventId")), String(form.get("code") ?? ""));
@@ -306,17 +356,28 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
     go(`/organizer/events/${eventId}`, "poster-stub");
   }
   if (action === "coupon") {
-    const kind = form.get("kind") === "fixed" ? "fixed" : "percent";
-    const raw = Number(form.get("value"));
+    const saved = couponFromForm(form);
+    if (!saved) go(`/organizer/events/${eventId}`, "needs_fix");
     await supabase.from("coupons").insert({
       event_id: eventId,
-      code: String(form.get("code") ?? "").trim().toUpperCase(),
-      kind,
-      percent_off: kind === "percent" ? raw : null,
-      amount_off_pesewas: kind === "fixed" ? Math.round(raw * 100) : null,
+      code: saved.code,
+      kind: saved.kind,
+      percent_off: saved.percentOff ?? null,
+      amount_off_pesewas: saved.amountOffPesewas ?? null,
+      max_uses: saved.maxUses ?? null,
+      expires_at: saved.expiresAt ? new Date(saved.expiresAt).toISOString() : null,
       active: true,
     });
     go(`/organizer/events/${eventId}`, "saved");
+  }
+  if (action === "pack") {
+    const size = Number(form.get("size"));
+    const pack = FREE_PACKS.find((item) => item.size === size);
+    if (!pack) go(`/organizer/events/${eventId}`, "needs_fix");
+    const secret = process.env.PAYSTACK_SECRET_KEY;
+    if (!secret || !secret.startsWith("sk_test_")) go(`/organizer/events/${eventId}`, "paystack_missing");
+    const { error } = await supabase.rpc("buy_free_pack", { p_event_id: eventId, p_pack_size: pack.size });
+    go(`/organizer/events/${eventId}`, error ? "needs_fix" : "pack");
   }
   if (action === "invalidate") {
     await supabase.from("coupons").update({ active: false }).eq("event_id", eventId).eq("code", String(form.get("code") ?? "").toUpperCase());

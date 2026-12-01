@@ -6,17 +6,19 @@ import { noticeText } from "@/lib/organizer/actions";
 export function OrganiserChrome({
   title,
   notice,
+  wide = false,
   children,
 }: {
   title: string;
   notice?: string;
+  wide?: boolean;
   children: ReactNode;
 }) {
   const text = noticeText(notice);
   const warn = notice === "needs_payout" || notice === "pending" || notice === "poster-stub";
   const bad = notice === "needs_fix" || notice === "poster-type";
   return (
-    <main className="screen">
+    <main className={wide ? "screen organiser" : "screen"}>
       <p>
         <Link href="/organizer">Organiser</Link>
       </p>

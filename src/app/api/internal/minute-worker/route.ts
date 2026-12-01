@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 
 import { verifyAndMark } from "@/lib/checkout/server";
+import { bearerMatches } from "@/lib/security/bearer";
 import { createServiceClient } from "@/lib/supabase/server";
 import { sweepExpiredOutboxLeases } from "@/lib/worker/sweep-outbox";
 
 export async function POST(request: Request) {
   const secret = process.env.CRON_SECRET;
-  const auth = request.headers.get("authorization");
-  if (!secret || auth !== `Bearer ${secret}`) {
+  if (!bearerMatches(request.headers.get("authorization"), secret)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 

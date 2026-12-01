@@ -9,6 +9,7 @@ import {
   simulateLocalPayment,
   startPayment,
 } from "@/lib/checkout/server";
+import { allowAction } from "@/lib/rate-limit/memory";
 
 type Body = Record<string, unknown>;
 
@@ -28,20 +29,36 @@ function whole(value: unknown): number {
   return typeof value === "number" && Number.isInteger(value) ? value : Number.NaN;
 }
 
+const LIMITS: Record<string, number> = { hold: 40, pay: 30, free: 20 };
+
+function limited(action: string, ip: string | null): boolean {
+  const limit = LIMITS[action];
+  if (!limit) return false;
+  return !allowAction(`checkout:${action}:${ip ?? "unknown"}`, limit, 10 * 60 * 1000);
+}
+
 export async function POST(request: Request, context: { params: Promise<{ action: string }> }) {
   const { action } = await context.params;
   const body = await readBody(request);
   const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for");
 
   try {
+    if (limited(action, ip)) {
+      return NextResponse.json(
+        { ok: false, error: "rate_limit", message: "Too many attempts. Wait a few minutes and try again." },
+        { status: 429 },
+      );
+    }
     if (action === "hold") {
       const result = await placeHold({
         eventId: text(body.eventId),
         tierId: text(body.tierId),
         quantity: whole(body.quantity),
         idempotencyKey: text(body.idempotencyKey),
+        turnstileToken: text(body.turnstileToken) || null,
+        remoteIp: ip,
       });
-      return NextResponse.json(result, { status: result.ok ? 200 : 409 });
+      return NextResponse.json(result, { status: result.ok ? 200 : result.error === "turnstile" ? 422 : 409 });
     }
     if (action === "coupon") {
       const result = await redeemCoupon(text(body.orderId), text(body.code));

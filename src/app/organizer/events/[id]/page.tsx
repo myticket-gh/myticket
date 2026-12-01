@@ -3,14 +3,7 @@ import { notFound } from "next/navigation";
 
 import { OrganiserChrome } from "@/components/organizer/Chrome";
 import { formatCedis } from "@/lib/fees/quote";
-import { loadCoupons, loadOrganiser } from "@/lib/organizer/actions";
-
-const PACKS = [
-  { size: 50, price: "GH¢\u00a025.50" },
-  { size: 100, price: "GH¢\u00a050.99" },
-  { size: 150, price: "GH¢\u00a076.49" },
-  { size: 250, price: "GH¢\u00a0127.49" },
-];
+import { FREE_PACKS, loadCoupons, loadOrganiser } from "@/lib/organizer/actions";
 
 export default async function EventEditor({
   params,
@@ -28,7 +21,7 @@ export default async function EventEditor({
   const publicHref = event.visibility === "private" && event.privateKey ? `/e/${event.slug}?k=${event.privateKey}` : `/e/${event.slug}`;
 
   return (
-    <OrganiserChrome title={event.title} notice={notice}>
+    <OrganiserChrome title={event.title} notice={notice} wide>
       {event.isExample ? <p className="badge">Example</p> : null}
       <p>
         {event.status} · {event.visibility}
@@ -83,6 +76,8 @@ export default async function EventEditor({
           Upload poster
         </button>
       </form>
+      <div className="organiser-layout">
+      <div>
       <h2>Coupons</h2>
       <ul>
         {coupons.map((coupon) => (
@@ -119,19 +114,39 @@ export default async function EventEditor({
           Amount
           <input name="value" inputMode="decimal" required defaultValue="10" />
         </label>
+        <label>
+          Use limit
+          <input name="maxUses" inputMode="numeric" placeholder="Leave blank for no limit" />
+        </label>
+        <label>
+          Expires
+          <input name="expires" type="datetime-local" />
+        </label>
         <button className="btn btn-quiet" type="submit">
           Save coupon
         </button>
       </form>
+      </div>
+      <aside className="side-panel">
       <h2>Free ticket packs</h2>
-      <p>The first 100 free tickets are included. Extra packs are not for sale in this version.</p>
+      <p>The first 100 free tickets are included. A pack adds more. In local preview this is labelled as a test and no money moves. Anywhere else it needs the Paystack test key.</p>
       <ul>
-        {PACKS.map((pack) => (
+        {FREE_PACKS.map((pack) => (
           <li key={pack.size}>
-            {pack.size} tickets · {pack.price} all in
+            {pack.size} tickets · {formatCedis(pack.pricePesewas)} all in
+            <form action="/api/organizer" method="post">
+              <input type="hidden" name="action" value="pack" />
+              <input type="hidden" name="eventId" value={event.id} />
+              <input type="hidden" name="size" value={pack.size} />
+              <button className="btn btn-quiet" type="submit">
+                Buy {pack.size} tickets
+              </button>
+            </form>
           </li>
         ))}
       </ul>
+      </aside>
+      </div>
     </OrganiserChrome>
   );
 }

@@ -1,5 +1,6 @@
 import { quoteOrder } from "@/lib/fees/quote";
 import type { PublicEvent, PublicTier, SalesSummary } from "@/lib/events/types";
+import { appEnvironment } from "@/lib/runtime-env";
 
 import { checkoutMessage } from "./copy";
 
@@ -71,7 +72,7 @@ export type MemoryEvent = {
   hostName: string;
   posterUrl: string;
   isExample: boolean;
-  status: "draft" | "published" | "ended";
+  status: "draft" | "published" | "ended" | "cancelled";
   visibility: "public" | "private";
   privateKey?: string;
   organizerId: string;
@@ -362,8 +363,7 @@ class MemoryStore {
       }
       const event = this.events.find((item) => item.id === eventId);
       const tier = event?.tiers.find((item) => item.id === tierId);
-      if (!event || !tier || event.status !== "published") return { ok: false, error: "not_on_sale", message: checkoutMessage("not_on_sale") };
-      if (new Date(event.endsAt).getTime() < Date.now()) return { ok: false, error: "not_on_sale", message: checkoutMessage("not_on_sale") };
+      if (!event || !tier || saleClosed(event)) return { ok: false, error: "not_on_sale", message: checkoutMessage("not_on_sale") };
       if (quantity < 1 || quantity > 10 || quantity * tier.admitsCount > 10) {
         return { ok: false, error: "too_many_people", message: checkoutMessage("too_many_people") };
       }
@@ -405,7 +405,16 @@ class MemoryStore {
     const coupon = this.coupons.find((item) => item.eventId === order.eventId && item.code === code.toUpperCase());
     if (!coupon || !coupon.active) return { ok: false, error: "wrong", message: checkoutMessage("wrong") };
     if (coupon.expiresAt && coupon.expiresAt <= Date.now()) return { ok: false, error: "expired", message: checkoutMessage("expired") };
-    if (coupon.maxUses != null && coupon.uses >= coupon.maxUses) return { ok: false, error: "used_up", message: checkoutMessage("used_up") };
+    const reserved = this.orders.filter((item) => {
+      if (item.id === order.id || item.eventId !== order.eventId || item.coupon !== coupon.code) return false;
+      if (item.status === "paid") return true;
+      if (item.status !== "held" && item.status !== "pending_payment") return false;
+      const held = this.holds.find((hold) => hold.id === item.holdId);
+      return Boolean(held && held.status === "active" && held.expiresAt > Date.now());
+    }).length;
+    if (coupon.maxUses != null && (coupon.uses >= coupon.maxUses || reserved >= coupon.maxUses)) {
+      return { ok: false, error: "used_up", message: checkoutMessage("used_up") };
+    }
     const quote = quoteOrder([
       {
         unitPricePesewas: order.unitPrice,
@@ -430,7 +439,7 @@ class MemoryStore {
     if (!hold || hold.status !== "active") return { ok: false, error: "not_active" };
     if (hold.extended > 0) return { ok: false, error: "already_extended", expiresAt: new Date(hold.expiresAt).toISOString() };
     if (hold.expiresAt > Date.now() + 2 * 60 * 1000) return { ok: false, error: "not_yet", expiresAt: new Date(hold.expiresAt).toISOString() };
-    hold.expiresAt = Date.now() + 10 * 60 * 1000;
+    hold.expiresAt = Date.now() + 5 * 60 * 1000;
     hold.extended = 1;
     return { ok: true, expiresAt: new Date(hold.expiresAt).toISOString() };
   }
@@ -474,14 +483,30 @@ class MemoryStore {
     if (!payment) return { ok: false, result: "not_found" };
     const order = this.orders.find((item) => item.id === payment.orderId)!;
     if (currency !== "GHS" || amount !== payment.amountPesewas || amount !== order.buyerTotalPesewas) {
+      const first = payment.result !== "amount_mismatch";
       payment.result = "amount_mismatch";
-      return { ok: false, result: "amount_mismatch" };
+      return first
+        ? { ok: false, result: "amount_mismatch", refund_pesewas: amount, includes_fees: true }
+        : { ok: false, result: "amount_mismatch" };
     }
     if (payment.status === "verified") return { ok: true, result: "duplicate_noop" };
     if (order.status === "paid") {
       payment.status = "refund_due";
       payment.result = "duplicate_refund";
       return { ok: true, result: "duplicate_refund", refund_pesewas: order.buyerTotalPesewas, includes_fees: true };
+    }
+    if (order.coupon) {
+      const coupon = this.coupons.find((item) => item.code === order.coupon && item.eventId === order.eventId);
+      const paidOthers = this.orders.filter(
+        (item) => item.id !== order.id && item.eventId === order.eventId && item.coupon === order.coupon && item.status === "paid",
+      ).length;
+      if (coupon?.maxUses != null && paidOthers >= coupon.maxUses) {
+        order.status = "refunded";
+        order.outcome = "coupon_exhausted";
+        payment.status = "refund_due";
+        payment.result = "coupon_exhausted";
+        return { ok: true, result: "coupon_exhausted", refund_pesewas: order.buyerTotalPesewas, includes_fees: true };
+      }
     }
     const tier = this.events.flatMap((event) => event.tiers).find((item) => item.id === order.tierId)!;
     const hold = this.holds.find((item) => item.id === order.holdId);
@@ -531,6 +556,7 @@ class MemoryStore {
       const event = this.events.find((item) => item.id === input.eventId);
       const tier = event?.tiers.find((item) => item.id === input.tierId);
       if (!event || !tier || tier.pricePesewas !== 0) return { ok: false, error: "not_free", message: checkoutMessage("not_free") };
+      if (saleClosed(event)) return { ok: false, error: "not_on_sale", message: checkoutMessage("not_on_sale") };
       const people = input.quantity * tier.admitsCount;
       const usedByPhone = this.orders
         .filter((order) => order.eventId === input.eventId && order.phone === input.phone && order.status === "paid")
@@ -585,6 +611,18 @@ class MemoryStore {
   findEvent(id: string) {
     return this.events.find((event) => event.id === id) ?? null;
   }
+
+  buyPack(eventId: string, size: number, pricePesewas: number) {
+    const allowed = size === 50 || size === 100 || size === 150 || size === 250;
+    if (!allowed || !this.events.some((event) => event.id === eventId)) return { ok: false as const, error: "needs_fix" };
+    this.packs.push({ eventId, bought: size, used: 0 });
+    return { ok: true as const, buyerTotalPesewas: pricePesewas };
+  }
+}
+
+function saleClosed(event: MemoryEvent): boolean {
+  if (event.status !== "published") return true;
+  return Boolean(event.endsAt) && new Date(event.endsAt).getTime() <= Date.now();
 }
 
 const globalStore = globalThis as typeof globalThis & { __myticketMemory?: MemoryStore };
@@ -595,8 +633,7 @@ export function memoryStore(): MemoryStore {
 }
 
 export function isLocalPreview(): boolean {
-  const env = process.env.ENVIRONMENT ?? "local";
-  return env === "local" && !process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return appEnvironment() === "local" && !process.env.SUPABASE_SERVICE_ROLE_KEY;
 }
 
 export type { Coupon };

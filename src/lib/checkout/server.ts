@@ -1,6 +1,7 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { quoteOrder } from "@/lib/fees/quote";
-import { verifyTransaction, chargeTestMobileMoney, networkToProvider, assertPaystackTestSecret } from "@/lib/payments/paystack";
+import { verifyTransaction, chargeTestMobileMoney, refundTestCharge, networkToProvider, assertPaystackTestSecret } from "@/lib/payments/paystack";
+import { appEnvironment } from "@/lib/runtime-env";
 import { turnstileOk } from "@/lib/turnstile/verify";
 
 import { checkoutMessage } from "./copy";
@@ -25,7 +26,21 @@ async function rpc(name: string, args: Json): Promise<Json> {
   return row(data);
 }
 
-export async function placeHold(input: { eventId: string; tierId: string; quantity: number; idempotencyKey: string }) {
+export async function placeHold(input: {
+  eventId: string;
+  tierId: string;
+  quantity: number;
+  idempotencyKey: string;
+  turnstileToken: string | null;
+  remoteIp: string | null;
+}) {
+  const human = await turnstileOk({
+    token: input.turnstileToken,
+    secret: process.env.TURNSTILE_SECRET_KEY,
+    environment: appEnvironment(),
+    remoteIp: input.remoteIp,
+  });
+  if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
   if (isLocalPreview()) {
     const result = await memoryStore().createHold(input.eventId, input.tierId, input.quantity, input.idempotencyKey);
     return result;
@@ -89,7 +104,7 @@ export async function startPayment(input: {
   const human = await turnstileOk({
     token: input.turnstileToken,
     secret: process.env.TURNSTILE_SECRET_KEY,
-    environment: process.env.ENVIRONMENT ?? "local",
+    environment: appEnvironment(),
     remoteIp: input.remoteIp,
   });
   if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
@@ -118,7 +133,7 @@ export async function startPayment(input: {
   if (!created.ok) return { ...created, message: message(created.error) };
 
   const secret = process.env.PAYSTACK_SECRET_KEY;
-  const localStub = (process.env.ENVIRONMENT ?? "local") === "local" && !secret;
+  const localStub = appEnvironment() === "local" && !secret;
   if (localStub) {
     return { ...created, mode: "local-stub" as const, phone };
   }
@@ -151,7 +166,7 @@ export async function startPayment(input: {
 
 export async function simulateLocalPayment(reference: string) {
   const secret = process.env.PAYSTACK_SECRET_KEY;
-  if ((process.env.ENVIRONMENT ?? "local") !== "local" || secret) {
+  if (appEnvironment() !== "local" || secret) {
     return { ok: false as const, error: "not_found" };
   }
   if (!isLocalPreview()) return { ok: false as const, error: "not_found" };
@@ -178,7 +193,7 @@ export async function claimFree(input: {
   const human = await turnstileOk({
     token: input.turnstileToken,
     secret: process.env.TURNSTILE_SECRET_KEY,
-    environment: process.env.ENVIRONMENT ?? "local",
+    environment: appEnvironment(),
     remoteIp: input.remoteIp,
   });
   if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
@@ -207,9 +222,13 @@ export async function claimFree(input: {
   return { ok: true as const, reference: `free_${data.order_id}` };
 }
 
-export async function paymentStatus(reference: string) {
+export async function paymentStatus(reference: string, alreadyVerified = false): Promise<Record<string, unknown> | null> {
   if (isLocalPreview()) {
     const current = memoryStore().status(reference);
+    if (!alreadyVerified && current?.payment?.status === "pending" && process.env.PAYSTACK_SECRET_KEY) {
+      await verifyAndMark(reference);
+      return paymentStatus(reference, true);
+    }
     if (!current?.order || !current.event) return null;
     return {
       reference,
@@ -252,6 +271,10 @@ export async function paymentStatus(reference: string) {
     .eq("reference", reference)
     .maybeSingle();
   if (!data) return null;
+  if (!alreadyVerified && data.status === "pending" && process.env.PAYSTACK_SECRET_KEY) {
+    await verifyAndMark(reference);
+    return paymentStatus(reference, true);
+  }
   const order = data.orders as {
     status?: string;
     outcome?: string;
@@ -272,12 +295,27 @@ export async function paymentStatus(reference: string) {
   };
 }
 
-export async function markPaidFromVerify(reference: string, amount: number, currency: string) {
-  if (isLocalPreview()) return memoryStore().markPaid(reference, amount, currency);
-  return row(await rpc("mark_order_paid", { p_reference: reference, p_amount: amount, p_currency: currency })) as {
-    ok: boolean;
-    result: string;
-  };
+type Marked = { ok: boolean; result: string; refund_pesewas?: number };
+
+export async function markPaidFromVerify(reference: string, amount: number, currency: string): Promise<Marked> {
+  if (isLocalPreview()) return memoryStore().markPaid(reference, amount, currency) as Marked;
+  return row(await rpc("mark_order_paid", { p_reference: reference, p_amount: amount, p_currency: currency })) as Marked;
+}
+
+async function refundRecordedCharge(reference: string, marked: Marked) {
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  if (!secret) return;
+  const refundable =
+    marked.result === "late_refund" ||
+    marked.result === "duplicate_refund" ||
+    marked.result === "coupon_exhausted" ||
+    (marked.result === "amount_mismatch" && typeof marked.refund_pesewas === "number");
+  if (!refundable) return;
+  try {
+    await refundTestCharge({ reference, amountPesewas: marked.refund_pesewas }, secret);
+  } catch {
+    return;
+  }
 }
 
 export async function verifyAndMark(reference: string) {
@@ -291,6 +329,7 @@ export async function verifyAndMark(reference: string) {
   }
   if (!verified.ok) return verified;
   const marked = await markPaidFromVerify(verified.reference, verified.amountPesewas, verified.currency);
+  await refundRecordedCharge(verified.reference, marked);
   return { verified, marked };
 }
 

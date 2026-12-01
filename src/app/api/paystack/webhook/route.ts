@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
 import { markPaidFromVerify } from "@/lib/checkout/server";
 import { handlePaystackWebhook } from "@/lib/payments/webhook";
-import { verifyTransaction } from "@/lib/payments/paystack";
+import { refundTestCharge, verifyTransaction } from "@/lib/payments/paystack";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -35,6 +35,11 @@ export async function POST(request: Request) {
     },
     verify: (reference) => verifyTransaction(reference, process.env.PAYSTACK_SECRET_KEY ?? ""),
     markPaid: (reference, amount, currency) => markPaidFromVerify(reference, amount, currency),
+    refund: async (reference, amountPesewas) => {
+      const secret = process.env.PAYSTACK_SECRET_KEY;
+      if (!secret) return;
+      await refundTestCharge({ reference, amountPesewas }, secret);
+    },
   });
 
   return NextResponse.json(result.body, { status: result.status });

@@ -67,7 +67,7 @@ export function BottomSheet({ open, onClose, title, children, openerRef }: Props
             Close
           </button>
         </div>
-        <div style={{ padding: "0 16px 24px", overflow: "auto" }}>{children}</div>
+        <div className="sheet-body">{children}</div>
         <p className="muted" style={{ fontSize: 13, padding: "0 16px 16px", display: "none" }}>
           <span className="ds-dialog-note" />
         </p>

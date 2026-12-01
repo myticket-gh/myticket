@@ -26,21 +26,28 @@ export function EventView({ event }: { event: PublicEvent }) {
   }
 
   const ended = event.status === "ended" || event.status === "cancelled";
+  const lead = event.tiers[0];
+  const leadPrice = !lead ? "" : lead.pricePesewas === 0 ? "Free" : `${formatCedis(tierAllIn(lead))} all in`;
 
   return (
     <main className="screen">
       {event.isExample ? <p className="badge">Example</p> : null}
-      {event.posterUrl ? (
-        <Image className="poster" src={event.posterUrl} alt="" width={800} height={1000} unoptimized />
-      ) : (
-        <div className="poster poster-fallback">{event.title}</div>
-      )}
       <h1>{event.title}</h1>
       <p className="meta">
         {event.hostName}
         {event.venue ? ` · ${event.venue}` : ""}
       </p>
       <p className="meta">{when(event.startsAt)} Ghana time</p>
+      {leadPrice ? <p className="price">{leadPrice}</p> : null}
+      {event.posterUrl ? (
+        <div className="poster">
+          <Image className="poster-img" src={event.posterUrl} alt="" fill unoptimized />
+        </div>
+      ) : (
+        <div className="poster poster-fallback" aria-hidden="true">
+          {event.title}
+        </div>
+      )}
       <p>{event.description}</p>
       {ended ? (
         <p className="note" role="status">

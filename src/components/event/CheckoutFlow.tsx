@@ -93,6 +93,13 @@ export function CheckoutFlow({
     document.body.appendChild(script);
   }, [channel, publicKey]);
 
+  function humanToken(): string {
+    return (
+      document.querySelector<HTMLTextAreaElement>("[name='cf-turnstile-response']")?.value ||
+      (siteKey ? "" : "local-turnstile-ok")
+    );
+  }
+
   async function reserve(nextQty = quantity) {
     if (!tier) return;
     setBusy(true);
@@ -105,6 +112,7 @@ export function CheckoutFlow({
         tierId: tier.id,
         quantity: nextQty,
         idempotencyKey: keyFor(event.id, tier.id, nextQty),
+        turnstileToken: humanToken(),
       }),
     });
     const body = (await response.json()) as {
@@ -180,9 +188,7 @@ export function CheckoutFlow({
     }
     setBusy(true);
     setError("");
-    const token =
-      document.querySelector<HTMLTextAreaElement>("[name='cf-turnstile-response']")?.value ||
-      (siteKey ? "" : "local-turnstile-ok");
+    const token = humanToken();
     const payKey = sessionStorage.getItem(`myticket-pay:${hold.orderId}`) ?? crypto.randomUUID();
     sessionStorage.setItem(`myticket-pay:${hold.orderId}`, payKey);
     const response = await fetch("/api/checkout/pay", {
@@ -199,18 +205,29 @@ export function CheckoutFlow({
         turnstileToken: token,
       }),
     });
-    const body = (await response.json()) as { ok?: boolean; message?: string; reference?: string; mode?: string };
+    const body = (await response.json()) as {
+      ok?: boolean;
+      message?: string;
+      reference?: string;
+      mode?: string;
+      amountPesewas?: number;
+    };
     setBusy(false);
     if (!body.ok || !body.reference) {
       setError(body.message || "Something went wrong. Try again in a moment.");
       return;
     }
     if (body.mode === "card" && publicKey) {
+      if (typeof body.amountPesewas !== "number") {
+        setError("The charge amount could not be confirmed. No card payment was opened.");
+        return;
+      }
+      const charged = body.amountPesewas;
       const pop = (window as unknown as { PaystackPop?: { setup: (opts: Record<string, unknown>) => { openIframe: () => void } } }).PaystackPop;
       pop?.setup({
         key: publicKey,
         email,
-        amount: hold.buyerTotalPesewas,
+        amount: charged,
         currency: "GHS",
         ref: body.reference,
         callback: () => {
@@ -227,9 +244,7 @@ export function CheckoutFlow({
     if (!tier) return;
     setBusy(true);
     setError("");
-    const token =
-      document.querySelector<HTMLTextAreaElement>("[name='cf-turnstile-response']")?.value ||
-      (siteKey ? "" : "local-turnstile-ok");
+    const token = humanToken();
     const response = await fetch("/api/checkout/free", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -265,6 +280,24 @@ export function CheckoutFlow({
     setBusy(false);
     if (body.ok) window.location.assign(`/c/${waiting.reference}`);
   }
+
+  useEffect(() => {
+    if (!waiting || waiting.mode === "local-stub") return;
+    let stop = false;
+    const look = async () => {
+      const response = await fetch(`/api/checkout/status?reference=${encodeURIComponent(waiting.reference)}`);
+      if (stop || !response.ok) return;
+      const body = (await response.json()) as { paymentStatus?: string; orderStatus?: string };
+      const pending = body.paymentStatus === "pending" || body.orderStatus === "pending_payment";
+      if (!pending && body.paymentStatus) window.location.assign(`/c/${waiting.reference}`);
+    };
+    void look();
+    const id = window.setInterval(() => void look(), 4000);
+    return () => {
+      stop = true;
+      window.clearInterval(id);
+    };
+  }, [waiting]);
 
   const minutes = Math.floor(leftMs / 60000);
   const seconds = Math.floor((leftMs % 60000) / 1000);
@@ -323,12 +356,12 @@ export function CheckoutFlow({
               </label>
               <p className="meta">WhatsApp confirmation comes in a later update. For now, type the number twice.</p>
               <Turnstile siteKey={siteKey} />
-              <button className="btn btn-primary" type="submit" disabled={busy} aria-busy={busy}>
+              <button className="btn btn-primary sheet-sticky" type="submit" disabled={busy} aria-busy={busy}>
                 Claim free ticket
               </button>
             </form>
           ) : (
-            <button className="btn btn-primary" type="button" disabled={busy || !tier || tier.remaining === 0} aria-busy={busy} onClick={() => void reserve()}>
+            <button className="btn btn-primary sheet-sticky" type="button" disabled={busy || !tier || tier.remaining === 0} aria-busy={busy} onClick={() => void reserve()}>
               Continue
             </button>
           )}
@@ -343,9 +376,12 @@ export function CheckoutFlow({
             left on {hold.tierName}. Closing this panel keeps the hold.
           </p>
           {leftMs > 0 && leftMs < 120000 ? (
-            <button className="btn btn-quiet" type="button" onClick={() => void extend()} disabled={busy}>
-              Add 10 minutes
-            </button>
+            <>
+              <p role="status">Less than 2 minutes left. You can add 5 minutes once.</p>
+              <button className="btn btn-quiet" type="button" onClick={() => void extend()} disabled={busy}>
+                Add 5 minutes
+              </button>
+            </>
           ) : null}
           <p className="price">{formatCedis(hold.buyerTotalPesewas)} all in</p>
           <ul>
@@ -397,7 +433,7 @@ export function CheckoutFlow({
             </p>
           ) : null}
           <Turnstile siteKey={siteKey} />
-          <button className="btn btn-primary" type="submit" disabled={busy} aria-busy={busy}>
+          <button className="btn btn-primary sheet-sticky" type="submit" disabled={busy} aria-busy={busy}>
             Pay {formatCedis(hold.buyerTotalPesewas)}
           </button>
         </form>
@@ -419,7 +455,7 @@ export function CheckoutFlow({
               </button>
             </>
           ) : (
-            <p>Keep this page open. We will update it when the payment is confirmed.</p>
+            <p>Keep this page open. This page checks the payment again every few seconds.</p>
           )}
         </div>
       ) : null}

@@ -14,6 +14,7 @@ export async function handlePaystackWebhook(input: {
   remember: (providerEventId: string) => Promise<"new" | "replay">;
   verify: (reference: string) => Promise<VerifiedCharge | { ok: false; reason: string }>;
   markPaid: (reference: string, amountPesewas: number, currency: string) => Promise<MarkPaidResult>;
+  refund?: (reference: string, amountPesewas: number | undefined) => Promise<void>;
 }): Promise<{ status: number; body: Record<string, unknown> }> {
   let secret: string;
   try {
@@ -48,5 +49,11 @@ export async function handlePaystackWebhook(input: {
   if (!verified.ok) return { status: 200, body: { verified: false } };
 
   const marked = await input.markPaid(verified.reference, verified.amountPesewas, verified.currency);
+  const refundable =
+    marked.result === "late_refund" ||
+    marked.result === "duplicate_refund" ||
+    marked.result === "coupon_exhausted" ||
+    (marked.result === "amount_mismatch" && typeof marked.refund_pesewas === "number");
+  if (refundable && input.refund) await input.refund(verified.reference, marked.refund_pesewas);
   return { status: 200, body: { result: marked.result } };
 }

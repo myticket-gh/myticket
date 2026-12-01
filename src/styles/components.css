@@ -20,6 +20,9 @@
 .btn-primary:active {
   background: var(--btn-bg-active);
 }
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
 .btn-secondary {
   background: var(--ink);
   color: var(--paper);
@@ -114,10 +117,24 @@
   background: var(--paper);
   border-radius: var(--r-xl) var(--r-xl) 0 0;
   box-shadow: 0 -12px 40px rgba(22, 18, 14, 0.22);
-  max-height: 85vh;
+  max-height: 100dvh;
   display: flex;
   flex-direction: column;
   overscroll-behavior: contain;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.sheet-body {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px 16px;
+  overscroll-behavior: contain;
+}
+.sheet-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 8px;
 }
 @media (min-width: 768px) {
   .sheet {

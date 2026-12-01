@@ -108,6 +108,25 @@ export async function chargeTestMobileMoney(
   return response.ok ? { ok: true } : { ok: false };
 }
 
+/** Refunds a test charge. Refuses a live secret and never starts a transfer. */
+export async function refundTestCharge(
+  input: { reference: string; amountPesewas?: number },
+  secret: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true } | { ok: false }> {
+  const key = assertPaystackTestSecret(secret);
+  const response = await fetchImpl("https://api.paystack.co/refund", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      transaction: input.reference,
+      ...(typeof input.amountPesewas === "number" ? { amount: input.amountPesewas } : {}),
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  return response.ok ? { ok: true } : { ok: false };
+}
+
 export function networkToProvider(network: string): "mtn" | "atl" | "vod" | null {
   if (network === "mtn") return "mtn";
   if (network === "telecel") return "vod";
