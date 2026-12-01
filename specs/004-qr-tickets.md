@@ -1,6 +1,6 @@
 # Slice 2 — Signed QR tickets
 
-Status: building. Branch `build/004-qr-tickets`, from `build/001-foundations` at `087b6a0`. Commit only. No push, no pull request, no live service.
+Status: built on `build/004-qr-tickets`, from `build/001-foundations` at `087b6a0`. Committed locally. Not pushed. No pull request, no live service.
 
 This file is the build contract. `docs/SPEC.md` section 4.2 and section 7 win over the design-board slice row when they disagree. The owner update (no Apple Developer account yet) wins over the wallet lines in SPEC 4.2, 7.1, 8.1 and D-96 until the flag and credentials exist. Disagreements are listed at the end and not silently picked.
 
