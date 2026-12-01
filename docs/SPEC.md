@@ -413,7 +413,7 @@ Formula (per ticket, in pesewas): `platform = round(0.06 × ticket) + 150`; `sub
 
 Rules:
 - **One price everywhere.** The tier row, checkout and receipt show the same number.
-- **Group tickets (Crew of 4, D-152):** four tickets, so the fee is charged **per person**: 4 × (price × 1.06 + GH¢1.50) / 0.9805.
+- **Group tickets (Crew of 4, D-152):** four tickets, so the booking fee is charged **per person** (GH¢900 → GH¢979.09 all-in, D-72).
 - **The fee is calculated once** per line item in a database function, rounded to whole pesewas, with golden tests for the table above.
 - **Buyer pays all fees by default** unless a later host-absorption toggle is added.
 - Everything is in **Ghana cedis only** at first (section 15 for foreign cards).
