@@ -1,6 +1,6 @@
 # My Ticket: Master Spec v1
 
-**Updated 1 Dec 2026** with the owner's locked decisions **D-38 to D-167** (see [`DECISIONS.md`](./DECISIONS.md)); the t174u review fixes (D-156 to D-167) are folded in. Earlier on 29 Nov: D-38 to D-62 (fees, payouts, WhatsApp buying). 30 Nov: D-63 to D-143 (Cloudflare hosting, Featured, fee names, no 15-second QR, automatic admin rules, guest privacy, AT Money, and the rest).
+**Updated 1 Dec 2026** with the owner's locked decisions **D-38 to D-168** (Paystack Support alignment, D-168) (see [`DECISIONS.md`](./DECISIONS.md)); the t174u review fixes (D-156 to D-167) are folded in. Earlier on 29 Nov: D-38 to D-62 (fees, payouts, WhatsApp buying). 30 Nov: D-63 to D-143 (Cloudflare hosting, Featured, fee names, no 15-second QR, automatic admin rules, guest privacy, AT Money, and the rest).
 
 **Date:** 28 November 2026 (Accra time)
 **Status:** Draft for the owner's review. Nothing in this document has been built yet.
@@ -454,18 +454,22 @@ Rules:
 
 ### 6.2 Payout timing — hold, then Transfer (locked, D-144; split dormant, D-149)
 
-**My Ticket controls payout timing (D-109, method per D-144):** every paid order is charged to My Ticket's own Paystack main account (Registered Business, manual payout, D-148). The ledger keeps each organiser's held balance per event. The backend pays organisers by **Paystack Transfer** when their money is due (D-145, D-146); holds (D-88 24 hours, freeze, flags and reports, over-cap money, refund recovery) simply mean no Transfer is sent yet. Refunds use held money first, then become organiser debt (D-147). A payout-account change still has a **24-hour hold** plus a WhatsApp alert to the old number (D-88). **Open:** a lawyer's view on holding organisers' money (BoG Notice No. 43; Act 987) and Paystack's written OK for this use; MoMo refunds to the same wallet.
+**My Ticket controls payout timing (D-109, method per D-144):** every paid order is charged to My Ticket's own Paystack main account (Registered Business, manual payout, D-148). The ledger keeps each organiser's held balance per event. The backend pays organisers by **Paystack Transfer** when their money is due (D-145, D-146); holds (D-88 24 hours, freeze, flags and reports, over-cap money, refund recovery) simply mean no Transfer is sent yet. Refunds use held money first, then become organiser debt (D-147). A payout-account change still has a **24-hour hold** plus a WhatsApp alert to the old number (D-88). **Paystack confirmed (D-168):** collecting for organisers and paying by Transfer is OK; MoMo refunds return to the same wallet. **Open:** lawyer review of holding organisers' money (BoG Notice No. 43; Act 987); written sign-off on the **72-hour hold** after the event.
 
-**Paystack facts (Ghana, checked 1 Dec 2026):**
+**Paystack facts (Ghana, checked 1 Dec 2026; amended 1 Dec 2026 per Paystack Support email, D-168):**
 - A Paystack **subaccount cannot hold funds** for a delayed release (Paystack support, **10 Nov 2026**), so holding uses the main account and Transfers.
 - **Transfers, Paystack Balance and manual payout are for Registered Businesses only** (Starter accounts have none of them and a GH¢30,000 lifetime limit). We plan as Registered (D-148).
-- Transfers cost **GH¢1** (MoMo) or **GH¢8** (bank), paid by My Ticket (D-146). Minimum **GH¢10**, maximum **GH¢50,000** per transfer; Tier 1 limits **GH¢250,000 an hour, GH¢500,000 a day**; a bulk request over a limit is refused as a whole.
+- **Collect-and-Transfer model confirmed** (D-168). Paystack asked how long we hold funds; our plan is **72 hours after the event ends** with no open disputes or refunds.
+- **No Paystack reserve or rolling hold** on the account (D-168). This is separate from My Ticket's internal **`refund_reserve` ledger** (D-160).
+- **API Transfers** with **transfer confirmation off** need no per-transfer OTP when the **transfer approval URL** is on (D-157, D-168).
+- **Transfers work in test mode in cedis** (sandbox simulation, D-168).
+- Transfers cost **GH¢1** (MoMo) or **GH¢8** (bank), paid by My Ticket (D-146). Minimum **GH¢10**. Default batching limits: **GH¢50,000** per transfer, **GH¢250,000** per hour, **GH¢500,000** per day — **unverified, pending Paystack (D-168)**; loaded from env (`PAYSTACK_TRANSFER_MAX_PESOWAS`, `PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS`, `PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS`), not hardcoded in application logic.
 - Paystack does **not** refund its **1.95%** processing fee.
 
 | Topic | Rule |
 |---|---|
 | Money flow | Every paid order is charged to **My Ticket's main account**; the ledger holds it per organiser and event (D-144) |
-| Organizer timing | **72 hours after the event ends** (after the last day for multi-day passes), when nothing is open (D-145); one Transfer per organiser per event, split above GH¢50,000 (D-146) |
+| Organizer timing | **72 hours after the event ends** (after the last day for multi-day passes), when nothing is open (D-145); one Transfer per organiser per event, split above per-transfer max (default GH¢50,000, unverified — D-168) |
 | New organizer cap | **GH¢3,000** ticket **face-value** sales **in total across all events** (D-151) until **one clean event**: ended, not cancelled, no open refund or dispute **72 hours** after end, **and at least GH¢500 of paid sales and 20 QR check-ins**; free events never count (D-161) |
 | Standard per-event cap | **GH¢10,000** ticket face-value sales **per event** after a clean event (and default for organisers past the new-organiser gate) |
 | Limit requests | Organiser requests a higher limit (**lm1 → lr1 → lr2**); platform answers within **1 working day**; raises above **GH¢10,000** need the **owner** (D-47) |
@@ -510,7 +514,9 @@ Rules:
 
 ### 6.4 Cancellations, postponements and refunds (policy in plain English)
 
-**Refunds never include fees (D-122).** That applies to organiser cancels, date-change refunds, late payments, Featured slot refunds, and every other refund, except duplicate charges (D-162). When the refund safety stop (D-130) holds part of a cancellation refund, organiser and admin, and the buyer on their ticket (tk7), see **"Refund in progress"**: the ticket price only, "Fees are non-refundable", and "usually takes 1–5 working days" (D-165); it becomes "Refunded" once sent (D-135, D-141). Timing is pending Paystack confirmation. **Exception:** a duplicate charge is refunded in full, fees included (D-162).
+**Refunds never include fees (D-122).** That applies to organiser cancels, date-change refunds, late payments, Featured slot refunds, and every other refund, except duplicate charges (D-162). When the refund safety stop (D-130) holds part of a cancellation refund, organiser and admin, and the buyer on their ticket (tk7), see **"Refund in progress"**: the ticket price only, "Fees are non-refundable", and **within 14 working days after your refund is approved** (D-169); it becomes "Refunded" once sent (D-135, D-141). **Exception:** a duplicate charge is refunded in full, fees included (D-162).
+
+**MoMo refund timing (D-168, D-169; Paystack Support 2026-12-01):** Mobile Money refunds always go back to the **same wallet** that paid. **Customer promise:** **up to 14 working days** (owner 2026-12-01), covering My Ticket processing before Paystack sends the refund. When a refund is **approved**, buyer-facing copy uses: *"We've approved your refund. It will go back to the Mobile Money wallet you paid with, within 14 working days."* (Shorter "within 14 working days" variants are fine where space is tight; not "instant", "immediate" or "within minutes".) **Paystack network leg:** once My Ticket sends the refund via Paystack, MoMo typically credits the wallet in **3–5 working days** (D-168) — use for internal ops and support, not as the buyer headline. **Internal SLA:** start Paystack's refund API promptly once a refund is due or approved; aim to complete My Ticket's side well inside 14 working days; alert on refunds stuck before Paystack send. **Card refund timing:** no source in the Paystack email — do not promise a card timeline in copy until confirmed.
 
 **What the buyer sees on every event page:** "If this event is cancelled you get the **ticket price** back. **Fees are not refunded.**" One rule for every event (D-153): refunds only for a cancellation or a date change the buyer can't attend; ticket price only, fees never (D-122).
 
@@ -522,7 +528,7 @@ Rules:
 
 | What happens | What the buyer gets | Who does it |
 |---|---|---|
-| **Organizer cancels the event** | **Ticket price** back automatically to the same MoMo or card (**fees non-refundable**, D-41), paid from the event's held money. We start the refund within 5 minutes. It **usually takes 1–5 working days** to show (D-165; pending Paystack's written answer). | Organizer or admin presses Cancel; the system does the rest |
+| **Organizer cancels the event** | **Ticket price** back automatically to the same Mobile Money wallet or card (**fees non-refundable**, D-41), paid from the event's held money. We start the refund within 5 minutes. **MoMo:** **up to 14 working days** to the same wallet (D-169); Paystack's MoMo network leg is **3–5 working days once sent** (D-168). **Card:** timing not confirmed — do not promise a timeline. | Organizer or admin presses Cancel; the system does the rest |
 | **Event date changes** | Each buyer chooses **keep** (ticket stays valid) or **refund (ticket price)** within **14 days** of notice. **Doing nothing means keep.** One refund per ticket (D-42). | Organizer sets the new date |
 | **Event shut down at the gate or washed out** | Unscanned tickets get the **ticket price back**; scanned tickets on multi-day events get a fair share of the ticket price back (decided from scan logs). Fees are never refunded (D-122). Admin reviews in the first version. | Admin |
 | **Buyer changes their mind** | **No refund (D-153).** Refunds happen only when the event is cancelled or its date changes and the buyer can't attend (within 14 days, D-42). There is no organiser refund-rule choice and no "refund until 48 hours before" option. The ticket can be transferred to a friend until 1 hour before (D-43). (Face-value return-to-pool resale comes later.) | — |
@@ -533,7 +539,7 @@ Rules:
 
 **How refunds are carried out:**
 - One refund batch per cancelled event, with a **unique key per payment**, so pressing Cancel twice does nothing extra.
-- Refunds go through **Paystack's refund API** on the original payment, from My Ticket's main balance (the held money), back to the same MoMo wallet or card. Where Paystack cannot refund (for example an old card or closed wallet), the buyer gets a **single-use myticket.gh link**, sent to the original email or WhatsApp number on the order, to enter new MoMo or bank details. The MoMo name must match the order's name where name lookup exists, and the network must be a Ghana network; the amount is capped at the ticket price; **the owner approves each one** and it is logged (S4, D-61). Details are never taken in a chat. *Open:* Paystack to confirm MoMo refunds return to the same wallet, and how long they take.
+- Refunds go through **Paystack's refund API** on the original payment, from My Ticket's main balance (the held money), back to the same MoMo wallet or card (D-168). Where Paystack cannot refund (for example an old card or closed wallet), the buyer gets a **single-use myticket.gh link**, sent to the original email or WhatsApp number on the order, to enter new MoMo or bank details. The MoMo name must match the order's name where name lookup exists, and the network must be a Ghana network; the amount is capped at the ticket price; **the owner approves each one** and it is logged (S4, D-61). Details are never taken in a chat. **Open:** card refund timing; MoMo network coverage for **Resolve Account Number** (D-168).
 - Each refund is booked against the organiser's held balance for that event; after release it opens an organiser debt (D-147).
 - If a refund fails ("needs attention"), the buyer is sent the same single-use myticket.gh link for new details (never asked for them in a chat), and it is retried after the owner approves.
 - Every buyer gets a refund reference to show their network or bank.
@@ -876,16 +882,19 @@ Nothing on this list is software, and none of it can be done by an agent. Each o
 13. **First organizers and first event:** who are the first 10 to 20 organizers, and what is the date and size of the first real event? This sets the timeline.
 14. **Diaspora and foreign cards:** are they needed for the first event? If yes, we must first confirm what Paystack Ghana supports.
 15. **Name, trademark, and domain** (deferred from Slice 1): Is "My Ticket" final? Search name, `.gh` domain, and social handles before public branding.
-16. **Paystack to confirm (D-109, D-141, D-144, D-146):** collecting for organisers into the main account and paying them by Transfer; API Transfers switched on (OTP off for automation, with the **transfer approval URL** on, D-157) and higher Transfer tiers; whether IP whitelisting can be skipped safely while we have no fixed IPs; Transfers in test mode for GHS; account-name lookup for Ghana MoMo; MoMo refunds to the same wallet; refund timing for MoMo and card, and how long an owner check may take.
-17. **Paystack MoMo name lookup** for automatic Ghana Card name match (D-126).
-18. **Legal review** of keeping fees on late and duplicate payments (D-122, with D-50).
-19. **Multi-day details (D-113):** transfer cut-off before the first covered session, and per-day refund share.
-20. **Email-code limits:** 3 tries, 60-second resend (to confirm).
-21. **Bank payout minimum (N5):** should bank payouts wait until the amount is above a minimum (a bank Transfer costs GH¢8)?
-22. **Telecel Cash and AT Money approval steps** for the waiting screen (S24, uncertain), and the fee for a debt pay-back by MoMo or payment link (db3 shows it as "to confirm").
-23. **Supabase free staging projects** may pause when idle, which would stop pg_cron (N10, uncertain current rule): check, and keep staging active or move it to Pro.
-24. **Who freezes after an unpaid debt (D-147 vs D-133):** automatic after 14 days, or the owner from ad15? Screens show the owner.
-25. **Stand-in email for WhatsApp buyers** (S25): the address format on our domain, agreed with Paystack.
+16. **Paystack — closed in part (D-168, D-169, email 2026-12-01):** collect into main account and pay organisers by Transfer — **confirmed**; API Transfers with confirmation off (no per-transfer OTP) plus approval URL — **confirmed**; Transfers in test mode for GHS — **confirmed**; MoMo refunds to the same wallet — **confirmed**; Paystack MoMo network **3–5 working days once sent** — **confirmed**; **customer promise up to 14 working days** (owner 2026-12-01, D-169); no Paystack reserve/rolling hold on the account — **confirmed**.
+17. **Paystack — still open (D-168):** written sign-off on the **72-hour hold** after the event (Paystack asked how long funds are held); **real Transfer limits** (GH¢50,000 / GH¢250,000 / GH¢500,000 questioned by Paystack — treat as unverified until confirmed); whether IP whitelisting can be skipped safely while we have no fixed IPs; **card refund timing** (not in Paystack email); **MoMo network coverage** for Resolve Account Number; **Ghana Card** check via Paystack identity verification API.
+18. **Paystack Resolve Account / identity (D-126, D-168):** Resolve Account Number works for checking names; Ghana Card via identity API — **not confirmed**.
+19. **Act 987 / BoG Notice No. 43 legal review** of holding organisers' money before live payouts (D-144, D-31, §4.6). Payout release stays off until this clears (ad14 "Payout release" off by default). **Proposed (not built):** production env `PAYOUT_RELEASE_RULE_ENABLED=false` until legal review passes; release job no-ops when false (ad14 switch mirrors it).
+20. **Paystack MoMo name lookup** — superseded by item 18; use Resolve Account Number where applicable.
+21. **Legal review** of keeping fees on late and duplicate payments (D-122, with D-50).
+22. **Multi-day details (D-113):** transfer cut-off before the first covered session, and per-day refund share.
+23. **Email-code limits:** 3 tries, 60-second resend (to confirm).
+24. **Bank payout minimum (N5):** should bank payouts wait until the amount is above a minimum (a bank Transfer costs GH¢8)?
+25. **Telecel Cash and AT Money approval steps** for the waiting screen (S24, uncertain), and the fee for a debt pay-back by MoMo or payment link (db3 shows it as "to confirm").
+26. **Supabase free staging projects** may pause when idle, which would stop pg_cron (N10, uncertain current rule): check, and keep staging active or move it to Pro.
+27. **Who freezes after an unpaid debt (D-147 vs D-133):** automatic after 14 days, or the owner from ad15? Screens show the owner.
+28. **Stand-in email for WhatsApp buyers** (S25): the address format on our domain, agreed with Paystack.
 
 ---
 

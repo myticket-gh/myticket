@@ -45,7 +45,7 @@ myticket/
     lib/                   # Shared helpers (db, auth, errors, rate-limit, analytics)
     styles/                # tokens imported from design/v13.1
   public/
-  wrangler.jsonc           # Non-secret Worker config; env-specific vars only
+  wrangler.jsonc           # Worker deploy config (keep_vars); ENVIRONMENT in vars only
   open-next.config.ts      # OpenNext Cloudflare adapter
   package.json
   .github/workflows/       # CI (see §3)
@@ -97,7 +97,7 @@ Runs on **pull_request** and **push** to `spec/master-spec` and `cursor/**` (bud
 | **Staging** | Cloudflare **preview** Worker per PR + named **staging** Worker | Supabase **staging** (London) | Paystack test; WhatsApp **test** number + `WHATSAPP_TEST_ALLOWLIST` | Agents, owner review |
 | **Production** | Cloudflare production Worker | Supabase **prod** | Live keys | **Locked** until owner written approval (§4.6) |
 
-**Staging Worker:** OpenNext build; secrets via Cloudflare dashboard / `wrangler secret put` (names in §14). Non-secrets in `wrangler.jsonc` (e.g. `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_POSTHOG_KEY`, `ENVIRONMENT=staging`).
+**Staging Worker (OpenNext):** Build via Workers Builds (`opennextjs-cloudflare build`). In `wrangler.jsonc`: set `keep_vars: true`, `preview_urls: false`, `workers_dev: true`; only `ENVIRONMENT=staging` in `vars` (dashboard runtime vars are not overwritten). **Runtime vars** (Cloudflare dashboard / Workers Builds): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, optional `NEXT_PUBLIC_POSTHOG_KEY`. **Worker secrets** (names only, §14): `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `ADMIN_ALLOWLIST_EMAILS`, etc. Local Wrangler: copy `.dev.vars.example` → `.dev.vars` (gitignored). Non-production branch preview builds are **disabled** in Cloudflare (preview URLs off; owner policy).
 
 **Cloudflare Access (uncertain but recommended):** preview URLs protected so bots cannot scrape staging; owner configures allow list (SPEC §9.4 lesson from SokoChat).
 
