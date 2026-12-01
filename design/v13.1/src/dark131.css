@@ -1,0 +1,11 @@
+
+.theme-dark{--paper:#14110E;--sand:#221D18;--line:#3A332B;--ink:#F3EDE3;--muted:#B3A898;--ember:#F0643E;--ember-deep:#FF8A63;--ember-tint:#3A1D12;--gold-tint:#3A2E10;--forest:#3FB27F;--forest-tint:#12301F;--white:#1C1814;background:var(--paper);color:var(--ink)}
+.theme-dark .btn-primary{color:#fff;background:#D9441E}.theme-dark .btn-secondary{background:#F3EDE3;color:#14110E}
+.theme-dark .card,.theme-dark .optcard,.theme-dark .field,.theme-dark .flat{background:#1C1814;color:var(--ink)}
+.theme-dark .badge.b-gold{color:#F0B323}.theme-dark .b-red{background:#3A1512;color:#FF9B8F}
+.theme-dark .sheet,.theme-dark .sheet-foot,.theme-dark .bar{background:#1C1814}
+#s07-dk{background:#0B0907!important;color:#F3EDE3!important}
+.theme-dark .scrim{background:rgba(0,0,0,.6)}.theme-dark .radio{background:#1C1814;box-shadow:inset 0 0 0 2px #3A332B}.theme-dark .radio.on{box-shadow:inset 0 0 0 7px #F3EDE3}
+.theme-dark .sb,.theme-dark .url{color:var(--ink)}.theme-dark .toggle::after{background:#F3EDE3}
+.theme-dark svg[stroke="#16120E"],.theme-dark svg [stroke="#16120E"]{stroke:#F3EDE3}
+
