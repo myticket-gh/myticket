@@ -1,6 +1,14 @@
 begin;
 select plan(10);
 
+create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', uid::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  set local role authenticated;
+end;
+$$;
+
 select ok(
   not has_function_privilege('anon', 'private.is_platform_admin()', 'EXECUTE'),
   'anon cannot execute private.is_platform_admin'
@@ -22,13 +30,14 @@ select ok(
   'authenticated cannot execute private.audit_log_insert_svc'
 );
 
-create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
-begin
-  perform set_config('request.jwt.claim.sub', uid::text, true);
-  perform set_config('request.jwt.claim.role', 'authenticated', true);
-  set local role authenticated;
-end;
-$$;
+select ok(
+  to_regprocedure('public.is_platform_admin()') is null,
+  'public.is_platform_admin removed from API schema'
+);
+select ok(
+  to_regprocedure('public.sweep_expired_outbox_leases()') is null,
+  'public.sweep_expired_outbox_leases removed from API schema'
+);
 
 select _rls_test_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1');
 

@@ -177,7 +177,10 @@ begin
     from unnest(pol.roles) as r;
 
     cmd := pol.cmd;
-    permissive := case when pol.permissive = 'PERMISSIVE' then 'PERMISSIVE' else 'RESTRICTIVE' end;
+    permissive := case
+      when pol.permissive::text in ('t', 'true', 'PERMISSIVE') then 'PERMISSIVE'
+      else 'RESTRICTIVE'
+    end;
 
     execute format('drop policy %I on public.%I', pol.policyname, pol.tablename);
 
