@@ -70,6 +70,23 @@ async function resetAndMigrate(sql: postgres.Sql) {
   }
 }
 
+async function seedOrganiser(sql: postgres.Sql, userId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1") {
+  await sql`
+    insert into auth.users (id, email)
+    values (${userId}::uuid, ${`${userId}@example.test`})
+    on conflict (id) do nothing
+  `;
+  const [row] = await sql<{ profile_id: string }[]>`
+    select id as profile_id from public.profiles where user_id = ${userId}::uuid
+  `;
+  await sql`
+    insert into public.organizers (id, owner_profile_id, slug, display_name)
+    values ('44444444-4444-4444-4444-444444444444', ${row.profile_id}, 'example-a', 'Example A')
+    on conflict (id) do nothing
+  `;
+  return row.profile_id;
+}
+
 const databaseUrl = localUrl(url);
 const ready = databaseUrl ? await reachable(databaseUrl) : false;
 
@@ -163,9 +180,9 @@ describe.skipIf(!ready)("checkout database", () => {
           ('55555555-5555-5555-5555-555555555555', ${profileB}, 'owner')
       `;
       await sql`
-        insert into public.events (id, organizer_id, title, slug, status, is_example) values
-          ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Example Night A', 'example-a', 'published', true),
-          ('77777777-7777-7777-7777-777777777777', '55555555-5555-5555-5555-555555555555', 'Example Night B', 'example-b', 'draft', true)
+        insert into public.events (id, organizer_id, title, slug, status, visibility, is_example) values
+          ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Example Night A', 'example-a', 'published', 'public', true),
+          ('77777777-7777-7777-7777-777777777777', '55555555-5555-5555-5555-555555555555', 'Example Night B', 'example-b', 'draft', 'public', true)
       `;
       await sql`
         insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity) values
@@ -233,6 +250,184 @@ describe.skipIf(!ready)("checkout database", () => {
         `;
         expect(phone.ok).toBe(false);
       });
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 60_000);
+
+  it("lets exactly one of eight buyers take a one-use coupon", async () => {
+    const sql = postgres(databaseUrl!, { max: 8 });
+    try {
+      await resetAndMigrate(sql);
+      await seedOrganiser(sql);
+      await sql`
+        insert into public.events (id, organizer_id, title, slug, status, visibility, is_example) values
+          ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Example Night A', 'example-a', 'published', 'public', true)
+      `;
+      await sql`
+        insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity) values
+          ('12121212-1212-1212-1212-121212121212', '66666666-6666-6666-6666-666666666666', 'General', 10000, 20)
+      `;
+      await sql`
+        insert into public.coupons (event_id, code, kind, percent_off, max_uses, active) values
+          ('66666666-6666-6666-6666-666666666666', 'ONCE', 'percent', 10, 1, true)
+      `;
+      const holds = await Promise.all(
+        Array.from({ length: 8 }, (_, index) =>
+          sql<{ create_hold: { ok: boolean; order_id: string } }[]>`
+            select public.create_hold(
+              '66666666-6666-6666-6666-666666666666'::uuid,
+              '12121212-1212-1212-1212-121212121212'::uuid,
+              1, ${`coupon-race-key-${index}-0001`}
+            ) as create_hold
+          `.then((rows) => rows[0].create_hold),
+        ),
+      );
+      expect(holds.every((hold) => hold.ok)).toBe(true);
+      const applied = await Promise.all(
+        holds.map((hold) =>
+          sql<{ apply_coupon: { ok: boolean; error?: string } }[]>`
+            select public.apply_coupon(${hold.order_id}::uuid, 'ONCE') as apply_coupon
+          `.then((rows) => rows[0].apply_coupon),
+        ),
+      );
+      expect(applied.filter((item) => item.ok)).toHaveLength(1);
+      expect(applied.filter((item) => !item.ok).every((item) => item.error === "used_up")).toBe(true);
+
+      const winner = holds[applied.findIndex((item) => item.ok)];
+      const [attempt] = await sql<{ create_payment_attempt: { ok: boolean; reference: string; amount_pesewas: number } }[]>`
+        select public.create_payment_attempt(
+          ${winner.order_id}::uuid, 'coupon-pay-00000001', 'momo', 'mtn',
+          'Ama Mensah', '+233241234567', 'ama@example.test'
+        ) as create_payment_attempt
+      `;
+      const paid = await sql<{ mark_order_paid: { result: string } }[]>`
+        select public.mark_order_paid(
+          ${attempt.create_payment_attempt.reference},
+          ${attempt.create_payment_attempt.amount_pesewas},
+          'GHS'
+        ) as mark_order_paid
+      `;
+      expect(paid[0].mark_order_paid.result).toBe("issued");
+      const [uses] = await sql<{ uses: number }[]>`select uses from public.coupons where code = 'ONCE'`;
+      expect(uses.uses).toBe(1);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 60_000);
+
+  it("refuses a hold and a free claim after the event has ended or been cancelled", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seedOrganiser(sql);
+      await sql`
+        insert into public.events (id, organizer_id, title, slug, status, ends_at, is_example) values
+          ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Ended night', 'ended-night', 'published', now() - interval '1 hour', true),
+          ('77777777-7777-7777-7777-777777777777', '44444444-4444-4444-4444-444444444444', 'Cancelled night', 'cancelled-night', 'cancelled', now() + interval '1 day', true)
+      `;
+      await sql`
+        insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity) values
+          ('12121212-1212-1212-1212-121212121212', '66666666-6666-6666-6666-666666666666', 'General', 10000, 10),
+          ('14141414-1414-1414-1414-141414141414', '66666666-6666-6666-6666-666666666666', 'Free', 0, 10),
+          ('13131313-1313-1313-1313-131313131313', '77777777-7777-7777-7777-777777777777', 'Free', 0, 10)
+      `;
+      const [endedHold] = await sql<{ create_hold: { ok: boolean; error: string } }[]>`
+        select public.create_hold(
+          '66666666-6666-6666-6666-666666666666'::uuid,
+          '12121212-1212-1212-1212-121212121212'::uuid,
+          1, 'ended-hold-key-00001'
+        ) as create_hold
+      `;
+      expect(endedHold.create_hold.ok).toBe(false);
+      expect(endedHold.create_hold.error).toBe("not_on_sale");
+      const [endedFree] = await sql<{ free_claim: { ok: boolean; error: string } }[]>`
+        select public.free_claim(
+          '66666666-6666-6666-6666-666666666666'::uuid,
+          '14141414-1414-1414-1414-141414141414'::uuid,
+          1, 'Ama Mensah', '+233241234567', 'ended-free-key-0001'
+        ) as free_claim
+      `;
+      expect(endedFree.free_claim.ok).toBe(false);
+      expect(endedFree.free_claim.error).toBe("not_on_sale");
+      const [cancelled] = await sql<{ free_claim: { ok: boolean; error: string } }[]>`
+        select public.free_claim(
+          '77777777-7777-7777-7777-777777777777'::uuid,
+          '13131313-1313-1313-1313-131313131313'::uuid,
+          1, 'Ama Mensah', '+233241234567', 'cancelled-free-key-01'
+        ) as free_claim
+      `;
+      expect(cancelled.free_claim.ok).toBe(false);
+      expect(cancelled.free_claim.error).toBe("not_on_sale");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 60_000);
+
+  it("extends a hold by five minutes once", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seedOrganiser(sql);
+      await sql`
+        insert into public.events (id, organizer_id, title, slug, status, visibility, is_example) values
+          ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Example Night A', 'example-a', 'published', 'public', true)
+      `;
+      await sql`
+        insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity) values
+          ('12121212-1212-1212-1212-121212121212', '66666666-6666-6666-6666-666666666666', 'General', 10000, 5)
+      `;
+      const [held] = await sql<{ create_hold: { ok: boolean; hold_id: string } }[]>`
+        select public.create_hold(
+          '66666666-6666-6666-6666-666666666666'::uuid,
+          '12121212-1212-1212-1212-121212121212'::uuid,
+          1, 'extend-hold-key-0001'
+        ) as create_hold
+      `;
+      await sql`update public.ticket_holds set expires_at = now() + interval '90 seconds' where id = ${held.create_hold.hold_id}`;
+      const [extended] = await sql<{ extend_hold: { ok: boolean } }[]>`
+        select public.extend_hold(${held.create_hold.hold_id}::uuid) as extend_hold
+      `;
+      const [timing] = await sql<{ minutes: string }[]>`
+        select (extract(epoch from (expires_at - now())) / 60)::text as minutes
+        from public.ticket_holds where id = ${held.create_hold.hold_id}
+      `;
+      expect(extended.extend_hold.ok).toBe(true);
+      expect(Number(timing.minutes)).toBeGreaterThan(4);
+      expect(Number(timing.minutes)).toBeLessThan(6);
+      const [path] = await sql<{ cfg: string }[]>`
+        select coalesce(array_to_string(p.proconfig, ','), '') as cfg
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'private' and p.proname = 'quote_order_fees'
+      `;
+      expect(path.cfg).toContain("search_path=");
+      expect(path.cfg).not.toContain("search_path=public");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 60_000);
+
+  it("blocks a direct status update to published", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seedOrganiser(sql);
+      await sql`update public.organizers set payout_ready = false where id = '44444444-4444-4444-4444-444444444444'`;
+      await sql`
+        insert into public.events (id, organizer_id, title, slug, status, is_example) values
+          ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Draft night', 'draft-night', 'draft', true)
+      `;
+      await expect(
+        sql.begin(async (tx) => {
+          await tx.unsafe(`set local role service_role`);
+          await tx`update public.events set status = 'published' where id = '66666666-6666-6666-6666-666666666666'`;
+        }),
+      ).rejects.toThrow(/42501|publish/);
+      const [still] = await sql<{ status: string }[]>`
+        select status from public.events where id = '66666666-6666-6666-6666-666666666666'
+      `;
+      expect(still.status).toBe("draft");
     } finally {
       await sql.end({ timeout: 2 });
     }
