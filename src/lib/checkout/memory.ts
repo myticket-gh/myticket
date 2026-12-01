@@ -196,6 +196,14 @@ class MemoryStore {
     null;
   private tails = new Map<string, Promise<unknown>>();
   inbox = new Set<string>();
+  refundRetries: {
+    reference: string;
+    amountPesewas: number;
+    reason: string;
+    status: "failed" | "sent";
+    tries: number;
+    nextTryAt: number;
+  }[] = [];
 
   private lock<T>(key: string, fn: () => T): Promise<T> {
     const prev = this.tails.get(key) ?? Promise.resolve();

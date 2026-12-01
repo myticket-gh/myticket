@@ -53,7 +53,6 @@ export function CheckoutFlow({
   const [waiting, setWaiting] = useState<{ reference: string; mode: string } | null>(null);
   const errorId = useId();
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-  const publicKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY;
   const tier = event.tiers.find((item) => item.id === tierId);
   const free = (tier?.pricePesewas ?? 0) === 0;
   const maxQty = useMemo(() => {
@@ -82,16 +81,6 @@ export function CheckoutFlow({
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, [hold]);
-
-  useEffect(() => {
-    if (channel !== "card" || !publicKey) return;
-    if (document.querySelector("script[data-paystack-inline]")) return;
-    const script = document.createElement("script");
-    script.src = "https://js.paystack.co/v1/inline.js";
-    script.async = true;
-    script.dataset.paystackInline = "true";
-    document.body.appendChild(script);
-  }, [channel, publicKey]);
 
   function humanToken(): string {
     return (
@@ -182,10 +171,6 @@ export function CheckoutFlow({
   async function pay(eventForm: FormEvent) {
     eventForm.preventDefault();
     if (!hold) return;
-    if (channel === "card" && !publicKey) {
-      setError("Paystack test keys aren't set yet, so this payment can't be sent.");
-      return;
-    }
     setBusy(true);
     setError("");
     const token = humanToken();
@@ -210,30 +195,19 @@ export function CheckoutFlow({
       message?: string;
       reference?: string;
       mode?: string;
-      amountPesewas?: number;
+      authorizationUrl?: string;
     };
     setBusy(false);
     if (!body.ok || !body.reference) {
       setError(body.message || "Something went wrong. Try again in a moment.");
       return;
     }
-    if (body.mode === "card" && publicKey) {
-      if (typeof body.amountPesewas !== "number") {
-        setError("The charge amount could not be confirmed. No card payment was opened.");
+    if (body.mode === "card") {
+      if (!body.authorizationUrl?.startsWith("https://checkout.paystack.com/")) {
+        setError("The card payment could not be opened. No charge was started.");
         return;
       }
-      const charged = body.amountPesewas;
-      const pop = (window as unknown as { PaystackPop?: { setup: (opts: Record<string, unknown>) => { openIframe: () => void } } }).PaystackPop;
-      pop?.setup({
-        key: publicKey,
-        email,
-        amount: charged,
-        currency: "GHS",
-        ref: body.reference,
-        callback: () => {
-          window.location.assign(`/c/${body.reference}`);
-        },
-      }).openIframe();
+      window.location.assign(body.authorizationUrl);
       return;
     }
     setWaiting({ reference: body.reference, mode: body.mode ?? "paystack" });
@@ -314,7 +288,17 @@ export function CheckoutFlow({
         {announced}
       </p>
       {!hold && !waiting ? (
-        <div className="form-stack">
+        <form
+          className="form-stack"
+          onSubmit={(eventForm) => {
+            if (free) void claim(eventForm);
+            else {
+              eventForm.preventDefault();
+              void reserve();
+            }
+          }}
+        >
+          <div className="sheet-scroll">
           <fieldset>
             <legend>Ticket</legend>
             {event.tiers.map((item) => (
@@ -348,7 +332,7 @@ export function CheckoutFlow({
             </button>
           </div>
           {free ? (
-            <form className="form-stack" onSubmit={claim}>
+            <>
               <GuestFields name={name} setName={setName} phone={phone} setPhone={setPhone} email="" setEmail={() => undefined} free errorId={errorId} />
               <label>
                 Type the phone number again
@@ -356,19 +340,29 @@ export function CheckoutFlow({
               </label>
               <p className="meta">WhatsApp confirmation comes in a later update. For now, type the number twice.</p>
               <Turnstile siteKey={siteKey} />
-              <button className="btn btn-primary sheet-sticky" type="submit" disabled={busy} aria-busy={busy}>
+            </>
+          ) : (
+            <Turnstile siteKey={siteKey} />
+          )}
+          </div>
+          {free ? (
+            <div className="sheet-action">
+              <button className="btn btn-primary" type="submit" disabled={busy} aria-busy={busy}>
                 Claim free ticket
               </button>
-            </form>
+            </div>
           ) : (
-            <button className="btn btn-primary sheet-sticky" type="button" disabled={busy || !tier || tier.remaining === 0} aria-busy={busy} onClick={() => void reserve()}>
-              Continue
-            </button>
+            <div className="sheet-action">
+              <button className="btn btn-primary" type="submit" disabled={busy || !tier || tier.remaining === 0} aria-busy={busy}>
+                Continue
+              </button>
+            </div>
           )}
-        </div>
+        </form>
       ) : null}
       {hold && !waiting ? (
         <form className="form-stack" onSubmit={pay}>
+          <div className="sheet-scroll">
           <p>
             <span className="timer" aria-label="Time left on this hold">
               {clock}
@@ -427,15 +421,13 @@ export function CheckoutFlow({
               ))}
             </fieldset>
           ) : null}
-          {channel === "card" && !publicKey ? (
-            <p className="note note-warn" role="status">
-              Paystack test keys are not set yet, so card payment cannot be sent.
-            </p>
-          ) : null}
           <Turnstile siteKey={siteKey} />
-          <button className="btn btn-primary sheet-sticky" type="submit" disabled={busy} aria-busy={busy}>
-            Pay {formatCedis(hold.buyerTotalPesewas)}
-          </button>
+          </div>
+          <div className="sheet-action">
+            <button className="btn btn-primary" type="submit" disabled={busy} aria-busy={busy}>
+              Pay {formatCedis(hold.buyerTotalPesewas)}
+            </button>
+          </div>
         </form>
       ) : null}
       {waiting ? (

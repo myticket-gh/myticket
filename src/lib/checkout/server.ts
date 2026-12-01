@@ -1,6 +1,7 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { quoteOrder } from "@/lib/fees/quote";
 import { verifyTransaction, chargeTestMobileMoney, initializeTestTransaction, refundTestCharge, networkToProvider, assertPaystackTestSecret } from "@/lib/payments/paystack";
+import { recordRefundFailure } from "@/lib/payments/refund-retry";
 import { quotePack } from "@/lib/checkout/packs";
 import { appEnvironment } from "@/lib/runtime-env";
 import { turnstileOk } from "@/lib/turnstile/verify";
@@ -97,6 +98,8 @@ export async function startPayment(input: {
   email: string;
   turnstileToken: string | null;
   remoteIp: string | null;
+  callbackOrigin?: string;
+  clientAmountPesewas?: number;
 }) {
   if (!validTicketName(input.name)) return { ok: false as const, error: "bad_name", message: message("bad_name") };
   const phone = guestPhone(input.phone);
@@ -138,11 +141,25 @@ export async function startPayment(input: {
   if (localStub) {
     return { ...created, mode: "local-stub" as const, phone };
   }
+  if (!secret) return { ok: false as const, error: "paystack_missing", message: message("paystack_missing") };
   if (input.channel === "card") {
-    if (!process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY) {
+    try {
+      assertPaystackTestSecret(secret);
+      const callbackUrl = input.callbackOrigin ? `${input.callbackOrigin}/c/${created.reference}` : undefined;
+      const charged = await initializeTestTransaction(
+        {
+          email: input.email.trim(),
+          amountPesewas: created.amountPesewas,
+          reference: created.reference,
+          callbackUrl,
+        },
+        secret,
+      );
+      if (!charged.ok) return { ok: false as const, error: "paystack_missing", message: message("paystack_missing") };
+      return { ...created, mode: "card" as const, phone, authorizationUrl: charged.authorizationUrl };
+    } catch {
       return { ok: false as const, error: "paystack_missing", message: message("paystack_missing") };
     }
-    return { ...created, mode: "card" as const, phone };
   }
   const provider = networkToProvider(input.network ?? "");
   if (!provider) return { ok: false as const, error: "bad_phone", message: message("bad_phone") };
@@ -315,6 +332,7 @@ export async function startPackPurchase(input: {
   size: number;
   idempotencyKey: string;
   email?: string;
+  callbackUrl?: string;
   clientAmountPesewas?: number;
 }) {
   const quote = quotePack(input.size);
@@ -340,10 +358,12 @@ export async function startPackPurchase(input: {
             email: input.email?.trim() || "pack-test@example.test",
             amountPesewas: started.amountPesewas,
             reference: started.reference,
+            callbackUrl: input.callbackUrl,
           },
           secret,
         );
         if (!charged.ok) return { ok: false as const, error: "paystack_missing" };
+        return { ...started, mode: "paystack" as const, authorizationUrl: charged.authorizationUrl };
       } catch {
         return { ok: false as const, error: "paystack_missing" };
       }
@@ -370,10 +390,11 @@ export async function startPackPurchase(input: {
     try {
       assertPaystackTestSecret(secret);
       const charged = await initializeTestTransaction(
-        { email: input.email?.trim() || "pack-test@example.test", amountPesewas, reference },
+        { email: input.email?.trim() || "pack-test@example.test", amountPesewas, reference, callbackUrl: input.callbackUrl },
         secret,
       );
       if (!charged.ok) return { ok: false as const, error: "paystack_missing" };
+      return { ok: true as const, replay: data.replay === true, reference, amountPesewas, mode: "paystack" as const, authorizationUrl: charged.authorizationUrl };
     } catch {
       return { ok: false as const, error: "paystack_missing" };
     }
@@ -398,8 +419,22 @@ async function refundRecordedCharge(reference: string, marked: Marked) {
     marked.result === "coupon_exhausted" ||
     (marked.result === "amount_mismatch" && typeof marked.refund_pesewas === "number");
   if (!refundable) return;
+  const amount = typeof marked.refund_pesewas === "number" ? marked.refund_pesewas : 0;
   try {
-    await refundTestCharge({ reference, amountPesewas: marked.refund_pesewas }, secret);
+    const result = await refundTestCharge({ reference, amountPesewas: marked.refund_pesewas }, secret);
+    if (!result.ok) await rememberRefundFailure(reference, amount, marked.result);
+  } catch {
+    await rememberRefundFailure(reference, amount, marked.result);
+  }
+}
+
+async function rememberRefundFailure(reference: string, amount: number, reason: string) {
+  if (isLocalPreview()) {
+    recordRefundFailure(reference, amount, reason);
+    return;
+  }
+  try {
+    await rpc("note_refund_result", { p_reference: reference, p_amount: amount, p_ok: false });
   } catch {
     return;
   }

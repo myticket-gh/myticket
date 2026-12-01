@@ -99,3 +99,22 @@ a {
   font-size: 22px;
   margin: 0 0 var(--s3);
 }
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: 8px;
+  z-index: 80;
+  transform: translateY(-200%);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 8px 16px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  font-weight: 700;
+}
+.skip-link:focus {
+  transform: none;
+}

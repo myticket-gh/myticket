@@ -24,8 +24,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <a className="skip-link" href="#content">
+          Skip to content
+        </a>
         <AnalyticsProvider>
-          {children}
+          <div id="content">{children}</div>
           <ConsentBanner />
         </AnalyticsProvider>
       </body>

@@ -119,7 +119,7 @@ Money functions live in the `private` schema. The public wrappers are not securi
 - Name on ticket: required, about 60 characters, `autocomplete="name"`.
 - Turnstile on paid checkout and free claim. With no Turnstile secret, **staging and production refuse**. Local tests use a stub and say so on screen.
 - Coupons: percent or a cedis amount, a use limit, and an expiry. Wrong, expired, or used up shows s04d.
-- Free claim: name, phone typed twice, Turnstile, at most **10** free tickets per phone per event, and the event’s 100 free tickets. Past that, the host must add a pack before more claims open. Pack prices shown all-in: GH¢25.50 / 50.99 / 76.49 / 127.49 (D-95). Buying a pack needs the Paystack test key.
+- Free claim: name, phone typed twice, Turnstile, at most **10** free tickets per phone per event, and the event’s 100 free tickets. Past that, the host must add a pack before more claims open. Pack prices use the same fee as a ticket (D-170): GH¢28.56, GH¢55.58, GH¢82.61 and GH¢136.66 for the 50, 100, 150 and 250 packs. Buying a pack is one Paystack test payment. The tickets are added only after Paystack confirms it.
 
 ## 8. What is deliberately not here
 

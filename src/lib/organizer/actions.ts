@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { cedisToPesewas } from "@/lib/checkout/phone";
@@ -33,7 +34,9 @@ const NOTICES: Record<string, string> = {
   saved: "Saved.",
   published: "The event is live.",
   pack: "Test pack saved on this computer. No Paystack key was set, so no money moved.",
+  "pack-paid": "Paystack confirmed the pack. The tickets are added.",
   "pack-pending": "Paystack test payment started. The tickets are added when Paystack confirms it.",
+  "pack-mismatch": "The amount did not match, so the tickets were not added. The payment is being refunded.",
   paystack_missing: "Buying a pack needs the Paystack test key. Nothing was saved.",
 };
 
@@ -213,6 +216,14 @@ function couponFromForm(form: FormData): {
   return { code, kind, percentOff, amountOffPesewas, maxUses, expiresAt };
 }
 
+async function packCallback(eventId: string): Promise<string | undefined> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (!host) return undefined;
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  return `${proto}://${host}/organizer/events/${eventId}`;
+}
+
 function go(path: string, notice?: string): never {
   const url = notice ? `${path}${path.includes("?") ? "&" : "?"}notice=${encodeURIComponent(notice)}` : path;
   redirect(url);
@@ -281,12 +292,14 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
       eventId,
       size: Number(form.get("size")),
       idempotencyKey: String(form.get("idempotencyKey") ?? ""),
+      callbackUrl: await packCallback(eventId),
     });
     if (!started.ok) go(`/organizer/events/${eventId}`, started.error === "paystack_missing" ? "paystack_missing" : "needs_fix");
     if (started.mode === "local-stub") {
       recordLocalPackTest(started.reference);
       go(`/organizer/events/${eventId}`, "pack");
     }
+    if ("authorizationUrl" in started && started.authorizationUrl) redirect(started.authorizationUrl);
     go(`/organizer/events/${eventId}`, "pack-pending");
   }
   if (action === "invalidate") {
@@ -392,8 +405,10 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
       size: Number(form.get("size")),
       idempotencyKey: String(form.get("idempotencyKey") ?? ""),
       email: user.user.email ?? undefined,
+      callbackUrl: await packCallback(eventId),
     });
     if (!started.ok) go(`/organizer/events/${eventId}`, started.error === "paystack_missing" ? "paystack_missing" : "needs_fix");
+    if ("authorizationUrl" in started && started.authorizationUrl) redirect(started.authorizationUrl);
     go(`/organizer/events/${eventId}`, "pack-pending");
   }
   if (action === "invalidate") {

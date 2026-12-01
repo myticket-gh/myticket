@@ -50,7 +50,7 @@ describe("pack purchase", () => {
       const payload = init?.body ? (JSON.parse(String(init.body)) as { amount?: number }) : {};
       bodies.push({ url: String(url), amount: payload.amount });
       if (String(url).includes("/transaction/initialize")) {
-        return new Response(JSON.stringify({ data: { authorization_url: "https://paystack.test/pay", reference: "ignored" } }), {
+        return new Response(JSON.stringify({ data: { authorization_url: "https://checkout.paystack.com/pack-unit", reference: "ignored" } }), {
           status: 200,
         });
       }

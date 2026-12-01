@@ -108,12 +108,22 @@ export async function chargeTestMobileMoney(
   return response.ok ? { ok: true } : { ok: false };
 }
 
+/** Paystack's hosted test checkout only. Anything else is not a place we send people. */
+export function allowedPaystackUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname === "checkout.paystack.com";
+  } catch {
+    return false;
+  }
+}
+
 /** Starts one test-mode checkout. The amount must already be the server's figure. */
 export async function initializeTestTransaction(
-  input: { email: string; amountPesewas: number; reference: string },
+  input: { email: string; amountPesewas: number; reference: string; callbackUrl?: string },
   secret: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<{ ok: true } | { ok: false }> {
+): Promise<{ ok: true; authorizationUrl: string } | { ok: false }> {
   const key = assertPaystackTestSecret(secret);
   const response = await fetchImpl("https://api.paystack.co/transaction/initialize", {
     method: "POST",
@@ -123,10 +133,15 @@ export async function initializeTestTransaction(
       amount: input.amountPesewas,
       currency: "GHS",
       reference: input.reference,
+      ...(input.callbackUrl ? { callback_url: input.callbackUrl } : {}),
     }),
     signal: AbortSignal.timeout(10_000),
   });
-  return response.ok ? { ok: true } : { ok: false };
+  if (!response.ok) return { ok: false };
+  const json = (await response.json()) as { data?: { authorization_url?: string } };
+  const authorizationUrl = json.data?.authorization_url;
+  if (!authorizationUrl || !allowedPaystackUrl(authorizationUrl)) return { ok: false };
+  return { ok: true, authorizationUrl };
 }
 
 /** Refunds a test charge. Refuses a live secret and never starts a transfer. */

@@ -12,8 +12,6 @@
   max-width: 65ch;
 }
 
-.screen h1,
-.screen h2,
 .screen p,
 .screen li {
   overflow-wrap: anywhere;
@@ -59,7 +57,9 @@
   font-family: var(--display);
   letter-spacing: -0.03em;
   margin: 0 0 var(--s3);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
 }
 
 .kicker,
@@ -159,8 +159,21 @@
 }
 
 .thumb-bar .inner {
-  width: min(480px, 100%);
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+  .thumb-bar .inner {
+    max-width: 720px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .thumb-bar .inner {
+    max-width: 960px;
+  }
 }
 
 .choice {
@@ -203,6 +216,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--s4);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .form-stack label {

@@ -1,3 +1,9 @@
+button,
+.btn {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
 .btn {
   min-height: 56px;
   border-radius: var(--r-full);
@@ -123,18 +129,47 @@
   overscroll-behavior: contain;
   padding-bottom: env(safe-area-inset-bottom);
 }
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.sheet-head h2 {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--display);
+  font-size: 20px;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
+}
+.sheet-close {
+  width: auto;
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+}
 .sheet-body {
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   flex: 1;
   min-height: 0;
   padding: 0 16px 16px;
   overscroll-behavior: contain;
 }
-.sheet-sticky {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin-top: 8px;
+.sheet-scroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.sheet-action {
+  flex-shrink: 0;
+  background: var(--paper);
+  padding-top: 8px;
 }
 @media (min-width: 768px) {
   .sheet {

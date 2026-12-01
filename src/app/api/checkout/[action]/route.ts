@@ -80,6 +80,7 @@ export async function POST(request: Request, context: { params: Promise<{ action
         email: text(body.email),
         turnstileToken: text(body.turnstileToken) || null,
         remoteIp: ip,
+        callbackOrigin: new URL(request.url).origin,
       });
       return NextResponse.json(result, { status: result.ok ? 200 : 422 });
     }

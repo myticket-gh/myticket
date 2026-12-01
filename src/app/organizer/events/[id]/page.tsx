@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { OrganiserChrome } from "@/components/organizer/Chrome";
+import { verifyAndMark } from "@/lib/checkout/server";
 import { formatCedis } from "@/lib/fees/quote";
 import { FREE_PACKS, loadCoupons, loadOrganiser } from "@/lib/organizer/actions";
 
@@ -10,10 +11,19 @@ export default async function EventEditor({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<{ notice?: string; reference?: string; trxref?: string }>;
 }) {
   const { id } = await params;
-  const { notice } = await searchParams;
+  const query = await searchParams;
+  let notice = query.notice;
+  const returned = query.reference || query.trxref;
+  if (returned?.startsWith("pk_")) {
+    const settled = await verifyAndMark(returned);
+    const result = settled && "marked" in settled ? settled.marked.result : "";
+    if (result === "pack_recorded" || result === "duplicate_noop") notice = "pack-paid";
+    else if (result === "amount_mismatch") notice = "pack-mismatch";
+    else notice = notice ?? "pack-pending";
+  }
   const data = await loadOrganiser();
   const event = data.events.find((item) => item.id === id);
   if (!event) notFound();

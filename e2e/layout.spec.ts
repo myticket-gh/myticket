@@ -85,9 +85,65 @@ test.describe("size matrix", () => {
       }
       await page.setViewportSize({ width: 320, height: 568 });
       await page.goto("/e/example-highlife");
+      await expect(page.getByRole("link", { name: "Skip to content" })).toBeAttached();
+      const titleSplit = await page.getByRole("heading", { level: 1 }).evaluate((el) => {
+        const node = el.firstChild;
+        if (!node || node.nodeType !== Node.TEXT_NODE) return false;
+        const words = (node.textContent ?? "").trim().split(/\s+/);
+        return words.some((word) => {
+          const start = node.textContent?.indexOf(word) ?? -1;
+          if (start < 0 || word.length < 2) return false;
+          const range = document.createRange();
+          range.setStart(node, start);
+          range.setEnd(node, start + word.length);
+          return range.getClientRects().length > 1;
+        });
+      });
+      expect(titleSplit, "320 title").toBe(false);
       await page.getByRole("button", { name: "Get tickets" }).click();
       await expect(page.getByRole("button", { name: "Continue" })).toBeInViewport();
+      const close = await page.getByRole("dialog").getByRole("button", { name: "Close" }).boundingBox();
+      const dialog = await page.getByRole("dialog").boundingBox();
+      expect(close && dialog && close.width < dialog.width / 2, "close sizes to its label").toBeTruthy();
+      const sheetTitleSplit = await page.getByRole("dialog").getByRole("heading").evaluate((el) => {
+        const node = el.firstChild;
+        if (!node || node.nodeType !== Node.TEXT_NODE) return false;
+        const words = (node.textContent ?? "").trim().split(/\s+/);
+        return words.some((word) => {
+          const start = node.textContent?.indexOf(word) ?? -1;
+          if (start < 0 || word.length < 2) return false;
+          const range = document.createRange();
+          range.setStart(node, start);
+          range.setEnd(node, start + word.length);
+          return range.getClientRects().length > 1;
+        });
+      });
+      expect(sheetTitleSplit, "sheet title").toBe(false);
+      await expect(page.getByRole("radio", { name: /General/ })).toBeVisible();
+      const covered = await page.evaluate(() => {
+        const button = document.querySelector("button.sheet-sticky, .sheet-action .btn-primary");
+        const radio = document.querySelector('input[type="radio"]');
+        if (!(button instanceof HTMLElement) || !(radio instanceof HTMLElement)) return true;
+        const action = button.getBoundingClientRect();
+        const choice = radio.getBoundingClientRect();
+        return choice.bottom > action.top + 1 && choice.top < action.bottom;
+      });
+      expect(covered, "Continue covers a ticket").toBe(false);
       await page.setViewportSize({ width: 568, height: 320 });
+      const landscapeSplit = await page.getByRole("dialog").getByRole("heading").evaluate((el) => {
+        const node = el.firstChild;
+        if (!node || node.nodeType !== Node.TEXT_NODE) return false;
+        const words = (node.textContent ?? "").trim().split(/\s+/);
+        return words.some((word) => {
+          const start = node.textContent?.indexOf(word) ?? -1;
+          if (start < 0 || word.length < 2) return false;
+          const range = document.createRange();
+          range.setStart(node, start);
+          range.setEnd(node, start + word.length);
+          return range.getClientRects().length > 1;
+        });
+      });
+      expect(landscapeSplit, "landscape title").toBe(false);
       await expect(page.getByRole("button", { name: "Continue" })).toBeInViewport();
     });
 
@@ -100,6 +156,9 @@ test.describe("size matrix", () => {
         await page.goto("/e/example-highlife");
         await expectLayout(page, size);
         await expectAccessible(page);
+        const buy = await page.getByRole("button", { name: "Get tickets" }).boundingBox();
+        const column = await page.locator("main.screen").first().boundingBox();
+        expect(buy && column && Math.abs(buy.width - (column.width - 32)) < 48, `${size.label} buy width`).toBeTruthy();
         await page.goto("/organizer/events/e-highlife");
         await expect(page.getByRole("heading", { name: "Example: Highlife Night" })).toBeVisible();
         await expect(page.getByLabel("Use limit")).toBeVisible();

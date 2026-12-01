@@ -433,6 +433,34 @@ describe.skipIf(!ready)("checkout database", () => {
     }
   }, 60_000);
 
+  it("sets an empty search_path on the foundations helper functions", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      const rows = await sql<{ proname: string; cfg: string }[]>`
+        select p.proname, coalesce(array_to_string(p.proconfig, ','), '') as cfg
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'private'
+          and p.proname in (
+            'current_profile_id',
+            'is_platform_admin',
+            'organizer_ids_for_profile',
+            'audit_log_insert_svc',
+            'sweep_expired_outbox_leases',
+            'handle_new_user'
+          )
+      `;
+      expect(rows).toHaveLength(6);
+      for (const row of rows) {
+        expect(row.cfg, row.proname).toContain("search_path=");
+        expect(row.cfg, row.proname).not.toContain("search_path=public");
+      }
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 60_000);
+
   it("prices a 50-pack with the ticket fee and adds the tickets only after the stored amount is verified", async () => {
     const sql = postgres(databaseUrl!, { max: 1 });
     try {

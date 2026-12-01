@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { verifyAndMark } from "@/lib/checkout/server";
+import { retryFailedRefunds } from "@/lib/payments/refund-retry";
 import { bearerMatches } from "@/lib/security/bearer";
 import { createServiceClient } from "@/lib/supabase/server";
 import { sweepExpiredOutboxLeases } from "@/lib/worker/sweep-outbox";
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
       if (!reference || !process.env.PAYSTACK_SECRET_KEY) continue;
       await verifyAndMark(reference);
     }
+    await retryFailedRefunds();
   } catch (err) {
     const message = err instanceof Error ? err.message : "sweep_failed";
     return NextResponse.json({ ok: false, error: message }, { status: 500 });

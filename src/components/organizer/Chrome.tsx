@@ -16,7 +16,7 @@ export function OrganiserChrome({
 }) {
   const text = noticeText(notice);
   const warn = notice === "needs_payout" || notice === "pending" || notice === "poster-stub" || notice === "pack-pending";
-  const bad = notice === "needs_fix" || notice === "poster-type";
+  const bad = notice === "needs_fix" || notice === "poster-type" || notice === "pack-mismatch";
   return (
     <main className={wide ? "screen organiser" : "screen"}>
       <p>
