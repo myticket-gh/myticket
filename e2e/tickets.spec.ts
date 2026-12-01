@@ -1,0 +1,137 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+const phones = [
+  { width: 320, height: 568 },
+  { width: 375, height: 667 },
+  { width: 390, height: 844 },
+  { width: 430, height: 932 },
+  { width: 568, height: 320 },
+  { width: 844, height: 390 },
+  { width: 932, height: 430 },
+  { width: 744, height: 1133 },
+  { width: 768, height: 1024 },
+  { width: 820, height: 1180 },
+  { width: 1024, height: 1366 },
+];
+
+const desktops = [
+  { width: 1280, height: 800 },
+  { width: 1440, height: 900 },
+  { width: 1920, height: 1080 },
+  { width: 2560, height: 1440 },
+];
+
+async function rememberConsent(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem("myticket_consent", "declined");
+  });
+}
+
+async function expectAccessible(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+}
+
+async function expectPassFits(page: Page, width: number, height: number) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  const plate = page.locator(".qr-plate").first();
+  await expect(plate).toBeVisible();
+  const look = await plate.evaluate((el) => {
+    const style = getComputedStyle(el);
+    const svg = el.querySelector("svg");
+    const box = svg?.getBoundingClientRect();
+    const paths = svg ? [...svg.querySelectorAll("path")] : [];
+    return {
+      background: style.backgroundColor,
+      width: box?.width ?? 0,
+      height: box?.height ?? 0,
+      light: paths.some((path) => path.getAttribute("fill")?.toLowerCase() === "#ffffff"),
+      dark: paths.some((path) => path.getAttribute("stroke")?.toLowerCase() === "#16120e"),
+    };
+  });
+  expect(look.background).toBe("rgb(255, 255, 255)");
+  const min = height <= 360 ? 96 : 120;
+  expect(look.width).toBeGreaterThanOrEqual(min);
+  expect(look.height).toBeGreaterThanOrEqual(min);
+  expect(look.light).toBe(true);
+  expect(look.dark).toBe(true);
+  await expect(page.getByText("Apple Wallet")).toHaveCount(0);
+  await expect(page.getByText("Google Wallet")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+  expect(title && title.y >= 0 && title.y < height).toBeTruthy();
+  expect(width).toBeGreaterThan(0);
+}
+
+test.describe("ticket screens", () => {
+  test.beforeEach(async ({ page }) => {
+    await rememberConsent(page);
+  });
+
+  for (const scheme of ["light", "dark"] as const) {
+    test(`example pass phones ${scheme}`, async ({ page, browserName }) => {
+      test.setTimeout(300_000);
+      test.skip(browserName !== "webkit", "phones and iPads run on WebKit");
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of phones) {
+        await page.setViewportSize(size);
+        await page.goto("/tickets/example");
+        await expect(page.getByText("Example", { exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Example: Long Name Night" })).toBeVisible();
+        await expect(page.locator(".qr-plate svg").first()).toBeVisible();
+        await expect(page.getByRole("button", { name: "A".repeat(60) })).toBeVisible();
+        await expectPassFits(page, size.width, size.height);
+        await expectAccessible(page);
+        await page.goto("/find");
+        await expect(page.getByRole("heading", { name: "Find my tickets" })).toBeVisible();
+        await expectAccessible(page);
+      }
+    });
+
+    test(`example pass desktops ${scheme}`, async ({ page, browserName }) => {
+      test.setTimeout(180_000);
+      test.skip(browserName !== "chromium", "desktops run on Chromium");
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of desktops) {
+        await page.setViewportSize(size);
+        await page.goto("/tickets/example");
+        await expect(page.locator(".qr-plate svg").first()).toBeVisible();
+        await expectPassFits(page, size.width, size.height);
+        await expectAccessible(page);
+        await page.goto("/find");
+        await expectAccessible(page);
+      }
+    });
+  }
+
+  test("free claim shows a scannable code and no wallet button", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/e/example-listening");
+    await page.getByRole("button", { name: "Claim a free ticket" }).click();
+    await page.getByLabel("Name on ticket").fill("Kojo Boateng");
+    await page.getByLabel("Phone", { exact: true }).fill("0200000000");
+    await page.getByLabel("Type the phone number again").fill("0200000000");
+    await page.getByRole("button", { name: "Claim free ticket" }).click();
+    await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
+    await expect(page.locator(".qr-plate svg")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Show backup code" })).toBeVisible();
+    await expect(page.getByText("Apple Wallet")).toHaveCount(0);
+    await page.getByRole("button", { name: "Show backup code" }).click();
+    await expect(page.getByText(/Backup code/)).toBeVisible();
+  });
+
+  test("example pass still shows a QR with no network", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "service worker check runs on Chromium");
+    await page.goto("/tickets/example");
+    await expect(page.locator(".qr-plate svg").first()).toBeVisible();
+    await page.waitForFunction(() => document.documentElement.dataset.passCached === "true");
+    await page.context().setOffline(true);
+    await page.reload();
+    await expect(page.locator(".qr-plate svg").first()).toBeVisible();
+    await page.context().setOffline(false);
+  });
+});

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { TicketPass } from "@/components/ticket/TicketPass";
 import { DUPLICATE_REFUND, LATE_REFUND } from "@/lib/checkout/copy";
 import { formatCedis } from "@/lib/fees/quote";
 
@@ -106,7 +107,7 @@ export function Confirmation({ reference }: { reference: string }) {
           ) : (
             <p>Free ticket</p>
           )}
-          <p>The live QR ticket and the ticket email are not ready yet. This page is your confirmation.</p>
+          <TicketPass reference={reference} heading="h2" framed={false} />
         </>
       ) : null}
       {status.slug ? (
