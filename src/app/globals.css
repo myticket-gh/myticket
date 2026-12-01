@@ -1,0 +1,68 @@
+@import "../styles/tokens.css";
+@import "../styles/components.css";
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Syne";
+  font-style: normal;
+  font-weight: 700 800;
+  font-display: swap;
+  src: url("/fonts/syne.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/jetbrains.woff2") format("woff2");
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--ember-deep);
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.ds-page {
+  padding: var(--s4);
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.ds-section {
+  margin-bottom: var(--s8);
+}
+
+.ds-section h2 {
+  font-family: var(--display);
+  font-size: 22px;
+  margin: 0 0 var(--s3);
+}
