@@ -1,6 +1,6 @@
-# Staged for the repo (t174u) — NOT pushed
+# Staged for the repo (t174u)
 
-Local staging copy for branch `spec/master-spec` (PR #1, myticket-gh/myticket), laid out as the repo would hold it (D-166). Nothing here has been pushed; pushing needs the owner's yes, and merging needs "merge".
+Local staging copy for branch `spec/master-spec` (PR #1, myticket-gh/myticket), laid out as the repo would hold it (D-166). **Pushed to PR #1 on 1 Dec 2026.**
 
 - `docs/SPEC.md`, `docs/DECISIONS.md` — local spec with decisions to D-167 (t168u hold mode, t170 fee fix, t174u review fixes).
 - `docs/build/PROMPT.txt`, `docs/build/CLOUD-AGENT-BRIEF.md` — history of spec runs (optional to push).
