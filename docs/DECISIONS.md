@@ -43,7 +43,7 @@ All entries dated **2026-11-28** unless noted. "Locked" means decided with the o
 | D-37 | **Payouts — Paystack split** to organizer subaccount, **next working day**; new-organizer **GH¢3,000** sales cap until **one clean event**; **GH¢10,000 per-event cap**; refund reserve; organizer refund liability | **Superseded** by **D-49** (2026-11-29) | — |
 | D-38 | **Buyer fee: 6% + GH¢1.50 per paid ticket**, shown all-in. Email and WhatsApp messages are included in it. Supersedes "6% + GH¢1 per ticket" and the separate GH¢3 WhatsApp charge. | Locked (owner) | 2.2, 6.1 |
 | D-39 | **Paystack's 1.95% is paid by the buyer**, inside the all-in price shown at checkout. | Locked (owner) | 2.2, 6.1 |
-| D-40 | **Free events:** first 100 free tickets cost nothing. After that GH¢0.50 per ticket, bought in packs of 50 / 100 / 150 / 250 = GH¢25 / 50 / 75 / 125. WhatsApp delivery for free events is a GH¢0.50 per-ticket add-on. Supersedes "GH¢1 each, exact GH¢0.50–GH¢1 TBD". | Locked (owner) | 2.2, 6.1 |
+| D-40 | **Free events:** first 100 free tickets cost nothing. After that GH¢0.50 per ticket, bought in packs of 50 / 100 / 150 / 250 = GH¢25 / 50 / 75 / 125. Supersedes "GH¢1 each, exact GH¢0.50–GH¢1 TBD". The old "WhatsApp delivery GH¢0.50 per ticket" line is withdrawn for claims started in the chat: **D-71 wins** (owner confirmed 2026-12-01). | Locked (owner); WhatsApp claim fee closed by D-71 | 2.2, 6.1 |
 | D-41 | **Organiser cancels:** buyers get the ticket price back; fees are non-refundable. Supersedes the "full refund including fees" guarantee. | Locked (owner) | 6.4 |
 | D-42 | **Date change:** each buyer chooses keep or refund (ticket price) within 14 days of being told. Doing nothing means keep. One refund per ticket. | Locked (owner) | 6.4, 3.1 |
 | D-43 | **Transfers close 1 hour before the event starts.** | Locked (owner) | 3.1, 7 |
@@ -74,7 +74,7 @@ All entries dated **2026-11-28** unless noted. "Locked" means decided with the o
 | D-68 | **Theme: light by default; dark follows the system setting.** Dark tokens defined (tokens.css / tokens.json). | Locked (owner) | 2.6 |
 | D-69 | **Appearance setting:** Account settings (a9 → ap1) offers System / Light / Dark, System by default. The choice is remembered on the device and on the account when signed in. | Locked (owner, t110u) | 2.6, 3.1 |
 | D-70 | **Changing phone number is allowed** with a WhatsApp code sent to the new number and then an email code (ph1–ph4). Tickets, the WhatsApp chat and Find my tickets move to the new number; the old number is told. Name and password are editable (nm1, pwd1). | Locked (owner) | 3.1, 11 |
-| D-71 | **Free WhatsApp claiming is free.** The GH¢0.50 per-ticket add-on (D-40) covers only messages we send first (reminders, updates), not tickets claimed in the chat. | Locked (owner) | 6.1, 8 |
+| D-71 | **Free WhatsApp claiming is free.** A ticket claimed in the official chat stays GH¢0. D-71 wins over the old D-40 fee-table line that listed a GH¢0.50 WhatsApp add-on (owner confirmed 2026-12-01). Messages we send first, such as reminders, are a later slice and are not charged on the claim. | Locked (owner, confirmed 2026-12-01) | 6.1, 8 |
 | D-72 | **WhatsApp prices are all-in**, the same as the event page (e.g. Crew of 4 GH¢979.09). | Locked (owner) | 8 |
 | D-73 | **English only at launch.** | Locked (owner) | 1.3 |
 | D-74 | **Organiser alerts go by WhatsApp + email; no web push at launch.** | Locked (owner) | 8 |

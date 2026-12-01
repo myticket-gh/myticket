@@ -8,7 +8,7 @@ Part B is the official My Ticket WhatsApp chat (D-56 to D-62, D-71, D-72, D-79, 
 
 - Webhook `GET /api/whatsapp/webhook` checks `hub.verify_token` and returns the challenge. `POST` checks `X-Hub-Signature-256` (HMAC-SHA256 of the raw body). A missing or bad signature is 401 and is not stored. Outside local, a missing app secret fails closed.
 - Each inbound message id is remembered. Local preview keeps it in memory. With a service role, it is inserted into `inbox_events` (`provider = whatsapp`) and a unique violation is a no-op: no second hold, no second reply.
-- Chat, in order: consent (YES) → event by slug or name, or a short list → ticket type with the **same all-in price** as the website → quantity 1–10 → name on the ticket → review and a 10-minute hold → MoMo network (MTN, Telecel, AT Money) on the chat number → the existing Paystack test charge (`startPayment`, channel `momo`). A different MoMo number is not asked yet.
+- Chat, in order: consent (YES) → event by slug or name, or a short list → date only when the event has two or more → ticket type with the **same all-in price** as the website → quantity 1–10 → name on the ticket → review and a 10-minute hold → coupon, using the existing coupon function → MoMo network (MTN, Telecel, AT Money), defaulting to the chat number or a second MoMo number the buyer sends → the existing Paystack test charge. Reply buttons (at most 3, titles at most 20 characters), a list when there are more choices, and a separate Paystack link button. Typed replies such as `tier:…`, `qty:1`, and `MTN` still work.
 - Free events: **Confirm** in the chat. The WhatsApp sender is the confirmed phone (D-71). No GH¢0.50 charge for a claim started in the chat.
 - Paid tickets are issued only by the existing verify path. The minute worker already re-checks pending payments. After a verified payment, one outbox message carries the confirmation link (`/c/{reference}`). No QR picture (Slice 2; SPEC §6.3 also says never a QR picture).
 - Templates live in code (`src/lib/whatsapp/templates.ts`): consent, help, stop, start, review, waiting, pay link, ticket link, free ticket, sold out, sales off, rate limit, not found. They are not submitted to Meta yet.
@@ -23,7 +23,7 @@ The chat itself is WhatsApp, not a page we draw. New web UI:
 - Event page link, above the sticky Get tickets bar, at least 44px, light and dark, from 320px tall phones through 2560px desktops.
 - No new checkout sheet. Pay-by-link opens Paystack or, with no test key, the event page.
 
-FLOW-MAP wa1–wa20 is the target. This slice implements wa1, wa2, wa4, wa5, wa6, wa8, wa9 (waiting copy), wa10, wa13, wa16, wa17 (sales off / not found), and wa20. Replies are plain text (`tier:…`, `qty:…`, `MTN`), not Cloud API buttons yet. See uncertainties for the rest.
+FLOW-MAP wa1–wa20 is the target. This slice implements wa1, wa2, wa3 when an event has two or more dates, wa4, wa5, wa6, wa7, wa8 including a second MoMo number, wa9, wa10, wa11 and wa12 as local test words (DECLINED, TIMEOUT, INSUFFICIENT), wa13, wa15 as a confirmation-link resend, wa16, wa17, wa18, and wa20. Slice 1 events have one `starts_at`, so the date list stays hidden until an event carries two dates. See uncertainties for the rest.
 
 ## Message rules (D-79)
 
@@ -46,16 +46,9 @@ Live QR, ticket email, Find my tickets, day-of reminders, refunds, payouts, sign
 
 ## Uncertain
 
-- **Coupons (wa7) and a different MoMo number.** Not built. The review step accepts PAY or CONFIRM. The MoMo prompt uses the chat number only.
-- **Pay by link.** The waiting copy mentions LINK. This slice does not start a second Paystack charge from that word, so it cannot hand back a `https://checkout.paystack.com/` URL yet. The event page remains the website checkout.
-- **Reply buttons (D-79).** Not sent as WhatsApp button payloads. Titles in the plain-text flow are not capped at 20 characters.
-- **wa3 dates.** Slice 1 events have one start time. No date list until multi-day events exist.
-- **wa14 waitlist.** `waitlist_entries` is still an empty stub. Sold out says so and does not insert a waitlist row.
-- **Poster thumbnail** on the paid message (SPEC §6.3) needs a WhatsApp media upload. This slice sends the title and the link only.
-- **Paystack MoMo Charge** on our account is still an open check (D-57). The code calls the existing test charge. Pay-by-link is the fallback.
-- **Stand-in email** when the buyer gives none (`WHATSAPP_CHARGE_EMAIL`, default `buyer@messages.myticket.test`) is not agreed with Paystack yet (S25).
+- **wa14 waitlist.** Deferred. Slice 1's include line (SPEC §4.1) cites D-56–D-58 and does not include the waitlist. `specs/002-event-checkout.md` lines 62 and 128 also leave the waitlist out of this slice, and `waitlist_entries` is still an empty stub (`specs/001-foundations.md`). Sold out says a waitlist is not open in this chat. D-59 still wants it later.
+- **Poster thumbnail.** An `https://` poster is sent as the image link. A site-relative poster such as `/posters/…` is not uploaded to Meta. The public media host is not set yet.
+- **Paystack MoMo Charge** on our account is still an open check (D-57). The code calls the existing test charge. LINK falls back to the stored `https://checkout.paystack.com/` page.
+- **Stand-in email** `WHATSAPP_CHARGE_EMAIL` stays configurable. The default `buyer@messages.myticket.test` still needs Paystack's confirmation (S25).
 - **Telecel and AT Money** handset steps are still unconfirmed in SPEC §3.1. The waiting copy says "Approve the prompt on your phone."
-- **wa11 / wa12** decline, timeout, and insufficient funds depend on Paystack's charge result, which the test charge does not simulate per reason. The chat offers LINK and says the hold remains. The website's late-refund path is unchanged.
-- **wa15 TICKETS.** Not a command yet. The confirmation link is sent once, after verify. It does not resend a QR.
-- **wa18** hold warning is not a separate scheduled template yet. The review message says the hold is 10 minutes.
-- Skill files `supabase`, `supabase-postgres-best-practices`, `nextjs-on-cloudflare`, and `workers-best-practices` are not in `.cursor/skills`.
+- **wa11 / wa12** in a deployed environment still come from Paystack, not from the buyer typing a word. DECLINED, TIMEOUT, and INSUFFICIENT are local/test simulations only. They take no money. The website's late-refund path is unchanged.
