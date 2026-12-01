@@ -13,25 +13,6 @@ exception when duplicate_object then null; end $$;
 do $$ begin create type public.outbox_status as enum ('pending', 'leased', 'sent', 'failed', 'dead');
 exception when duplicate_object then null; end $$;
 
-create or replace function public.current_profile_id()
-returns uuid language sql stable security definer set search_path = public as $$
-  select id from public.profiles where user_id = auth.uid() limit 1;
-$$;
-
-create or replace function public.is_platform_admin()
-returns boolean language sql stable security definer set search_path = public as $$
-  select exists (
-    select 1 from public.admin_allowlist a
-    join public.profiles p on p.id = a.profile_id where p.user_id = auth.uid()
-  );
-$$;
-
-create or replace function public.organizer_ids_for_profile()
-returns setof uuid language sql stable security definer set search_path = public as $$
-  select om.organizer_id from public.organizer_members om
-  join public.profiles pr on pr.id = om.profile_id where pr.user_id = auth.uid();
-$$;
-
 create table public.profiles (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null unique references auth.users (id) on delete cascade,
@@ -186,6 +167,25 @@ create table public.worker_heartbeats (
   source text not null default 'minute_worker',
   metadata jsonb not null default '{}'
 );
+
+create or replace function public.current_profile_id()
+returns uuid language sql stable security definer set search_path = public as $$
+  select id from public.profiles where user_id = auth.uid() limit 1;
+$$;
+
+create or replace function public.is_platform_admin()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.admin_allowlist a
+    join public.profiles p on p.id = a.profile_id where p.user_id = auth.uid()
+  );
+$$;
+
+create or replace function public.organizer_ids_for_profile()
+returns setof uuid language sql stable security definer set search_path = public as $$
+  select om.organizer_id from public.organizer_members om
+  join public.profiles pr on pr.id = om.profile_id where pr.user_id = auth.uid();
+$$;
 
 create or replace function public.audit_log_insert_svc(
   p_actor_id uuid, p_actor_type text, p_action text, p_resource text, p_metadata jsonb default '{}'
