@@ -1,5 +1,6 @@
 @import "../styles/tokens.css";
 @import "../styles/components.css";
+@import "../styles/event.css";
 
 @font-face {
   font-family: "Inter";
@@ -31,6 +32,16 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  color-scheme: light dark;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 body {
@@ -40,6 +51,28 @@ body {
   color: var(--ink);
   font-family: var(--body);
   -webkit-font-smoothing: antialiased;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  overscroll-behavior-y: contain;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+::placeholder {
+  color: var(--ph);
+  opacity: 1;
+}
+
+input,
+select,
+textarea {
+  font-size: 16px;
+  font-family: var(--body);
+  color: var(--ink);
+  scroll-margin-bottom: 140px;
 }
 
 a {
@@ -65,4 +98,23 @@ a {
   font-family: var(--display);
   font-size: 22px;
   margin: 0 0 var(--s3);
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: 8px;
+  z-index: 80;
+  transform: translateY(-200%);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 8px 16px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  font-weight: 700;
+}
+.skip-link:focus {
+  transform: none;
 }

@@ -1,4 +1,10 @@
-export default function AdminHomePage() {
+import { listFailedRefunds } from "@/lib/payments/refund-retry";
+import { formatCedis } from "@/lib/fees/quote";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminHomePage() {
+  const failed = await listFailedRefunds().catch(() => []);
   return (
     <main className="ds-page" style={{ paddingTop: 24 }}>
       <h1 style={{ fontFamily: "var(--display)", fontSize: 24 }}>Admin</h1>
@@ -9,6 +15,18 @@ export default function AdminHomePage() {
       <p className="muted" style={{ fontSize: 14 }}>
         Email and WhatsApp codes never work for admin.
       </p>
+      <h2>Paystack refunds to retry</h2>
+      {failed.length === 0 ? (
+        <p>None waiting.</p>
+      ) : (
+        <ul>
+          {failed.map((job) => (
+            <li key={job.reference}>
+              {job.reference} · {formatCedis(job.amountPesewas)} · attempt {job.tries}
+            </li>
+          ))}
+        </ul>
+      )}
     </main>
   );
 }

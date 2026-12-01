@@ -1,0 +1,59 @@
+import { assertPaystackTestSecret, paystackSignature, signaturesMatch, type VerifiedCharge } from "./paystack";
+
+export type MarkPaidResult = {
+  ok: boolean;
+  result: string;
+  refund_pesewas?: number;
+  includes_fees?: boolean;
+};
+
+export async function handlePaystackWebhook(input: {
+  rawBody: string;
+  signature: string | null;
+  secret: string | undefined;
+  remember: (providerEventId: string) => Promise<"new" | "replay">;
+  verify: (reference: string) => Promise<VerifiedCharge | { ok: false; reason: string }>;
+  markPaid: (reference: string, amountPesewas: number, currency: string) => Promise<MarkPaidResult>;
+  refund?: (reference: string, amountPesewas: number | undefined) => Promise<void>;
+}): Promise<{ status: number; body: Record<string, unknown> }> {
+  let secret: string;
+  try {
+    secret = assertPaystackTestSecret(input.secret);
+  } catch {
+    return { status: 401, body: { error: "unauthorized" } };
+  }
+
+  const expected = paystackSignature(input.rawBody, secret);
+  if (!signaturesMatch(expected, input.signature)) {
+    return { status: 401, body: { error: "unauthorized" } };
+  }
+
+  let parsed: { event?: string; data?: { id?: number | string; reference?: string; status?: string } };
+  try {
+    parsed = JSON.parse(input.rawBody) as typeof parsed;
+  } catch {
+    return { status: 400, body: { error: "bad_body" } };
+  }
+
+  const providerEventId = parsed.data?.id != null ? String(parsed.data.id) : "";
+  if (!providerEventId) return { status: 200, body: { ignored: true } };
+
+  const memory = await input.remember(providerEventId);
+  if (memory === "replay") return { status: 200, body: { replay: true } };
+
+  if (parsed.event !== "charge.success" || parsed.data?.status !== "success" || !parsed.data.reference) {
+    return { status: 200, body: { ignored: true } };
+  }
+
+  const verified = await input.verify(parsed.data.reference);
+  if (!verified.ok) return { status: 200, body: { verified: false } };
+
+  const marked = await input.markPaid(verified.reference, verified.amountPesewas, verified.currency);
+  const refundable =
+    marked.result === "late_refund" ||
+    marked.result === "duplicate_refund" ||
+    marked.result === "coupon_exhausted" ||
+    (marked.result === "amount_mismatch" && typeof marked.refund_pesewas === "number");
+  if (refundable && input.refund) await input.refund(verified.reference, marked.refund_pesewas);
+  return { status: 200, body: { result: marked.result } };
+}

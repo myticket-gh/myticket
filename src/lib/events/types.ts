@@ -1,0 +1,31 @@
+export type PublicTier = {
+  id: string;
+  name: string;
+  pricePesewas: number;
+  admitsCount: number;
+  remaining: number;
+};
+
+export type PublicEvent = {
+  id: string;
+  slug: string;
+  title: string;
+  venue: string;
+  description: string;
+  startsAt: string;
+  endsAt: string;
+  hostName: string;
+  posterUrl: string;
+  isExample: boolean;
+  status: "published" | "ended" | "cancelled" | "draft";
+  privateLocked: boolean;
+  capBlocked: boolean;
+  tiers: PublicTier[];
+};
+
+export type SalesSummary = {
+  ticketsSold: number;
+  facePesewas: number;
+  buyerTotalPesewas: number;
+  todayFacePesewas: number;
+};

@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 
+import { verifyAndMark } from "@/lib/checkout/server";
+import { retryFailedRefunds } from "@/lib/payments/refund-retry";
+import { bearerMatches } from "@/lib/security/bearer";
 import { createServiceClient } from "@/lib/supabase/server";
 import { sweepExpiredOutboxLeases } from "@/lib/worker/sweep-outbox";
 
 export async function POST(request: Request) {
   const secret = process.env.CRON_SECRET;
-  const auth = request.headers.get("authorization");
-  if (!secret || auth !== `Bearer ${secret}`) {
+  if (!bearerMatches(request.headers.get("authorization"), secret)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
@@ -27,6 +29,15 @@ export async function POST(request: Request) {
 
   try {
     await sweepExpiredOutboxLeases((fn) => supabase.rpc(fn));
+    await supabase.rpc("expire_checkout_holds");
+    const pending = await supabase.rpc("list_pending_payment_refs");
+    const refs = Array.isArray(pending.data) ? pending.data : [];
+    for (const row of refs) {
+      const reference = typeof row === "string" ? row : row && typeof row === "object" && "reference" in row ? String(row.reference) : "";
+      if (!reference || !process.env.PAYSTACK_SECRET_KEY) continue;
+      await verifyAndMark(reference);
+    }
+    await retryFailedRefunds();
   } catch (err) {
     const message = err instanceof Error ? err.message : "sweep_failed";
     return NextResponse.json({ ok: false, error: message }, { status: 500 });

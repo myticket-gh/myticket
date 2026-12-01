@@ -1,0 +1,163 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { OrganiserChrome } from "@/components/organizer/Chrome";
+import { verifyAndMark } from "@/lib/checkout/server";
+import { formatCedis } from "@/lib/fees/quote";
+import { FREE_PACKS, loadCoupons, loadOrganiser } from "@/lib/organizer/actions";
+
+export default async function EventEditor({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ notice?: string; reference?: string; trxref?: string }>;
+}) {
+  const { id } = await params;
+  const query = await searchParams;
+  let notice = query.notice;
+  const returned = query.reference || query.trxref;
+  if (returned?.startsWith("pk_")) {
+    const settled = await verifyAndMark(returned);
+    const result = settled && "marked" in settled ? settled.marked.result : "";
+    if (result === "pack_recorded" || result === "duplicate_noop") notice = "pack-paid";
+    else if (result === "amount_mismatch") notice = "pack-mismatch";
+    else notice = notice ?? "pack-pending";
+  }
+  const data = await loadOrganiser();
+  const event = data.events.find((item) => item.id === id);
+  if (!event) notFound();
+  const coupons = await loadCoupons(id);
+  const publicHref = event.visibility === "private" && event.privateKey ? `/e/${event.slug}?k=${event.privateKey}` : `/e/${event.slug}`;
+
+  return (
+    <OrganiserChrome title={event.title} notice={notice} wide>
+      {event.isExample ? <p className="badge">Example</p> : null}
+      <p>
+        {event.status} · {event.visibility}
+      </p>
+      {event.status === "published" ? (
+        <p>
+          <Link href={publicHref}>View public page</Link>
+        </p>
+      ) : (
+        <p className="meta">Publish to get the public link.</p>
+      )}
+      <p>
+        <Link href={`/organizer/events/${event.id}/sales`}>Sales</Link>
+      </p>
+      <ul>
+        {event.tiers.map((tier) => (
+          <li key={tier.id}>
+            {tier.name}: {tier.pricePesewas === 0 ? "Free" : formatCedis(tier.pricePesewas)} · {tier.quantity} tickets · admits {tier.admitsCount}
+          </li>
+        ))}
+      </ul>
+      <form action="/api/organizer" method="post">
+        <input type="hidden" name="action" value="publish" />
+        <input type="hidden" name="eventId" value={event.id} />
+        <button className="btn btn-primary" type="submit">
+          Publish
+        </button>
+      </form>
+      <form className="form-stack" action="/api/organizer" method="post">
+        <input type="hidden" name="action" value="visibility" />
+        <input type="hidden" name="eventId" value={event.id} />
+        <label>
+          Who can see it
+          <select name="visibility" defaultValue={event.visibility}>
+            <option value="public">Public</option>
+            <option value="private">Private link</option>
+          </select>
+        </label>
+        <button className="btn btn-quiet" type="submit">
+          Save visibility
+        </button>
+      </form>
+      <form className="form-stack" action="/api/organizer" method="post" encType="multipart/form-data">
+        <input type="hidden" name="action" value="poster" />
+        <input type="hidden" name="eventId" value={event.id} />
+        <label>
+          Poster
+          <input name="poster" type="file" accept="image/jpeg,image/png,image/webp" />
+        </label>
+        <p className="meta">The file is checked, then discarded. Storage is not configured, so the example poster is used.</p>
+        <button className="btn btn-quiet" type="submit">
+          Upload poster
+        </button>
+      </form>
+      <div className="organiser-layout">
+      <div>
+      <h2>Coupons</h2>
+      <ul>
+        {coupons.map((coupon) => (
+          <li key={coupon.code}>
+            {coupon.code} · {coupon.kind} · {coupon.active ? "active" : "off"} · used {coupon.uses}
+            {coupon.active ? (
+              <form action="/api/organizer" method="post">
+                <input type="hidden" name="action" value="invalidate" />
+                <input type="hidden" name="eventId" value={event.id} />
+                <input type="hidden" name="code" value={coupon.code} />
+                <button className="btn btn-quiet" type="submit">
+                  Turn off {coupon.code}
+                </button>
+              </form>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <form className="form-stack" action="/api/organizer" method="post">
+        <input type="hidden" name="action" value="coupon" />
+        <input type="hidden" name="eventId" value={event.id} />
+        <label>
+          Code
+          <input name="code" required maxLength={24} autoCapitalize="characters" />
+        </label>
+        <label>
+          Kind
+          <select name="kind" defaultValue="percent">
+            <option value="percent">Percent off</option>
+            <option value="fixed">Cedis off each ticket</option>
+          </select>
+        </label>
+        <label>
+          Amount
+          <input name="value" inputMode="decimal" required defaultValue="10" />
+        </label>
+        <label>
+          Use limit
+          <input name="maxUses" inputMode="numeric" placeholder="Leave blank for no limit" />
+        </label>
+        <label>
+          Expires
+          <input name="expires" type="datetime-local" />
+        </label>
+        <button className="btn btn-quiet" type="submit">
+          Save coupon
+        </button>
+      </form>
+      </div>
+      <aside className="side-panel">
+      <h2>Free ticket packs</h2>
+      <p>The first 100 free tickets are included. A pack is one payment: the pack price, the same booking fee as a ticket, and the payment fee. In local preview this is a labelled test and no money moves. Anywhere else it needs the Paystack test key.</p>
+      <ul>
+        {FREE_PACKS.map((pack) => (
+          <li key={pack.size}>
+            {pack.size} tickets · pack {formatCedis(pack.facePesewas)}, booking {formatCedis(pack.bookingFeePesewas)}, payment {formatCedis(pack.paymentFeePesewas)}, total {formatCedis(pack.pricePesewas)}
+            <form action="/api/organizer" method="post">
+              <input type="hidden" name="action" value="pack" />
+              <input type="hidden" name="eventId" value={event.id} />
+              <input type="hidden" name="size" value={pack.size} />
+              <input type="hidden" name="idempotencyKey" value={crypto.randomUUID()} />
+              <button className="btn btn-quiet" type="submit">
+                Buy {pack.size} tickets
+              </button>
+            </form>
+          </li>
+        ))}
+      </ul>
+      </aside>
+      </div>
+    </OrganiserChrome>
+  );
+}

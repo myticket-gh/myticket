@@ -59,15 +59,13 @@ export function BottomSheet({ open, onClose, title, children, openerRef }: Props
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <div style={{ padding: "12px 16px", display: "flex", justifyContent: "space-between" }}>
-          <h2 id={titleId} style={{ margin: 0, fontFamily: "var(--display)", fontSize: 20 }}>
-            {title}
-          </h2>
-          <button ref={closeRef} type="button" className="btn-quiet btn btn-sm" onClick={onClose}>
+        <div className="sheet-head">
+          <h2 id={titleId}>{title}</h2>
+          <button ref={closeRef} type="button" className="btn btn-quiet sheet-close" onClick={onClose}>
             Close
           </button>
         </div>
-        <div style={{ padding: "0 16px 24px", overflow: "auto" }}>{children}</div>
+        <div className="sheet-body">{children}</div>
         <p className="muted" style={{ fontSize: 13, padding: "0 16px 16px", display: "none" }}>
           <span className="ds-dialog-note" />
         </p>

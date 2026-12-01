@@ -1,0 +1,53 @@
+import Link from "next/link";
+
+import { OrganiserChrome } from "@/components/organizer/Chrome";
+import { loadOrganiser } from "@/lib/organizer/actions";
+
+export default async function OrganiserHome({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
+  const { notice } = await searchParams;
+  const data = await loadOrganiser();
+  return (
+    <OrganiserChrome title="Your events" notice={notice}>
+      {"local" in data && data.local ? (
+        <p className="badge">Example</p>
+      ) : null}
+      {!data.signedIn ? (
+        <p>
+          <Link href="/auth/sign-in?next=/organizer">Sign in</Link> to create an event. This preview can also be used without an account when it is running locally.
+        </p>
+      ) : (
+        <>
+          <p>{data.name ? `Host name: ${data.name}` : "Add the name guests should see."}</p>
+          <form className="form-stack" action="/api/organizer" method="post">
+            <input type="hidden" name="action" value="profile" />
+            <label>
+              Organiser name
+              <input name="name" defaultValue={data.name} autoComplete="organization" required minLength={2} maxLength={80} />
+            </label>
+            <label>
+              WhatsApp number
+              <input name="whatsapp" autoComplete="tel" inputMode="tel" placeholder="024 000 0000" />
+            </label>
+            <button className="btn btn-primary" type="submit">
+              Save profile
+            </button>
+          </form>
+          <ul className="nav-list">
+            <li>
+              <Link href="/organizer/events/new">Create an event</Link>
+            </li>
+            <li>
+              <Link href="/organizer/events">All events</Link>
+            </li>
+            <li>
+              <Link href="/organizer/get-paid">Get paid</Link>
+            </li>
+          </ul>
+          <p className="meta">
+            {data.payoutReady ? "Get paid is ready for test payouts." : "Paid events stay unpublished until Get paid is verified."}
+          </p>
+        </>
+      )}
+    </OrganiserChrome>
+  );
+}

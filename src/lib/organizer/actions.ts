@@ -1,0 +1,461 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+
+import { cedisToPesewas } from "@/lib/checkout/phone";
+import { isLocalPreview, memoryStore, type MemoryEvent } from "@/lib/checkout/memory";
+import { PACK_FACE_PESEWAS, quotePack } from "@/lib/checkout/packs";
+import { recordLocalPackTest, startPackPurchase } from "@/lib/checkout/server";
+import { createTestRecipient } from "@/lib/payments/paystack";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+
+export type OrganiserEvent = {
+  id: string;
+  slug: string;
+  title: string;
+  status: string;
+  visibility: "public" | "private";
+  venue: string;
+  startsAt: string;
+  endsAt: string;
+  isExample: boolean;
+  privateKey?: string;
+  tiers: { id: string; name: string; pricePesewas: number; quantity: number; admitsCount: number }[];
+};
+
+const POSTER = "/posters/example-poster.svg";
+
+const NOTICES: Record<string, string> = {
+  "needs_payout": "Paid events need Get paid before they can go live. Free events can publish now.",
+  "needs_fix": "The account name doesn't match the organiser name, so nothing was sent to Paystack.",
+  pending: "Saved as pending. Paid events stay unpublished until a Paystack test recipient is verified.",
+  verified: "Test recipient saved. You can publish paid events.",
+  "poster-stub": "Poster checked. File storage isn't configured, so the example poster is shown instead.",
+  "poster-type": "Use a JPG, PNG, or WebP poster under 5 MB.",
+  saved: "Saved.",
+  published: "The event is live.",
+  pack: "Test pack saved on this computer. No Paystack key was set, so no money moved.",
+  "pack-paid": "Paystack confirmed the pack. The tickets are added.",
+  "pack-pending": "Paystack test payment started. The tickets are added when Paystack confirms it.",
+  "pack-mismatch": "The amount did not match, so the tickets were not added. The payment is being refunded.",
+  paystack_missing: "Buying a pack needs the Paystack test key. Nothing was saved.",
+};
+
+export const FREE_PACKS = [50, 100, 150, 250].map((size) => {
+  const quote = quotePack(size);
+  if (!quote) throw new Error("pack size");
+  return {
+    size,
+    facePesewas: PACK_FACE_PESEWAS[size],
+    bookingFeePesewas: quote.bookingFeePesewas,
+    paymentFeePesewas: quote.paymentFeePesewas,
+    pricePesewas: quote.buyerTotalPesewas,
+  };
+});
+
+export function noticeText(code: string | undefined): string | null {
+  if (!code) return null;
+  return NOTICES[code] ?? null;
+}
+
+function posterOk(value: FormDataEntryValue | null): boolean {
+  if (!(value instanceof File) || value.size === 0) return true;
+  return ["image/jpeg", "image/png", "image/webp"].includes(value.type) && value.size <= 5_000_000;
+}
+
+function slugify(title: string): string {
+  const base = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40);
+  return `${base || "event"}-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+function fromMemory(event: MemoryEvent): OrganiserEvent {
+  return {
+    id: event.id,
+    slug: event.slug,
+    title: event.title,
+    status: event.status,
+    visibility: event.visibility,
+    venue: event.venue,
+    startsAt: event.startsAt,
+    endsAt: event.endsAt,
+    isExample: event.isExample,
+    privateKey: event.privateKey,
+    tiers: event.tiers.map((tier) => ({
+      id: tier.id,
+      name: tier.name,
+      pricePesewas: tier.pricePesewas,
+      quantity: tier.quantity,
+      admitsCount: tier.admitsCount,
+    })),
+  };
+}
+
+export async function loadOrganiser() {
+  if (isLocalPreview()) {
+    const store = memoryStore();
+    return {
+      signedIn: true,
+      local: true,
+      name: store.organiser.name,
+      payoutReady: store.organiser.payoutReady,
+      recipientStatus: store.recipient?.status ?? null,
+      events: store.listMine().map(fromMemory),
+    };
+  }
+  try {
+    const supabase = await createClient();
+    const { data: user } = await supabase.auth.getUser();
+    if (!user.user) return { signedIn: false as const, local: false, events: [] as OrganiserEvent[] };
+    const { data: orgs } = await supabase.from("organizers").select("id, display_name, payout_ready").limit(1);
+    const org = orgs?.[0];
+    if (!org) {
+      return { signedIn: true as const, local: false, name: "", payoutReady: false, recipientStatus: null, events: [] as OrganiserEvent[] };
+    }
+    const { data: events } = await supabase
+      .from("events")
+      .select("id, slug, title, status, visibility, venue_name, starts_at, ends_at, is_example, private_key, ticket_tiers(id, name, price_pesewas, quantity, admits_count)")
+      .eq("organizer_id", org.id);
+    const mapped: OrganiserEvent[] = (events ?? []).map((event) => ({
+      id: event.id,
+      slug: event.slug,
+      title: event.title,
+      status: event.status,
+      visibility: event.visibility === "private" ? "private" : "public",
+      venue: event.venue_name ?? "",
+      startsAt: event.starts_at ?? "",
+      endsAt: event.ends_at ?? "",
+      isExample: Boolean(event.is_example),
+      privateKey: event.private_key ?? undefined,
+      tiers: (event.ticket_tiers ?? []).map((tier: { id: string; name: string; price_pesewas: number; quantity: number; admits_count: number }) => ({
+        id: tier.id,
+        name: tier.name,
+        pricePesewas: tier.price_pesewas,
+        quantity: tier.quantity,
+        admitsCount: tier.admits_count,
+      })),
+    }));
+    return {
+      signedIn: true as const,
+      local: false,
+      name: org.display_name as string,
+      payoutReady: Boolean(org.payout_ready),
+      recipientStatus: null,
+      events: mapped,
+      organizerId: org.id as string,
+    };
+  } catch {
+    return { signedIn: false as const, local: false, events: [] as OrganiserEvent[] };
+  }
+}
+
+export async function loadCoupons(eventId: string) {
+  if (isLocalPreview()) {
+    return memoryStore()
+      .listCoupons(eventId)
+      .map((coupon) => ({ code: coupon.code, kind: coupon.kind, active: coupon.active, uses: coupon.uses }));
+  }
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.from("coupons").select("code, kind, active, uses").eq("event_id", eventId);
+    return data ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function loadSales(eventId: string) {
+  if (isLocalPreview()) return memoryStore().sales(eventId);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("event_sales", { p_event_id: eventId });
+  if (error || !data) return { ticketsSold: 0, facePesewas: 0, buyerTotalPesewas: 0, todayFacePesewas: 0 };
+  const row = data as { tickets_sold: number; face_pesewas: number; buyer_total_pesewas: number; today_face_pesewas: number };
+  return {
+    ticketsSold: row.tickets_sold,
+    facePesewas: row.face_pesewas,
+    buyerTotalPesewas: row.buyer_total_pesewas,
+    todayFacePesewas: row.today_face_pesewas,
+  };
+}
+
+function couponFromForm(form: FormData): {
+  code: string;
+  kind: "percent" | "fixed";
+  percentOff?: number;
+  amountOffPesewas?: number;
+  maxUses?: number;
+  expiresAt?: number;
+} | null {
+  const kind = form.get("kind") === "fixed" ? "fixed" : "percent";
+  const code = String(form.get("code") ?? "").trim().toUpperCase();
+  if (!code) return null;
+  const value = String(form.get("value") ?? "");
+  let percentOff: number | undefined;
+  let amountOffPesewas: number | undefined;
+  if (kind === "percent") {
+    const raw = Number(value);
+    if (!Number.isInteger(raw) || raw < 1 || raw > 100) return null;
+    percentOff = raw;
+  } else {
+    const pesewas = cedisToPesewas(value);
+    if (pesewas == null) return null;
+    amountOffPesewas = pesewas;
+  }
+  const maxRaw = String(form.get("maxUses") ?? "").trim();
+  let maxUses: number | undefined;
+  if (maxRaw) {
+    const parsed = Number(maxRaw);
+    if (!Number.isInteger(parsed) || parsed < 1) return null;
+    maxUses = parsed;
+  }
+  const expiresRaw = String(form.get("expires") ?? "").trim();
+  const expiresAt = expiresRaw ? Date.parse(expiresRaw) : undefined;
+  if (expiresRaw && Number.isNaN(expiresAt)) return null;
+  return { code, kind, percentOff, amountOffPesewas, maxUses, expiresAt };
+}
+
+async function packCallback(eventId: string): Promise<string | undefined> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (!host) return undefined;
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  return `${proto}://${host}/organizer/events/${eventId}`;
+}
+
+function go(path: string, notice?: string): never {
+  const url = notice ? `${path}${path.includes("?") ? "&" : "?"}notice=${encodeURIComponent(notice)}` : path;
+  redirect(url);
+}
+
+export async function handleOrganiserForm(form: FormData) {
+  const action = String(form.get("action") ?? "");
+  if (isLocalPreview()) {
+    await handleLocal(action, form);
+    return;
+  }
+  await handleRemote(action, form);
+}
+
+async function handleLocal(action: string, form: FormData): Promise<never> {
+  const store = memoryStore();
+  if (action === "profile") {
+    store.saveProfile(String(form.get("name") ?? ""), String(form.get("whatsapp") ?? ""));
+    go("/organizer", "saved");
+  }
+  if (action === "event") {
+    const price = cedisToPesewas(String(form.get("price") ?? ""));
+    const quantity = Number(form.get("quantity"));
+    const admits = Number(form.get("admits"));
+    if (price == null || !Number.isInteger(quantity) || quantity < 1 || !Number.isInteger(admits) || admits < 1 || admits > 10) {
+      go("/organizer/events/new", "needs_fix");
+    }
+    const event = store.createEvent({
+      title: String(form.get("title") ?? "Example event"),
+      venue: String(form.get("venue") ?? ""),
+      startsAt: String(form.get("starts") ?? new Date().toISOString()),
+      endsAt: String(form.get("ends") ?? new Date().toISOString()),
+      description: String(form.get("description") ?? ""),
+      visibility: form.get("visibility") === "private" ? "private" : "public",
+      tiers: [{ name: String(form.get("tier") ?? "General"), pricePesewas: price, quantity, admitsCount: admits }],
+    });
+    go(`/organizer/events/${event.id}`, "saved");
+  }
+  if (action === "publish") {
+    const result = store.publish(String(form.get("eventId")));
+    go(`/organizer/events/${String(form.get("eventId"))}`, result.ok ? "published" : result.error);
+  }
+  if (action === "visibility") {
+    const visibility = form.get("visibility") === "private" ? "private" : "public";
+    store.setVisibility(String(form.get("eventId")), visibility);
+    go(`/organizer/events/${String(form.get("eventId"))}`, "saved");
+  }
+  if (action === "poster") {
+    if (!posterOk(form.get("poster"))) go(`/organizer/events/${String(form.get("eventId"))}`, "poster-type");
+    go(`/organizer/events/${String(form.get("eventId"))}`, "poster-stub");
+  }
+  if (action === "coupon") {
+    const saved = couponFromForm(form);
+    if (!saved) go(`/organizer/events/${String(form.get("eventId"))}`, "needs_fix");
+    store.upsertCoupon({
+      eventId: String(form.get("eventId")),
+      ...saved,
+      uses: 0,
+      active: true,
+    });
+    go(`/organizer/events/${String(form.get("eventId"))}`, "saved");
+  }
+  if (action === "pack") {
+    const eventId = String(form.get("eventId"));
+    const started = await startPackPurchase({
+      eventId,
+      size: Number(form.get("size")),
+      idempotencyKey: String(form.get("idempotencyKey") ?? ""),
+      callbackUrl: await packCallback(eventId),
+    });
+    if (!started.ok) go(`/organizer/events/${eventId}`, started.error === "paystack_missing" ? "paystack_missing" : "needs_fix");
+    if (started.mode === "local-stub") {
+      recordLocalPackTest(started.reference);
+      go(`/organizer/events/${eventId}`, "pack");
+    }
+    if ("authorizationUrl" in started && started.authorizationUrl) redirect(started.authorizationUrl);
+    go(`/organizer/events/${eventId}`, "pack-pending");
+  }
+  if (action === "invalidate") {
+    store.invalidateCoupon(String(form.get("eventId")), String(form.get("code") ?? ""));
+    go(`/organizer/events/${String(form.get("eventId"))}`, "saved");
+  }
+  if (action === "recipient") {
+    const name = String(form.get("accountName") ?? "");
+    const network = String(form.get("network") ?? "mtn");
+    const saved = store.saveRecipient({ accountName: name, network, status: "pending" });
+    go("/organizer/get-paid", saved.status === "needs_fix" ? "needs_fix" : "pending");
+  }
+  go("/organizer");
+}
+
+async function handleRemote(action: string, form: FormData): Promise<never> {
+  const supabase = await createClient();
+  const { data: user } = await supabase.auth.getUser();
+  if (!user.user) redirect("/auth/sign-in?next=/organizer");
+
+  if (action === "profile") {
+    await supabase.rpc("create_organizer", {
+      p_display_name: String(form.get("name") ?? ""),
+      p_whatsapp: String(form.get("whatsapp") ?? ""),
+    });
+    go("/organizer", "saved");
+  }
+
+  const { data: orgs } = await supabase.from("organizers").select("id, display_name").limit(1);
+  const org = orgs?.[0];
+  if (!org) go("/organizer", "needs_fix");
+
+  if (action === "event") {
+    const price = cedisToPesewas(String(form.get("price") ?? ""));
+    const quantity = Number(form.get("quantity"));
+    const admits = Number(form.get("admits"));
+    if (price == null || quantity < 1 || admits < 1 || admits > 10) go("/organizer/events/new", "needs_fix");
+    const slug = slugify(String(form.get("title") ?? "event"));
+    const { data: event, error } = await supabase
+      .from("events")
+      .insert({
+        organizer_id: org.id,
+        title: String(form.get("title") ?? "").trim(),
+        slug,
+        status: "draft",
+        visibility: form.get("visibility") === "private" ? "private" : "public",
+        venue_name: String(form.get("venue") ?? ""),
+        description: String(form.get("description") ?? ""),
+        starts_at: String(form.get("starts") ?? ""),
+        ends_at: String(form.get("ends") ?? ""),
+        poster_url: POSTER,
+        is_example: false,
+      })
+      .select("id")
+      .single();
+    if (error || !event) go("/organizer/events/new", "needs_fix");
+    await supabase.from("ticket_tiers").insert({
+      event_id: event.id,
+      name: String(form.get("tier") ?? "General"),
+      price_pesewas: price,
+      quantity,
+      admits_count: admits,
+    });
+    go(`/organizer/events/${event.id}`, "saved");
+  }
+
+  const eventId = String(form.get("eventId") ?? "");
+  if (action === "publish") {
+    const { data } = await supabase.rpc("publish_event", { p_event_id: eventId });
+    const result = data as { ok?: boolean; error?: string } | null;
+    go(`/organizer/events/${eventId}`, result?.ok ? "published" : (result?.error ?? "needs_payout"));
+  }
+  if (action === "visibility") {
+    const visibility = form.get("visibility") === "private" ? "private" : "public";
+    await supabase.from("events").update({ visibility }).eq("id", eventId);
+    go(`/organizer/events/${eventId}`, "saved");
+  }
+  if (action === "poster") {
+    if (!posterOk(form.get("poster"))) go(`/organizer/events/${eventId}`, "poster-type");
+    await supabase.from("events").update({ poster_url: POSTER }).eq("id", eventId);
+    go(`/organizer/events/${eventId}`, "poster-stub");
+  }
+  if (action === "coupon") {
+    const saved = couponFromForm(form);
+    if (!saved) go(`/organizer/events/${eventId}`, "needs_fix");
+    await supabase.from("coupons").insert({
+      event_id: eventId,
+      code: saved.code,
+      kind: saved.kind,
+      percent_off: saved.percentOff ?? null,
+      amount_off_pesewas: saved.amountOffPesewas ?? null,
+      max_uses: saved.maxUses ?? null,
+      expires_at: saved.expiresAt ? new Date(saved.expiresAt).toISOString() : null,
+      active: true,
+    });
+    go(`/organizer/events/${eventId}`, "saved");
+  }
+  if (action === "pack") {
+    const { data: owned } = await supabase.from("events").select("id").eq("id", eventId).maybeSingle();
+    if (!owned) go(`/organizer/events/${eventId}`, "needs_fix");
+    const started = await startPackPurchase({
+      eventId,
+      size: Number(form.get("size")),
+      idempotencyKey: String(form.get("idempotencyKey") ?? ""),
+      email: user.user.email ?? undefined,
+      callbackUrl: await packCallback(eventId),
+    });
+    if (!started.ok) go(`/organizer/events/${eventId}`, started.error === "paystack_missing" ? "paystack_missing" : "needs_fix");
+    if ("authorizationUrl" in started && started.authorizationUrl) redirect(started.authorizationUrl);
+    go(`/organizer/events/${eventId}`, "pack-pending");
+  }
+  if (action === "invalidate") {
+    await supabase.from("coupons").update({ active: false }).eq("event_id", eventId).eq("code", String(form.get("code") ?? "").toUpperCase());
+    go(`/organizer/events/${eventId}`, "saved");
+  }
+  if (action === "recipient") {
+    await saveRemoteRecipient(org.id, String(org.display_name), form);
+  }
+  go("/organizer");
+}
+
+async function saveRemoteRecipient(organizerId: string, displayName: string, form: FormData): Promise<never> {
+  const accountName = String(form.get("accountName") ?? "").trim();
+  const network = String(form.get("network") ?? "mtn");
+  const accountNumber = String(form.get("accountNumber") ?? "").replace(/\s/g, "");
+  const mismatch = accountName.toLowerCase() !== displayName.trim().toLowerCase();
+  const service = createServiceClient();
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  let status: "pending" | "verified" | "needs_fix" = mismatch ? "needs_fix" : "pending";
+  let code: string | null = null;
+  if (!mismatch && secret && service) {
+    try {
+      const bank = network === "telecel" ? "VOD" : network === "at" ? "ATL" : "MTN";
+      const created = await createTestRecipient(
+        { name: accountName, accountNumber, bankCode: bank, type: "mobile_money" },
+        secret,
+      );
+      if ("recipientCode" in created) {
+        status = "verified";
+        code = created.recipientCode;
+      }
+    } catch {
+      status = "pending";
+    }
+  }
+  if (service) {
+    await service.rpc("save_test_recipient", {
+      p_organizer_id: organizerId,
+      p_kind: "mobile_money",
+      p_account_number: accountNumber,
+      p_bank_code: network === "telecel" ? "VOD" : network === "at" ? "ATL" : "MTN",
+      p_account_name: accountName,
+      p_network: network,
+      p_recipient_code: code,
+      p_status: status,
+    });
+  }
+  go("/organizer/get-paid", status);
+}

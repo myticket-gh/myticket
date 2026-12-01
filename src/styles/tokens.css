@@ -12,6 +12,14 @@
   --note-amber: #fff4e5;
   --note-danger: #fbe3e1;
   --gold-ink: #6b4a00;
+  /* White on Ember #D9441E is 4.38:1 and fails body text. Ember Deep keeps the brand and clears 4.5:1. */
+  --btn-bg: #b93a19;
+  --btn-bg-active: #8f2a10;
+  --btn-fg: #ffffff;
+  /* Gold fill stays #F0B323 in both themes; the label must stay dark ink or it fails in dark mode. */
+  --on-gold: #16120e;
+  --focus: var(--ink);
+  --scrim: rgba(22, 18, 14, 0.48);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -26,6 +34,12 @@
     --note-amber: #33240f;
     --note-danger: #3a1612;
     --gold-ink: #f0b323;
+    --btn-bg: #b93a19;
+    --btn-bg-active: #8f2a10;
+    --btn-fg: #ffffff;
+    --on-gold: #16120e;
+    --focus: var(--ink);
+    --scrim: rgba(0, 0, 0, 0.62);
   }
 }
 
@@ -35,5 +49,15 @@
   --ph: #9a8f80;
   --danger: #ff8a80;
   --ink-2: #d8cfc2;
+  --note-warn: #2e2610;
+  --note-ok: #12301f;
+  --note-amber: #33240f;
+  --note-danger: #3a1612;
   --gold-ink: #f0b323;
+  --btn-bg: #b93a19;
+  --btn-bg-active: #8f2a10;
+  --btn-fg: #ffffff;
+  --on-gold: #16120e;
+  --focus: var(--ink);
+  --scrim: rgba(0, 0, 0, 0.62);
 }

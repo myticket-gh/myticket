@@ -1,7 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "myticket-staging",
-  "main": ".open-next/worker.js",
+  "main": "cloudflare/worker.mjs",
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
   "compatibility_date": "2025-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,

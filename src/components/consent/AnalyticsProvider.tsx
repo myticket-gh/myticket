@@ -18,6 +18,7 @@ const STORAGE_KEY = "myticket_consent";
 
 type Ctx = {
   consent: ConsentState;
+  ready: boolean;
   setConsent: (v: ConsentState) => void;
 };
 
@@ -25,12 +26,14 @@ const AnalyticsContext = createContext<Ctx | null>(null);
 
 export function AnalyticsProvider({ children }: { children: ReactNode }) {
   const [consent, setConsentState] = useState<ConsentState>("unknown");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored === "granted" || stored === "declined") {
       setConsentState(stored);
     }
+    setReady(true);
   }, []);
 
   const setConsent = useCallback((v: ConsentState) => {
@@ -47,7 +50,7 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
     trackPageview(window.location.href);
   }, [consent]);
 
-  const value = useMemo(() => ({ consent, setConsent }), [consent, setConsent]);
+  const value = useMemo(() => ({ consent, ready, setConsent }), [consent, ready, setConsent]);
 
   return <AnalyticsContext.Provider value={value}>{children}</AnalyticsContext.Provider>;
 }

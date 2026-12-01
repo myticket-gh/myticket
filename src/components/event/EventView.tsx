@@ -1,0 +1,90 @@
+import Image from "next/image";
+
+import { formatCedis } from "@/lib/fees/quote";
+import { tierAllIn } from "@/lib/events/load";
+import type { PublicEvent } from "@/lib/events/types";
+
+import { BuyBar } from "./BuyBar";
+
+function when(iso: string): string {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Africa/Accra",
+  }).format(new Date(iso));
+}
+
+export function EventView({ event }: { event: PublicEvent }) {
+  if (event.privateLocked) {
+    return (
+      <main className="screen">
+        <h1>This event is private</h1>
+        <p>Open the link the host sent you. It includes a private key.</p>
+      </main>
+    );
+  }
+
+  const ended = event.status === "ended" || event.status === "cancelled";
+  const lead = event.tiers[0];
+  const leadPrice = !lead ? "" : lead.pricePesewas === 0 ? "Free" : `${formatCedis(tierAllIn(lead))} all in`;
+
+  return (
+    <main className="screen">
+      {event.isExample ? <p className="badge">Example</p> : null}
+      <h1>{event.title}</h1>
+      <p className="meta">
+        {event.hostName}
+        {event.venue ? ` · ${event.venue}` : ""}
+      </p>
+      <p className="meta">{when(event.startsAt)} Ghana time</p>
+      {leadPrice ? <p className="price">{leadPrice}</p> : null}
+      {event.posterUrl ? (
+        <div className="poster">
+          <Image className="poster-img" src={event.posterUrl} alt="" fill unoptimized />
+        </div>
+      ) : (
+        <div className="poster poster-fallback" aria-hidden="true">
+          {event.title}
+        </div>
+      )}
+      <p>{event.description}</p>
+      {ended ? (
+        <p className="note" role="status">
+          Sales have ended for this event.
+        </p>
+      ) : null}
+      {event.capBlocked ? (
+        <p className="note note-warn" role="status">
+          Sales are paused. This host has reached their limit for now.
+        </p>
+      ) : null}
+      <div className="tier-list">
+        {event.tiers.map((tier) => (
+          <article className={tier.remaining === 0 ? "tier sold-out" : "tier"} key={tier.id}>
+            <div>
+              <h2 style={{ fontSize: 20, margin: 0 }}>{tier.name}</h2>
+              {tier.admitsCount > 1 ? <p className="meta">Admits {tier.admitsCount}</p> : null}
+              {tier.remaining === 0 ? <p>Sold out</p> : null}
+            </div>
+            <p className="price">{tier.pricePesewas === 0 ? "Free" : `${formatCedis(tierAllIn(tier))} all in`}</p>
+          </article>
+        ))}
+      </div>
+      <p>
+        <a href={`/e/${event.slug}/opengraph-image`}>Share card</a>
+      </p>
+      <BuyBar event={event} siteKey={process.env.TURNSTILE_SITE_KEY || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
+    </main>
+  );
+}
+
+export function EventSkeleton() {
+  return (
+    <main className="screen" aria-busy="true" aria-label="Loading event">
+      <div className="poster skeleton" />
+      <div className="skeleton" style={{ height: 36, marginTop: 16 }} />
+      <div className="skeleton" style={{ height: 18, marginTop: 12 }} />
+    </main>
+  );
+}
