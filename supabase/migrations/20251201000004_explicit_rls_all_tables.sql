@@ -213,8 +213,7 @@ do $anon$
 declare t text;
 begin
   foreach t in array array[
-    'profiles','organizers','events','orders','payments','payouts','tickets','inbox_events','outbox_messages',
-    'rate_limits','worker_heartbeats','audit_log','reports'
+    'profiles','organizers','events','orders','payments','payouts','tickets','audit_log','reports'
   ]
   loop
     execute format(
