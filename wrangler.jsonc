@@ -4,14 +4,15 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2025-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
   "observability": { "enabled": true },
   "vars": {
-    "ENVIRONMENT": "staging",
-    "NEXT_PUBLIC_SUPABASE_URL": "https://placeholder.supabase.co",
-    "NEXT_PUBLIC_POSTHOG_KEY": ""
+    "ENVIRONMENT": "staging"
   }
 }
