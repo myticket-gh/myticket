@@ -48,6 +48,7 @@ type Payment = {
   channel: string;
   idempotencyKey: string;
   result?: string;
+  authorizationUrl?: string;
 };
 type Coupon = {
   eventId: string;
@@ -76,6 +77,7 @@ export type MemoryEvent = {
   visibility: "public" | "private";
   privateKey?: string;
   organizerId: string;
+  whatsappSales?: boolean;
   tiers: Tier[];
 };
 
@@ -171,6 +173,7 @@ function toPublic(event: MemoryEvent, tiers: PublicTier[], capBlocked: boolean):
     status: ended ? "ended" : event.status,
     privateLocked: false,
     capBlocked,
+    whatsappSales: event.whatsappSales !== false,
     tiers,
   };
 }
@@ -271,6 +274,7 @@ class MemoryStore {
         status: "published",
         privateLocked: true,
         capBlocked: false,
+        whatsappSales: false,
         tiers: [],
       };
     }
@@ -494,6 +498,13 @@ class MemoryStore {
     order.phone = input.phone;
     order.email = input.email;
     return { ok: true as const, replay: false, reference, amountPesewas: order.buyerTotalPesewas };
+  }
+
+  rememberCheckoutLink(reference: string, url: string) {
+    const payment = this.payments.find((item) => item.reference === reference && item.status === "pending");
+    if (!payment || !url.startsWith("https://checkout.paystack.com/")) return "";
+    if (!payment.authorizationUrl) payment.authorizationUrl = url;
+    return payment.authorizationUrl;
   }
 
   markPaid(reference: string, amount: number, currency: string) {

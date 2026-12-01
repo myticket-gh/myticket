@@ -5,6 +5,8 @@ import { retryFailedRefunds } from "@/lib/payments/refund-retry";
 import { bearerMatches } from "@/lib/security/bearer";
 import { createServiceClient } from "@/lib/supabase/server";
 import { sweepExpiredOutboxLeases } from "@/lib/worker/sweep-outbox";
+import { deliverWhatsappOutbox } from "@/lib/whatsapp/deliver";
+import { queueHoldWarnings } from "@/lib/whatsapp/hold";
 
 export async function POST(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -14,6 +16,8 @@ export async function POST(request: Request) {
 
   const supabase = createServiceClient();
   if (!supabase) {
+    await queueHoldWarnings();
+    await deliverWhatsappOutbox();
     return NextResponse.json({ ok: true, heartbeatId: "dry-run-no-db" });
   }
 
@@ -38,6 +42,8 @@ export async function POST(request: Request) {
       await verifyAndMark(reference);
     }
     await retryFailedRefunds();
+    await queueHoldWarnings();
+    await deliverWhatsappOutbox();
   } catch (err) {
     const message = err instanceof Error ? err.message : "sweep_failed";
     return NextResponse.json({ ok: false, error: message }, { status: 500 });

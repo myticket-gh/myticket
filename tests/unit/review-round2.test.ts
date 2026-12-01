@@ -31,6 +31,7 @@ const event: PublicEvent = {
   status: "published",
   privateLocked: false,
   capBlocked: false,
+  whatsappSales: true,
   tiers: [{ id: "t-100", name: "General", pricePesewas: 10000, admitsCount: 1, remaining: 80 }],
 };
 

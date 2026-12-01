@@ -74,6 +74,7 @@ test.describe("size matrix", () => {
         await expect(page.getByRole("heading", { name: "Example: Highlife Night" })).toBeVisible();
         await expect(page.getByText(/Ghana time/)).toBeVisible();
         await expect(page.getByText(/GH¢\s*109\.64 all in/).first()).toBeVisible();
+        await expect(page.getByRole("link", { name: "Get tickets on WhatsApp" })).toBeVisible();
         const ratio = await page.locator(".poster").evaluate((el) => {
           const box = el.getBoundingClientRect();
           return box.height / box.width;

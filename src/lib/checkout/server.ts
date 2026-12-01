@@ -8,6 +8,9 @@ import { turnstileOk } from "@/lib/turnstile/verify";
 
 import { checkoutMessage } from "./copy";
 import { guestPhone, validEmail, validTicketName } from "./guest";
+import { paidWordAllowed } from "@/lib/whatsapp/guard";
+import { queueWhatsappTicket } from "@/lib/whatsapp/outbox";
+
 import { isLocalPreview, memoryStore } from "./memory";
 
 type Json = Record<string, unknown>;
@@ -35,14 +38,18 @@ export async function placeHold(input: {
   idempotencyKey: string;
   turnstileToken: string | null;
   remoteIp: string | null;
+  /** Set only by the verified WhatsApp handler. The public checkout route never sets this. */
+  humanCheck?: "turnstile" | "whatsapp";
 }) {
-  const human = await turnstileOk({
-    token: input.turnstileToken,
-    secret: process.env.TURNSTILE_SECRET_KEY,
-    environment: appEnvironment(),
-    remoteIp: input.remoteIp,
-  });
-  if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
+  if (input.humanCheck !== "whatsapp") {
+    const human = await turnstileOk({
+      token: input.turnstileToken,
+      secret: process.env.TURNSTILE_SECRET_KEY,
+      environment: appEnvironment(),
+      remoteIp: input.remoteIp,
+    });
+    if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
+  }
   if (isLocalPreview()) {
     const result = await memoryStore().createHold(input.eventId, input.tierId, input.quantity, input.idempotencyKey);
     return result;
@@ -100,18 +107,21 @@ export async function startPayment(input: {
   remoteIp: string | null;
   callbackOrigin?: string;
   clientAmountPesewas?: number;
+  humanCheck?: "turnstile" | "whatsapp";
 }) {
   if (!validTicketName(input.name)) return { ok: false as const, error: "bad_name", message: message("bad_name") };
   const phone = guestPhone(input.phone);
   if (!phone) return { ok: false as const, error: "bad_phone", message: message("bad_phone") };
   if (!validEmail(input.email)) return { ok: false as const, error: "bad_email", message: message("bad_email") };
-  const human = await turnstileOk({
-    token: input.turnstileToken,
-    secret: process.env.TURNSTILE_SECRET_KEY,
-    environment: appEnvironment(),
-    remoteIp: input.remoteIp,
-  });
-  if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
+  if (input.humanCheck !== "whatsapp") {
+    const human = await turnstileOk({
+      token: input.turnstileToken,
+      secret: process.env.TURNSTILE_SECRET_KEY,
+      environment: appEnvironment(),
+      remoteIp: input.remoteIp,
+    });
+    if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
+  }
 
   const created = isLocalPreview()
     ? memoryStore().createPayment({ ...input, phone })
@@ -182,15 +192,60 @@ export async function startPayment(input: {
   return { ...created, mode: "paystack" as const, phone };
 }
 
-export async function simulateLocalPayment(reference: string) {
-  const secret = process.env.PAYSTACK_SECRET_KEY;
-  if (appEnvironment() !== "local" || secret) {
-    return { ok: false as const, error: "not_found" };
+/** Hosted Paystack test checkout for an order that already has one pending payment. A second call returns the stored link and does not initialize again. */
+export async function checkoutLinkForOrder(orderId: string, email: string) {
+  if (!isLocalPreview()) {
+    const supabase = createServiceClient();
+    if (!supabase) return { ok: false as const };
+    const { data } = await supabase
+      .from("payments")
+      .select("reference, amount_pesewas, authorization_url")
+      .eq("order_id", orderId)
+      .eq("status", "pending")
+      .limit(1)
+      .maybeSingle();
+    if (!data?.reference) return { ok: false as const };
+    if (typeof data.authorization_url === "string" && allowedPaystackUrl(data.authorization_url)) {
+      return { ok: true as const, authorizationUrl: data.authorization_url };
+    }
+    const secret = process.env.PAYSTACK_SECRET_KEY;
+    if (!secret) return { ok: false as const };
+    const charged = await initializeTestTransaction(
+      { email, amountPesewas: Number(data.amount_pesewas), reference: String(data.reference) },
+      secret,
+    );
+    if (!charged.ok) return { ok: false as const };
+    await supabase.rpc("save_payment_authorization", { p_reference: data.reference, p_url: charged.authorizationUrl });
+    return { ok: true as const, authorizationUrl: charged.authorizationUrl };
   }
+
+  const payment = memoryStore().payments.find((item) => item.orderId === orderId && item.status === "pending");
+  if (!payment) return { ok: false as const };
+  if (payment.authorizationUrl && allowedPaystackUrl(payment.authorizationUrl)) {
+    return { ok: true as const, authorizationUrl: payment.authorizationUrl };
+  }
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  if (!secret) return { ok: false as const };
+  const charged = await initializeTestTransaction(
+    { email, amountPesewas: payment.amountPesewas, reference: payment.reference },
+    secret,
+  );
+  if (!charged.ok) return { ok: false as const };
+  const stored = memoryStore().rememberCheckoutLink(payment.reference, charged.authorizationUrl);
+  if (!stored) return { ok: false as const };
+  return { ok: true as const, authorizationUrl: stored };
+}
+
+export async function simulateLocalPayment(reference: string) {
+  if (!paidWordAllowed()) return { ok: false as const, error: "not_found" };
   if (!isLocalPreview()) return { ok: false as const, error: "not_found" };
   const current = memoryStore().status(reference);
   if (!current?.payment) return { ok: false as const, error: "not_found" };
-  return memoryStore().markPaid(reference, current.payment.amountPesewas, "GHS");
+  const marked = memoryStore().markPaid(reference, current.payment.amountPesewas, "GHS");
+  if (marked.ok && (marked.result === "issued" || marked.result === "late_paid" || marked.result === "duplicate_noop")) {
+    await queueWhatsappTicket(reference);
+  }
+  return marked;
 }
 
 export async function claimFree(input: {
@@ -203,18 +258,21 @@ export async function claimFree(input: {
   idempotencyKey: string;
   turnstileToken: string | null;
   remoteIp: string | null;
+  humanCheck?: "turnstile" | "whatsapp";
 }) {
   if (!validTicketName(input.name)) return { ok: false as const, error: "bad_name", message: message("bad_name") };
   const phone = guestPhone(input.phone);
   const again = guestPhone(input.phoneAgain);
   if (!phone || phone !== again) return { ok: false as const, error: "bad_phone", message: message("bad_phone") };
-  const human = await turnstileOk({
-    token: input.turnstileToken,
-    secret: process.env.TURNSTILE_SECRET_KEY,
-    environment: appEnvironment(),
-    remoteIp: input.remoteIp,
-  });
-  if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
+  if (input.humanCheck !== "whatsapp") {
+    const human = await turnstileOk({
+      token: input.turnstileToken,
+      secret: process.env.TURNSTILE_SECRET_KEY,
+      environment: appEnvironment(),
+      remoteIp: input.remoteIp,
+    });
+    if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
+  }
 
   if (isLocalPreview()) {
     const result = await memoryStore().freeClaim({
@@ -466,6 +524,9 @@ export async function verifyAndMark(reference: string) {
   if (!verified.ok) return verified;
   const marked = await markPaidFromVerify(verified.reference, verified.amountPesewas, verified.currency);
   await refundRecordedCharge(verified.reference, marked);
+  if (marked.ok && (marked.result === "issued" || marked.result === "late_paid" || marked.result === "duplicate_noop")) {
+    await queueWhatsappTicket(verified.reference);
+  }
   return { verified, marked };
 }
 

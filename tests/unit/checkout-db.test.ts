@@ -456,6 +456,19 @@ describe.skipIf(!ready)("checkout database", () => {
         expect(row.cfg, row.proname).toContain("search_path=");
         expect(row.cfg, row.proname).not.toContain("search_path=public");
       }
+      const whatsapp = await sql<{ proname: string; cfg: string }[]>`
+        select p.proname, coalesce(array_to_string(p.proconfig, ','), '') as cfg
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'private'
+          and p.proname in ('whatsapp_catalogue', 'public_event')
+      `;
+      expect(whatsapp).toHaveLength(2);
+      for (const row of whatsapp) {
+        expect(row.cfg, row.proname).toContain('search_path=""');
+        expect(row.cfg, row.proname).not.toContain("search_path=public");
+        expect(row.cfg, row.proname).not.toContain("search_path=pg_catalog");
+      }
     } finally {
       await sql.end({ timeout: 2 });
     }

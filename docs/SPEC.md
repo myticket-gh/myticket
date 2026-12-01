@@ -23,7 +23,7 @@
 
 **How it makes money (locked).**
 - **Paid tickets:** **6% + GH¢1.50 per paid ticket**, all-in; **email and WhatsApp included**; buyer also covers **Paystack 1.95%** inside the all-in price. Example: **GH¢100** ticket → fee **GH¢7.50** → Paystack on the total; organizer gets **GH¢100**.
-- **Free events:** first **100** free; then **GH¢0.50 per ticket** in packs (**50/100/150/250 = GH¢25/50/75/125**); **WhatsApp GH¢0.50 per ticket** add-on for free events.
+- **Free events:** first **100** free; then **GH¢0.50 per ticket** in packs (**50/100/150/250 = GH¢25/50/75/125**). A free ticket claimed in the WhatsApp chat stays free (D-71).
 
 **How money is kept safe (locked).**
 - **Hold, then Transfer (D-144):** ticket money is collected into My Ticket's Paystack main account and paid to organisers **72 hours after the event ends** if nothing is open (D-145). **GH¢3,000** in total across all events until the organiser's **first clean event** (D-151), then **GH¢10,000** per event (higher limits on request; raises above **GH¢10,000** need the owner, D-47). Refund reserve from booking fees; organizers **liable** for refunds (D-147). Next-day split is a dormant switch (D-149).
@@ -94,7 +94,7 @@ These were decided with the owner on 28–29 November 2026. They override any ol
 
 ### 2.2 Fees
 - **Paid tickets (D-38, D-39):** **6% + GH¢1.50 per paid ticket**, **all-in**; **email and WhatsApp included** in the platform fee; **Paystack 1.95%** paid by the buyer inside the all-in price. The organizer receives the listed ticket price.
-- **Free events (D-40):** guest pays **GH¢0**. First **100** free tickets cost nothing for the organizer. **101+:** **GH¢0.50 per ticket**, bought in packs **50 / 100 / 150 / 250** (= **GH¢25 / 50 / 75 / 125**). Optional **WhatsApp delivery: GH¢0.50 per ticket** add-on for free events.
+- **Free events (D-40, D-71):** guest pays **GH¢0**. First **100** free tickets cost nothing for the organizer. **101+:** **GH¢0.50 per ticket**, bought in packs **50 / 100 / 150 / 250** (= **GH¢25 / 50 / 75 / 125**). A claim started in the WhatsApp chat is free (D-71). There is no GH¢0.50 WhatsApp add-on on that claim.
 - Fees are calculated once in the database, in whole pesewas, with tests for the published formula.
 
 ### 2.3 Payouts (D-144 to D-147; D-49 superseded)
@@ -168,7 +168,7 @@ All screens are designed phone-first (390 px wide) and tested on iPhone Safari f
 
 **WhatsApp buying (D-56–D-59, screens wa1–wa20).** Entry: **"Get tickets on WhatsApp"** on the event page (deep link with event code) or message the official My Ticket number / type an event code or name. Flow: event → date (if 2+) → ticket type → quantity **1–10** → **Name on ticket**, asked outright (wa20, D-155; paid and free; an empty, emoji-only or longer-than-60-character reply is asked again, N16) → review (same all-in price as the website) → **Pay** (or **Confirm** on free events, wa13). **MoMo:** confirm number (default the chat number) and network, then **Paystack MoMo Charge** (Paystack needs an email on every charge: when the buyer gave none, we use a stand-in address on our own domain agreed with Paystack, S25) (**180 s** to approve); network named **MTN / Telecel / AT Money** (D-143); pay-link fallback to web checkout (D-57). Tickets issue **only after webhook verify** (D-58). Chat also supports coupons, waitlist when sold out, sales paused, **TICKETS** resend, **HELP** (human support number), **STOP/START** reminders (D-59). Pay only in the **official My Ticket chat** (D-61).
 
-**Free events** use the same page (and WhatsApp **Confirm** flow). The buyer claims a ticket with a confirmed phone number and a bot check. **Buyer pays GH¢0.** Ticket arrives by **Resend email** and in-app QR by default; **WhatsApp delivery (GH¢0.50/ticket)** only if the organizer bought that add-on (D-40). Organizer sees how many of the **100** free allowance tickets remain; beyond that they must **buy packs (50/100/150/250)** before registrations reopen. The dashboard shows **"Free tickets running out · Add a pack"** once **90 of the free 100** are used (D-142).
+**Free events** use the same page (and WhatsApp **Confirm** flow). The buyer claims a ticket with a confirmed phone number and a bot check. **Buyer pays GH¢0.** A claim started in the WhatsApp chat is free (D-71). Ticket arrives by **Resend email** and in-app QR by default. Organizer sees how many of the **100** free allowance tickets remain; beyond that they must **buy packs (50/100/150/250)** before registrations reopen. The dashboard shows **"Free tickets running out · Add a pack"** once **90 of the free 100** are used (D-142).
 
 **Sign-in (D-86, D-97):** Google, then email code or one-click link, then WhatsApp code, then an optional passkey only when the device supports it; sign-in returns to where it started (event page, checkout with the hold kept, Saved), or the account menu only when sign-in started from the avatar. **Confirm it's you (D-87, D-111, D-112):** 6-digit code by email or WhatsApp, or passkey, for 10 minutes and one action (payout change, email change, cancel or refund, account delete, co-hosts and gate staff). Payout change and cancel event need an email code or passkey, never a WhatsApp code alone (D-111). Adding a passkey, setting or changing a password, or removing a sign-in method also needs Confirm it's you plus an alert (D-112); the check is skipped within 10 minutes of signing in **only** when that sign-in used Google, an email code or a passkey, never after a WhatsApp-code sign-in (D-136, S21). **Sign-in links (S30):** a one-click link opens a "Tap to sign in" page (a link checker that opens it doesn't use it up); tokens are single-use, at least 128 bits, sent with `Referrer-Policy: no-referrer`, and stripped from URLs before PostHog or Sentry see them. Phone is verified by WhatsApp code at sign-up (D-111). **Transfers (D-114):** the sender can cancel while unclaimed; unclaimed transfers auto-return at the 1-hour cut-off; one claim deadline. **GH¢ 0 tickets** (guest list, 100%-off coupons) are free tickets: they use the free 100 and pay no fees (D-115).
 
@@ -413,7 +413,7 @@ A hold is a row with an expiry time. A database function counts available ticket
 
 ### 6.1 Prices and fees (exact rules)
 
-Fee names on every screen, receipt, email, legal page and admin view: **Booking fee** (6% + GH¢1.50, includes email and WhatsApp delivery) and **Payment fee** (1.95%) (D-93). All-in prices on every card, with decimals, plus "Prices include all fees"; money never wraps (D-94). Free-event packs GH¢25 / 50 / 75 / 125 become GH¢25.50 / 50.99 / 76.49 / 127.49 after the payment fee (price / 0.9805), shown as price + payment fee + total, as on Featured (D-95). Featured slot prices are GH¢100 / 40 / 250 per day plus the payment fee (D-81). Free WhatsApp claiming is free; the GH¢0.50 add-on covers only messages we send first (D-71). WhatsApp prices are shown all-in (D-72). **"Free tickets running out · Add a pack"** shows once 90 of the free 100 are used (D-142). GH¢ 0 tickets (guest list, 100%-off coupons) are free tickets and use the free 100 (D-115); a discount never exceeds the price. **Caps (D-121):** paid ticket prices plus live holds across all events are checked in the hold transaction; orders that would cross the cap are refused; all events pause at the cap; only late payments may exceed it, and that money is held.
+Fee names on every screen, receipt, email, legal page and admin view: **Booking fee** (6% + GH¢1.50, includes email and WhatsApp delivery) and **Payment fee** (1.95%) (D-93). All-in prices on every card, with decimals, plus "Prices include all fees"; money never wraps (D-94). Free-event packs GH¢25 / 50 / 75 / 125 become GH¢25.50 / 50.99 / 76.49 / 127.49 after the payment fee (price / 0.9805), shown as price + payment fee + total, as on Featured (D-95). Featured slot prices are GH¢100 / 40 / 250 per day plus the payment fee (D-81). Free WhatsApp claiming is free (D-71). There is no GH¢0.50 WhatsApp add-on on that claim. WhatsApp prices are shown all-in (D-72). **"Free tickets running out · Add a pack"** shows once 90 of the free 100 are used (D-142). GH¢ 0 tickets (guest list, 100%-off coupons) are free tickets and use the free 100 (D-115); a discount never exceeds the price. **Caps (D-121):** paid ticket prices plus live holds across all events are checked in the hold transaction; orders that would cross the cap are refused; all events pause at the cap; only late payments may exceed it, and that money is held.
 
 #### Paid tickets (locked, D-38, D-39)
 
@@ -450,7 +450,7 @@ Rules:
 | Default delivery | **Resend email** + in-app QR (same ticket mechanics as paid) |
 | Organizer allowance | First **100** free tickets per event cost **nothing** for the host |
 | Above allowance | **GH¢0.50 per ticket**, bought in packs **50 / 100 / 150 / 250** = **GH¢25 / 50 / 75 / 125** before registration reopens |
-| WhatsApp delivery | Optional add-on: **GH¢0.50 per ticket** for free events |
+| WhatsApp claim | **Free.** D-71 wins. A ticket claimed in the chat is not a GH¢0.50 add-on |
 
 ### 6.2 Payout timing — hold, then Transfer (locked, D-144; split dormant, D-149)
 
@@ -625,7 +625,7 @@ With only a web page, two phones that are both offline **cannot tell each other*
 
 ## 8. Email, WhatsApp and notifications
 
-**Paid events:** email and WhatsApp delivery are **included in the buyer fee** (D-38). **Free events:** WhatsApp is a **GH¢0.50 per-ticket** organiser add-on (D-40). **No SMS** at launch (D-53). **Organiser daily sales email on by default**, only on days with sales (D-51). **Find my tickets** one-time code by **WhatsApp or email**, buyer's choice (D-52). **Scanner lock** alerts the organiser (D-46).
+**Paid events:** email and WhatsApp delivery are **included in the buyer fee** (D-38). **Free events:** a claim started in WhatsApp is free (D-71). **No SMS** at launch (D-53). **Organiser daily sales email on by default**, only on days with sales (D-51). **Find my tickets** one-time code by **WhatsApp or email**, buyer's choice (D-52). **Scanner lock** alerts the organiser (D-46).
 
 ### 8.1 Ticket email (Resend, locked)
 - On **payment confirmation**, send a transactional email through **Resend** (free tier at launch). **Cloudflare Email Sending** is a possible later switch if volume or deliverability needs it.
@@ -822,7 +822,7 @@ These come from the Big Winner playbook and are binding for all agents on this p
 | **One-off** | Independent security review before real money | SokoChat estimate US$300 to 800 |
 | **Not in version 1** | Hubtel, USSD rental, the US$1,500 gate hardware kit, Redis, Trigger.dev or Inngest | **US$0** (deferred) |
 
-**Rough revenue picture (paid tickets):** On **GH¢ 100** tickets, platform fee is **GH¢ 7.50** (6% + GH¢1.50) before Paystack pass-through. On **GH¢ 100,000** face-value sales (mixed prices), platform fees are roughly **6% × face + GH¢1.50 × ticket count**. **Free events:** revenue from **packs** above 100 free tickets and **GH¢0.50 WhatsApp** add-ons. Paystack's 1.95% is buyer-paid pass-through; My Ticket nets the **6% + GH¢1.50** component minus reserves and refunds.
+**Rough revenue picture (paid tickets):** On **GH¢ 100** tickets, platform fee is **GH¢ 7.50** (6% + GH¢1.50) before Paystack pass-through. On **GH¢ 100,000** face-value sales (mixed prices), platform fees are roughly **6% × face + GH¢1.50 × ticket count**. **Free events:** revenue from **packs** above 100 free tickets. A WhatsApp claim is free (D-71). Paystack's 1.95% is buyer-paid pass-through; My Ticket nets the **6% + GH¢1.50** component minus reserves and refunds.
 
 ---
 
@@ -908,7 +908,7 @@ Where an older document disagreed with a locked decision, the locked decision wo
 | **Fee, under 500 guests** | 0% platform plus 1.95% Paystack, buyer pays (all documents) | **Superseded 28 Nov 2026:** was free platform under 500 capacity (D-03); **same paid formula for all sizes** (D-35) |
 | **Fee, SPEC v1 (28 Nov, D-04)** | **5% all-in**, one price; under **500** guests: platform **0%**, buyer pays Paystack only | **6% + GH¢1** per ticket + **Paystack 1.95%** on subtotal, one all-in price (D-35) |
 | **Fee (28 Nov D-35)** | **6% + GH¢1** per ticket + Paystack 1.95% | **6% + GH¢1.50** all-in, email/WhatsApp included (**D-38**); Paystack inside all-in (**D-39**) |
-| **Free event cost (SPEC v1)** | Free events: no platform fee of any kind | **100** free; **101+** **GH¢0.50**/ticket packs (**D-40**); WhatsApp **GH¢0.50** add-on |
+| **Free event cost (SPEC v1)** | Free events: no platform fee of any kind | **100** free; **101+** **GH¢0.50**/ticket packs (**D-40**). WhatsApp claims are free (**D-71**) |
 | **Free packs (D-36)** | **GH¢1** each, **GH¢0.50–GH¢1** TBD; WhatsApp **GH¢3** | **D-40** |
 | **WhatsApp per-ticket (paid)** | Separate **GH¢3** charge | Included in paid ticket fee (**D-38**) |
 | **Organiser cancel refund** | Full refund **including fees** | **Ticket price only**; fees non-refundable (**D-41**) |

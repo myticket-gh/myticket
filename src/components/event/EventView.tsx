@@ -4,6 +4,8 @@ import { formatCedis } from "@/lib/fees/quote";
 import { tierAllIn } from "@/lib/events/load";
 import type { PublicEvent } from "@/lib/events/types";
 
+import { whatsappEventLink } from "@/lib/whatsapp/link";
+
 import { BuyBar } from "./BuyBar";
 
 function when(iso: string): string {
@@ -39,6 +41,11 @@ export function EventView({ event }: { event: PublicEvent }) {
       </p>
       <p className="meta">{when(event.startsAt)} Ghana time</p>
       {leadPrice ? <p className="price">{leadPrice}</p> : null}
+      {event.whatsappSales ? (
+        <p>
+          <a href={whatsappEventLink(event.slug)}>Get tickets on WhatsApp</a>
+        </p>
+      ) : null}
       {event.posterUrl ? (
         <div className="poster">
           <Image className="poster-img" src={event.posterUrl} alt="" fill unoptimized />
