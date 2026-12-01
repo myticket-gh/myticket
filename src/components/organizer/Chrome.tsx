@@ -15,7 +15,7 @@ export function OrganiserChrome({
   children: ReactNode;
 }) {
   const text = noticeText(notice);
-  const warn = notice === "needs_payout" || notice === "pending" || notice === "poster-stub";
+  const warn = notice === "needs_payout" || notice === "pending" || notice === "poster-stub" || notice === "pack-pending";
   const bad = notice === "needs_fix" || notice === "poster-type";
   return (
     <main className={wide ? "screen organiser" : "screen"}>

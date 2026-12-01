@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 
 import { cedisToPesewas } from "@/lib/checkout/phone";
 import { isLocalPreview, memoryStore, type MemoryEvent } from "@/lib/checkout/memory";
+import { PACK_FACE_PESEWAS, quotePack } from "@/lib/checkout/packs";
+import { recordLocalPackTest, startPackPurchase } from "@/lib/checkout/server";
 import { createTestRecipient } from "@/lib/payments/paystack";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
@@ -30,16 +32,22 @@ const NOTICES: Record<string, string> = {
   "poster-type": "Use a JPG, PNG, or WebP poster under 5 MB.",
   saved: "Saved.",
   published: "The event is live.",
-  pack: "Pack saved on this computer. It is a test record, and no money moved.",
+  pack: "Test pack saved on this computer. No Paystack key was set, so no money moved.",
+  "pack-pending": "Paystack test payment started. The tickets are added when Paystack confirms it.",
   paystack_missing: "Buying a pack needs the Paystack test key. Nothing was saved.",
 };
 
-export const FREE_PACKS = [
-  { size: 50, pricePesewas: 2550 },
-  { size: 100, pricePesewas: 5099 },
-  { size: 150, pricePesewas: 7649 },
-  { size: 250, pricePesewas: 12749 },
-] as const;
+export const FREE_PACKS = [50, 100, 150, 250].map((size) => {
+  const quote = quotePack(size);
+  if (!quote) throw new Error("pack size");
+  return {
+    size,
+    facePesewas: PACK_FACE_PESEWAS[size],
+    bookingFeePesewas: quote.bookingFeePesewas,
+    paymentFeePesewas: quote.paymentFeePesewas,
+    pricePesewas: quote.buyerTotalPesewas,
+  };
+});
 
 export function noticeText(code: string | undefined): string | null {
   if (!code) return null;
@@ -213,13 +221,13 @@ function go(path: string, notice?: string): never {
 export async function handleOrganiserForm(form: FormData) {
   const action = String(form.get("action") ?? "");
   if (isLocalPreview()) {
-    handleLocal(action, form);
+    await handleLocal(action, form);
     return;
   }
   await handleRemote(action, form);
 }
 
-function handleLocal(action: string, form: FormData): never {
+async function handleLocal(action: string, form: FormData): Promise<never> {
   const store = memoryStore();
   if (action === "profile") {
     store.saveProfile(String(form.get("name") ?? ""), String(form.get("whatsapp") ?? ""));
@@ -268,12 +276,18 @@ function handleLocal(action: string, form: FormData): never {
     go(`/organizer/events/${String(form.get("eventId"))}`, "saved");
   }
   if (action === "pack") {
-    const size = Number(form.get("size"));
-    const pack = FREE_PACKS.find((item) => item.size === size);
     const eventId = String(form.get("eventId"));
-    if (!pack) go(`/organizer/events/${eventId}`, "needs_fix");
-    const bought = store.buyPack(eventId, pack.size, pack.pricePesewas);
-    go(`/organizer/events/${eventId}`, bought.ok ? "pack" : "needs_fix");
+    const started = await startPackPurchase({
+      eventId,
+      size: Number(form.get("size")),
+      idempotencyKey: String(form.get("idempotencyKey") ?? ""),
+    });
+    if (!started.ok) go(`/organizer/events/${eventId}`, started.error === "paystack_missing" ? "paystack_missing" : "needs_fix");
+    if (started.mode === "local-stub") {
+      recordLocalPackTest(started.reference);
+      go(`/organizer/events/${eventId}`, "pack");
+    }
+    go(`/organizer/events/${eventId}`, "pack-pending");
   }
   if (action === "invalidate") {
     store.invalidateCoupon(String(form.get("eventId")), String(form.get("code") ?? ""));
@@ -371,13 +385,16 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
     go(`/organizer/events/${eventId}`, "saved");
   }
   if (action === "pack") {
-    const size = Number(form.get("size"));
-    const pack = FREE_PACKS.find((item) => item.size === size);
-    if (!pack) go(`/organizer/events/${eventId}`, "needs_fix");
-    const secret = process.env.PAYSTACK_SECRET_KEY;
-    if (!secret || !secret.startsWith("sk_test_")) go(`/organizer/events/${eventId}`, "paystack_missing");
-    const { error } = await supabase.rpc("buy_free_pack", { p_event_id: eventId, p_pack_size: pack.size });
-    go(`/organizer/events/${eventId}`, error ? "needs_fix" : "pack");
+    const { data: owned } = await supabase.from("events").select("id").eq("id", eventId).maybeSingle();
+    if (!owned) go(`/organizer/events/${eventId}`, "needs_fix");
+    const started = await startPackPurchase({
+      eventId,
+      size: Number(form.get("size")),
+      idempotencyKey: String(form.get("idempotencyKey") ?? ""),
+      email: user.user.email ?? undefined,
+    });
+    if (!started.ok) go(`/organizer/events/${eventId}`, started.error === "paystack_missing" ? "paystack_missing" : "needs_fix");
+    go(`/organizer/events/${eventId}`, "pack-pending");
   }
   if (action === "invalidate") {
     await supabase.from("coupons").update({ active: false }).eq("event_id", eventId).eq("code", String(form.get("code") ?? "").toUpperCase());

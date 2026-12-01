@@ -1,6 +1,7 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { quoteOrder } from "@/lib/fees/quote";
-import { verifyTransaction, chargeTestMobileMoney, refundTestCharge, networkToProvider, assertPaystackTestSecret } from "@/lib/payments/paystack";
+import { verifyTransaction, chargeTestMobileMoney, initializeTestTransaction, refundTestCharge, networkToProvider, assertPaystackTestSecret } from "@/lib/payments/paystack";
+import { quotePack } from "@/lib/checkout/packs";
 import { appEnvironment } from "@/lib/runtime-env";
 import { turnstileOk } from "@/lib/turnstile/verify";
 
@@ -298,8 +299,94 @@ export async function paymentStatus(reference: string, alreadyVerified = false):
 type Marked = { ok: boolean; result: string; refund_pesewas?: number };
 
 export async function markPaidFromVerify(reference: string, amount: number, currency: string): Promise<Marked> {
-  if (isLocalPreview()) return memoryStore().markPaid(reference, amount, currency) as Marked;
+  if (isLocalPreview()) {
+    const pack = memoryStore().markPackPaid(reference, amount, currency);
+    if (pack) return pack;
+    return memoryStore().markPaid(reference, amount, currency) as Marked;
+  }
+  if (reference.startsWith("pk_")) {
+    return row(await rpc("mark_pack_paid", { p_reference: reference, p_amount: amount, p_currency: currency })) as Marked;
+  }
   return row(await rpc("mark_order_paid", { p_reference: reference, p_amount: amount, p_currency: currency })) as Marked;
+}
+
+export async function startPackPurchase(input: {
+  eventId: string;
+  size: number;
+  idempotencyKey: string;
+  email?: string;
+  clientAmountPesewas?: number;
+}) {
+  const quote = quotePack(input.size);
+  if (!quote) return { ok: false as const, error: "needs_fix" };
+  if (input.idempotencyKey.trim().length < 16) return { ok: false as const, error: "bad_key" };
+
+  if (isLocalPreview()) {
+    const started = memoryStore().startPack(input.eventId, input.size, input.idempotencyKey, quote);
+    if (!started.ok) return started;
+    const secret = process.env.PAYSTACK_SECRET_KEY;
+    if (!secret) {
+      return {
+        ...started,
+        mode: "local-stub" as const,
+        label: "Test payment on this computer. No money moves.",
+      };
+    }
+    if (!started.replay) {
+      try {
+        assertPaystackTestSecret(secret);
+        const charged = await initializeTestTransaction(
+          {
+            email: input.email?.trim() || "pack-test@example.test",
+            amountPesewas: started.amountPesewas,
+            reference: started.reference,
+          },
+          secret,
+        );
+        if (!charged.ok) return { ok: false as const, error: "paystack_missing" };
+      } catch {
+        return { ok: false as const, error: "paystack_missing" };
+      }
+    }
+    return { ...started, mode: "paystack" as const };
+  }
+
+  let data;
+  try {
+    data = await rpc("start_pack_payment", {
+      p_event_id: input.eventId,
+      p_pack_size: input.size,
+      p_idempotency_key: input.idempotencyKey,
+    });
+  } catch {
+    return { ok: false as const, error: "needs_fix" };
+  }
+  if (data.ok !== true) return { ok: false as const, error: String(data.error ?? "needs_fix") };
+  const amountPesewas = Number(data.amount_pesewas);
+  const reference = String(data.reference);
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  if (!secret) return { ok: false as const, error: "paystack_missing" };
+  if (data.replay !== true) {
+    try {
+      assertPaystackTestSecret(secret);
+      const charged = await initializeTestTransaction(
+        { email: input.email?.trim() || "pack-test@example.test", amountPesewas, reference },
+        secret,
+      );
+      if (!charged.ok) return { ok: false as const, error: "paystack_missing" };
+    } catch {
+      return { ok: false as const, error: "paystack_missing" };
+    }
+  }
+  return { ok: true as const, replay: data.replay === true, reference, amountPesewas, mode: "paystack" as const };
+}
+
+/** Completes a pack only in local preview, through the same mark function a verified payment uses. */
+export function recordLocalPackTest(reference: string) {
+  if (appEnvironment() !== "local" || process.env.PAYSTACK_SECRET_KEY) return { ok: false as const, error: "not_found" };
+  const payment = memoryStore().packPayments.find((item) => item.reference === reference);
+  if (!payment) return { ok: false as const, error: "not_found" };
+  return memoryStore().markPackPaid(reference, payment.buyerTotalPesewas, "GHS");
 }
 
 async function refundRecordedCharge(reference: string, marked: Marked) {

@@ -129,15 +129,16 @@ export default async function EventEditor({
       </div>
       <aside className="side-panel">
       <h2>Free ticket packs</h2>
-      <p>The first 100 free tickets are included. A pack adds more. In local preview this is labelled as a test and no money moves. Anywhere else it needs the Paystack test key.</p>
+      <p>The first 100 free tickets are included. A pack is one payment: the pack price, the same booking fee as a ticket, and the payment fee. In local preview this is a labelled test and no money moves. Anywhere else it needs the Paystack test key.</p>
       <ul>
         {FREE_PACKS.map((pack) => (
           <li key={pack.size}>
-            {pack.size} tickets · {formatCedis(pack.pricePesewas)} all in
+            {pack.size} tickets · pack {formatCedis(pack.facePesewas)}, booking {formatCedis(pack.bookingFeePesewas)}, payment {formatCedis(pack.paymentFeePesewas)}, total {formatCedis(pack.pricePesewas)}
             <form action="/api/organizer" method="post">
               <input type="hidden" name="action" value="pack" />
               <input type="hidden" name="eventId" value={event.id} />
               <input type="hidden" name="size" value={pack.size} />
+              <input type="hidden" name="idempotencyKey" value={crypto.randomUUID()} />
               <button className="btn btn-quiet" type="submit">
                 Buy {pack.size} tickets
               </button>

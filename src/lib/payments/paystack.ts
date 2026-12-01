@@ -108,6 +108,27 @@ export async function chargeTestMobileMoney(
   return response.ok ? { ok: true } : { ok: false };
 }
 
+/** Starts one test-mode checkout. The amount must already be the server's figure. */
+export async function initializeTestTransaction(
+  input: { email: string; amountPesewas: number; reference: string },
+  secret: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true } | { ok: false }> {
+  const key = assertPaystackTestSecret(secret);
+  const response = await fetchImpl("https://api.paystack.co/transaction/initialize", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: input.email,
+      amount: input.amountPesewas,
+      currency: "GHS",
+      reference: input.reference,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  return response.ok ? { ok: true } : { ok: false };
+}
+
 /** Refunds a test charge. Refuses a live secret and never starts a transfer. */
 export async function refundTestCharge(
   input: { reference: string; amountPesewas?: number },

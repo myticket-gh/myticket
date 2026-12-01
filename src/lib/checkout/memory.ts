@@ -1,4 +1,4 @@
-import { quoteOrder } from "@/lib/fees/quote";
+import { quoteOrder, type FeeQuote } from "@/lib/fees/quote";
 import type { PublicEvent, PublicTier, SalesSummary } from "@/lib/events/types";
 import { appEnvironment } from "@/lib/runtime-env";
 
@@ -183,6 +183,15 @@ class MemoryStore {
   payments: Payment[] = [];
   coupons: Coupon[] = [];
   packs: { eventId: string; bought: number; used: number }[] = [];
+  packPayments: {
+    reference: string;
+    eventId: string;
+    size: number;
+    buyerTotalPesewas: number;
+    status: "pending" | "verified";
+    key: string;
+    result?: string;
+  }[] = [];
   recipient: { status: "pending" | "verified" | "needs_fix"; name?: string; network?: string; code?: string } | null =
     null;
   private tails = new Map<string, Promise<unknown>>();
@@ -612,11 +621,45 @@ class MemoryStore {
     return this.events.find((event) => event.id === id) ?? null;
   }
 
-  buyPack(eventId: string, size: number, pricePesewas: number) {
-    const allowed = size === 50 || size === 100 || size === 150 || size === 250;
-    if (!allowed || !this.events.some((event) => event.id === eventId)) return { ok: false as const, error: "needs_fix" };
-    this.packs.push({ eventId, bought: size, used: 0 });
-    return { ok: true as const, buyerTotalPesewas: pricePesewas };
+  startPack(eventId: string, size: number, key: string, quote: FeeQuote) {
+    if (key.trim().length < 16) return { ok: false as const, error: "bad_key" };
+    if (!this.events.some((event) => event.id === eventId)) return { ok: false as const, error: "needs_fix" };
+    const existing = this.packPayments.find((payment) => payment.key === key);
+    if (existing) {
+      return {
+        ok: true as const,
+        replay: true,
+        reference: existing.reference,
+        amountPesewas: existing.buyerTotalPesewas,
+      };
+    }
+    const reference = `pk_${crypto.randomUUID().replace(/-/g, "")}`;
+    this.packPayments.push({
+      reference,
+      eventId,
+      size,
+      buyerTotalPesewas: quote.buyerTotalPesewas,
+      status: "pending",
+      key,
+    });
+    return { ok: true as const, replay: false, reference, amountPesewas: quote.buyerTotalPesewas };
+  }
+
+  markPackPaid(reference: string, amount: number, currency: string) {
+    const payment = this.packPayments.find((item) => item.reference === reference);
+    if (!payment) return null;
+    if (currency !== "GHS" || amount !== payment.buyerTotalPesewas) {
+      const first = payment.result !== "amount_mismatch";
+      payment.result = "amount_mismatch";
+      return first
+        ? { ok: false, result: "amount_mismatch", refund_pesewas: amount, includes_fees: true }
+        : { ok: false, result: "amount_mismatch" };
+    }
+    if (payment.status === "verified") return { ok: true, result: "duplicate_noop" };
+    payment.status = "verified";
+    payment.result = "pack_recorded";
+    this.packs.push({ eventId: payment.eventId, bought: payment.size, used: 0 });
+    return { ok: true, result: "pack_recorded" };
   }
 }
 

@@ -432,4 +432,68 @@ describe.skipIf(!ready)("checkout database", () => {
       await sql.end({ timeout: 2 });
     }
   }, 60_000);
+
+  it("prices a 50-pack with the ticket fee and adds the tickets only after the stored amount is verified", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seedOrganiser(sql);
+      const eventId = "66666666-6666-6666-6666-666666666666";
+      await sql`
+        insert into public.events (id, organizer_id, title, slug, status, visibility, is_example)
+        values (${eventId}, '44444444-4444-4444-4444-444444444444', 'Pack night', 'pack-night', 'published', 'public', true)
+      `;
+      const [started] = await sql<{
+        start_pack_payment: { ok: boolean; replay: boolean; reference: string; amount_pesewas: number; booking_fee_pesewas: number; payment_fee_pesewas: number };
+      }[]>`
+        select private.start_pack_payment(${eventId}::uuid, 50, 'pack-db-key-0000001') as start_pack_payment
+      `;
+      expect(started.start_pack_payment).toMatchObject({
+        ok: true,
+        replay: false,
+        amount_pesewas: 2856,
+        booking_fee_pesewas: 300,
+        payment_fee_pesewas: 56,
+      });
+      const reference = started.start_pack_payment.reference;
+      const [pending] = await sql<{ tickets_bought: number; status: string }[]>`
+        select tickets_bought, status from public.organizer_free_ticket_packs where payment_reference = ${reference}
+      `;
+      expect(pending).toEqual({ tickets_bought: 0, status: "pending_payment" });
+
+      const [wrong] = await sql<{ mark_pack_paid: { result: string; refund_pesewas?: number } }[]>`
+        select private.mark_pack_paid(${reference}, 1, 'GHS') as mark_pack_paid
+      `;
+      expect(wrong.mark_pack_paid.result).toBe("amount_mismatch");
+      expect(wrong.mark_pack_paid.refund_pesewas).toBe(1);
+      const [still] = await sql<{ tickets_bought: number }[]>`
+        select tickets_bought from public.organizer_free_ticket_packs where payment_reference = ${reference}
+      `;
+      expect(still.tickets_bought).toBe(0);
+
+      const [paid] = await sql<{ mark_pack_paid: { result: string } }[]>`
+        select private.mark_pack_paid(${reference}, 2856, 'GHS') as mark_pack_paid
+      `;
+      expect(paid.mark_pack_paid.result).toBe("pack_recorded");
+      const [again] = await sql<{ mark_pack_paid: { result: string } }[]>`
+        select private.mark_pack_paid(${reference}, 2856, 'GHS') as mark_pack_paid
+      `;
+      expect(again.mark_pack_paid.result).toBe("duplicate_noop");
+      const [bought] = await sql<{ tickets_bought: number }[]>`
+        select tickets_bought from public.organizer_free_ticket_packs where payment_reference = ${reference}
+      `;
+      expect(bought.tickets_bought).toBe(50);
+
+      const [replay] = await sql<{ start_pack_payment: { replay: boolean; reference: string; amount_pesewas: number } }[]>`
+        select private.start_pack_payment(${eventId}::uuid, 50, 'pack-db-key-0000001') as start_pack_payment
+      `;
+      expect(replay.start_pack_payment).toMatchObject({ replay: true, reference, amount_pesewas: 2856 });
+      const [rows] = await sql<{ count: string }[]>`
+        select count(*)::text as count from public.organizer_free_ticket_packs where event_id = ${eventId}
+      `;
+      expect(rows.count).toBe("1");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 60_000);
 });
