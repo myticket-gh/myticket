@@ -1,0 +1,35 @@
+.acts{display:flex;justify-content:space-between;margin-top:16px}
+.act{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:600;width:76px}
+.act .c{width:52px;height:52px;border-radius:50%;background:var(--sand);display:flex;align-items:center;justify-content:center}
+.opt{display:flex;align-items:center;gap:14px;min-height:60px;border-bottom:1.5px solid var(--line);font-size:16px;font-weight:600}
+.opt .lg{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;font-weight:800;font-size:14px}
+.opt .sp{flex:1;min-width:0}
+.opt .sub{font-size:13px;color:var(--muted);font-weight:500}
+.ta{background:var(--white);border-radius:var(--r-md);box-shadow:inset 0 0 0 1.5px var(--line);padding:12px 14px;font-size:16px;line-height:1.5;min-height:120px}
+.ta.focus{box-shadow:inset 0 0 0 2px var(--ink)}
+.hub{display:flex;align-items:center;gap:14px;min-height:58px;border-bottom:1.5px solid var(--line)}
+.hub .ico{width:36px;height:36px;border-radius:10px;background:var(--sand);display:flex;align-items:center;justify-content:center;flex:none}
+.hub .sp{flex:1;min-width:0}.hub .t{font-weight:700;font-size:15.5px}.hub .s{font-size:12.5px;color:var(--muted)}
+.drag{display:flex;gap:10px;align-items:center;background:var(--white);border-radius:var(--r-md);box-shadow:inset 0 0 0 1.5px var(--line);padding:12px 12px 12px 6px}
+.drag.lift{box-shadow:0 10px 30px rgba(22,18,14,.18),inset 0 0 0 2px var(--ink);transform:rotate(-1deg)}
+.guest{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1.5px solid var(--line)}
+.ck{height:36px;padding:0 12px;border-radius:999px;font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
+.danger{background:#B3261E;color:#fff}
+.b-red{background:#FBE3E1;color:#9C1C14}
+.stat{flex:1;background:var(--white);border-radius:var(--r-md);box-shadow:inset 0 0 0 1.5px var(--line);padding:12px}
+.stat .k{font-size:12.5px;color:var(--muted)}.stat .v{font-family:var(--mono);font-weight:700;font-size:16px;margin-top:2px;white-space:nowrap}
+.cbox{width:24px;height:24px;border-radius:7px;box-shadow:inset 0 0 0 2px var(--line);background:#fff;flex:none;display:flex;align-items:center;justify-content:center}
+.cbox.on{background:var(--ink);box-shadow:none}
+/* ---- v6: filter button inside the search bar + active filter summary ---- */
+.fbtn{position:relative;width:44px;height:44px;border-radius:999px;background:var(--ink);display:flex;align-items:center;justify-content:center;flex:none}
+.fcount{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--gold);color:var(--ink);font:700 11px/18px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--white)}
+.fsum{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--sand);font-size:14px}
+.fsum .sp{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsum .link{font-weight:700;font-size:14px}
+/* v6: header no longer clips "Sign in" at 390px */
+.hdr{gap:6px}.hdr .sell,.hdr .signin{padding:0 12px;font-size:14px}
+
+/* ---- v9: contrast + 44px hit areas for small links (no visual change) ---- */
+.link{position:relative}
+.link::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:44px;transform:translateY(-50%)}
+.foot a{position:relative;min-height:44px;display:flex;align-items:center}
