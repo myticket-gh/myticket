@@ -1,0 +1,39 @@
+@import "../../design/v13.1/tokens.css";
+
+:root {
+  --surface: #ffffff;
+  --on-accent: #ffffff;
+  --field-border: #8c8170;
+  --ph: #786d5f;
+  --danger: #9c1c14;
+  --ink-2: #3d352d;
+  --note-warn: #fffbf0;
+  --note-ok: #f3f8f4;
+  --note-amber: #fff4e5;
+  --note-danger: #fbe3e1;
+  --gold-ink: #6b4a00;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface: #1c1814;
+    --field-border: #7a6e60;
+    --ph: #9a8f80;
+    --danger: #ff8a80;
+    --ink-2: #d8cfc2;
+    --note-warn: #2e2610;
+    --note-ok: #12301f;
+    --note-amber: #33240f;
+    --note-danger: #3a1612;
+    --gold-ink: #f0b323;
+  }
+}
+
+:root[data-theme="dark"] {
+  --surface: #1c1814;
+  --field-border: #7a6e60;
+  --ph: #9a8f80;
+  --danger: #ff8a80;
+  --ink-2: #d8cfc2;
+  --gold-ink: #f0b323;
+}
