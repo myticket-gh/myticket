@@ -13,6 +13,7 @@ export type WaOutboxItem = {
   status: "pending" | "sent";
   imageUrl?: string;
   message?: WaOutbound;
+  inboundId?: string;
 };
 
 type Bag = { items: WaOutboxItem[] };
@@ -66,6 +67,23 @@ export async function enqueueTicketLink(input: {
     message,
   });
   await persistWhatsappOutbox({ reference: input.reference, to: input.to, body, template }).catch(() => undefined);
+}
+
+/** One set of replies per inbound message id. A retry of that id does not queue them again. */
+export async function enqueueReplies(inboundId: string, to: string, messages: WaOutbound[]) {
+  if (bag().items.some((item) => item.inboundId === inboundId)) return;
+  for (const message of messages) {
+    bag().items.push({
+      id: crypto.randomUUID(),
+      reference: "",
+      template: message.template,
+      to,
+      body: message.text,
+      status: "pending",
+      inboundId,
+      message,
+    });
+  }
 }
 
 export async function enqueueNotice(input: { to: string; body: string; template: string }) {

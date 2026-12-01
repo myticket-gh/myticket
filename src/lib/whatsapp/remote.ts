@@ -2,7 +2,10 @@ import { isLocalPreview } from "@/lib/checkout/memory";
 import { checkRateLimit } from "@/lib/rate-limit/check";
 import { createServiceClient } from "@/lib/supabase/server";
 
-import { readSessions, rememberInbox, writeSession, type WaSession } from "./session";
+import { enqueueNotice, enqueueReplies } from "./outbox";
+import { type WaOutbound } from "./outbound";
+import { forgetInbox, readSessions, rememberInbox, writeSession, type WaSession } from "./session";
+import { WHATSAPP_TEMPLATES } from "./templates";
 
 export type CatalogueTier = {
   id: string;
@@ -24,6 +27,27 @@ export type CatalogueEvent = {
 function service() {
   if (isLocalPreview()) return null;
   return createServiceClient();
+}
+
+const rateNotices = new Set<string>();
+
+export function resetWhatsappRateNotices() {
+  rateNotices.clear();
+}
+
+type SessionClaim =
+  | { ok: true; session: WaSession | null; version: number }
+  | { ok: false; error: string };
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (typeof value === "string") {
+    try {
+      return asRecord(JSON.parse(value));
+    } catch {
+      return null;
+    }
+  }
+  return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
 }
 
 /** Local preview remembers the message id in memory. Otherwise the inbox table dedupes it. */
@@ -59,23 +83,97 @@ export async function whatsappRateOk(phone: string): Promise<boolean> {
 }
 
 export async function loadWhatsappSession(phone: string): Promise<WaSession | null> {
-  const local = readSessions().find((session) => session.phone === phone) ?? null;
   const supabase = service();
-  if (!supabase) return local;
+  if (!supabase) return readSessions().find((session) => session.phone === phone) ?? null;
   const { data, error } = await supabase.from("whatsapp_sessions").select("state").eq("phone", phone).maybeSingle();
-  if (error || !data || typeof data.state !== "object" || !data.state) return local;
-  return data.state as WaSession;
+  if (error) throw new Error("whatsapp_session_load_failed");
+  const state = asRecord(data?.state);
+  return state ? (state as WaSession) : null;
 }
 
-export async function saveWhatsappSession(session: WaSession) {
-  writeSession(session);
+export async function claimWhatsappSession(phone: string, owner: string): Promise<SessionClaim> {
+  const supabase = service();
+  if (!supabase) {
+    return { ok: true, session: readSessions().find((session) => session.phone === phone) ?? null, version: 0 };
+  }
+  const { data, error } = await supabase.rpc("claim_whatsapp_session", { p_phone: phone, p_owner: owner });
+  if (error) throw new Error("whatsapp_session_claim_failed");
+  const row = asRecord(data);
+  if (row?.ok !== true) return { ok: false, error: typeof row?.error === "string" ? row.error : "claim_failed" };
+  const state = asRecord(row.state);
+  return { ok: true, session: state ? (state as WaSession) : null, version: Number(row.version ?? 0) };
+}
+
+export async function saveWhatsappSession(session: WaSession, expectedVersion = 0, owner = "") {
+  const supabase = service();
+  if (!supabase) {
+    writeSession(session);
+    return { ok: true as const };
+  }
+  if (!owner) {
+    const { error } = await supabase.from("whatsapp_sessions").upsert({
+      phone: session.phone,
+      state: session,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) throw new Error("whatsapp_session_save_failed");
+    return { ok: true as const };
+  }
+  const { data, error } = await supabase.rpc("save_whatsapp_session", {
+    p_phone: session.phone,
+    p_state: session,
+    p_version: expectedVersion,
+    p_owner: owner,
+  });
+  if (error) throw new Error("whatsapp_session_save_failed");
+  const row = asRecord(data);
+  if (row?.ok === true) return { ok: true as const };
+  if (row?.error === "conflict") return { ok: false as const, error: "conflict" as const };
+  throw new Error("whatsapp_session_save_failed");
+}
+
+export async function enqueueWhatsappReplies(inboundId: string, to: string, messages: WaOutbound[]) {
+  const supabase = service();
+  if (!supabase) {
+    await enqueueReplies(inboundId, to, messages);
+    return;
+  }
+  const { error } = await supabase.rpc("enqueue_whatsapp_replies", {
+    p_inbound_id: inboundId,
+    p_to: to,
+    p_messages: messages,
+  });
+  if (error) throw new Error("whatsapp_reply_enqueue_failed");
+}
+
+export async function releaseWhatsappInbox(messageId: string) {
+  forgetInbox(messageId);
   const supabase = service();
   if (!supabase) return;
-  await supabase.from("whatsapp_sessions").upsert({
-    phone: session.phone,
-    state: session,
-    updated_at: new Date().toISOString(),
-  });
+  const { error } = await supabase.rpc("release_whatsapp_inbox", { p_message_id: messageId });
+  if (error) throw new Error("whatsapp_inbox_release_failed");
+}
+
+export async function notifyWhatsappRateLimit(phone: string) {
+  const text = "You're sending messages too quickly. Wait a few minutes, then try again.";
+  const supabase = service();
+  if (!supabase) {
+    if (rateNotices.has(phone)) return;
+    rateNotices.add(phone);
+    await enqueueNotice({ to: phone, body: text, template: WHATSAPP_TEMPLATES.rateLimit });
+    return;
+  }
+  const { error } = await supabase.rpc("note_whatsapp_rate_limit", { p_phone: phone });
+  if (error) throw new Error("whatsapp_rate_limit_failed");
+}
+
+/** True when the database, not the in-memory sessions, owns the warning. */
+export async function queueRemoteHoldWarnings(now: number): Promise<boolean> {
+  const supabase = service();
+  if (!supabase) return false;
+  const { error } = await supabase.rpc("queue_whatsapp_hold_warnings", { p_now: new Date(now).toISOString() });
+  if (error) throw new Error("whatsapp_hold_warning_failed");
+  return true;
 }
 
 export async function sessionByReference(reference: string): Promise<WaSession | null> {
@@ -113,27 +211,33 @@ export async function persistWhatsappOutbox(item: { reference: string; to: strin
   });
 }
 
-export async function deliverRemoteWhatsappOutbox(send: (to: string, body: string) => Promise<boolean>) {
+export async function deliverRemoteWhatsappOutbox(
+  send: (to: string, body: string, message?: WaOutbound) => Promise<boolean>,
+) {
   const supabase = service();
   if (!supabase) return;
-  try {
-    const { data, error } = await supabase
-      .from("outbox_messages")
-      .select("id, payload")
-      .eq("channel", "whatsapp")
-      .eq("status", "pending")
-      .limit(20);
-    if (error || !Array.isArray(data)) return;
-    for (const row of data) {
-      const payload = row.payload as { to?: unknown; body?: unknown } | null;
-      const to = typeof payload?.to === "string" ? payload.to : "";
-      const body = typeof payload?.body === "string" ? payload.body : "";
-      if (!to || !body) continue;
-      if (!(await send(to, body))) continue;
-      await supabase.from("outbox_messages").update({ status: "sent" }).eq("id", row.id);
+  const owner = crypto.randomUUID();
+  const { data, error } = await supabase.rpc("claim_whatsapp_outbox", { p_limit: 20, p_owner: owner });
+  if (error) throw new Error("whatsapp_outbox_claim_failed");
+  const rows = Array.isArray(data) ? data : [];
+  for (const row of rows) {
+    const record = asRecord(row);
+    const payload = asRecord(record?.payload);
+    const id = typeof record?.id === "string" ? record.id : "";
+    const to = typeof payload?.to === "string" ? payload.to : "";
+    const body = typeof payload?.body === "string" ? payload.body : "";
+    const message = asRecord(payload?.message) as WaOutbound | null;
+    let ok = false;
+    if (id && to && body) {
+      try {
+        ok = await send(to, body, message ?? undefined);
+      } catch {
+        ok = false;
+      }
     }
-  } catch {
-    /* A send problem must not fail the rest of the minute worker. */
+    if (!id) continue;
+    const finished = await supabase.rpc("finish_whatsapp_outbox", { p_id: id, p_ok: ok, p_owner: owner });
+    if (finished.error) throw new Error("whatsapp_outbox_finish_failed");
   }
 }
 

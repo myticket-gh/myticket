@@ -23,5 +23,5 @@ export async function deliverWhatsappOutbox() {
     if (result === "failed") continue;
     markWhatsappOutboxSent(item.id);
   }
-  await deliverRemoteWhatsappOutbox(async (to, body) => (await graphSend(to, body)) === "sent");
+  await deliverRemoteWhatsappOutbox(async (to, body, message) => (await graphSend(to, body, message)) === "sent");
 }

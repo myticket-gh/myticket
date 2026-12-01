@@ -4,11 +4,16 @@ import { checkoutLinkForOrder, claimFree, placeHold, redeemCoupon, simulateLocal
 import { memoryStore } from "@/lib/checkout/memory";
 import { quoteOrder } from "@/lib/fees/quote";
 import { allowAction } from "@/lib/rate-limit/memory";
+import { readWebhookBody } from "@/lib/whatsapp/body";
+import { deliverWhatsappOutbox } from "@/lib/whatsapp/deliver";
 import { readWhatsappMessages } from "@/lib/whatsapp/inbound";
 import {
   acceptWhatsappInbox,
+  claimWhatsappSession,
+  enqueueWhatsappReplies,
   loadWhatsappCatalogue,
-  loadWhatsappSession,
+  notifyWhatsappRateLimit,
+  releaseWhatsappInbox,
   saveWhatsappSession,
   whatsappRateOk,
   type CatalogueEvent,
@@ -30,7 +35,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const raw = await request.text();
+  const limited = await readWebhookBody(request);
+  if (!limited.ok) return NextResponse.json({ ok: false, error: "too_large" }, { status: 413 });
+  const raw = limited.raw;
   const ok = await whatsappSignatureOk(raw, request.headers.get("x-hub-signature-256"), process.env.WHATSAPP_APP_SECRET);
   if (!ok) return NextResponse.json({ ok: false }, { status: 401 });
 
@@ -45,17 +52,62 @@ export async function POST(request: Request) {
   let replay = false;
   for (const message of messages) {
     if (!whatsappSenderAllowed(message.from)) continue;
-    if (!allowAction(`whatsapp:${message.from}`, 20, 10 * 60 * 1000)) continue;
-    if (!(await whatsappRateOk(message.from))) continue;
-    if ((await acceptWhatsappInbox(message.id, { from: message.from })) === "replay") {
-      replay = true;
+    const memoryOk = allowAction(`whatsapp:${message.from}`, 20, 10 * 60 * 1000);
+    const remoteOk = memoryOk && (await whatsappRateOk(message.from));
+    if (!memoryOk || !remoteOk) {
+      await notifyWhatsappRateLimit(message.from);
       continue;
     }
-    const existing = await loadWhatsappSession(message.from);
-    const next = await takeTurn(existing, { phone: message.from, text: message.text }, depsFor(message.from));
-    await saveWhatsappSession(next.session);
+    try {
+      if ((await acceptWhatsappInbox(message.id, { from: message.from })) === "replay") {
+        replay = true;
+        continue;
+      }
+      await runTurn(message);
+    } catch {
+      await releaseWhatsappInbox(message.id).catch(() => undefined);
+      return NextResponse.json({ ok: false }, { status: 500 });
+    }
+  }
+  try {
+    await deliverWhatsappOutbox();
+  } catch {
+    // A send failure leaves the row pending for the next minute. The turn itself is already saved.
   }
   return NextResponse.json({ ok: true, replay });
+}
+
+async function runTurn(message: { id: string; from: string; text: string }) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const claimed = await claimWhatsappSession(message.from, message.id);
+    if (!claimed.ok) {
+      if (claimed.error === "busy") {
+        await wait(30 * (attempt + 1));
+        continue;
+      }
+      throw new Error("whatsapp_session_claim_failed");
+    }
+    const deps = depsFor(message.from, message.id);
+    await deps.events();
+    const next = await takeTurn(claimed.session, { phone: message.from, text: message.text }, deps);
+    const saved = await saveWhatsappSession(next.session, claimed.version, message.id);
+    if (!saved.ok) {
+      await wait(30 * (attempt + 1));
+      continue;
+    }
+    await enqueueWhatsappReplies(message.id, message.from, next.messages);
+    return;
+  }
+  throw new Error("whatsapp_session_busy");
+}
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function attemptKey(messageId: string, kind: "hold" | "free") {
+  const key = `wa-${kind}-${messageId}`;
+  return key.length >= 16 ? key : `${key}-pad-key`;
 }
 
 function memoryEvents(): CatalogueEvent[] {
@@ -79,7 +131,7 @@ function memoryEvents(): CatalogueEvent[] {
     }));
 }
 
-function depsFor(phone: string) {
+function depsFor(phone: string, messageId: string) {
   const e164 = phone.startsWith("+") ? phone : `+${phone.replace(/\D/g, "")}`;
   let known: CatalogueEvent[] = [];
   const remember = (events: CatalogueEvent[]) => {
@@ -111,7 +163,7 @@ function depsFor(phone: string) {
         eventId: eventOf(tierId)?.id ?? "",
         tierId,
         quantity,
-        idempotencyKey: `wa-hold-${phone}-${tierId}-${quantity}`,
+        idempotencyKey: attemptKey(messageId, "hold"),
         turnstileToken: null,
         remoteIp: null,
         humanCheck: "whatsapp",
@@ -140,7 +192,7 @@ function depsFor(phone: string) {
         name,
         phone: e164,
         phoneAgain: e164,
-        idempotencyKey: `wa-free-${phone}-${tierId}-${quantity}`,
+        idempotencyKey: attemptKey(messageId, "free"),
         turnstileToken: null,
         remoteIp: null,
         humanCheck: "whatsapp",

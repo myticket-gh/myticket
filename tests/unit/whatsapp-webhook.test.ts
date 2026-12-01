@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { POST, GET } from "@/app/api/whatsapp/webhook/route";
 import { memoryStore } from "@/lib/checkout/memory";
+import { resetRateLimits } from "@/lib/rate-limit/memory";
+import { resetWhatsappRateNotices } from "@/lib/whatsapp/remote";
+import { resetWhatsappSessions } from "@/lib/whatsapp/session";
 
 const secret = "whsec_test_only";
 
@@ -35,6 +38,10 @@ function payload(id: string, text: string) {
 describe("whatsapp webhook", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    resetRateLimits();
+    resetWhatsappRateNotices();
+    resetWhatsappSessions();
     memoryStore().holds.length = 0;
   });
 
@@ -68,5 +75,24 @@ describe("whatsapp webhook", () => {
     expect(second.status).toBe(200);
     const again = (await second.json()) as { replay?: boolean };
     expect(again.replay).toBe(true);
+  });
+
+  it("sends the slow-down message once when a phone goes over the limit", async () => {
+    vi.stubEnv("ENVIRONMENT", "local");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubEnv("WHATSAPP_APP_SECRET", secret);
+    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "test-token");
+    vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "109876543210");
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", async (_url: unknown, init?: RequestInit) => {
+      sent.push(String(init?.body ?? ""));
+      return new Response("{}", { status: 200 });
+    });
+    for (let index = 0; index < 22; index += 1) {
+      const response = await POST(signed(payload(`wamid.rate.${index}.limit`, "hello")));
+      expect(response.status).toBe(200);
+    }
+    const notices = sent.filter((body) => /too quickly/i.test(body));
+    expect(notices).toHaveLength(1);
   });
 });

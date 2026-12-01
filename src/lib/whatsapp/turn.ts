@@ -188,10 +188,11 @@ async function chooseName(session: WaSession, text: string, deps: WaDeps) {
   if (!session.tierId || !session.quantity) return finish(session, ["Pick a ticket again."]);
   const held = await deps.hold(session.tierId, session.quantity);
   const orderId = typeof held.orderId === "string" ? held.orderId : "";
-  if (!held.ok || !orderId) return finish(session, ["Those tickets are no longer held. Pick a ticket again."]);
+  const expiresAt = typeof held.expiresAt === "string" ? held.expiresAt : "";
+  const stillHeld = expiresAt.length > 0 && new Date(expiresAt).getTime() > Date.now();
+  if (!held.ok || !orderId || !stillHeld) return finish(session, ["Those tickets are no longer held. Pick a ticket again."]);
   const total = typeof held.buyerTotalPesewas === "number" ? held.buyerTotalPesewas : (deps.quote(session.tierId, session.quantity)?.buyerTotalPesewas ?? 0);
   const quote = deps.quote(session.tierId, session.quantity);
-  const expiresAt = typeof held.expiresAt === "string" ? held.expiresAt : undefined;
   const next = { ...session, step: "review" as const, name: text.trim(), orderId, expiresAt };
   return reviewMessage(next, total, Boolean(quote?.free));
 }
@@ -252,9 +253,12 @@ async function chooseNetwork(session: WaSession, text: string, deps: WaDeps) {
   const paid = await deps.pay(session.orderId, session.name, network, session.momoPhone);
   const reference = typeof paid.reference === "string" ? paid.reference : "";
   if (!paid.ok || !reference) return finish(session, ["The payment could not be started. No money has been taken so far."]);
+  const paidHint = paidWordAllowed()
+    ? "This is a test payment on this computer until Paystack keys are set. No money moves. Reply PAID to mark the test payment successful, or LINK to pay on the website."
+    : "Reply LINK to pay on the website. No money moves until you approve it there.";
   return finish(
     { ...session, step: "wait", reference },
-    ["Approve the prompt on your phone. This is a test payment on this computer until Paystack keys are set. No money moves. Reply PAID to mark the test payment successful, or LINK to pay on the website."],
+    [`Approve the prompt on your phone. ${paidHint}`],
   );
 }
 
@@ -268,7 +272,10 @@ async function waiting(session: WaSession, text: string, deps: WaDeps) {
     return finish({ ...session, step: "network" }, ["There wasn't enough money. No money was taken, and the hold is still here. Send another MoMo number, or reply LINK."]);
   }
   if (upper !== "PAID" || !session.reference || !paidWordAllowed()) {
-    return finish(session, ["Still waiting. Reply PAID for this test payment, or LINK to pay on the website. No money has been taken so far."]);
+    const waiting = paidWordAllowed()
+      ? "Still waiting. Reply PAID for this test payment, or LINK to pay on the website. No money has been taken so far."
+      : "Still waiting. Reply LINK to pay on the website. No money has been taken so far.";
+    return finish(session, [waiting]);
   }
   const marked = await deps.markLocal(session.reference);
   if (!marked.ok) return finish(session, ["That test payment could not be completed."]);

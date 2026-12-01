@@ -1,4 +1,5 @@
 import { enqueueNotice } from "./outbox";
+import { queueRemoteHoldWarnings } from "./remote";
 import { readSessions, writeSession } from "./session";
 import { WHATSAPP_TEMPLATES } from "./templates";
 
@@ -11,6 +12,7 @@ export function holdEndingCopy(expiresAt: string | undefined, now: number, warne
 }
 
 export async function queueHoldWarnings(now = Date.now()) {
+  if (await queueRemoteHoldWarnings(now)) return;
   for (const session of readSessions()) {
     if (!["review", "network", "wait"].includes(session.step)) continue;
     const text = holdEndingCopy(session.expiresAt, now, Boolean(session.holdWarned));

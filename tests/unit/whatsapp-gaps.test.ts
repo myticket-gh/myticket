@@ -196,6 +196,50 @@ describe("whatsapp gaps", () => {
     expect(memoryStore().orders.filter((order) => order.status === "paid")).toHaveLength(0);
   });
 
+  it("does not say tickets are held when the hold has already expired", async () => {
+    vi.stubEnv("ENVIRONMENT", "local");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    const session: WaSession = {
+      phone,
+      optedIn: true,
+      stopped: false,
+      step: "name",
+      tierId: "t-100",
+      quantity: 1,
+      pendingCode: "example-highlife",
+      eventTitle: "Example Highlife",
+    };
+    const past = new Date(Date.now() - 60_000).toISOString();
+    const result = await takeTurn(session, { phone, text: "Ama Mensah" }, {
+      ...deps(),
+      hold: async () => ({ ok: true, orderId: "order-expired", buyerTotalPesewas: 10964, expiresAt: past }),
+    });
+    expect(result.replies.join(" ")).not.toMatch(/held for 10 minutes/i);
+    expect(result.replies.join(" ")).toMatch(/no longer held/i);
+  });
+
+  it("does not mention typing PAID when the test word is off", async () => {
+    vi.stubEnv("ENVIRONMENT", "production");
+    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_example");
+    const session: WaSession = {
+      phone,
+      optedIn: true,
+      stopped: false,
+      step: "network",
+      orderId: "order-paid-off",
+      name: "Ama Mensah",
+    };
+    const waiting = await takeTurn(session, { phone, text: "MTN" }, {
+      ...deps(),
+      pay: async () => ({ ok: true, reference: "ref-paid-off" }),
+    });
+    expect(waiting.replies.join(" ")).not.toMatch(/reply paid/i);
+    expect(waiting.replies.join(" ")).toMatch(/link/i);
+    const still = await takeTurn(waiting.session, { phone, text: "hello" }, deps());
+    expect(still.replies.join(" ")).not.toMatch(/reply paid/i);
+  });
+
   it("warns once when the hold has two minutes left", () => {
     const soon = new Date(Date.now() + 60_000).toISOString();
     expect(holdEndingCopy(soon, Date.now(), false)).toMatch(/2 minutes/i);

@@ -48,3 +48,8 @@ export function rememberInbox(messageId: string): "new" | "replay" {
   seen.add(messageId);
   return "new";
 }
+
+/** Drops a message id so a failed turn can be retried. A successful turn keeps it. */
+export function forgetInbox(messageId: string) {
+  bag().inbox.delete(messageId);
+}
