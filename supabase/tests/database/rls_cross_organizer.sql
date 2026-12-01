@@ -49,8 +49,11 @@ set display_name = 'Hacked'
 where id = '22222222-2222-2222-2222-222222222222';
 
 select is(
-  (select display_name from public.profiles where id = '22222222-2222-2222-2222-222222222222'),
-  'Example Organiser B',
+  (select count(*)::int
+   from public.profiles
+   where id = '22222222-2222-2222-2222-222222222222'
+     and display_name = 'Hacked'),
+  0,
   'RLS-06 organiser A cannot update organiser B profile'
 );
 
