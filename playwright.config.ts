@@ -4,6 +4,8 @@ const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 3100);
 
 export default defineConfig({
   testDir: "./e2e",
+  // Real Turnstile widgets run in playwright.turnstile.config.ts, with Cloudflare's public test keys.
+  testIgnore: "**/turnstile.spec.ts",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

@@ -8,6 +8,8 @@ import { PHONE_HINT } from "@/lib/checkout/phone";
 import { formatCedis } from "@/lib/fees/quote";
 import type { PublicEvent } from "@/lib/events/types";
 
+import { bindTurnstile } from "@/lib/turnstile/widget";
+
 import { readHold, writeHold, type StoredHold } from "./hold";
 
 type Hold = StoredHold;
@@ -30,10 +32,12 @@ export function CheckoutFlow({
   event,
   open,
   onClose,
+  siteKey: siteKeyProp,
 }: {
   event: PublicEvent;
   open: boolean;
   onClose: () => void;
+  siteKey?: string;
 }) {
   const opener = useRef<HTMLButtonElement>(null);
   const [tierId, setTierId] = useState(event.tiers.find((tier) => tier.remaining > 0)?.id ?? event.tiers[0]?.id ?? "");
@@ -51,8 +55,9 @@ export function CheckoutFlow({
   const [leftMs, setLeftMs] = useState(0);
   const [announced, setAnnounced] = useState("");
   const [waiting, setWaiting] = useState<{ reference: string; mode: string } | null>(null);
+  const [turnstileNonce, setTurnstileNonce] = useState(0);
   const errorId = useId();
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const siteKey = siteKeyProp || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const tier = event.tiers.find((item) => item.id === tierId);
   const free = (tier?.pricePesewas ?? 0) === 0;
   const maxQty = useMemo(() => {
@@ -115,6 +120,7 @@ export function CheckoutFlow({
     };
     setBusy(false);
     if (!body.ok || !body.holdId || !body.orderId || !body.expiresAt) {
+      setTurnstileNonce((value) => value + 1);
       setError(body.message || "Something went wrong. Try again in a moment.");
       return;
     }
@@ -199,6 +205,7 @@ export function CheckoutFlow({
     };
     setBusy(false);
     if (!body.ok || !body.reference) {
+      setTurnstileNonce((value) => value + 1);
       setError(body.message || "Something went wrong. Try again in a moment.");
       return;
     }
@@ -236,6 +243,7 @@ export function CheckoutFlow({
     const body = (await response.json()) as { ok?: boolean; message?: string; reference?: string };
     setBusy(false);
     if (!body.ok || !body.reference) {
+      setTurnstileNonce((value) => value + 1);
       setError(body.message || "Something went wrong. Try again in a moment.");
       return;
     }
@@ -339,10 +347,10 @@ export function CheckoutFlow({
                 <input value={phoneAgain} onChange={(event) => setPhoneAgain(event.target.value)} autoComplete="tel" inputMode="tel" required aria-describedby={errorId} />
               </label>
               <p className="meta">WhatsApp confirmation comes in a later update. For now, type the number twice.</p>
-              <Turnstile siteKey={siteKey} />
+              <Turnstile siteKey={siteKey} resetKey={turnstileNonce} />
             </>
           ) : (
-            <Turnstile siteKey={siteKey} />
+            <Turnstile siteKey={siteKey} resetKey={turnstileNonce} />
           )}
           </div>
           {free ? (
@@ -421,7 +429,7 @@ export function CheckoutFlow({
               ))}
             </fieldset>
           ) : null}
-          <Turnstile siteKey={siteKey} />
+          <Turnstile siteKey={siteKey} resetKey={turnstileNonce} />
           </div>
           <div className="sheet-action">
             <button className="btn btn-primary" type="submit" disabled={busy} aria-busy={busy}>
@@ -498,15 +506,53 @@ function GuestFields({
   );
 }
 
-function Turnstile({ siteKey }: { siteKey: string | undefined }) {
+function Turnstile({ siteKey, resetKey }: { siteKey: string | undefined; resetKey: number }) {
+  const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!siteKey || document.querySelector("script[data-turnstile]")) return;
-    const script = document.createElement("script");
-    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
-    script.async = true;
-    script.dataset.turnstile = "true";
-    document.body.appendChild(script);
-  }, [siteKey]);
+    if (!siteKey || !host.current) return;
+    let cancel = false;
+    let bound: { remove: () => void } | null = null;
+    const mount = () => {
+      const api = window.turnstile;
+      if (cancel || bound || !api || !host.current) return;
+      bound = bindTurnstile(host.current, siteKey, api);
+    };
+    const script = ensureTurnstileScript(mount);
+    if (window.turnstile) mount();
+    return () => {
+      cancel = true;
+      script?.removeEventListener("load", mount);
+      bound?.remove();
+    };
+  }, [siteKey, resetKey]);
   if (!siteKey) return null;
-  return <div className="cf-turnstile" data-sitekey={siteKey} />;
+  return <div ref={host} className="cf-turnstile" />;
+}
+
+function ensureTurnstileScript(onReady: () => void): HTMLScriptElement | null {
+  const existing = document.querySelector<HTMLScriptElement>("script[data-turnstile]");
+  if (existing) {
+    if (!window.turnstile) existing.addEventListener("load", onReady);
+    return existing;
+  }
+  const script = document.createElement("script");
+  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+  script.async = true;
+  script.dataset.turnstile = "true";
+  script.addEventListener("load", onReady);
+  document.head.appendChild(script);
+  return script;
+}
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        container: unknown,
+        options: { sitekey: string; "expired-callback"?: () => void; "error-callback"?: () => void },
+      ) => string;
+      reset: (id: string) => void;
+      remove: (id: string) => void;
+    };
+  }
 }

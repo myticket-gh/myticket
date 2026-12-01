@@ -84,6 +84,8 @@ describe("pack purchase", () => {
       email: "organiser@example.test",
     });
     expect(again.ok && again.replay).toBe(true);
+    if (!again.ok || !("authorizationUrl" in again)) throw new Error("replay omitted the Paystack link");
+    expect(again.authorizationUrl).toBe("https://checkout.paystack.com/pack-unit");
     expect(bodies.filter((call) => call.url.includes("/transaction/initialize"))).toHaveLength(1);
 
     const mismatch = await verifyAndMark(started.reference);

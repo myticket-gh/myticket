@@ -190,6 +190,7 @@ class MemoryStore {
     buyerTotalPesewas: number;
     status: "pending" | "verified";
     key: string;
+    authorizationUrl?: string;
     result?: string;
   }[] = [];
   recipient: { status: "pending" | "verified" | "needs_fix"; name?: string; network?: string; code?: string } | null =
@@ -639,6 +640,7 @@ class MemoryStore {
         replay: true,
         reference: existing.reference,
         amountPesewas: existing.buyerTotalPesewas,
+        authorizationUrl: existing.authorizationUrl,
       };
     }
     const reference = `pk_${crypto.randomUUID().replace(/-/g, "")}`;
@@ -651,6 +653,11 @@ class MemoryStore {
       key,
     });
     return { ok: true as const, replay: false, reference, amountPesewas: quote.buyerTotalPesewas };
+  }
+
+  savePackAuthorization(reference: string, url: string) {
+    const payment = this.packPayments.find((item) => item.reference === reference && item.status === "pending");
+    if (payment && !payment.authorizationUrl) payment.authorizationUrl = url;
   }
 
   markPackPaid(reference: string, amount: number, currency: string) {

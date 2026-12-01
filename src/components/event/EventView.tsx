@@ -74,7 +74,7 @@ export function EventView({ event }: { event: PublicEvent }) {
       <p>
         <a href={`/e/${event.slug}/opengraph-image`}>Share card</a>
       </p>
-      <BuyBar event={event} />
+      <BuyBar event={event} siteKey={process.env.TURNSTILE_SITE_KEY || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
     </main>
   );
 }

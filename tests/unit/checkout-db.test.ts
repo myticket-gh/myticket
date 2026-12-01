@@ -488,6 +488,21 @@ describe.skipIf(!ready)("checkout database", () => {
         select tickets_bought, status from public.organizer_free_ticket_packs where payment_reference = ${reference}
       `;
       expect(pending).toEqual({ tickets_bought: 0, status: "pending_payment" });
+      await sql`select private.save_pack_authorization(${reference}, 'https://checkout.paystack.com/pack-db')`;
+      const [replayPending] = await sql<{ start_pack_payment: { replay: boolean; authorization_url: string | null } }[]>`
+        select private.start_pack_payment(${eventId}::uuid, 50, 'pack-db-key-0000001') as start_pack_payment
+      `;
+      expect(replayPending.start_pack_payment).toMatchObject({
+        replay: true,
+        reference,
+        amount_pesewas: 2856,
+        authorization_url: "https://checkout.paystack.com/pack-db",
+      });
+      const [onePack] = await sql<{ count: string; tickets_bought: number }[]>`
+        select count(*)::text as count, coalesce(sum(tickets_bought), 0)::int as tickets_bought
+        from public.organizer_free_ticket_packs where event_id = ${eventId}
+      `;
+      expect(onePack).toEqual({ count: "1", tickets_bought: 0 });
 
       const [wrong] = await sql<{ mark_pack_paid: { result: string; refund_pesewas?: number } }[]>`
         select private.mark_pack_paid(${reference}, 1, 'GHS') as mark_pack_paid

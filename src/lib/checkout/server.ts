@@ -1,6 +1,6 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { quoteOrder } from "@/lib/fees/quote";
-import { verifyTransaction, chargeTestMobileMoney, initializeTestTransaction, refundTestCharge, networkToProvider, assertPaystackTestSecret } from "@/lib/payments/paystack";
+import { verifyTransaction, chargeTestMobileMoney, initializeTestTransaction, refundTestCharge, networkToProvider, assertPaystackTestSecret, allowedPaystackUrl } from "@/lib/payments/paystack";
 import { recordRefundFailure } from "@/lib/payments/refund-retry";
 import { quotePack } from "@/lib/checkout/packs";
 import { appEnvironment } from "@/lib/runtime-env";
@@ -363,10 +363,15 @@ export async function startPackPurchase(input: {
           secret,
         );
         if (!charged.ok) return { ok: false as const, error: "paystack_missing" };
+        memoryStore().savePackAuthorization(started.reference, charged.authorizationUrl);
         return { ...started, mode: "paystack" as const, authorizationUrl: charged.authorizationUrl };
       } catch {
         return { ok: false as const, error: "paystack_missing" };
       }
+    }
+    const stored = started.authorizationUrl;
+    if (stored && allowedPaystackUrl(stored)) {
+      return { ...started, mode: "paystack" as const, authorizationUrl: stored };
     }
     return { ...started, mode: "paystack" as const };
   }
@@ -394,12 +399,21 @@ export async function startPackPurchase(input: {
         secret,
       );
       if (!charged.ok) return { ok: false as const, error: "paystack_missing" };
-      return { ok: true as const, replay: data.replay === true, reference, amountPesewas, mode: "paystack" as const, authorizationUrl: charged.authorizationUrl };
+      try {
+        await rpc("save_pack_authorization", { p_reference: reference, p_url: charged.authorizationUrl });
+      } catch {
+        // The first request still gets the link. A resubmit reads it back only after this save.
+      }
+      return { ok: true as const, replay: false, reference, amountPesewas, mode: "paystack" as const, authorizationUrl: charged.authorizationUrl };
     } catch {
       return { ok: false as const, error: "paystack_missing" };
     }
   }
-  return { ok: true as const, replay: data.replay === true, reference, amountPesewas, mode: "paystack" as const };
+  const stored = typeof data.authorization_url === "string" ? data.authorization_url : "";
+  if (stored && allowedPaystackUrl(stored)) {
+    return { ok: true as const, replay: true, reference, amountPesewas, mode: "paystack" as const, authorizationUrl: stored };
+  }
+  return { ok: true as const, replay: true, reference, amountPesewas, mode: "paystack" as const };
 }
 
 /** Completes a pack only in local preview, through the same mark function a verified payment uses. */

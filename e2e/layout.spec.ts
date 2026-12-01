@@ -145,6 +145,27 @@ test.describe("size matrix", () => {
       });
       expect(landscapeSplit, "landscape title").toBe(false);
       await expect(page.getByRole("button", { name: "Continue" })).toBeInViewport();
+      const rowUnderBar = await page.evaluate(() => {
+        const button = document.querySelector(".sheet-action .btn-primary");
+        const scroll = document.querySelector(".sheet-scroll");
+        const radios = [...document.querySelectorAll(".sheet input[type='radio']")];
+        if (!(button instanceof HTMLElement) || !(scroll instanceof HTMLElement) || radios.length < 2) return "missing";
+        const bar = button.getBoundingClientRect();
+        const view = scroll.getBoundingClientRect();
+        const second = radios[1].closest("label")?.getBoundingClientRect();
+        if (!second || second.height === 0) return "missing";
+        const secondCutOff = second.top < view.top - 1 || second.bottom > view.bottom + 1;
+        const covered = radios.some((radio) => {
+          const row = radio.closest("label")?.getBoundingClientRect();
+          if (!row || row.height === 0) return false;
+          const top = Math.max(row.top, view.top);
+          const bottom = Math.min(row.bottom, view.bottom);
+          if (bottom - top <= 1) return false;
+          return top < bar.bottom - 1 && bottom > bar.top + 1;
+        });
+        return secondCutOff || covered ? "hidden" : "clear";
+      });
+      expect(rowUnderBar, "landscape ticket row under Continue").toBe("clear");
     });
 
     test(`desktops ${scheme}`, async ({ page, browserName }) => {

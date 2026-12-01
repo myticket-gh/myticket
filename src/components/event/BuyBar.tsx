@@ -9,7 +9,7 @@ import { readHold } from "./hold";
 
 const CheckoutFlow = dynamic(() => import("./CheckoutFlow").then((mod) => mod.CheckoutFlow), { ssr: false });
 
-export function BuyBar({ event }: { event: PublicEvent }) {
+export function BuyBar({ event, siteKey }: { event: PublicEvent; siteKey?: string }) {
   const [open, setOpen] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
 
@@ -51,6 +51,7 @@ export function BuyBar({ event }: { event: PublicEvent }) {
       {open ? (
         <CheckoutFlow
           event={event}
+          siteKey={siteKey}
           open={open}
           onClose={() => {
             setOpen(false);

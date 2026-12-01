@@ -228,7 +228,11 @@
   font-weight: 600;
 }
 
-.form-stack input,
+.form-stack label.choice {
+  flex-direction: row;
+  align-items: center;
+}
+.form-stack input:not([type="radio"]):not([type="checkbox"]),
 .form-stack select,
 .form-stack textarea {
   min-height: 56px;
