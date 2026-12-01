@@ -11,19 +11,30 @@ grant usage on schema extensions to postgres, service_role;
 create extension if not exists pg_cron with schema extensions;
 
 do $net$
+declare
+  net_in_public boolean;
 begin
-  if exists (
+  select exists (
     select 1
     from pg_extension e
     join pg_namespace n on n.oid = e.extnamespace
     where e.extname = 'pg_net' and n.nspname = 'public'
-  ) then
-    begin
-      alter extension pg_net set schema extensions;
-    exception
-      when others then
-        raise notice 'pg_net could not be moved to extensions schema: %', sqlerrm;
-    end;
+  ) into net_in_public;
+
+  if net_in_public then
+    if to_regclass('cron.job') is not null
+       and exists (
+         select 1
+         from cron.job
+         where command ilike '%net.%' or command ilike '%http_post%'
+       )
+    then
+      raise exception
+        'pg_net is in schema public but cron.job references pg_net; unschedule jobs before migration';
+    end if;
+
+    drop extension pg_net;
+    create extension pg_net with schema extensions;
   elsif not exists (select 1 from pg_extension where extname = 'pg_net') then
     create extension pg_net with schema extensions;
   end if;
@@ -117,11 +128,7 @@ set search_path = public
 as $$
 begin
   insert into public.profiles (user_id, display_name, role)
-  values (
-    new.id,
-    coalesce(new.raw_user_meta_data->>'display_name', new.email),
-    'buyer'
-  )
+  values (new.id, coalesce(new.raw_user_meta_data->>'display_name', new.email), 'buyer')
   on conflict (user_id) do nothing;
   return new;
 end;
@@ -214,13 +221,39 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function private.handle_new_user();
 
--- Drop public copies (advisor: no API-callable definer helpers in public)
+-- Drop public definer copies (PostgREST must not expose SECURITY DEFINER in public)
 drop function if exists public.current_profile_id();
 drop function if exists public.is_platform_admin();
 drop function if exists public.organizer_ids_for_profile();
 drop function if exists public.audit_log_insert_svc(uuid, text, text, text, jsonb);
 drop function if exists public.sweep_expired_outbox_leases();
 drop function if exists public.handle_new_user();
+
+-- Thin SECURITY INVOKER wrappers for allowed PostgREST RPC callers only
+create or replace function public.is_platform_admin()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select private.is_platform_admin();
+$$;
+
+create or replace function public.sweep_expired_outbox_leases()
+returns int
+language sql
+volatile
+security invoker
+set search_path = ''
+as $$
+  select private.sweep_expired_outbox_leases();
+$$;
+
+revoke all on function public.is_platform_admin() from public;
+revoke all on function public.sweep_expired_outbox_leases() from public;
+grant execute on function public.is_platform_admin() to authenticated;
+grant execute on function public.sweep_expired_outbox_leases() to service_role;
 
 -- Explicit grants: RLS helpers for authenticated only; worker/audit for service_role only
 revoke all on function private.current_profile_id() from public, anon;

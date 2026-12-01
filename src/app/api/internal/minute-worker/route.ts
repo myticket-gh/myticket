@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { createServiceClient } from "@/lib/supabase/server";
+import { sweepExpiredOutboxLeases } from "@/lib/worker/sweep-outbox";
 
 export async function POST(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -24,7 +25,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
   }
 
-  await supabase.rpc("sweep_expired_outbox_leases");
+  try {
+    await sweepExpiredOutboxLeases((fn) => supabase.rpc(fn));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "sweep_failed";
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+  }
 
   return NextResponse.json({ ok: true, heartbeatId: data.id });
 }

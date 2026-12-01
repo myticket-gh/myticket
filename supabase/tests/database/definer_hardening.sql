@@ -1,5 +1,5 @@
 begin;
-select plan(10);
+select plan(15);
 
 create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -31,20 +31,47 @@ select ok(
 );
 
 select ok(
-  to_regprocedure('public.is_platform_admin()') is null,
-  'public.is_platform_admin removed from API schema'
+  to_regprocedure('public.is_platform_admin()') is not null,
+  'public is_platform_admin invoker wrapper exists for PostgREST'
 );
 select ok(
-  to_regprocedure('public.sweep_expired_outbox_leases()') is null,
-  'public.sweep_expired_outbox_leases removed from API schema'
+  to_regprocedure('public.sweep_expired_outbox_leases()') is not null,
+  'public sweep_expired_outbox_leases invoker wrapper exists'
 );
-
-select _rls_test_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1');
+select ok(
+  not has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE'),
+  'anon cannot execute public is_platform_admin wrapper'
+);
+select ok(
+  not has_function_privilege('anon', 'public.sweep_expired_outbox_leases()', 'EXECUTE'),
+  'anon cannot execute public sweep wrapper'
+);
+select ok(
+  not has_function_privilege('authenticated', 'public.sweep_expired_outbox_leases()', 'EXECUTE'),
+  'authenticated cannot execute public sweep wrapper'
+);
+select ok(
+  not (
+    select p.prosecdef
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'is_platform_admin'
+    limit 1
+  ),
+  'public is_platform_admin is not SECURITY DEFINER'
+);
 
 select ok(
   has_function_privilege('authenticated', 'private.current_profile_id()', 'EXECUTE'),
   'authenticated can execute private.current_profile_id for RLS'
 );
+
+select ok(
+  has_function_privilege('authenticated', 'public.is_platform_admin()', 'EXECUTE'),
+  'authenticated can execute public is_platform_admin wrapper'
+);
+
+select _rls_test_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1');
 
 select ok(
   (select count(*)::int from public.events where organizer_id = '44444444-4444-4444-4444-444444444444') >= 1,

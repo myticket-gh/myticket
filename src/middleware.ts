@@ -2,6 +2,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { canAccessAdmin, parseAdminAllowlistEmails } from "@/lib/auth/admin-access";
+import { queryIsPlatformAdminDb } from "@/lib/auth/platform-admin-db";
 import { isProduction } from "@/lib/env";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
@@ -55,13 +56,9 @@ export async function middleware(request: NextRequest) {
     const { data: userData } = await ctx.supabase.auth.getUser();
     const email = userData.user?.email;
 
-    let isPlatformAdminDb = false;
-    if (userData.user) {
-      const { data: dbAdmin, error } = await ctx.supabase.rpc("is_platform_admin");
-      if (!error && dbAdmin === true) {
-        isPlatformAdminDb = true;
-      }
-    }
+    const isPlatformAdminDb = userData.user
+      ? await queryIsPlatformAdminDb((fn) => ctx.supabase.rpc(fn))
+      : false;
 
     const allowed = canAccessAdmin({
       userEmail: email,
