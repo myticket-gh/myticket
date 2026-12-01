@@ -69,3 +69,41 @@ insert into public.orders (id, organizer_id, buyer_profile_id)
 values
   ('88888888-8888-8888-8888-888888888888', '44444444-4444-4444-4444-444444444444', '33333333-3333-3333-3333-333333333333')
 on conflict (id) do nothing;
+
+-- Published example events for the public page. Dates are after December 2026.
+insert into public.events (
+  id, organizer_id, title, slug, status, starts_at, ends_at, venue_name, description,
+  poster_url, is_example, visibility, private_key, published_at
+)
+values
+  ('a1111111-1111-4111-8111-111111111111', '44444444-4444-4444-4444-444444444444',
+   'Example: Highlife Night', 'example-highlife', 'published',
+   '2027-03-20 19:00:00+00', '2027-03-20 23:00:00+00', 'Example Pavilion, Accra',
+   'A sample paid event so you can try checkout. Nothing here is a real show.',
+   '/posters/example-poster.svg', true, 'public', null, now()),
+  ('a2222222-2222-4222-8222-222222222222', '44444444-4444-4444-4444-444444444444',
+   'Example: Free Listening Session', 'example-listening', 'published',
+   '2027-04-04 16:00:00+00', '2027-04-04 18:00:00+00', 'Example Yard, Accra',
+   'A sample free event. Claim a ticket with your phone.',
+   '/posters/example-poster.svg', true, 'public', null, now()),
+  ('a3333333-3333-4333-8333-333333333333', '44444444-4444-4444-4444-444444444444',
+   'Example: Sales ended', 'example-ended', 'published',
+   '2026-01-01 19:00:00+00', '2026-01-01 23:00:00+00', 'Example Hall, Accra',
+   'Sample of an event whose sales have ended.',
+   '/posters/example-poster.svg', true, 'public', null, now()),
+  ('a4444444-4444-4444-8444-444444444444', '44444444-4444-4444-4444-444444444444',
+   'Example: Private listening', 'example-private', 'published',
+   '2027-05-01 19:00:00+00', '2027-05-01 22:00:00+00', 'Example Room, Accra',
+   'Only people with the private link should see the tickets.',
+   '/posters/example-poster.svg', true, 'private', 'example-private-key', now())
+on conflict (id) do nothing;
+
+insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity, admits_count, sort_order)
+values
+  ('b1111111-1111-4111-8111-111111111111', 'a1111111-1111-4111-8111-111111111111', 'General', 10000, 80, 1, 1),
+  ('b1111111-1111-4111-8111-111111111112', 'a1111111-1111-4111-8111-111111111111', 'Regular', 25000, 40, 1, 2),
+  ('b1111111-1111-4111-8111-111111111113', 'a1111111-1111-4111-8111-111111111111', 'Crew of 4', 90000, 10, 4, 3),
+  ('b2222222-2222-4222-8222-222222222222', 'a2222222-2222-4222-8222-222222222222', 'Free entry', 0, 100, 1, 1),
+  ('b3333333-3333-4333-8333-333333333333', 'a3333333-3333-4333-8333-333333333333', 'General', 10000, 10, 1, 1),
+  ('b4444444-4444-4444-8444-444444444444', 'a4444444-4444-4444-8444-444444444444', 'General', 10000, 20, 1, 1)
+on conflict (id) do nothing;
