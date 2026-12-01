@@ -1,3 +1,5 @@
+> **t168u (1 Dec 2026, local only, not pushed):** D-49 is now superseded by D-144 (hold, then Transfer after the event), D-109 and D-127 are reworded, and D-144 to D-155 are added; see `docs-t168/DECISIONS.md` and the t168u section at the end of `PROMPT.txt`. A future spec run must append D-144–D-155 and mark D-49 superseded.
+
 Status: applied on branch `spec/master-spec` (D-01–D-62 kept as they were, including D-49 split-only wording; D-57 given the AT Money note; D-63–D-143 appended; SPEC.md updated). This is the brief that was used.
 
 # Brief for one cloud agent run (spec-only, not a build agent)
