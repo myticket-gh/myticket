@@ -1,8 +1,17 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import {
+  adminMfaRedirectPath,
+  isAdminMfaExemptPath,
+  needsAdminAal2,
+} from "@/lib/auth/admin-mfa";
 import { canAccessAdmin, parseAdminAllowlistEmails } from "@/lib/auth/admin-access";
 import { queryIsPlatformAdminDb } from "@/lib/auth/platform-admin-db";
+import {
+  readCfAccessConfigFromEnv,
+  verifyCloudflareAccessJwt,
+} from "@/lib/cloudflare-access/verify-access-jwt";
 import { isProduction } from "@/lib/env";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
@@ -35,6 +44,13 @@ function createSupabaseForRequest(
   return { supabase, getResponse: () => response };
 }
 
+function countVerifiedTotpFactors(
+  factors: { totp?: { status?: string }[] } | null | undefined,
+): number {
+  const totp = factors?.totp ?? [];
+  return totp.filter((f) => f.status === "verified").length;
+}
+
 export async function middleware(request: NextRequest) {
   if (isProduction() && request.nextUrl.pathname.startsWith("/design-system")) {
     return new NextResponse("Not found", { status: 404 });
@@ -47,6 +63,14 @@ export async function middleware(request: NextRequest) {
   }
 
   if (request.nextUrl.pathname.startsWith("/admin")) {
+    const cfConfig = readCfAccessConfigFromEnv();
+    if (cfConfig) {
+      const jwt = request.headers.get("Cf-Access-Jwt-Assertion");
+      if (!jwt || !(await verifyCloudflareAccessJwt(jwt, cfConfig))) {
+        return new NextResponse("Not found", { status: 404 });
+      }
+    }
+
     const allowlist = parseAdminAllowlistEmails(process.env.ADMIN_ALLOWLIST_EMAILS);
 
     if (!ctx) {
@@ -71,6 +95,20 @@ export async function middleware(request: NextRequest) {
         return NextResponse.redirect(new URL("/auth/sign-in?returnTo=/admin", request.url));
       }
       return new NextResponse("Not found", { status: 404 });
+    }
+
+    const pathname = request.nextUrl.pathname;
+    if (!isAdminMfaExemptPath(pathname)) {
+      const { data: aal, error: aalError } =
+        await ctx.supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aalError || needsAdminAal2(aal?.currentLevel)) {
+        const { data: factors, error: factorsError } = await ctx.supabase.auth.mfa.listFactors();
+        if (factorsError) {
+          return NextResponse.redirect(new URL("/admin/mfa/enroll", request.url));
+        }
+        const target = adminMfaRedirectPath(countVerifiedTotpFactors(factors));
+        return NextResponse.redirect(new URL(target, request.url));
+      }
     }
   }
 

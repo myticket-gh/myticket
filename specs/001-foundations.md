@@ -99,7 +99,22 @@ Runs on **pull_request** and **push** to `spec/master-spec` and `cursor/**` (bud
 
 **Staging Worker (OpenNext):** Build via Workers Builds (`opennextjs-cloudflare build`). In `wrangler.jsonc`: set `keep_vars: true`, `preview_urls: false`, `workers_dev: true`; only `ENVIRONMENT=staging` in `vars` (dashboard runtime vars are not overwritten). **Runtime vars** (Cloudflare dashboard / Workers Builds): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, optional `NEXT_PUBLIC_POSTHOG_KEY`. **Worker secrets** (names only, §14): `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `ADMIN_ALLOWLIST_EMAILS`, etc. Local Wrangler: copy `.dev.vars.example` → `.dev.vars` (gitignored). Non-production branch preview builds are **disabled** in Cloudflare (preview URLs off; owner policy).
 
-**Cloudflare Access (uncertain but recommended):** preview URLs protected so bots cannot scrape staging; owner configures allow list (SPEC §9.4 lesson from SokoChat).
+**Cloudflare Access on admin (code + owner dashboard):** Worker verifies `Cf-Access-Jwt-Assertion` on `/admin/*` when `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` are set (JWT validated with team JWKS via `jose`; if either env is unset, verification is skipped so staging behaves as now). Owner applies these **Zero Trust** settings (do not create via agent):
+
+| Setting | Value |
+|---------|--------|
+| App type | Self-hosted |
+| Application domain | `myticket-staging.theouterspacegh.workers.dev` |
+| Path | `/admin` and `/admin/*` (sub-path protection) |
+| Session duration | Default (e.g. 24h) |
+| Identity providers | One-time PIN (email) |
+| Policy — Action | Allow |
+| Policy — Include | Emails — both owner/admin allow-list addresses (same as `ADMIN_ALLOWLIST_EMAILS`) |
+| Policy — Require | (none beyond PIN for Slice 0) |
+
+Copy the app's **Application AUD** tag into Worker var `CF_ACCESS_AUD` and the team domain (e.g. `yourteam.cloudflareaccess.com`) into `CF_ACCESS_TEAM_DOMAIN`. This gate is **in addition to** Supabase allow-list and admin TOTP (aal2).
+
+**Admin MFA (Slice 0):** Google (or allow-listed) sign-in, then `/admin/mfa/enroll` or `/admin/mfa/verify` until Supabase session reaches **aal2**; fail-closed redirect from other `/admin/*` routes. Email/WhatsApp OTP does not satisfy admin (D-89). Passkey primary UI ships later; TOTP enrol + verify screens use the design system.
 
 **Cron path (locked D-13, D-63):** Supabase `pg_cron` schedules `pg_net.http_post` every minute to `{STAGING_WORKER_URL}/api/internal/minute-worker` with header `Authorization: Bearer {CRON_SECRET}`. Worker validates secret, then may call Supabase service role for outbox lease logic (Slice 0: heartbeat only).
 
@@ -284,7 +299,7 @@ Implementation pattern: Supabase test harness with JWT fixtures for user A/B/C, 
 
 **Admin (D-47, D-89):**
 
-- Google sign-in then **second step**: passkey or TOTP/recovery (Slice 0: passkey + TOTP stub; **email/WhatsApp codes must not satisfy admin**).
+- Google sign-in then **second step**: authenticator app (TOTP, **aal2**) with enrol + verify screens (Slice 0); passkey/recovery UI later (D-89). **Email/WhatsApp codes must not satisfy admin.**
 - Allow-list: only owner profile(s) seeded by owner email — **no self-serve admin**.
 
 **Gate staff (D-120):** personal link + OTP in Slice 3; Slice 0 stores `gate_links` table only.
