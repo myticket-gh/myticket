@@ -65,7 +65,7 @@ do $pol$
 declare t text;
 begin
   foreach t in array array[
-    'payout_accounts','ticket_holds','ledger_accounts','payout_holds','organizer_debts',
+    'payout_accounts','ledger_accounts','payout_holds','organizer_debts',
     'free_pack_usage','organizer_free_ticket_packs','cohost_roles','organizer_verifications','organizer_identities'
   ]
   loop
