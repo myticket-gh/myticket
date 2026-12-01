@@ -159,7 +159,15 @@ Until the Paystack and Turnstile values are set, automated tests use fakes, and 
 - **150 KB.** That budget is our checkout code, not the Next.js runtime that Slice 0 already ships. The build records both numbers.
 - **Slug.** Foundations made slugs unique per organiser. The public link needs one slug worldwide, so this slice adds that.
 
-## 12. Tests
+## 12. Readability
+
+Every screen in this slice uses the theme tokens in `src/styles/tokens.css` (light, dark, and `data-theme`). Body text, placeholders, errors, and badges must clear WCAG 2.2 AA: **4.5:1** for normal text and **3:1** for large text and UI parts, in both themes.
+
+White on the locked Ember fill (`#D9441E`) is only **4.38:1**, and the dark-mode Ember (`#F0643E`) is about **3.18:1**. Primary buttons therefore use Ember Deep `#B93A19` (`--btn-bg`) with white `--btn-fg` (**5.7:1**). Ember itself stays the brand accent. Gold text uses `--gold-ink`. A badge on a gold fill uses `--on-gold` (`#16120E`), which does not flip in dark mode. Text sits on a solid Paper or Ink surface, not on a poster. The share card is a solid Paper card so it stays readable in a light or dark chat.
+
+Playwright runs axe in **light and dark** on the event page, checkout, confirmation, free claim, sales, and organiser screens.
+
+## 13. Tests
 
 - Golden fee tests, including the coupon and Crew of 4 cases.
 - Webhook: forged signature 401, replay no-op, verify required before paid.
