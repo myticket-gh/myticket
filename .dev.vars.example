@@ -1,0 +1,5 @@
+# Copy to .dev.vars (gitignored) for local `wrangler dev` / preview — no real secrets in git
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-local-anon-key
+NEXT_PUBLIC_POSTHOG_KEY=
+ENVIRONMENT=local

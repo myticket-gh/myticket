@@ -6,7 +6,7 @@ My Ticket is an event ticketing website for Ghana (a PWA that works like an app 
 - Tickets are signed QR codes that change every 30 seconds and scan offline at the gate.
 - New organizers' money is held until 24 hours after the event; verified organizers are paid next day.
 
-**Status:** planning. No code has been built yet.
+**Status:** Slice 0 foundations in progress on branch `build/001-foundations` (see `specs/001-foundations.md`).
 
 ## Read this first
 - [`docs/SPEC.md`](docs/SPEC.md): the master spec. Starts with a one-page summary.

@@ -1,0 +1,17 @@
+node_modules
+.next
+.open-next
+.wrangler
+.env
+.env.local
+.dev.vars
+.env*.local
+*.log
+.DS_Store
+.vercel
+dist
+coverage
+.turbo
+supabase/.temp
+tsconfig.tsbuildinfo
+.open-next
