@@ -83,7 +83,7 @@ Global rules: back = previous screen in history; closing a sheet = its parent; d
 | Roles table | m10r | What owner and co-host can do; owner-only rows: date, cancel, Featured, payouts, prices, visibility, WhatsApp sales, scanner unlock |
 | Organiser privacy | m8, m9, m8d | Buyer name and ticket type only; no phone, email or backup code; download = Name, Ticket type, Checked in (m8g and m8d draw the same list behind their sheets since t146u) |
 | Free tickets running out | m0f, s10f, fp1 | Shown when the free 100 is nearly used (D-142, owner t146u: from 90 of the free 100; drawn at 92 of 100), "Add a pack"; packs GH¢ 25.50 / 50.99 / 76.49 / 127.49 include the 1.95% payment fee and aren't refunded |
-| Refund in progress | rp1w (organiser), ad7w (admin), tk7 (buyer) | Ticket price only, "Fees are non-refundable"; buyer timing "usually takes up to 5 working days" is a placeholder until Paystack confirms; tk7 becomes tk3 when sent |
+| Refund in progress | rp1w (organiser), ad7w (admin), tk7 (buyer) | Ticket price only, "Fees are non-refundable"; buyer timing "usually takes up to 5 working days" D-168 MoMo timing; tk7 becomes tk3 when sent |
 | Automatic rules list | ad14 | One row per rule with an on/off switch; rules only approve or hold, never refuse, freeze, cancel or move money; turning a rule off asks for the passkey; automatic actions show as System in the audit log (ad11) |
 | Gate staff link | sc0 | Personal link plus a 6-digit code on first open; no account |
 | Random addresses | s06, s06a, pw1, pw1a, pp1–pp3 (+ `-dt`) | Ticket and refund links use random tokens, never part of the backup code |
