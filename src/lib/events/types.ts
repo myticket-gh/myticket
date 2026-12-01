@@ -20,6 +20,8 @@ export type PublicEvent = {
   status: "published" | "ended" | "cancelled" | "draft";
   privateLocked: boolean;
   capBlocked: boolean;
+  /** D-60. On unless the organiser turned WhatsApp sales off. */
+  whatsappSales: boolean;
   tiers: PublicTier[];
 };
 

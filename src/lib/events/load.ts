@@ -27,6 +27,7 @@ type RemoteEvent = {
   status?: string;
   tiers?: RemoteTier[];
   cap_blocked?: boolean;
+  whatsapp_sales?: boolean;
 };
 
 function mapRemote(data: RemoteEvent): PublicEvent | null {
@@ -46,6 +47,7 @@ function mapRemote(data: RemoteEvent): PublicEvent | null {
       status: "published",
       privateLocked: true,
       capBlocked: false,
+      whatsappSales: false,
       tiers: [],
     };
   }
@@ -72,6 +74,7 @@ function mapRemote(data: RemoteEvent): PublicEvent | null {
     status,
     privateLocked: false,
     capBlocked: Boolean(data.cap_blocked),
+    whatsappSales: data.whatsapp_sales !== false,
     tiers,
   };
 }

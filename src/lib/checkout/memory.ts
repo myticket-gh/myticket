@@ -76,6 +76,7 @@ export type MemoryEvent = {
   visibility: "public" | "private";
   privateKey?: string;
   organizerId: string;
+  whatsappSales?: boolean;
   tiers: Tier[];
 };
 
@@ -171,6 +172,7 @@ function toPublic(event: MemoryEvent, tiers: PublicTier[], capBlocked: boolean):
     status: ended ? "ended" : event.status,
     privateLocked: false,
     capBlocked,
+    whatsappSales: event.whatsappSales !== false,
     tiers,
   };
 }
@@ -271,6 +273,7 @@ class MemoryStore {
         status: "published",
         privateLocked: true,
         capBlocked: false,
+        whatsappSales: false,
         tiers: [],
       };
     }

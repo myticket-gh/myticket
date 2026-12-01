@@ -8,6 +8,8 @@ import { turnstileOk } from "@/lib/turnstile/verify";
 
 import { checkoutMessage } from "./copy";
 import { guestPhone, validEmail, validTicketName } from "./guest";
+import { queueWhatsappTicket } from "@/lib/whatsapp/outbox";
+
 import { isLocalPreview, memoryStore } from "./memory";
 
 type Json = Record<string, unknown>;
@@ -35,14 +37,18 @@ export async function placeHold(input: {
   idempotencyKey: string;
   turnstileToken: string | null;
   remoteIp: string | null;
+  /** Set only by the verified WhatsApp handler. The public checkout route never sets this. */
+  humanCheck?: "turnstile" | "whatsapp";
 }) {
-  const human = await turnstileOk({
-    token: input.turnstileToken,
-    secret: process.env.TURNSTILE_SECRET_KEY,
-    environment: appEnvironment(),
-    remoteIp: input.remoteIp,
-  });
-  if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
+  if (input.humanCheck !== "whatsapp") {
+    const human = await turnstileOk({
+      token: input.turnstileToken,
+      secret: process.env.TURNSTILE_SECRET_KEY,
+      environment: appEnvironment(),
+      remoteIp: input.remoteIp,
+    });
+    if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
+  }
   if (isLocalPreview()) {
     const result = await memoryStore().createHold(input.eventId, input.tierId, input.quantity, input.idempotencyKey);
     return result;
@@ -100,18 +106,21 @@ export async function startPayment(input: {
   remoteIp: string | null;
   callbackOrigin?: string;
   clientAmountPesewas?: number;
+  humanCheck?: "turnstile" | "whatsapp";
 }) {
   if (!validTicketName(input.name)) return { ok: false as const, error: "bad_name", message: message("bad_name") };
   const phone = guestPhone(input.phone);
   if (!phone) return { ok: false as const, error: "bad_phone", message: message("bad_phone") };
   if (!validEmail(input.email)) return { ok: false as const, error: "bad_email", message: message("bad_email") };
-  const human = await turnstileOk({
-    token: input.turnstileToken,
-    secret: process.env.TURNSTILE_SECRET_KEY,
-    environment: appEnvironment(),
-    remoteIp: input.remoteIp,
-  });
-  if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
+  if (input.humanCheck !== "whatsapp") {
+    const human = await turnstileOk({
+      token: input.turnstileToken,
+      secret: process.env.TURNSTILE_SECRET_KEY,
+      environment: appEnvironment(),
+      remoteIp: input.remoteIp,
+    });
+    if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
+  }
 
   const created = isLocalPreview()
     ? memoryStore().createPayment({ ...input, phone })
@@ -190,7 +199,11 @@ export async function simulateLocalPayment(reference: string) {
   if (!isLocalPreview()) return { ok: false as const, error: "not_found" };
   const current = memoryStore().status(reference);
   if (!current?.payment) return { ok: false as const, error: "not_found" };
-  return memoryStore().markPaid(reference, current.payment.amountPesewas, "GHS");
+  const marked = memoryStore().markPaid(reference, current.payment.amountPesewas, "GHS");
+  if (marked.ok && (marked.result === "issued" || marked.result === "late_paid" || marked.result === "duplicate_noop")) {
+    await queueWhatsappTicket(reference);
+  }
+  return marked;
 }
 
 export async function claimFree(input: {
@@ -203,18 +216,21 @@ export async function claimFree(input: {
   idempotencyKey: string;
   turnstileToken: string | null;
   remoteIp: string | null;
+  humanCheck?: "turnstile" | "whatsapp";
 }) {
   if (!validTicketName(input.name)) return { ok: false as const, error: "bad_name", message: message("bad_name") };
   const phone = guestPhone(input.phone);
   const again = guestPhone(input.phoneAgain);
   if (!phone || phone !== again) return { ok: false as const, error: "bad_phone", message: message("bad_phone") };
-  const human = await turnstileOk({
-    token: input.turnstileToken,
-    secret: process.env.TURNSTILE_SECRET_KEY,
-    environment: appEnvironment(),
-    remoteIp: input.remoteIp,
-  });
-  if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
+  if (input.humanCheck !== "whatsapp") {
+    const human = await turnstileOk({
+      token: input.turnstileToken,
+      secret: process.env.TURNSTILE_SECRET_KEY,
+      environment: appEnvironment(),
+      remoteIp: input.remoteIp,
+    });
+    if (!human) return { ok: false as const, error: "turnstile", message: message("turnstile") };
+  }
 
   if (isLocalPreview()) {
     const result = await memoryStore().freeClaim({
@@ -466,6 +482,9 @@ export async function verifyAndMark(reference: string) {
   if (!verified.ok) return verified;
   const marked = await markPaidFromVerify(verified.reference, verified.amountPesewas, verified.currency);
   await refundRecordedCharge(verified.reference, marked);
+  if (marked.ok && (marked.result === "issued" || marked.result === "late_paid" || marked.result === "duplicate_noop")) {
+    await queueWhatsappTicket(verified.reference);
+  }
   return { verified, marked };
 }
 
