@@ -44,13 +44,13 @@ select is((select count(*)::int from public.outbox_messages), 0, 'RLS-05b anon c
 
 select _rls_test_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1');
 
+update public.profiles
+set display_name = 'Hacked'
+where id = '22222222-2222-2222-2222-222222222222';
+
 select is(
-  (with u as (
-    update public.profiles set display_name = 'Hacked'
-    where id = '22222222-2222-2222-2222-222222222222'
-    returning 1
-  ) select count(*)::int from u),
-  0,
+  (select display_name from public.profiles where id = '22222222-2222-2222-2222-222222222222'),
+  'Example Organiser B',
   'RLS-06 organiser A cannot update organiser B profile'
 );
 
