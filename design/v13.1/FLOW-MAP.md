@@ -1766,7 +1766,7 @@ No dead ends and no orphans in v13.1. What is left:
 | Decided (t134u–t141u) | Refunds | Fees are never refunded, in any case (D-122). Refund safety stop when the organiser would owe more than GH¢ 2,000 or the refund needs more than our balance: Refund in progress for the organiser (rp1w), admin (ad7w) and buyer (tk7) (D-130, D-135, D-141). |
 | Decided (t135u) | Rotating QR | Only the normal 30-second rotating QR; no 15-second mode (D-123). |
 | Removed (t138u) | Desktop organiser Messages | The organiser nav item Messages led to a deferred feature and is removed. |
-| Question | Paystack | Manual settlement and how it is triggered; refunds on settled split payments; MoMo refunds to the same wallet; MoMo account-name lookup; refund timing (tk7 says usually up to 5 working days, a placeholder). |
+| Question | Paystack | Manual settlement and how it is triggered; refunds on settled split payments; MoMo refunds to the same wallet; MoMo account-name lookup; refund timing (buyer: up to 14 working days, D-169; Paystack MoMo network 3–5 once sent, D-168); card timing open. |
 | To confirm | Small details | Multi-day passes: transfer cut-off before the first covered session and the per-day refund share (D-113); email-code limits (3 tries, resend after 60 s, D-91). |
 | Fixed (t146u) | m8g, m8d and their -dt frames | The guest list behind the Add guest and Download sheets now matches m8: no buyer phone digits, "Search name or code" (D-118). Free-tickets warning from 90 of 100 recorded (D-142); network name AT Money recorded (D-143). |
 | Spec | Spec PR myticket-gh/myticket #1 | Decisions D-01 to D-155 and the spec body pushed to spec/master-spec in t169u (hold-from-day-one payouts, D-151 to D-155). Not merged. |
