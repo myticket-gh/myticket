@@ -21,13 +21,20 @@ Use these skills when building or reviewing My Ticket. They are a guide, not a r
 - **modal-and-overlay-patterns** — Modals, drawers, bottom sheets, and popovers (checkout prompts, confirmations, MFA, refunds).
 - **animation-performance** — Keep motion inside the frame budget, especially on mid-range phones.
 - **ask-sonner** — Toast notifications with Sonner: setup, styling, and behaviour.
+- **supabase** — Supabase products, docs lookup, and security defaults. Copied verbatim from Supabase.
+- **supabase-postgres-best-practices** — Postgres rules for schema, SQL, RLS, and migrations. Copied verbatim from Supabase.
+- **nextjs-on-cloudflare** — Next.js on Cloudflare Workers. Copied verbatim from Cloudflare. My Ticket stays on OpenNext; see DECISIONS.md.
+- **workers-best-practices** — Production Workers: config, runtime, and platform APIs. Copied verbatim from Cloudflare.
 
 Check every build on phones, iPads (both orientations), laptops, and large desktops, in light and dark mode.
 
-## Not in this folder
+## Official copies
 
-These guides come from official docs, not from files in this folder. Agents should consult them when the work involves those platforms:
+These four folders are verbatim copies of the upstream skill, including `SKILL.md` and reference files. Do not edit them in place. Refresh them from the recorded commit.
 
-- Supabase, including Supabase Postgres best practices: https://supabase.com/docs
-- Cloudflare, including Workers best practices and Wrangler: https://developers.cloudflare.com/workers/ and https://developers.cloudflare.com/workers/wrangler/
-- Next.js on Cloudflare: https://opennext.js.org/cloudflare
+| Skill | Source | Commit |
+| --- | --- | --- |
+| supabase | https://github.com/supabase/agent-skills/tree/c9be0e931b7930f7d02126d04774d904c381e7d7/skills/supabase | `c9be0e931b7930f7d02126d04774d904c381e7d7` (2026-10-02, supabase/agent-skills) |
+| supabase-postgres-best-practices | https://github.com/supabase/agent-skills/tree/c9be0e931b7930f7d02126d04774d904c381e7d7/skills/supabase-postgres-best-practices | `c9be0e931b7930f7d02126d04774d904c381e7d7` (2026-10-02, supabase/agent-skills) |
+| nextjs-on-cloudflare | https://github.com/cloudflare/skills/tree/ff191de7d903788eceaf516a514ae7d3b56b924a/skills/nextjs-on-cloudflare | `ff191de7d903788eceaf516a514ae7d3b56b924a` (2026-11-24, cloudflare/skills) |
+| workers-best-practices | https://github.com/cloudflare/skills/tree/ff191de7d903788eceaf516a514ae7d3b56b924a/skills/workers-best-practices | `ff191de7d903788eceaf516a514ae7d3b56b924a` (2026-11-24, cloudflare/skills) |
