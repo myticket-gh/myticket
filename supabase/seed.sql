@@ -1,4 +1,6 @@
 -- Example-labelled sample data only (D-24). Fixed UUIDs for local RLS tests.
+alter table auth.users disable trigger on_auth_user_created;
+
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -58,3 +60,5 @@ insert into public.orders (id, organizer_id, buyer_profile_id)
 values
   ('88888888-8888-8888-8888-888888888888', '44444444-4444-4444-4444-444444444444', '33333333-3333-3333-3333-333333333333')
 on conflict (id) do nothing;
+
+alter table auth.users enable trigger on_auth_user_created;

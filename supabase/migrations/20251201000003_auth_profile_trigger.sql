@@ -6,7 +6,8 @@ set search_path = public
 as $$
 begin
   insert into public.profiles (user_id, display_name, role)
-  values (new.id, coalesce(new.raw_user_meta_data->>'display_name', new.email), 'buyer');
+  values (new.id, coalesce(new.raw_user_meta_data->>'display_name', new.email), 'buyer')
+  on conflict (user_id) do nothing;
   return new;
 end;
 $$;
