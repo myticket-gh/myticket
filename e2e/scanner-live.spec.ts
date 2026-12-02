@@ -211,7 +211,8 @@ test("shows a rejected scan instead of saying the sync worked", async ({ page, b
   await page.context().setOffline(false);
   await page.getByRole("button", { name: "Sync" }).click();
   await expect(page.getByText(/1 rejected/)).toBeVisible();
-  await expect(page.getByText("Before this phone opened the list")).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Before this phone opened the list");
+  await expect(page.locator("[aria-live='polite']")).toContainText("Before this phone opened the list");
   await expect(page.getByRole("heading", { name: "VALID" })).toHaveCount(0);
   await expect(page.getByText("Synced.")).toHaveCount(0);
 });
@@ -231,7 +232,8 @@ test("says the door link expired instead of saying the phone is offline", async 
   await expireDoor();
   await page.context().setOffline(false);
   await page.getByRole("button", { name: "Sync" }).click();
-  await expect(page.getByText("Sync refused: this door link has expired")).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Sync refused: this door link has expired");
+  await expect(page.locator("[aria-live='polite']")).toContainText("Sync refused: this door link has expired");
   await expect(page.getByText("Still offline.")).toHaveCount(0);
   await axe(page);
 });
@@ -247,7 +249,8 @@ test("an online scan shows a refused door instead of a green result", async ({ p
   await expireDoor();
   await page.getByLabel("Ticket code").fill(qr);
   await page.getByRole("button", { name: "Check ticket" }).click();
-  await expect(page.getByText("Sync refused: this door link has expired")).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Sync refused: this door link has expired");
+  await expect(page.locator("[aria-live='polite']")).toContainText("Sync refused: this door link has expired");
   await expect(page.getByRole("heading", { name: "VALID" })).toHaveCount(0);
   await expect(page.getByText("Still offline.")).toHaveCount(0);
   await axe(page);
@@ -306,4 +309,5 @@ test("the next scan is announced without the previous rejected sync", async ({ p
   await expect(page.getByRole("heading", { name: "ALREADY SCANNED" })).toBeVisible();
   await expect(page.getByRole("status")).not.toContainText(/rejected/i);
   await expect(page.getByText(/1 rejected/)).toBeVisible();
+  await axe(page);
 });

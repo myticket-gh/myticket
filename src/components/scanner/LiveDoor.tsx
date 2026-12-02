@@ -72,6 +72,7 @@ export function LiveDoor({ token }: { token: string }) {
   const [scans, setScans] = useState<StoredScan[]>([]);
   const [lock, setLock] = useState<BackupLock>({ wrong: 0, lockedUntil: null });
   const [note, setNote] = useState("");
+  const [syncNote, setSyncNote] = useState("");
   const [ready, setReady] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -117,7 +118,7 @@ export function LiveDoor({ token }: { token: string }) {
   type SyncBody = { accepted: number; rejected: number; scans: Array<{ clientScanId?: string; admitted?: boolean; reason?: string }> };
 
   function showRefusedScan(reason: string) {
-    setNote(reason);
+    setSyncNote(reason);
     setVerdict((current) => ({
       kind: "invalid",
       title: "REJECTED",
@@ -134,7 +135,7 @@ export function LiveDoor({ token }: { token: string }) {
   function showSyncResult(result: SyncBody) {
     if (result.rejected > 0) {
       const reasons = [...new Set(result.scans.filter((scan) => scan.admitted === false && scan.reason).map((scan) => scan.reason))];
-      setNote(`${result.accepted} accepted, ${result.rejected} rejected. ${reasons.join(", ")}`);
+      setSyncNote(`${result.accepted} accepted, ${result.rejected} rejected. ${reasons.join(", ")}`);
       const screen = result.scans.find((scan) => scan.clientScanId === lastScanRef.current);
       if (screen && screen.admitted === false) {
         setVerdict((current) => ({
@@ -151,7 +152,7 @@ export function LiveDoor({ token }: { token: string }) {
       }
       return;
     }
-    setNote("Synced.");
+    setSyncNote("Synced.");
   }
 
   function showSyncError(error: unknown, keepLocalAdmit: boolean) {
@@ -159,7 +160,7 @@ export function LiveDoor({ token }: { token: string }) {
       showRefusedScan(error.message);
       return;
     }
-    if (!keepLocalAdmit) setNote("Still offline.");
+    if (!keepLocalAdmit) setSyncNote("Still offline.");
   }
 
   async function pushScans(): Promise<SyncBody> {
@@ -288,8 +289,9 @@ export function LiveDoor({ token }: { token: string }) {
         {verdict
           ? `${verdict.reason}${verdict.holderName ? `. ${verdict.holderName}` : ""}${verdict.phoneLast4 ? `. Phone ending ${verdict.phoneLast4}` : ""}${verdict.firstScannedAt ? `. First scan ${verdict.firstScannedAt}` : ""}`
           : note || (pack ? "Point the camera, or look the guest up." : "The code was shown once to the organiser.")}
-        {verdict && note ? ` ${note}` : ""}
       </p>
+      {syncNote ? <p aria-live="polite">{syncNote}</p> : null}
+      {verdict && note ? <p aria-live="polite">{note}</p> : null}
       {!pack ? (
         <form onSubmit={(event) => void redeem(event)}>
           <label>
