@@ -616,6 +616,75 @@ test("an offline batch keeps the guest on screen when the server lists someone e
   await expect(page.locator("main [role='alert']")).not.toContainText("王伟");
 });
 
+async function stubSync(page: Page, status: number | "network") {
+  await page.evaluate((code) => {
+    const original = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes("/api/gate/sync")) {
+        if (code === "network") return Promise.reject(new TypeError("Failed to fetch"));
+        return Promise.resolve(new Response(JSON.stringify({ ok: false, error: code === 401 ? "expired" : "unavailable" }), { status: code }));
+      }
+      return original(input, init);
+    };
+  }, status);
+}
+
+test("a server hiccup keeps the scan queued and says it will retry", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await openDoor(page);
+  await stubSync(page, 503);
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await expect(page.getByText(/will retry/i)).toBeVisible();
+  await page.reload();
+  expect(await admittedCount(page)).toBe(1);
+  await expect(page.getByRole("heading", { name: "REJECTED" })).toHaveCount(0);
+});
+
+test("a rate limit keeps the scan queued and says it will retry", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await openDoor(page);
+  await stubSync(page, 429);
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await expect(page.getByText(/will retry/i)).toBeVisible();
+  expect(await admittedCount(page)).toBe(1);
+});
+
+test("a dropped network keeps the scan queued and says it will retry", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await openDoor(page);
+  await stubSync(page, "network");
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await expect(page.getByText(/will retry/i)).toBeVisible();
+  expect(await admittedCount(page)).toBe(1);
+});
+
+test("a real door refusal is final and is not queued for retry", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await openDoor(page);
+  await stubSync(page, 401);
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.locator("main [role='alert']")).toContainText("Sync refused: this door link has expired");
+  await expect(page.getByText(/will retry/i)).toHaveCount(0);
+  await page.reload();
+  expect(await admittedCount(page)).toBe(0);
+});
+
 test("a door verdict does not combine status with assertive", async ({ page, browserName }) => {
   test.skip(browserName !== "webkit", "the phone check runs on WebKit");
   test.setTimeout(120_000);
