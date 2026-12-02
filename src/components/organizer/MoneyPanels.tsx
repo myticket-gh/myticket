@@ -59,13 +59,20 @@ export function PayoutHistoryList({ rows }: { rows: EventMoneyRow[] }) {
           <div className="money-history-main">
             <p className="money-history-title">{row.title}</p>
             <p className="meta">
-              {new Date(row.startsAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} ·{" "}
-              {row.ticketsSold} ticket{row.ticketsSold === 1 ? "" : "s"}
-              {row.reconcileMismatch ? " · needs review" : ""}
+              {new Date(row.startsAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
+              {row.loadError ? (
+                <span role="alert"> · could not load held amount</span>
+              ) : (
+                <>
+                  {" · "}
+                  {row.ticketsSold} ticket{row.ticketsSold === 1 ? "" : "s"}
+                  {row.reconcileMismatch ? " · needs review" : ""}
+                </>
+              )}
             </p>
           </div>
           <div className="money-history-side">
-            <p className="price">{formatCedis(row.heldPesewas)}</p>
+            <p className="price">{row.loadError ? "—" : formatCedis(row.heldPesewas)}</p>
             <span className={row.status === "held" ? "badge" : "badge"} aria-label={row.status === "held" ? "Held" : row.status}>
               {row.status === "held" ? "Held" : row.status === "paid" ? "Paid" : "In review"}
             </span>

@@ -30,6 +30,7 @@ export type EventMoneyRow = {
   heldPesewas: number;
   status: "held" | "paid" | "in_review";
   reconcileMismatch: boolean;
+  loadError?: boolean;
 };
 
 export function formatHeldRelease(endsAt: string | null | undefined): string {
@@ -147,14 +148,41 @@ export async function loadPayoutHistory(
   const supabase = await createClient();
   const rows: EventMoneyRow[] = [];
   for (const event of events) {
-    const { data } = await supabase.rpc("organizer_event_money", { p_event_id: event.id });
+    const { data, error } = await supabase.rpc("organizer_event_money", { p_event_id: event.id });
+    if (error) {
+      rows.push({
+        eventId: event.id,
+        title: event.title,
+        startsAt: event.startsAt,
+        ticketsSold: 0,
+        heldPesewas: 0,
+        status: "held",
+        reconcileMismatch: false,
+        loadError: true,
+      });
+      continue;
+    }
     const row = data as {
       ok?: boolean;
       held_pesewas?: number;
       tickets_sold?: number;
       reconcile_mismatch?: boolean;
+      error?: string;
     } | null;
-    if (!row?.ok) continue;
+    if (!row?.ok) {
+      if (row?.error === "not_found") continue;
+      rows.push({
+        eventId: event.id,
+        title: event.title,
+        startsAt: event.startsAt,
+        ticketsSold: 0,
+        heldPesewas: 0,
+        status: "held",
+        reconcileMismatch: false,
+        loadError: true,
+      });
+      continue;
+    }
     rows.push({
       eventId: event.id,
       title: event.title,

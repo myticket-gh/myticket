@@ -409,23 +409,23 @@ moneyLedgerSuite(() => {
           '66666666-6666-6666-6666-666666666666'::uuid
         ) as id
       `;
-      const lines = JSON.stringify([
+      const lines = [
         { account_id: clearing[0].id, debit_pesewas: 100, credit_pesewas: 0 },
         { account_id: held[0].id, debit_pesewas: 0, credit_pesewas: 100 },
-      ]);
+      ];
       await sql`
         select private.post_ledger_journal(
-          'test-idem-key-00000001', 'test', null, null, null, null, ${lines}::jsonb
+          'test-idem-key-00000001', 'test', null, null, null, null, ${sql.json(lines)}
         )
       `;
-      const badLines = JSON.stringify([
+      const badLines = [
         { account_id: clearing[0].id, debit_pesewas: 200, credit_pesewas: 0 },
         { account_id: held[0].id, debit_pesewas: 0, credit_pesewas: 200 },
-      ]);
+      ];
       await expect(
         sql`
           select private.post_ledger_journal(
-            'test-idem-key-00000001', 'test', null, null, null, null, ${badLines}::jsonb
+            'test-idem-key-00000001', 'test', null, null, null, null, ${sql.json(badLines)}
           )
         `,
       ).rejects.toMatchObject({ code: "23505" });

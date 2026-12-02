@@ -235,6 +235,7 @@
 .money-held-amount {
   font-size: clamp(28px, 7vw, 36px);
   margin: 8px 0;
+  overflow-wrap: anywhere;
 }
 
 .money-progress {
