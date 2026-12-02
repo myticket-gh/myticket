@@ -9,9 +9,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 
 import { shouldCaptureAnalytics, type ConsentState } from "@/lib/analytics/consent";
-import { initPostHog, trackPageview } from "@/lib/analytics/posthog";
+import { isSecretTicketPath, noteTicketPage, ticketPageSeen } from "@/lib/analytics/sanitize-url";
+import { initPostHog, neutralizeAnalytics, trackPageview } from "@/lib/analytics/posthog";
 import { initSentry } from "@/lib/analytics/sentry";
 
 const STORAGE_KEY = "myticket_consent";
@@ -27,6 +29,7 @@ const AnalyticsContext = createContext<Ctx | null>(null);
 export function AnalyticsProvider({ children }: { children: ReactNode }) {
   const [consent, setConsentState] = useState<ConsentState>("unknown");
   const [ready, setReady] = useState(false);
+  const pathname = usePathname() ?? "";
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -44,11 +47,16 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!shouldCaptureAnalytics(consent)) return;
+    noteTicketPage(pathname);
+    if (ticketPageSeen()) {
+      neutralizeAnalytics();
+      return;
+    }
+    if (!shouldCaptureAnalytics(consent) || isSecretTicketPath(pathname)) return;
     initPostHog();
     initSentry();
-    trackPageview(window.location.href);
-  }, [consent]);
+    trackPageview(window.location.href, document.referrer);
+  }, [consent, pathname]);
 
   const value = useMemo(() => ({ consent, ready, setConsent }), [consent, ready, setConsent]);
 

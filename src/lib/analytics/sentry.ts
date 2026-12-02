@@ -1,4 +1,4 @@
-import { sanitizeUrlForAnalytics } from "./sanitize-url";
+import { isSecretTicketPath, scrubAnalyticsEvent, scrubSentryBreadcrumb, ticketPageSeen } from "./sanitize-url";
 
 export function initSentry(): void {
   const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
@@ -9,10 +9,18 @@ export function initSentry(): void {
       dsn,
       tracesSampleRate: 0,
       beforeSend(event) {
-        if (event.request?.url) {
-          event.request.url = sanitizeUrlForAnalytics(event.request.url);
+        if (ticketPageSeen()) return null;
+        const clean = scrubAnalyticsEvent(event);
+        const url = clean.request?.url ?? "";
+        try {
+          if (isSecretTicketPath(new URL(url, "https://myticket.gh").pathname)) return null;
+        } catch {
+          /* Keep the scrubbed event when the URL cannot be parsed. */
         }
-        return event;
+        return clean;
+      },
+      beforeBreadcrumb(crumb) {
+        return scrubSentryBreadcrumb(crumb);
       },
     });
   });

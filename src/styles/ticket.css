@@ -1,0 +1,128 @@
+.pass-screen {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.pass-grid {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.qr-ring {
+  --p: 100;
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px;
+  border-radius: 20px;
+  background: conic-gradient(#b93a19 calc(var(--p) * 1%), #e7dfd2 0);
+}
+
+.qr-plate {
+  background: #ffffff;
+  color: #16120e;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 12px;
+  line-height: 0;
+}
+
+.qr-plate svg {
+  display: block;
+  width: min(240px, 72vw, 46vh);
+  height: auto;
+  background: #ffffff;
+}
+
+.countdown-num {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  display: inline-block;
+  min-width: 2ch;
+  text-align: right;
+}
+
+.ticket-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ticket-row {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  background: var(--surface);
+  color: var(--ink);
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px var(--field-border);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+}
+
+.ticket-row[aria-current="true"] {
+  box-shadow: inset 0 0 0 2px var(--btn-bg);
+}
+
+.ticket-index {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.ticket-name {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.home-tip ol {
+  padding-left: 1.2rem;
+}
+
+.backup-code {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+}
+
+/* Official badge, unedited. Height matches other buttons. Ratio stays 199:55. 8px clear space on white. */
+.wallet-save {
+  margin: 8px 0;
+  padding: 8px;
+  background: #ffffff;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  line-height: 0;
+}
+
+.wallet-save a {
+  min-height: 56px;
+}
+
+.wallet-save img {
+  display: block;
+  height: 56px;
+  width: auto;
+}
+
+@media (max-height: 420px) {
+  .pass-grid {
+    grid-template-columns: minmax(132px, 180px) minmax(0, 1fr);
+  }
+
+  .qr-plate svg {
+    width: min(160px, 42vh);
+  }
+}
+
+@media (min-width: 768px) {
+  .pass-grid {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}

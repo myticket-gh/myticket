@@ -9,6 +9,7 @@ import { turnstileOk } from "@/lib/turnstile/verify";
 import { checkoutMessage } from "./copy";
 import { guestPhone, validEmail, validTicketName } from "./guest";
 import { paidWordAllowed } from "@/lib/whatsapp/guard";
+import { issueTickets } from "@/lib/tickets/issue";
 import { queueWhatsappTicket } from "@/lib/whatsapp/outbox";
 
 import { isLocalPreview, memoryStore } from "./memory";
@@ -243,6 +244,7 @@ export async function simulateLocalPayment(reference: string) {
   if (!current?.payment) return { ok: false as const, error: "not_found" };
   const marked = memoryStore().markPaid(reference, current.payment.amountPesewas, "GHS");
   if (marked.ok && (marked.result === "issued" || marked.result === "late_paid" || marked.result === "duplicate_noop")) {
+    await issueTickets(reference);
     await queueWhatsappTicket(reference);
   }
   return marked;
@@ -284,7 +286,9 @@ export async function claimFree(input: {
       key: input.idempotencyKey,
     });
     if (!result.ok) return result;
-    return { ok: true as const, reference: `free_${result.orderId}` };
+    const reference = `free_${result.orderId}`;
+    await issueTickets(reference);
+    return { ok: true as const, reference };
   }
   const data = await rpc("free_claim", {
     p_event_id: input.eventId,
@@ -295,7 +299,9 @@ export async function claimFree(input: {
     p_idempotency_key: input.idempotencyKey,
   });
   if (data.ok !== true) return { ok: false as const, error: data.error, message: message(data.error) };
-  return { ok: true as const, reference: `free_${data.order_id}` };
+  const reference = `free_${data.order_id}`;
+  await issueTickets(reference);
+  return { ok: true as const, reference };
 }
 
 export async function paymentStatus(reference: string, alreadyVerified = false): Promise<Record<string, unknown> | null> {
@@ -377,12 +383,22 @@ export async function markPaidFromVerify(reference: string, amount: number, curr
   if (isLocalPreview()) {
     const pack = memoryStore().markPackPaid(reference, amount, currency);
     if (pack) return pack;
-    return memoryStore().markPaid(reference, amount, currency) as Marked;
+    const marked = memoryStore().markPaid(reference, amount, currency) as Marked;
+    await issueIfPaid(reference, marked);
+    return marked;
   }
   if (reference.startsWith("pk_")) {
     return row(await rpc("mark_pack_paid", { p_reference: reference, p_amount: amount, p_currency: currency })) as Marked;
   }
-  return row(await rpc("mark_order_paid", { p_reference: reference, p_amount: amount, p_currency: currency })) as Marked;
+  const marked = row(await rpc("mark_order_paid", { p_reference: reference, p_amount: amount, p_currency: currency })) as Marked;
+  await issueIfPaid(reference, marked);
+  return marked;
+}
+
+async function issueIfPaid(reference: string, marked: Marked) {
+  if (!marked.ok) return;
+  if (marked.result !== "issued" && marked.result !== "late_paid" && marked.result !== "duplicate_noop") return;
+  await issueTickets(reference);
 }
 
 export async function startPackPurchase(input: {

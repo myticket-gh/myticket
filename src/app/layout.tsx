@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   title: "My Ticket",
   description: "Ghana-first event ticketing",
   metadataBase: new URL("https://myticket.gh"),
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "My Ticket", statusBarStyle: "default" },
+  icons: { apple: "/icon-192.png" },
 };
 
 export const viewport: Viewport = {

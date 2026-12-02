@@ -78,6 +78,7 @@ export type MemoryEvent = {
   privateKey?: string;
   organizerId: string;
   whatsappSales?: boolean;
+  fixedQr?: boolean;
   tiers: Tier[];
 };
 
@@ -581,7 +582,12 @@ class MemoryStore {
   freeClaim(input: { eventId: string; tierId: string; quantity: number; name: string; phone: string; key: string }) {
     return this.lock(input.tierId, () => {
       const existing = this.orders.find((order) => order.key === input.key && order.status === "paid");
-      if (existing) return { ok: true, replay: true, orderId: existing.id };
+      if (existing) {
+        if (existing.phone !== input.phone) {
+          return { ok: false, error: "idempotency_conflict", message: checkoutMessage("idempotency_conflict") };
+        }
+        return { ok: true, replay: true, orderId: existing.id };
+      }
       const event = this.events.find((item) => item.id === input.eventId);
       const tier = event?.tiers.find((item) => item.id === input.tierId);
       if (!event || !tier || tier.pricePesewas !== 0) return { ok: false, error: "not_free", message: checkoutMessage("not_free") };

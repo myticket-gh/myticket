@@ -5,6 +5,8 @@ import { retryFailedRefunds } from "@/lib/payments/refund-retry";
 import { bearerMatches } from "@/lib/security/bearer";
 import { createServiceClient } from "@/lib/supabase/server";
 import { sweepExpiredOutboxLeases } from "@/lib/worker/sweep-outbox";
+import { deliverTicketEmail } from "@/lib/tickets/mail";
+import { queueDayOfNudges } from "@/lib/tickets/nudge";
 import { deliverWhatsappOutbox } from "@/lib/whatsapp/deliver";
 import { queueHoldWarnings } from "@/lib/whatsapp/hold";
 
@@ -17,6 +19,8 @@ export async function POST(request: Request) {
   const supabase = createServiceClient();
   if (!supabase) {
     await queueHoldWarnings();
+    await queueDayOfNudges();
+    await deliverTicketEmail();
     await deliverWhatsappOutbox();
     return NextResponse.json({ ok: true, heartbeatId: "dry-run-no-db" });
   }
@@ -43,6 +47,8 @@ export async function POST(request: Request) {
     }
     await retryFailedRefunds();
     await queueHoldWarnings();
+    await queueDayOfNudges();
+    await deliverTicketEmail();
     await deliverWhatsappOutbox();
   } catch (err) {
     const message = err instanceof Error ? err.message : "sweep_failed";

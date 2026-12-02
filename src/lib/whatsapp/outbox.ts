@@ -53,7 +53,7 @@ export async function enqueueTicketLink(input: {
   if (!input.resend && bag().items.some((item) => item.reference === input.reference && item.template === template)) return;
   const body = input.resend
     ? `Your ticket: ${input.path}. This is not a QR code.`
-    : `You're in for ${input.title}. Open your ticket: ${input.path}. This is not a QR code.`;
+    : `You're in for ${input.title}. Open your ticket: ${input.path}. Open it once before you leave home. This is not a QR code.`;
   const imageUrl = input.imageUrl?.startsWith("https://") ? input.imageUrl : undefined;
   const message: WaOutbound = { text: body, template, ...(imageUrl ? { imageUrl } : {}) };
   bag().items.push({

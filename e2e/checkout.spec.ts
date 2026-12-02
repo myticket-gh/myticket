@@ -65,8 +65,8 @@ test.describe("slice 1 checkout", () => {
     await page.getByRole("button", { name: /Pay GH¢/ }).click();
     await page.getByRole("button", { name: "Mark test payment successful" }).click();
     await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
-    await expect(page.getByText("Ama Mensah")).toBeVisible();
-    await expect(page.getByText(/live QR ticket/)).toBeVisible();
+    await expect(page.getByText("Ama Mensah is on the list for")).toBeVisible();
+    await expect(page.locator(".qr-plate svg")).toBeVisible();
     await expectAccessible(page);
     const card = await page.request.get("/e/example-highlife/opengraph-image");
     expect(card.status()).toBe(200);

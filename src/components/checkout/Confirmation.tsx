@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 
+import { TicketPass } from "@/components/ticket/TicketPass";
 import { DUPLICATE_REFUND, LATE_REFUND } from "@/lib/checkout/copy";
 import { formatCedis } from "@/lib/fees/quote";
+import { readTicketPayment, rememberTicketPayment } from "@/lib/tickets/stored-payment";
 
 type Status = {
   found: boolean;
+  offline?: boolean;
   paymentStatus?: string;
   result?: string;
   outcome?: string | null;
@@ -17,23 +20,72 @@ type Status = {
   slug?: string;
 };
 
+function storedPass(reference: string): { title?: string; buyerName?: string } | null {
+  try {
+    const raw = localStorage.getItem(`myticket-pass:${reference}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { title?: string; tickets?: Array<{ holderName?: string }> };
+    if (!parsed.tickets?.length) return null;
+    return { title: parsed.title, buyerName: parsed.tickets[0]?.holderName };
+  } catch {
+    return null;
+  }
+}
+
 export function Confirmation({ reference }: { reference: string }) {
   const [status, setStatus] = useState<Status | null>(null);
 
   useEffect(() => {
     let stop = false;
     let pending = true;
+    function showCachedPass(): boolean {
+      const cached = storedPass(reference);
+      if (!cached) return false;
+      const payment = readTicketPayment(reference);
+      setStatus({
+        found: true,
+        paymentStatus: payment?.paymentStatus ?? "verified",
+        outcome: payment?.outcome ?? undefined,
+        result: payment?.result ?? undefined,
+        buyerTotalPesewas: payment?.buyerTotalPesewas ?? undefined,
+        title: payment?.title ?? cached.title,
+        buyerName: payment?.buyerName ?? cached.buyerName,
+        slug: payment?.slug,
+      });
+      pending = false;
+      return true;
+    }
     async function load() {
-      const response = await fetch(`/api/checkout/status?reference=${encodeURIComponent(reference)}`);
-      if (stop) return;
-      if (!response.ok) {
-        setStatus({ found: false });
+      try {
+        const response = await fetch(`/api/checkout/status?reference=${encodeURIComponent(reference)}`);
+        if (stop) return;
+        if (!response.ok) {
+          if (showCachedPass()) return;
+          setStatus({ found: false });
+          pending = false;
+          return;
+        }
+        const body = (await response.json()) as Status;
+        const waiting = body.paymentStatus === "pending" || body.orderStatus === "pending_payment";
+        if (body.found && !waiting) {
+          rememberTicketPayment(reference, {
+            outcome: body.outcome ?? null,
+            result: body.result ?? null,
+            buyerTotalPesewas: typeof body.buyerTotalPesewas === "number" ? body.buyerTotalPesewas : null,
+            paymentStatus: body.paymentStatus,
+            title: body.title,
+            buyerName: body.buyerName,
+            slug: body.slug,
+          });
+        }
+        setStatus(body);
+        pending = waiting;
+      } catch {
+        if (stop) return;
+        if (showCachedPass()) return;
+        setStatus({ found: false, offline: true });
         pending = false;
-        return;
       }
-      const body = (await response.json()) as Status;
-      setStatus(body);
-      pending = body.paymentStatus === "pending" || body.orderStatus === "pending_payment";
     }
     void load();
     const id = window.setInterval(() => {
@@ -57,8 +109,12 @@ export function Confirmation({ reference }: { reference: string }) {
   if (!status.found) {
     return (
       <main className="screen">
-        <h1>We could not find that payment</h1>
-        <p>Check the link from your checkout page.</p>
+        <h1>{status.offline ? "You're offline" : "We could not find that payment"}</h1>
+        <p>
+          {status.offline
+            ? "Open this link once while you have internet. After that, the ticket stays on this phone."
+            : "Check the link from your checkout page."}
+        </p>
       </main>
     );
   }
@@ -106,7 +162,7 @@ export function Confirmation({ reference }: { reference: string }) {
           ) : (
             <p>Free ticket</p>
           )}
-          <p>The live QR ticket and the ticket email are not ready yet. This page is your confirmation.</p>
+          <TicketPass reference={reference} heading="h2" framed={false} />
         </>
       ) : null}
       {status.slug ? (

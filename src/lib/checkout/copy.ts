@@ -14,6 +14,7 @@ export const CHECKOUT_COPY: Record<string, string> = {
   phone_limit: "This phone already has the maximum of 10 free tickets for this event.",
   allowance: "Free tickets for this event are used up until the host adds a pack.",
   not_free: "This ticket isn't free. Use checkout to pay.",
+  idempotency_conflict: "That checkout was already used for a different phone. Start again.",
   needs_payout: "Paid events need Get paid before they can go live. Free events can publish now.",
   turnstile: "The bot check didn't pass. Try again.",
   paystack_missing: "Paystack test keys aren't set yet, so this payment can't be sent.",
