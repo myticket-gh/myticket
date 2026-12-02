@@ -39,6 +39,8 @@ export default defineConfig({
       TURNSTILE_SECRET_KEY: "",
       ENVIRONMENT: "local",
       ADMIN_ALLOWLIST_EMAILS: "owner@example.com",
+      DATABASE_URL: "postgresql://postgres@127.0.0.1:5432/myticket_e2e",
+      GATE_SYNC_KEY: "local-gate-proof-key-01",
     },
   },
 });

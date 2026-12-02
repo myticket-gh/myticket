@@ -1,5 +1,7 @@
 import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
 
+import { backupCodeHash } from "@/lib/scanner/backup";
+
 import { backupCode, base64UrlToBytes, bytesToBase64Url } from "./codec";
 import { ticketRpc } from "./db";
 import type { IssuedTicket, OrderSnap, StoredTicket } from "./issue-types";
@@ -60,6 +62,7 @@ async function makeRow(order: OrderSnap, seq: number): Promise<StoredTicket> {
   const wrappedKey = await encryptBytes(privateKey);
   const code = backupCode();
   const wrappedCode = await encryptBytes(new TextEncoder().encode(code), wrappedKey.kid);
+  const backupHash = await backupCodeHash(token, code);
   return {
     seq,
     token,
@@ -70,6 +73,7 @@ async function makeRow(order: OrderSnap, seq: number): Promise<StoredTicket> {
     keyId: wrappedKey.kid,
     revocation: 0,
     fixedQr: order.fixedQr,
+    backupCodeHash: backupHash,
   };
 }
 
@@ -178,6 +182,11 @@ async function insertRow(order: OrderSnap, row: StoredTicket): Promise<StoredTic
     p_fixed_qr: row.fixedQr,
   });
   if (data.ok !== true) throw new Error("ticket_insert_failed");
+  const hashed = await ticketRpc<Record<string, unknown>>("set_ticket_backup_hash", {
+    p_token: row.token,
+    p_hash: row.backupCodeHash,
+  });
+  if (hashed.ok !== true) throw new Error("ticket_hash_failed");
   return readStored(data);
 }
 
@@ -195,6 +204,7 @@ function readStored(value: unknown): StoredTicket {
     keyId: String(row.key_id ?? row.keyId ?? ""),
     revocation: Number(row.revocation ?? 0),
     fixedQr: row.fixed_qr === true || row.fixedQr === true,
+    backupCodeHash: String(row.backup_code_hash ?? row.backupCodeHash ?? ""),
   };
 }
 

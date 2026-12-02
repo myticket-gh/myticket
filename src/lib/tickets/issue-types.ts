@@ -42,4 +42,5 @@ export type StoredTicket = {
   keyId: string;
   revocation: number;
   fixedQr: boolean;
+  backupCodeHash: string;
 };

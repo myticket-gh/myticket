@@ -37,12 +37,14 @@ const SECRET_SEGMENT = /^(?:mt_|free_|pk_)[A-Za-z0-9_-]+$|^[A-Za-z0-9_-]{22,}$/;
 
 function redactPath(pathname: string): string {
   const parts = pathname.split("/");
-  if ((parts[1] === "c" || parts[1] === "pass") && parts.length > 2) return `/${parts[1]}/[redacted]`;
+  if ((parts[1] === "c" || parts[1] === "pass" || parts[1] === "gate") && parts.length > 2 && parts[2] !== "example") {
+    return `/${parts[1]}/[redacted]`;
+  }
   return parts.map((part, index) => (index > 0 && SECRET_SEGMENT.test(part) ? "[redacted]" : part)).join("/");
 }
 
 export function isSecretTicketPath(pathname: string): boolean {
-  return pathname === "/c" || pathname.startsWith("/c/") || pathname.startsWith("/pass/") || pathname.startsWith("/tickets/");
+  return pathname === "/c" || pathname.startsWith("/c/") || pathname.startsWith("/pass/") || pathname.startsWith("/tickets/") || pathname.startsWith("/gate/");
 }
 
 export function noteTicketPage(pathname: string): void {
@@ -89,6 +91,54 @@ type AnalyticsEvent = {
 
 const WALK_NODES = 400;
 const WALK_DEPTH = 12;
+const EMAIL_KEY = /@/;
+const PHONE_KEY = /(?:\+233\d{9})|(?:(?<!\d)0\d{9}(?!\d))/;
+const SECRET_KEY = /^(?:token|code|magic|session|reference|ref|pass)$/i;
+
+function sensitiveKey(key: string): boolean {
+  if (SECRET_KEY.test(key) || EMAIL_KEY.test(key) || PHONE_KEY.test(key)) return true;
+  TICKET_VALUE.lastIndex = 0;
+  return TICKET_VALUE.test(key) || SECRET_SEGMENT.test(key);
+}
+
+function putScrubbed(out: Record<string, unknown>, key: string, value: unknown) {
+  let name = sensitiveKey(key) ? "[redacted]" : key;
+  if (name === "[redacted]") {
+    let suffix = 1;
+    while (Object.prototype.hasOwnProperty.call(out, name)) {
+      suffix += 1;
+      name = `[redacted].${suffix}`;
+    }
+  }
+  out[name] = value;
+}
+
+/** Copy an event without throwing. Functions and cycles become a marker, never their source. */
+function safeClone<T>(value: T): T {
+  const seen = new WeakMap<object, unknown>();
+  const walk = (input: unknown): unknown => {
+    if (typeof input === "function" || typeof input === "symbol" || typeof input === "bigint") return "[unclonable]";
+    if (input === null || typeof input !== "object") return input;
+    const cached = seen.get(input);
+    if (cached) return cached;
+    if (input instanceof Date) return new Date(input.getTime());
+    if (Array.isArray(input)) {
+      const copy: unknown[] = [];
+      seen.set(input, copy);
+      for (const item of input) copy.push(walk(item));
+      return copy;
+    }
+    const copy: Record<string, unknown> = {};
+    seen.set(input, copy);
+    for (const [key, item] of Object.entries(input)) copy[key] = walk(item);
+    return copy;
+  };
+  try {
+    return walk(value) as T;
+  } catch {
+    return { message: "[unclonable]" } as T;
+  }
+}
 
 function scrubString(value: string): string {
   if (/^https?:\/\//i.test(value) || value.startsWith("/")) return sanitizeUrlForAnalytics(value);
@@ -103,7 +153,7 @@ export function scrubAnalyticsTree(value: unknown, depth = 0, budget = { left: W
   if (typeof value !== "object" || value === null) return value;
   if (Array.isArray(value)) return value.map((item) => scrubAnalyticsTree(item, depth + 1, budget));
   const out: Record<string, unknown> = {};
-  for (const [key, item] of Object.entries(value)) out[key] = scrubAnalyticsTree(item, depth + 1, budget);
+  for (const [key, item] of Object.entries(value)) putScrubbed(out, key, scrubAnalyticsTree(item, depth + 1, budget));
   return out;
 }
 
@@ -123,12 +173,12 @@ function isTicketApiFetch(crumb: AnalyticsCrumb): boolean {
 /** Drop fetch breadcrumbs for ticket and checkout status calls. Scrub the rest. */
 export function scrubSentryBreadcrumb<T extends AnalyticsCrumb>(crumb: T): T | null {
   if (isTicketApiFetch(crumb)) return null;
-  return scrubAnalyticsTree(structuredClone(crumb)) as T;
+  return scrubAnalyticsTree(safeClone(crumb)) as T;
 }
 
 /** Redact ticket links in every string Sentry would send, then drop ticket API fetches. */
 export function scrubAnalyticsEvent<T extends AnalyticsEvent>(event: T): T {
-  const next = structuredClone(event);
+  const next = safeClone(event);
   if (next.breadcrumbs) {
     next.breadcrumbs = next.breadcrumbs.filter((crumb) => !isTicketApiFetch(crumb));
   }
