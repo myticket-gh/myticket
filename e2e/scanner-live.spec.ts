@@ -717,6 +717,33 @@ test("Checking does not flash Ready before a refusal", async ({ page, browserNam
   expect(headings.slice(checkingAt + 1, rejectedAt)).not.toContain("Ready");
 });
 
+test("an online scan announces the verdict once", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await openDoor(page);
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    const main = document.querySelector("main");
+    let last = main?.querySelector("[role='alert']")?.textContent ?? "";
+    const push = () => {
+      const next = main?.querySelector("[role='alert']")?.textContent ?? "";
+      if (next === last) return;
+      last = next;
+      if (next.trim()) seen.push(next);
+    };
+    if (main) new MutationObserver(push).observe(main, { childList: true, subtree: true, characterData: true });
+    (window as Window & { __announced?: string[] }).__announced = seen;
+  });
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  const announced = await page.evaluate(() => (window as Window & { __announced?: string[] }).__announced ?? []);
+  expect(announced).toHaveLength(1);
+  expect(announced[0]).toContain("Valid ticket");
+  expect(announced[0]).not.toContain("Checking");
+});
+
 test("a door verdict does not combine status with assertive", async ({ page, browserName }) => {
   test.skip(browserName !== "webkit", "the phone check runs on WebKit");
   test.setTimeout(120_000);
