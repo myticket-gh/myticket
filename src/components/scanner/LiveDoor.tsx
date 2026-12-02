@@ -373,13 +373,13 @@ export function LiveDoor({ token }: { token: string }) {
     <main className={`gate ${checking || !verdict ? "" : `gate-${verdict.kind}`}`}>
       <p>{pack ? pack.title : "Staff door"}</p>
       <h1>{checking ? "Checking..." : (verdict?.title ?? (pack ? "Ready" : "Enter the door code"))}</h1>
-      <p role="alert">
-        {checking
-          ? "Checking this ticket"
-          : verdict
-            ? `${verdict.reason}${verdict.holderName ? `. ${verdict.holderName}` : ""}${verdict.phoneLast4 ? `. Phone ending ${verdict.phoneLast4}` : ""}${verdict.firstScannedAt ? `. First scan ${verdict.firstScannedAt}` : ""}`
-            : note || (pack ? "Point the camera, or look the guest up." : "The code was shown once to the organiser.")}
-      </p>
+      {checking || !verdict ? (
+        <p role="status">{checking ? "Checking this ticket" : note || (pack ? "Point the camera, or look the guest up." : "The code was shown once to the organiser.")}</p>
+      ) : (
+        <p role="alert">
+          {`${verdict.reason}${verdict.holderName ? `. ${verdict.holderName}` : ""}${verdict.phoneLast4 ? `. Phone ending ${verdict.phoneLast4}` : ""}${verdict.firstScannedAt ? `. First scan ${verdict.firstScannedAt}` : ""}`}
+        </p>
+      )}
       {syncNote ? (
         syncNote === "Synced." || syncNote === "Still offline." ? <p role="status">{syncNote}</p> : <p>{syncNote}</p>
       ) : null}
