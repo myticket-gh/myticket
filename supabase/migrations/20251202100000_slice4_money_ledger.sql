@@ -23,8 +23,7 @@ create table public.ledger_journals (
   created_at timestamptz not null default now()
 );
 
-truncate table public.ledger_entries;
-truncate table public.ledger_accounts;
+truncate table public.ledger_entries, public.ledger_accounts restart identity cascade;
 
 alter table public.ledger_accounts
   add column kind public.ledger_account_kind not null,
