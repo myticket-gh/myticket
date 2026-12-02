@@ -272,6 +272,20 @@ test("an online scan shows a refused door instead of a green result", async ({ p
   await axe(page);
 });
 
+test("a refused scan is spoken once", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await page.goto(`/gate/${doorToken}`);
+  await page.getByLabel("Door code").fill(doorCode);
+  await page.getByRole("button", { name: "Open this door" }).click();
+  await expect(page.getByRole("heading", { name: "Ready" })).toBeVisible();
+  await expireDoor();
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByText("Sync refused: this door link has expired")).toHaveCount(1);
+});
+
 test("the next scan is announced without the previous rejected sync", async ({ page, browserName }) => {
   test.skip(browserName !== "webkit", "the phone check runs on WebKit");
   test.setTimeout(120_000);
