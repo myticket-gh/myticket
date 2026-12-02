@@ -1,4 +1,4 @@
-import { bytesToBase64Url } from "@/lib/tickets/codec";
+import { base64UrlToBytes, bytesToBase64Url } from "@/lib/tickets/codec";
 
 import type { LocalScan, ScanVerdict } from "./verify";
 
@@ -14,15 +14,36 @@ export type BackupTicket = {
 
 const LOCK_MS = 5 * 60 * 1000;
 
-export async function backupCodeHash(token: string, code: string): Promise<string> {
-  const bytes = new TextEncoder().encode(`${token}\n${code.trim().toUpperCase()}`);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return bytesToBase64Url(new Uint8Array(digest));
+/** PBKDF2-SHA256. One guess measured about 75–100ms on this machine at 600,000 rounds. */
+export const BACKUP_KDF_ITERATIONS = 600_000;
+
+function raw(bytes: Uint8Array): ArrayBuffer {
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}
+
+async function deriveBackup(token: string, code: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
+  const material = await crypto.subtle.importKey(
+    "raw",
+    raw(new TextEncoder().encode(`${token}\n${code.trim().toUpperCase()}`)),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: raw(salt), iterations }, material, 256);
+  return new Uint8Array(bits);
+}
+
+export async function backupCodeHash(token: string, code: string, salt = crypto.getRandomValues(new Uint8Array(16))): Promise<string> {
+  const digest = await deriveBackup(token, code, salt, BACKUP_KDF_ITERATIONS);
+  return `pbkdf2-sha256$${BACKUP_KDF_ITERATIONS}$${bytesToBase64Url(salt)}$${bytesToBase64Url(digest)}`;
 }
 
 export async function backupMatches(stored: string, token: string, code: string): Promise<boolean> {
   if (!stored || !code.trim()) return false;
-  return sameHash(await backupCodeHash(token, code), stored);
+  const [name, rounds, saltText, digest] = stored.split("$");
+  if (name !== "pbkdf2-sha256" || Number(rounds) !== BACKUP_KDF_ITERATIONS || !saltText || !digest) return false;
+  const actual = bytesToBase64Url(await deriveBackup(token, code, base64UrlToBytes(saltText), BACKUP_KDF_ITERATIONS));
+  return sameHash(actual, digest);
 }
 
 function sameHash(left: string, right: string): boolean {
@@ -61,8 +82,8 @@ export async function judgeBackup(input: {
   }
   let match: BackupTicket | null = null;
   for (const ticket of input.tickets) {
-    const candidate = await backupCodeHash(ticket.token, input.code);
-    if (sameHash(candidate, ticket.backupCodeHash) && !ticket.voided) match = ticket;
+    if (ticket.voided) continue;
+    if (await backupMatches(ticket.backupCodeHash, ticket.token, input.code)) match = ticket;
   }
   if (!match) {
     return {
