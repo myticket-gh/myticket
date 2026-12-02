@@ -429,6 +429,43 @@ describe.skipIf(!ready)("scanner database", () => {
     expect(row?.admitted ?? false).toBe(false);
   });
 
+  it("caps a null link expiry at the event end plus 24 hours and rejects sync after that", async () => {
+    await asService(`
+      insert into public.events (id, organizer_id, title, slug, status, ends_at)
+      values ('b2222222-2222-4222-8222-222222222222', '44444444-4444-4444-4444-444444444444', 'Ended', 'ended-night', 'draft', now() - interval '48 hours');
+      select public.create_gate_link(
+        '33333333-3333-3333-3333-333333333333'::uuid,
+        'b2222222-2222-4222-8222-222222222222'::uuid,
+        'Late door',
+        'token-hash-ended',
+        'code-hash-ended',
+        now() + interval '15 minutes',
+        null
+      );
+    `);
+    const [link] = await sql<{ expires_at: Date | null; ends_at: Date }[]>`
+      select link.expires_at, event.ends_at
+      from public.gate_links as link
+      join public.events as event on event.id = link.event_id
+      where link.label = 'Late door'
+    `;
+    expect(link?.expires_at).not.toBeNull();
+    expect(link!.expires_at!.getTime()).toBeLessThanOrEqual(link!.ends_at.getTime() + 24 * 60 * 60 * 1000);
+    await sql.unsafe(`
+      update public.gate_link_secrets
+         set session_hash = 'session-hash-ended', device_hash = 'device-hash-ended', code_hash = null
+       where token_hash = 'token-hash-ended'
+    `);
+    const synced = await asService<Array<{ result: { ok?: boolean } }>>(
+      `select public.sync_gate_scans('session-hash-ended', '{"scans":[]}'::jsonb) as result`,
+    );
+    expect(synced[0]?.result.ok).toBe(false);
+    const packed = await asService<Array<{ result: { ok?: boolean } }>>(
+      `select public.gate_pack('session-hash-ended') as result`,
+    );
+    expect(packed[0]?.result.ok).toBe(false);
+  });
+
   it("refuses the pack after the link is revoked and hides secrets from anon", async () => {
     await asService(`
       select public.revoke_gate_link(
