@@ -96,8 +96,21 @@ async function seedOrganiser(sql: postgres.Sql) {
 
 const databaseUrl = localUrl(url);
 const ready = databaseUrl ? await reachable(databaseUrl) : false;
+const ledgerDbRequired = process.env.CI === "true";
 
-describe.skipIf(!ready)("money ledger", () => {
+function moneyLedgerSuite(fn: () => void) {
+  if (ledgerDbRequired && !ready) {
+    describe("money ledger", () => {
+      it("requires a reachable DATABASE_URL for integration tests", () => {
+        expect(ready, `Postgres required at ${url}`).toBe(true);
+      });
+    });
+    return;
+  }
+  describe.skipIf(!ready)("money ledger", fn);
+}
+
+moneyLedgerSuite(() => {
   it("balances paid orders and flags reconciliation", async () => {
     const sql = postgres(databaseUrl!, { max: 4 });
     try {
@@ -327,8 +340,8 @@ describe.skipIf(!ready)("money ledger", () => {
           ('12121212-1212-1212-1212-121212121212', '66666666-6666-6666-6666-666666666666', 'General', 10000, 20)
       `;
       await sql`
-        insert into public.coupons (event_id, code, max_uses, active) values
-          ('66666666-6666-6666-6666-666666666666', 'ONCE', 0, true)
+        insert into public.coupons (event_id, code, kind, percent_off, max_uses, active) values
+          ('66666666-6666-6666-6666-666666666666', 'ONCE', 'percent', 0, 1, true)
       `;
       const [held] = await sql<{ create_hold: { ok: boolean; order_id: string } }[]>`
         select public.create_hold(
@@ -337,21 +350,41 @@ describe.skipIf(!ready)("money ledger", () => {
           1, 'coupon-hold-key-000001'
         ) as create_hold
       `;
-      await sql`select public.apply_coupon(${held.create_hold.order_id}::uuid, 'ONCE')`;
-      const [attempt] = await sql<{ create_payment_attempt: { reference: string } }[]>`
+      const [applied] = await sql<{ apply_coupon: { ok: boolean } }[]>`
+        select public.apply_coupon(${held.create_hold.order_id}::uuid, 'ONCE') as apply_coupon
+      `;
+      expect(applied.apply_coupon.ok).toBe(true);
+      await sql`
+        update public.coupons set max_uses = 0
+        where event_id = '66666666-6666-6666-6666-666666666666' and upper(code) = 'ONCE'
+      `;
+      const [attempt] = await sql<{ create_payment_attempt: { reference: string; amount_pesewas: number } }[]>`
         select public.create_payment_attempt(
           ${held.create_hold.order_id}::uuid, 'coupon-pay-key-00001', 'momo', 'mtn',
           'Ama Mensah', '+233241234567', 'ama@example.test'
         ) as create_payment_attempt
       `;
+      const buyerTotal = attempt.create_payment_attempt.amount_pesewas;
       const [paid] = await sql<{ mark_order_paid: { result: string } }[]>`
-        select public.mark_order_paid(${attempt.create_payment_attempt.reference}, 10964, 'GHS') as mark_order_paid
+        select public.mark_order_paid(${attempt.create_payment_attempt.reference}, ${buyerTotal}, 'GHS') as mark_order_paid
       `;
       expect(paid.mark_order_paid.result).toBe("coupon_exhausted");
-      const [refundsPayable] = await sql<{ balance: number }[]>`
-        select private.ledger_system_balance_pesewas('refunds_payable'::public.ledger_account_kind) as balance
+      const [heldBalance] = await sql<{ held_pesewas: number }[]>`
+        select private.event_held_balance_pesewas('66666666-6666-6666-6666-666666666666'::uuid) as held_pesewas
       `;
-      expect(refundsPayable.balance).toBe(10964);
+      expect(heldBalance.held_pesewas).toBe(0);
+      const [lines] = await sql<{ clearing_debit: number; refunds_credit: number }[]>`
+        select
+          coalesce(sum(e.debit_pesewas) filter (where a.kind = 'buyer_payment_clearing'), 0)::int as clearing_debit,
+          coalesce(sum(e.credit_pesewas) filter (where a.kind = 'refunds_payable'), 0)::int as refunds_credit
+        from public.ledger_entries e
+        join public.ledger_accounts a on a.id = e.account_id
+        join public.ledger_journals j on j.id = e.journal_id
+        join public.refunds r on r.id = j.refund_id
+        where r.reason = 'coupon_exhausted'
+      `;
+      expect(lines.clearing_debit).toBe(buyerTotal);
+      expect(lines.refunds_credit).toBe(buyerTotal);
     } finally {
       await sql.end({ timeout: 2 });
     }
@@ -395,7 +428,119 @@ describe.skipIf(!ready)("money ledger", () => {
             'test-idem-key-00000001', 'test', null, null, null, null, ${badLines}::jsonb
           )
         `,
-      ).rejects.toThrow(/idempotency key/);
+      ).rejects.toMatchObject({ code: "23505" });
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("rejects ledger entries without journal_id", async () => {
+    const sql = postgres(databaseUrl!, { max: 4 });
+    try {
+      await resetAndMigrate(sql);
+      const clearing = await sql<{ id: string }[]>`
+        select private.ensure_ledger_account('buyer_payment_clearing'::public.ledger_account_kind) as id
+      `;
+      await expect(
+        sql`
+          insert into public.ledger_entries (journal_id, account_id, debit_pesewas, credit_pesewas)
+          values (null, ${clearing[0].id}::uuid, 1, 0)
+        `,
+      ).rejects.toThrow(/journal_id/);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("refuses cross-organiser money summary", async () => {
+    const sql = postgres(databaseUrl!, { max: 4 });
+    try {
+      await resetAndMigrate(sql);
+      await seedOrganiser(sql);
+      await sql`
+        insert into auth.users (id, email)
+        values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb2'::uuid, 'organiser-b@example.test')
+        on conflict (id) do nothing
+      `;
+      const [profileB] = await sql<{ id: string }[]>`
+        select id from public.profiles where user_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb2'::uuid
+      `;
+      await sql`
+        insert into public.organizers (id, owner_profile_id, slug, display_name, sales_cap_pesewas)
+        values ('55555555-5555-5555-5555-555555555555', ${profileB.id}, 'example-b', 'Example B', 3000000)
+        on conflict (id) do nothing
+      `;
+      await sql`
+        insert into public.organizer_members (organizer_id, profile_id, role)
+        values ('55555555-5555-5555-5555-555555555555', ${profileB.id}, 'owner')
+        on conflict do nothing
+      `;
+      await sql`select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1', true)`;
+      await sql`select set_config('request.jwt.claim.role', 'authenticated', true)`;
+      await sql`set local role authenticated`;
+      await expect(
+        sql`select public.organizer_money_summary('55555555-5555-5555-5555-555555555555'::uuid)`,
+      ).rejects.toMatchObject({ code: "42501" });
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("flags forced held reconciliation mismatch", async () => {
+    const sql = postgres(databaseUrl!, { max: 4 });
+    try {
+      await resetAndMigrate(sql);
+      await seedOrganiser(sql);
+      await sql`
+        insert into public.events (id, organizer_id, title, slug, status, visibility, is_example, ends_at) values
+          ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Example Night', 'example-mismatch', 'published', 'public', true, now() + interval '7 days')
+      `;
+      await sql`
+        insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity) values
+          ('12121212-1212-1212-1212-121212121212', '66666666-6666-6666-6666-666666666666', 'General', 10000, 20)
+      `;
+      const [held] = await sql<{ create_hold: { ok: boolean; order_id: string } }[]>`
+        select public.create_hold(
+          '66666666-6666-6666-6666-666666666666'::uuid,
+          '12121212-1212-1212-1212-121212121212'::uuid,
+          1, 'mismatch-hold-key-00001'
+        ) as create_hold
+      `;
+      const [attempt] = await sql<{ create_payment_attempt: { reference: string } }[]>`
+        select public.create_payment_attempt(
+          ${held.create_hold.order_id}::uuid, 'mismatch-pay-key-0001', 'momo', 'mtn',
+          'Ama Mensah', '+233241234567', 'ama@example.test'
+        ) as create_payment_attempt
+      `;
+      await sql`select public.mark_order_paid(${attempt.create_payment_attempt.reference}, 10964, 'GHS')`;
+      const heldAcct = await sql<{ id: string }[]>`
+        select private.ensure_ledger_account(
+          'organizer_held'::public.ledger_account_kind,
+          '44444444-4444-4444-4444-444444444444'::uuid,
+          '66666666-6666-6666-6666-666666666666'::uuid
+        ) as id
+      `;
+      const clearing = await sql<{ id: string }[]>`
+        select private.ensure_ledger_account('buyer_payment_clearing'::public.ledger_account_kind) as id
+      `;
+      await sql`
+        select private.post_ledger_journal(
+          'skew-held-extra-00000001',
+          'test_skew',
+          '44444444-4444-4444-4444-444444444444'::uuid,
+          '66666666-6666-6666-6666-666666666666'::uuid,
+          null,
+          null,
+          ${sql.json([
+            { account_id: clearing[0].id, debit_pesewas: 500, credit_pesewas: 0 },
+            { account_id: heldAcct[0].id, debit_pesewas: 0, credit_pesewas: 500 },
+          ])}
+        )
+      `;
+      const [recon] = await sql<{ mismatch: boolean }[]>`
+        select mismatch from private.reconcile_event_money('66666666-6666-6666-6666-666666666666'::uuid)
+      `;
+      expect(recon.mismatch).toBe(true);
     } finally {
       await sql.end({ timeout: 2 });
     }
