@@ -3,6 +3,12 @@ import path from "node:path";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { proofCanonical, scanProof, verifySyncScan, type VerifiedScan } from "@/lib/scanner/server-scan";
+import { bytesToBase64Url } from "@/lib/tickets/codec";
+import { newTicketKey, signWindow } from "@/lib/tickets/keys";
+
+const proofKey = "test-gate-proof-key";
+
 /**
  * Gate pack, staff link, and scan sync against local Postgres as service_role.
  * This database is only for the scanner. It is not the checkout or ticket database.
@@ -76,12 +82,29 @@ describe.skipIf(!ready)("scanner database", () => {
     await sql.end({ timeout: 1 }).catch(() => undefined);
   });
 
-  async function asService<T>(query: string, values: unknown[] = []): Promise<T> {
+  async function asService<T>(query: string, values: unknown[] = [], withProof = false): Promise<T> {
     const rows = await sql.begin(async (tx) => {
       await tx.unsafe("set local role service_role");
+      if (withProof) await tx.unsafe(`select set_config('myticket.gate_proof_key', $1, true)`, [proofKey]);
       return tx.unsafe(query, values as never[]);
     });
     return rows as T;
+  }
+
+  async function verifiedBody(scans: VerifiedScan[], deviceHash: string) {
+    return {
+      deviceHash,
+      scans: scans.map((scan) => ({
+        clientScanId: scan.clientScanId,
+        token: scan.token,
+        method: scan.method,
+        scannedAt: scan.scannedAt,
+        signatureOk: scan.signatureOk,
+        countsAsQr: scan.countsAsQr,
+        proof: scan.proof,
+        reason: scan.reason,
+      })),
+    };
   }
 
   it("builds a pack from ticket columns and never returns the secret phone or ciphertext", async () => {
@@ -142,40 +165,54 @@ describe.skipIf(!ready)("scanner database", () => {
     expect(dumped).not.toContain("ticket_secrets");
   });
 
-  it("keeps one admission when the same ticket is uploaded twice and from two phones", async () => {
-    const body = {
-      scans: [
-        {
-          clientScanId: "phone-b",
-          token: "public-token-value",
-          method: "qr",
-          verdict: "valid",
-          scannedAt: "2026-12-02T18:00:05.000Z",
-        },
-      ],
+  it("keeps one admission when the same signed ticket is uploaded twice and from two phones", async () => {
+    const keys = newTicketKey();
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = bytesToBase64Url(tokenBytes);
+    const now = Date.now();
+    const qr = signWindow(keys.privateKey, tokenBytes, Math.floor(now / 30_000), 0);
+    await sql.unsafe(
+      `update public.tickets set public_token = $1, public_key = $2 where id = '12121212-1212-4121-8121-121212121212'`,
+      [token, bytesToBase64Url(keys.publicKey)],
+    );
+    const ticket = {
+      token,
+      publicKey: bytesToBase64Url(keys.publicKey),
+      revocation: 0,
+      fixedQr: false,
+      voided: false,
+      eventId: "a1111111-1111-4111-8111-111111111111",
+      backupCodeHash: "backup-hash",
     };
+    const later = await verifySyncScan({
+      scan: { clientScanId: "phone-b", token, method: "qr", scannedAt: new Date(now - 5_000).toISOString(), qr, verdict: "valid" },
+      ticket,
+      eventId: ticket.eventId,
+      serverNowMs: now,
+      proofKey,
+    });
+    const body = await verifiedBody([later], "device-hash-value1");
     const first = await asService<Array<{ result: { ok?: boolean; scans?: Array<{ clientScanId: string; admitted: boolean; conflict: boolean }> } }>>(
       `select public.sync_gate_scans('session-hash-value1', $1::jsonb) as result`,
       [body],
+      true,
     );
+    expect(later.signatureOk).toBe(true);
     expect(first[0]?.result.ok).toBe(true);
     expect(first[0]?.result.scans?.[0]?.admitted).toBe(true);
     const again = await asService<Array<{ result: { scans?: Array<{ admitted: boolean }> } }>>(
       `select public.sync_gate_scans('session-hash-value1', $1::jsonb) as result`,
       [body],
+      true,
     );
     expect(again[0]?.result.scans).toHaveLength(1);
-    const earlier = {
-      scans: [
-        {
-          clientScanId: "phone-a",
-          token: "public-token-value",
-          method: "qr",
-          verdict: "valid",
-          scannedAt: "2026-12-02T18:00:01.000Z",
-        },
-      ],
-    };
+    const earlier = await verifySyncScan({
+      scan: { clientScanId: "phone-a", token, method: "qr", scannedAt: new Date(now - 20_000).toISOString(), qr },
+      ticket,
+      eventId: ticket.eventId,
+      serverNowMs: now,
+      proofKey,
+    });
     await sql.unsafe(`
       insert into public.gate_links (id, event_id, label, expires_at)
       values ('13131313-1313-4131-8131-131313131313', 'a1111111-1111-4111-8111-111111111111', 'Door 2', now() + interval '3 days');
@@ -184,18 +221,21 @@ describe.skipIf(!ready)("scanner database", () => {
     `);
     const second = await asService<Array<{ result: { scans?: Array<{ clientScanId: string; admitted: boolean; conflict: boolean }> } }>>(
       `select public.sync_gate_scans('session-hash-value2', $1::jsonb) as result`,
-      [earlier],
+      [await verifiedBody([earlier], "device-hash-value2")],
+      true,
     );
     expect(second[0]?.result.scans?.[0]?.admitted).toBe(true);
     expect(second[0]?.result.scans?.[0]?.conflict).toBe(false);
-    const [winner] = await sql<{ client_scan_id: string }[]>`
-      select client_scan_id from public.ticket_scans where admitted
+    const [winner] = await sql<{ client_scan_id: string; counts_as_qr: boolean }[]>`
+      select client_scan_id, counts_as_qr from public.ticket_scans where admitted
     `;
     expect(winner?.client_scan_id).toBe("phone-a");
-    const [flagged] = await sql<{ conflict: boolean }[]>`
-      select conflict from public.ticket_scans where client_scan_id = 'phone-b'
+    expect(winner?.counts_as_qr).toBe(true);
+    const [flagged] = await sql<{ conflict: boolean; counts_as_qr: boolean }[]>`
+      select conflict, counts_as_qr from public.ticket_scans where client_scan_id = 'phone-b'
     `;
     expect(flagged?.conflict).toBe(true);
+    expect(flagged?.counts_as_qr).toBe(false);
   });
 
   it("does not let a forged unsigned scan dated 2000-01-01 become the admission", async () => {
@@ -278,6 +318,39 @@ describe.skipIf(!ready)("scanner database", () => {
       select admitted from public.ticket_scans where client_scan_id = 'voided-claim'
     `;
     expect(row?.admitted ?? false).toBe(false);
+    const scannedAt = new Date().toISOString();
+    const canonical = proofCanonical({
+      clientScanId: "voided-proof",
+      token: "voided-token-value",
+      method: "qr",
+      signatureOk: true,
+      scannedAt,
+      countsAsQr: true,
+    });
+    await asService(
+      `select public.sync_gate_scans('session-hash-void', $1::jsonb)`,
+      [
+        {
+          deviceHash: "device-hash-void",
+          scans: [
+            {
+              clientScanId: "voided-proof",
+              token: "voided-token-value",
+              method: "qr",
+              signatureOk: true,
+              countsAsQr: true,
+              scannedAt,
+              proof: scanProof(proofKey, canonical),
+            },
+          ],
+        },
+      ],
+      true,
+    );
+    const [proven] = await sql<{ admitted: boolean | null }[]>`
+      select admitted from public.ticket_scans where client_scan_id = 'voided-proof'
+    `;
+    expect(proven?.admitted ?? false).toBe(false);
   });
 
   it("does not count a qr scan without a valid signature toward counts_as_qr", async () => {

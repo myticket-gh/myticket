@@ -20,6 +20,11 @@ export async function backupCodeHash(token: string, code: string): Promise<strin
   return bytesToBase64Url(new Uint8Array(digest));
 }
 
+export async function backupMatches(stored: string, token: string, code: string): Promise<boolean> {
+  if (!stored || !code.trim()) return false;
+  return sameHash(await backupCodeHash(token, code), stored);
+}
+
 function sameHash(left: string, right: string): boolean {
   const a = new TextEncoder().encode(left);
   const b = new TextEncoder().encode(right);
