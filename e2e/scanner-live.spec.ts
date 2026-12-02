@@ -685,6 +685,38 @@ test("a real door refusal is final and is not queued for retry", async ({ page, 
   expect(await admittedCount(page)).toBe(0);
 });
 
+test("Checking does not flash Ready before a refusal", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await openDoor(page);
+  await page.evaluate(() => {
+    const headings: string[] = [];
+    const record = () => headings.push(document.querySelector("main h1")?.textContent ?? "");
+    record();
+    const heading = document.querySelector("main h1");
+    if (heading) new MutationObserver(record).observe(heading, { childList: true, characterData: true, subtree: true });
+    (window as Window & { __headings?: string[] }).__headings = headings;
+    const original = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes("/api/gate/sync")) {
+        return Promise.resolve(new Response(JSON.stringify({ ok: false, error: "expired" }), { status: 401 }));
+      }
+      return original(input, init);
+    };
+  });
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "REJECTED" })).toBeVisible();
+  const headings = await page.evaluate(() => (window as Window & { __headings?: string[] }).__headings ?? []);
+  const checkingAt = headings.indexOf("Checking...");
+  const rejectedAt = headings.indexOf("REJECTED");
+  expect(checkingAt).toBeGreaterThanOrEqual(0);
+  expect(rejectedAt).toBeGreaterThan(checkingAt);
+  expect(headings.slice(checkingAt + 1, rejectedAt)).not.toContain("Ready");
+});
+
 test("a door verdict does not combine status with assertive", async ({ page, browserName }) => {
   test.skip(browserName !== "webkit", "the phone check runs on WebKit");
   test.setTimeout(120_000);
