@@ -429,6 +429,50 @@ describe.skipIf(!ready)("scanner database", () => {
     expect(row?.admitted ?? false).toBe(false);
   });
 
+  it("rejects a sync from a device that is not bound to the link", async () => {
+    const keys = newTicketKey();
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = bytesToBase64Url(tokenBytes);
+    const now = Date.now();
+    const qr = signWindow(keys.privateKey, tokenBytes, Math.floor(now / 30_000), 0);
+    await asService(
+      `insert into public.tickets (id, order_id, event_id, public_token, public_key, holder_name, revocation, fixed_qr)
+       values ('1c1c1c1c-1c1c-41c1-81c1-1c1c1c1c1c1c', '88888888-8888-8888-8888-888888888888', 'a1111111-1111-4111-8111-111111111111', $1, $2, 'Device Guest', 0, false)`,
+      [token, bytesToBase64Url(keys.publicKey)],
+    );
+    await asService(`
+      insert into public.gate_links (id, event_id, label, expires_at)
+      values ('1d1d1d1d-1d1d-41d1-81d1-1d1d1d1d1d1d', 'a1111111-1111-4111-8111-111111111111', 'Bound door', now() + interval '1 day');
+      insert into public.gate_link_secrets (gate_link_id, token_hash, session_hash, device_hash)
+      values ('1d1d1d1d-1d1d-41d1-81d1-1d1d1d1d1d1d', 'token-hash-bound', 'session-hash-bound', 'device-hash-bound');
+    `);
+    const scan = await verifySyncScan({
+      scan: { clientScanId: "wrong-device-scan", token, method: "qr", scannedAt: new Date(now).toISOString(), qr },
+      ticket: {
+        token,
+        publicKey: bytesToBase64Url(keys.publicKey),
+        revocation: 0,
+        fixedQr: false,
+        voided: false,
+        eventId: "a1111111-1111-4111-8111-111111111111",
+        backupCodeHash: "",
+      },
+      eventId: "a1111111-1111-4111-8111-111111111111",
+      serverNowMs: now,
+      proofKey,
+    });
+    const synced = await asService<Array<{ result: { ok?: boolean } }>>(
+      `select public.sync_gate_scans('session-hash-bound', $1::jsonb) as result`,
+      [await verifiedBody([scan], "someone-elses-phone")],
+      true,
+    );
+    expect(synced[0]?.result.ok).toBe(false);
+    const [row] = await sql<{ admitted: boolean | null }[]>`
+      select admitted from public.ticket_scans where client_scan_id = 'wrong-device-scan'
+    `;
+    expect(row?.admitted ?? false).toBe(false);
+  });
+
   it("caps a null link expiry at the event end plus 24 hours and rejects sync after that", async () => {
     await asService(`
       insert into public.events (id, organizer_id, title, slug, status, ends_at)
