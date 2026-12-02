@@ -163,16 +163,17 @@ export function LiveDoor({ token }: { token: string }) {
   async function showRefusedScan(reason: string) {
     await rememberRefusal(reason);
     setSyncNote("");
-    setVerdict((current) => ({
-      kind: "invalid",
-      title: "REJECTED",
-      reason,
-      holderName: current?.holderName,
-      phoneLast4: current?.phoneLast4,
-      method: current?.method ?? "qr",
-      countsAsQr: false,
-      admitted: false,
-    }));
+    const own = verdictFor(lastScanRef.current, reason);
+    setVerdict(
+      own ?? {
+        kind: "invalid",
+        title: "REJECTED",
+        reason,
+        method: "qr",
+        countsAsQr: false,
+        admitted: false,
+      },
+    );
     cue("invalid");
   }
 
