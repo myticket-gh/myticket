@@ -354,15 +354,17 @@ export function LiveDoor({ token }: { token: string }) {
     <main className={`gate ${checking || !verdict ? "" : `gate-${verdict.kind}`}`}>
       <p>{pack ? pack.title : "Staff door"}</p>
       <h1>{checking ? "Checking..." : (verdict?.title ?? (pack ? "Ready" : "Enter the door code"))}</h1>
-      <p role="status" aria-live="assertive">
+      <p role="alert">
         {checking
           ? "Checking this ticket"
           : verdict
             ? `${verdict.reason}${verdict.holderName ? `. ${verdict.holderName}` : ""}${verdict.phoneLast4 ? `. Phone ending ${verdict.phoneLast4}` : ""}${verdict.firstScannedAt ? `. First scan ${verdict.firstScannedAt}` : ""}`
             : note || (pack ? "Point the camera, or look the guest up." : "The code was shown once to the organiser.")}
       </p>
-      {syncNote ? <p aria-live={syncNote === "Synced." || syncNote === "Still offline." ? "polite" : undefined}>{syncNote}</p> : null}
-      {verdict && note ? <p aria-live="polite">{note}</p> : null}
+      {syncNote ? (
+        syncNote === "Synced." || syncNote === "Still offline." ? <p role="status">{syncNote}</p> : <p>{syncNote}</p>
+      ) : null}
+      {verdict && note ? <p role="status">{note}</p> : null}
       {!pack ? (
         <form onSubmit={(event) => void redeem(event)}>
           <label>

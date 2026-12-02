@@ -152,7 +152,7 @@ test("redeem, scan offline, reload amber, then sync the database count", async (
   await page.getByLabel("Ticket code").fill(qr);
   await page.getByRole("button", { name: "Check ticket" }).click();
   await expect(page.getByRole("heading", { name: "ALREADY SCANNED" })).toBeVisible();
-  const shown = await page.getByRole("status").innerText();
+  const shown = await page.locator("main [role='alert']").innerText();
   const stored = await page.evaluate(async () => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const open = indexedDB.open("myticket-gate");
@@ -230,7 +230,7 @@ test("shows a rejected scan instead of saying the sync worked", async ({ page, b
   await page.context().setOffline(false);
   await page.getByRole("button", { name: "Sync" }).click();
   await expect(page.getByText(/1 rejected/)).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Before this phone opened the list");
+  await expect(page.locator("main [role='alert']")).toContainText("Before this phone opened the list");
   await expect(page.getByText("Before this phone opened the list")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "VALID" })).toHaveCount(0);
   await expect(page.getByText("Synced.")).toHaveCount(0);
@@ -251,7 +251,7 @@ test("says the door link expired instead of saying the phone is offline", async 
   await expireDoor();
   await page.context().setOffline(false);
   await page.getByRole("button", { name: "Sync" }).click();
-  await expect(page.getByRole("status")).toContainText("Sync refused: this door link has expired");
+  await expect(page.locator("main [role='alert']")).toContainText("Sync refused: this door link has expired");
   await expect(page.getByText("Sync refused: this door link has expired")).toHaveCount(1);
   await expect(page.getByText("Still offline.")).toHaveCount(0);
   await axe(page);
@@ -268,7 +268,7 @@ test("an online scan shows a refused door instead of a green result", async ({ p
   await expireDoor();
   await page.getByLabel("Ticket code").fill(qr);
   await page.getByRole("button", { name: "Check ticket" }).click();
-  await expect(page.getByRole("status")).toContainText("Sync refused: this door link has expired");
+  await expect(page.locator("main [role='alert']")).toContainText("Sync refused: this door link has expired");
   await expect(page.getByText("Sync refused: this door link has expired")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "VALID" })).toHaveCount(0);
   await expect(page.getByText("Still offline.")).toHaveCount(0);
@@ -287,6 +287,10 @@ test("a refused scan is spoken once", async ({ page, browserName }) => {
   await page.getByLabel("Ticket code").fill(qr);
   await page.getByRole("button", { name: "Check ticket" }).click();
   await expect(page.getByText("Sync refused: this door link has expired")).toHaveCount(1);
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await axe(page);
+  }
 });
 
 test("the next scan is announced without the previous rejected sync", async ({ page, browserName }) => {
@@ -342,7 +346,7 @@ test("the next scan is announced without the previous rejected sync", async ({ p
   await expect(page.getByRole("heading", { name: "ALREADY SCANNED" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
   await expect(page.getByText("Synced.")).toBeVisible();
-  await expect(page.getByRole("status")).not.toContainText(/rejected/i);
+  await expect(page.locator("main [role='alert']")).not.toContainText(/rejected/i);
   await axe(page);
 });
 
@@ -357,14 +361,14 @@ test("a refused scan stays refused after reload and does not count as admitted",
   await expireDoor();
   await page.getByLabel("Ticket code").fill(qr);
   await page.getByRole("button", { name: "Check ticket" }).click();
-  await expect(page.getByRole("status")).toContainText("Sync refused: this door link has expired");
+  await expect(page.locator("main [role='alert']")).toContainText("Sync refused: this door link has expired");
   await page.reload();
   expect(await admittedCount(page)).toBe(0);
-  await expect(page.getByRole("status")).toContainText("Sync refused: this door link has expired");
+  await expect(page.locator("main [role='alert']")).toContainText("Sync refused: this door link has expired");
   await page.getByLabel("Ticket code").fill(qr);
   await page.getByRole("button", { name: "Check ticket" }).click();
   await expect(page.getByRole("heading", { name: "ALREADY SCANNED" })).toHaveCount(0);
-  await expect(page.getByRole("status")).toContainText("Sync refused: this door link has expired");
+  await expect(page.locator("main [role='alert']")).toContainText("Sync refused: this door link has expired");
   expect(await admittedCount(page)).toBe(0);
 });
 
@@ -451,16 +455,20 @@ test("an online scan waits for the server before showing green", async ({ page, 
       return original(input, init);
     };
   });
+  await page.clock.install();
   await page.getByLabel("Ticket code").fill(qr);
   await page.getByRole("button", { name: "Check ticket" }).click();
-  const started = Date.now();
   await expect(page.getByRole("heading", { name: "Checking..." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "VALID" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible({ timeout: 4_000 });
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await axe(page);
+    await expect(page.getByRole("heading", { name: "Checking..." })).toBeVisible();
+  }
+  await page.clock.runFor(1_600);
+  await expect(page.locator("main").getByRole("heading", { name: "VALID" })).toBeVisible();
   expect(await page.evaluate(() => (window as Window & { __syncAnswered?: boolean }).__syncAnswered)).toBe(false);
-  const waited = Date.now() - started;
-  expect(waited).toBeGreaterThan(1_000);
-  expect(waited).toBeLessThan(2_500);
+  await page.clock.runFor(4_000);
   await expect.poll(() => page.evaluate(() => (window as Window & { __syncAnswered?: boolean }).__syncAnswered)).toBe(true);
 });
 
@@ -492,7 +500,7 @@ test("a door verdict does not combine status with assertive", async ({ page, bro
   await page.getByRole("button", { name: "Check ticket" }).click();
   await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
   await expect(page.locator("[role='status'][aria-live='assertive']")).toHaveCount(0);
-  await expect(page.getByRole("alert")).toContainText("Valid ticket");
+  await expect(page.locator("main [role='alert']")).toContainText("Valid ticket");
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await axe(page);
