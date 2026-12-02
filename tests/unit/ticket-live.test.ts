@@ -31,6 +31,10 @@ const RPC: Record<string, Array<[string, string]>> = {
     ["p_payload", "jsonb"],
   ],
   ticket_verify_material: [["p_token", "text"]],
+  set_ticket_backup_hash: [
+    ["p_token", "text"],
+    ["p_hash", "text"],
+  ],
 };
 
 async function callRpc(name: string, args: Record<string, unknown>) {

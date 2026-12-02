@@ -1,0 +1,219 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import postgres from "postgres";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+/**
+ * Gate pack, staff link, and scan sync against local Postgres as service_role.
+ * This database is only for the scanner. It is not the checkout or ticket database.
+ */
+const databaseUrl = "postgresql://postgres@127.0.0.1:5432/myticket_slice3";
+
+function preprocess(name: string, source: string): string {
+  if (!name.includes("20251201000006")) return source;
+  return source
+    .replace(/create extension if not exists pg_cron with schema extensions;/g, "select 1;")
+    .replace(/do \$net\$[\s\S]*?\$net\$;/g, "select 1;");
+}
+
+async function resetAndMigrate(sql: postgres.Sql) {
+  await sql.unsafe(`
+    drop schema if exists public cascade;
+    drop schema if exists private cascade;
+    drop schema if exists auth cascade;
+    drop schema if exists extensions cascade;
+    create schema public;
+    create schema auth;
+    grant all on schema public to postgres;
+    create table auth.users (
+      id uuid primary key,
+      email text,
+      raw_user_meta_data jsonb default '{}'::jsonb,
+      raw_app_meta_data jsonb default '{}'::jsonb
+    );
+    create or replace function auth.uid() returns uuid language sql stable as $fn$
+      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+    $fn$;
+  `);
+  await sql.unsafe(`
+    do $$ begin
+      if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+      if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+      if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
+    end $$;
+    grant anon, authenticated, service_role to postgres;
+  `);
+  const dir = path.join(process.cwd(), "supabase/migrations");
+  const files = readdirSync(dir).filter((name) => name.endsWith(".sql")).sort();
+  for (const name of files) {
+    await sql.unsafe(preprocess(name, readFileSync(path.join(dir, name), "utf8")));
+  }
+}
+
+async function reachable(): Promise<boolean> {
+  const admin = postgres("postgresql://postgres@127.0.0.1:5432/postgres", { max: 1, connect_timeout: 2, onnotice: () => undefined });
+  try {
+    await admin.unsafe("select 1");
+    await admin.unsafe("create database myticket_slice3").catch(() => undefined);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    await admin.end({ timeout: 1 }).catch(() => undefined);
+  }
+}
+
+const ready = await reachable();
+
+describe.skipIf(!ready)("scanner database", () => {
+  const sql = postgres(databaseUrl, { max: 1, onnotice: () => undefined });
+
+  beforeAll(async () => {
+    await resetAndMigrate(sql);
+  }, 60_000);
+
+  afterAll(async () => {
+    await sql.end({ timeout: 1 }).catch(() => undefined);
+  });
+
+  async function asService<T>(query: string, values: unknown[] = []): Promise<T> {
+    const rows = await sql.begin(async (tx) => {
+      await tx.unsafe("set local role service_role");
+      return tx.unsafe(query, values as never[]);
+    });
+    return rows as T;
+  }
+
+  it("builds a pack from ticket columns and never returns the secret phone or ciphertext", async () => {
+    await sql.unsafe(`
+      insert into auth.users (id) values ('cccccccc-cccc-cccc-cccc-ccccccccccc3');
+      delete from public.profiles where user_id = 'cccccccc-cccc-cccc-cccc-ccccccccccc3';
+      insert into public.profiles (id, user_id, display_name, role)
+      values ('33333333-3333-3333-3333-333333333333', 'cccccccc-cccc-cccc-cccc-ccccccccccc3', 'Owner', 'organiser');
+      insert into public.organizers (id, owner_profile_id, slug, display_name)
+      values ('44444444-4444-4444-4444-444444444444', '33333333-3333-3333-3333-333333333333', 'gate-org', 'Gate');
+      insert into public.organizer_members (organizer_id, profile_id, role)
+      values ('44444444-4444-4444-4444-444444444444', '33333333-3333-3333-3333-333333333333', 'owner');
+      insert into public.events (id, organizer_id, title, slug, status, ends_at)
+      values ('a1111111-1111-4111-8111-111111111111', '44444444-4444-4444-4444-444444444444', 'Highlife', 'highlife', 'published', now() + interval '2 days');
+    `);
+    await sql.unsafe(`
+      insert into public.orders (id, organizer_id, event_id, status, buyer_phone, buyer_name)
+      values ('88888888-8888-8888-8888-888888888888', '44444444-4444-4444-4444-444444444444', 'a1111111-1111-4111-8111-111111111111', 'paid', '+233241110142', 'Ama Mensah')
+    `);
+    await asService(`
+      insert into public.tickets (id, order_id, event_id, public_token, public_key, holder_name, revocation, fixed_qr, backup_code_hash)
+      values (
+        '12121212-1212-4121-8121-121212121212',
+        '88888888-8888-8888-8888-888888888888',
+        'a1111111-1111-4111-8111-111111111111',
+        'public-token-value',
+        'public-key-value',
+        'Ama Mensah',
+        0,
+        false,
+        'backup-hash'
+      );
+      insert into public.ticket_secrets (ticket_id, private_key_ciphertext, backup_ciphertext, key_id)
+      values ('12121212-1212-4121-8121-121212121212', 'private-cipher', 'backup-cipher', 'wrapping-key');
+      select public.create_gate_link(
+        '33333333-3333-3333-3333-333333333333'::uuid,
+        'a1111111-1111-4111-8111-111111111111'::uuid,
+        'Door 1',
+        'token-hash-value1',
+        'code-hash-value1',
+        now() + interval '15 minutes',
+        now() + interval '3 days'
+      );
+    `);
+    const redeemed = await asService<Array<{ result: { ok?: boolean; error?: string } }>>(
+      `select public.redeem_gate_link('token-hash-value1', 'code-hash-value1', 'device-hash-value1', 'session-hash-value1') as result`,
+    );
+    expect(redeemed[0]?.result.ok).toBe(true);
+    const packed = await asService<Array<{ result: unknown }>>(`select public.gate_pack('session-hash-value1') as result`);
+    const dumped = JSON.stringify(packed[0]?.result);
+    expect(dumped).toContain("public-key-value");
+    expect(dumped).toContain("0142");
+    expect(dumped).not.toContain("+233");
+    expect(dumped).not.toContain("24111");
+    expect(dumped).not.toContain("private-cipher");
+    expect(dumped).not.toContain("backup-cipher");
+    expect(dumped).not.toContain("wrapping-key");
+    expect(dumped).not.toContain("ticket_secrets");
+  });
+
+  it("keeps one admission when the same ticket is uploaded twice and from two phones", async () => {
+    const body = {
+      scans: [
+        {
+          clientScanId: "phone-b",
+          token: "public-token-value",
+          method: "qr",
+          verdict: "valid",
+          scannedAt: "2026-12-02T18:00:05.000Z",
+        },
+      ],
+    };
+    const first = await asService<Array<{ result: { ok?: boolean; scans?: Array<{ clientScanId: string; admitted: boolean; conflict: boolean }> } }>>(
+      `select public.sync_gate_scans('session-hash-value1', $1::jsonb) as result`,
+      [body],
+    );
+    expect(first[0]?.result.ok).toBe(true);
+    expect(first[0]?.result.scans?.[0]?.admitted).toBe(true);
+    const again = await asService<Array<{ result: { scans?: Array<{ admitted: boolean }> } }>>(
+      `select public.sync_gate_scans('session-hash-value1', $1::jsonb) as result`,
+      [body],
+    );
+    expect(again[0]?.result.scans).toHaveLength(1);
+    const earlier = {
+      scans: [
+        {
+          clientScanId: "phone-a",
+          token: "public-token-value",
+          method: "qr",
+          verdict: "valid",
+          scannedAt: "2026-12-02T18:00:01.000Z",
+        },
+      ],
+    };
+    await sql.unsafe(`
+      insert into public.gate_links (id, event_id, label, expires_at)
+      values ('13131313-1313-4131-8131-131313131313', 'a1111111-1111-4111-8111-111111111111', 'Door 2', now() + interval '3 days');
+      insert into public.gate_link_secrets (gate_link_id, token_hash, session_hash, device_hash)
+      values ('13131313-1313-4131-8131-131313131313', 'token-hash-value2', 'session-hash-value2', 'device-hash-value2');
+    `);
+    const second = await asService<Array<{ result: { scans?: Array<{ clientScanId: string; admitted: boolean; conflict: boolean }> } }>>(
+      `select public.sync_gate_scans('session-hash-value2', $1::jsonb) as result`,
+      [earlier],
+    );
+    expect(second[0]?.result.scans?.[0]?.admitted).toBe(true);
+    expect(second[0]?.result.scans?.[0]?.conflict).toBe(false);
+    const [winner] = await sql<{ client_scan_id: string }[]>`
+      select client_scan_id from public.ticket_scans where admitted
+    `;
+    expect(winner?.client_scan_id).toBe("phone-a");
+    const [flagged] = await sql<{ conflict: boolean }[]>`
+      select conflict from public.ticket_scans where client_scan_id = 'phone-b'
+    `;
+    expect(flagged?.conflict).toBe(true);
+  });
+
+  it("refuses the pack after the link is revoked and hides secrets from anon", async () => {
+    await asService(`
+      select public.revoke_gate_link(
+        '33333333-3333-3333-3333-333333333333'::uuid,
+        (select gate_link_id from public.gate_link_secrets where session_hash = 'session-hash-value1')
+      )
+    `);
+    const packed = await asService<Array<{ result: { ok?: boolean; error?: string } }>>(
+      `select public.gate_pack('session-hash-value1') as result`,
+    );
+    expect(packed[0]?.result.ok).toBe(false);
+    await expect(
+      sql.begin(async (tx) => {
+        await tx.unsafe("set local role anon");
+        return tx.unsafe("select * from public.gate_link_secrets");
+      }),
+    ).rejects.toThrow(/permission denied|42501/i);
+  });
+});
