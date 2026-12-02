@@ -58,6 +58,15 @@ function refusalMessage(error: string | undefined): string {
   return "Sync refused.";
 }
 
+function verdictSentence(verdict: ScanVerdict): string {
+  const extra: string[] = [];
+  if (verdict.holderName) extra.push(verdict.holderName);
+  if (verdict.phoneLast4) extra.push(`Phone ending ${verdict.phoneLast4}`);
+  if (verdict.firstScannedAt) extra.push(`First scan ${verdict.firstScannedAt}`);
+  const reason = extra.length > 0 ? verdict.reason.replace(/[.!?]+$/, "") : verdict.reason;
+  return [reason, ...extra].join(". ");
+}
+
 function cue(kind: ScanVerdict["kind"]) {
   try {
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
@@ -379,9 +388,7 @@ export function LiveDoor({ token }: { token: string }) {
       {checking || !verdict ? (
         <p role="status">{checking ? "Checking this ticket" : note || (pack ? "Point the camera, or look the guest up." : "The code was shown once to the organiser.")}</p>
       ) : (
-        <p role="alert">
-          {`${verdict.reason}${verdict.holderName ? `. ${verdict.holderName}` : ""}${verdict.phoneLast4 ? `. Phone ending ${verdict.phoneLast4}` : ""}${verdict.firstScannedAt ? `. First scan ${verdict.firstScannedAt}` : ""}`}
-        </p>
+        <p role="alert">{verdictSentence(verdict)}</p>
       )}
       {syncNote ? <p role="status" aria-live="polite">{syncNote}</p> : null}
       {verdict && note ? <p role="status">{note}</p> : null}
