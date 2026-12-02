@@ -1,10 +1,15 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+
+import { isSecretTicketPath } from "@/lib/analytics/sanitize-url";
+
 import { useAnalytics } from "./AnalyticsProvider";
 
 export function ConsentBanner() {
+  const pathname = usePathname() ?? "";
   const { consent, ready, setConsent } = useAnalytics();
-  if (!ready || consent !== "unknown") return null;
+  if (!ready || consent !== "unknown" || isSecretTicketPath(pathname)) return null;
 
   return (
     <div

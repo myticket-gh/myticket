@@ -154,7 +154,7 @@ export function TicketPass({
             seconds={seconds}
             backupCode={backup}
             onShowBackup={() => setBackup(ticket.backupCode)}
-            googleWalletUrl={null}
+            googleWalletUrl={ticket.googleWalletUrl ?? null}
           />
           <p className="visually-hidden" aria-live="polite">
             {announce}
@@ -181,6 +181,7 @@ async function examplePass(): Promise<PassPayload> {
         revocation: 0,
         backupCode: "HNK4P7WQ",
         fixedQr: false,
+        googleWalletUrl: null,
       };
     }),
   );

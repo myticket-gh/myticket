@@ -263,4 +263,95 @@ describe.skipIf(!ready)("ticket database", () => {
     expect(recovery.ok).toBe(true);
     expect(hidden.ok).toBe(false);
   }, 60_000);
+
+  it("refuses a free-claim replay when the phone differs", async () => {
+    await sql`
+      insert into auth.users (id, email)
+      values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2', 'example-organiser-b@example.test')
+    `;
+    const [profile] = await sql<{ id: string }[]>`
+      select id from public.profiles where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2'
+    `;
+    await sql`
+      insert into public.organizers (id, owner_profile_id, slug, display_name)
+      values ('55555555-5555-5555-5555-555555555555', ${profile.id}, 'example-b', 'Example B')
+    `;
+    await sql`
+      insert into public.events (id, organizer_id, title, slug, status, visibility, is_example, starts_at, venue_name, fixed_qr)
+      values (
+        '77777777-7777-7777-7777-777777777777',
+        '55555555-5555-5555-5555-555555555555',
+        'Example Free Night',
+        'example-free-live',
+        'published',
+        'public',
+        true,
+        now(),
+        'Example Yard',
+        false
+      )
+    `;
+    await sql`
+      insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity, admits_count)
+      values ('13131313-1313-1313-1313-131313131313', '77777777-7777-7777-7777-777777777777', 'Free entry', 0, 100, 1)
+    `;
+    const key = "free-live-same-key1";
+    const [first] = await sql<{ free_claim: { ok: boolean; order_id?: string; replay?: boolean } }[]>`
+      select public.free_claim(
+        '77777777-7777-7777-7777-777777777777'::uuid,
+        '13131313-1313-1313-1313-131313131313'::uuid,
+        1,
+        'Kojo Boateng',
+        '+233241110001',
+        ${key}
+      ) as free_claim
+    `;
+    expect(first.free_claim.ok).toBe(true);
+    const [second] = await sql<{ free_claim: { ok: boolean; error?: string; order_id?: string } }[]>`
+      select public.free_claim(
+        '77777777-7777-7777-7777-777777777777'::uuid,
+        '13131313-1313-1313-1313-131313131313'::uuid,
+        1,
+        'Ama Mensah',
+        '+233241110002',
+        ${key}
+      ) as free_claim
+    `;
+    expect(second.free_claim.ok).toBe(false);
+    expect(second.free_claim.error).toBe("idempotency_conflict");
+    expect(second.free_claim.order_id).toBeUndefined();
+    const [same] = await sql<{ free_claim: { ok: boolean; replay?: boolean; order_id?: string } }[]>`
+      select public.free_claim(
+        '77777777-7777-7777-7777-777777777777'::uuid,
+        '13131313-1313-1313-1313-131313131313'::uuid,
+        1,
+        'Kojo Boateng',
+        '+233241110001',
+        ${key}
+      ) as free_claim
+    `;
+    expect(same.free_claim.ok).toBe(true);
+    expect(same.free_claim.replay).toBe(true);
+    expect(same.free_claim.order_id).toBe(first.free_claim.order_id);
+  });
+
+  it("keeps ticket ciphertext off a future select grant", async () => {
+    const [policy] = await sql<{ n: number }[]>`
+      select count(*)::int as n from pg_policies
+      where schemaname = 'public' and tablename = 'tickets' and policyname = 'tickets_select_buyer'
+    `;
+    expect(policy.n).toBe(0);
+    const [cols] = await sql<{ n: number }[]>`
+      select count(*)::int as n from information_schema.columns
+      where table_schema = 'public' and table_name = 'tickets'
+        and column_name in ('private_key_ciphertext', 'backup_ciphertext')
+    `;
+    expect(cols.n).toBe(0);
+    await sql`grant select on public.ticket_secrets to authenticated`;
+    const rows = await sql.begin(async (tx) => {
+      await tx.unsafe("set local role authenticated");
+      return tx<{ private_key_ciphertext: string }[]>`select private_key_ciphertext from public.ticket_secrets`;
+    });
+    expect(rows).toEqual([]);
+  });
 });

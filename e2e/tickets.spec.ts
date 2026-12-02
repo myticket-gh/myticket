@@ -1,5 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
+import jsQR from "jsqr";
+import { PNG } from "pngjs";
 import { expect, test, type Page } from "@playwright/test";
+
+import { bytesToBase64Url, decodeQrText } from "../src/lib/tickets/codec";
 
 const phones = [
   { width: 320, height: 568 },
@@ -124,6 +128,49 @@ test.describe("ticket screens", () => {
     await expect(page.getByText(/Backup code/)).toBeVisible();
   });
 
+  test("a second free claim in the same tab is a different ticket", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/e/example-listening");
+    await page.getByRole("button", { name: "Claim a free ticket" }).click();
+    await page.getByLabel("Name on ticket").fill("Kojo Boateng");
+    await page.getByLabel("Phone", { exact: true }).fill("0241110001");
+    await page.getByLabel("Type the phone number again").fill("0241110001");
+    await page.getByRole("button", { name: "Claim free ticket" }).click();
+    await expect(page.getByText("Kojo Boateng is on the list for")).toBeVisible();
+
+    await page.goto("/e/example-listening");
+    await page.getByRole("button", { name: "Claim a free ticket" }).click();
+    await page.getByLabel("Name on ticket").fill("Ama Mensah");
+    await page.getByLabel("Phone", { exact: true }).fill("0241110002");
+    await page.getByLabel("Type the phone number again").fill("0241110002");
+    await page.getByRole("button", { name: "Claim free ticket" }).click();
+    await expect(page.getByText("Ama Mensah is on the list for")).toBeVisible();
+    await expect(page.getByText("Kojo Boateng is on the list for")).toHaveCount(0);
+    await expect(page.locator(".qr-plate svg")).toBeVisible();
+  });
+
+  test("a real ticket still decodes after an offline reload", async ({ page, browserName }) => {
+    test.skip(browserName !== "webkit", "the offline ticket reload runs on WebKit");
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/e/example-listening");
+    await page.getByRole("button", { name: "Claim a free ticket" }).click();
+    await page.getByLabel("Name on ticket").fill("Efua Mensah");
+    await page.getByLabel("Phone", { exact: true }).fill("0241110003");
+    await page.getByLabel("Type the phone number again").fill("0241110003");
+    await page.getByRole("button", { name: "Claim free ticket" }).click();
+    await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
+    await expect(page.locator(".qr-plate svg")).toBeVisible();
+    await page.waitForFunction(() => document.documentElement.dataset.passCached === "true");
+    const online = await readQrToken(page);
+    await page.context().setOffline(true);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Checking your payment" })).toHaveCount(0);
+    await expect(page.locator(".qr-plate svg")).toBeVisible();
+    expect(await readQrToken(page)).toBe(online);
+    await page.context().setOffline(false);
+  });
+
   test("example pass still shows a QR with no network", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "service worker check runs on Chromium");
     await page.goto("/tickets/example");
@@ -135,3 +182,29 @@ test.describe("ticket screens", () => {
     await page.context().setOffline(false);
   });
 });
+
+test("a short screen does not cover the ticket QR with the privacy banner", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "short phones run on WebKit");
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto("/tickets/example");
+  await expect(page.locator(".qr-plate").first()).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Privacy choices" })).toHaveCount(0);
+  const covered = await page.evaluate(() => {
+    const qr = document.querySelector(".qr-plate")?.getBoundingClientRect();
+    const banner = document.querySelector("[aria-label='Privacy choices']")?.getBoundingClientRect();
+    if (!qr || !banner) return false;
+    const separated = banner.bottom < qr.top || banner.top > qr.bottom || banner.right < qr.left || banner.left > qr.right;
+    return !separated;
+  });
+  expect(covered).toBe(false);
+});
+
+async function readQrToken(page: Page): Promise<string> {
+  const png = await page.locator(".qr-plate svg").first().screenshot();
+  const image = PNG.sync.read(png);
+  const code = jsQR(new Uint8ClampedArray(image.data), image.width, image.height);
+  expect(code?.data, "the QR did not decode").toBeTruthy();
+  const decoded = decodeQrText(code?.data ?? "");
+  expect(decoded, "the QR was not a ticket code").not.toBeNull();
+  return bytesToBase64Url(decoded!.token);
+}

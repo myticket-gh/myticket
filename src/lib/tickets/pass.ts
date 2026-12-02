@@ -4,6 +4,7 @@ import { ticketRpc } from "./db";
 import { issueTickets, memoryReferenceForToken, type IssuedTicket, type OrderSnap } from "./issue";
 import { decryptBytes } from "./keys";
 import { bytesToBase64Url } from "./codec";
+import { googleSaveUrl } from "./wallet";
 
 export type PassPayload = {
   serverNow: number;
@@ -24,13 +25,14 @@ export type PassPayload = {
     revocation: number;
     backupCode: string;
     fixedQr: boolean;
+    googleWalletUrl: string | null;
   }>;
 };
 
 export async function passForReference(reference: string): Promise<PassPayload | null> {
   if (reference.length < 8 || reference.length > 80) return null;
   const issued = await issueTickets(reference);
-  return shape(issued.order, issued.tickets);
+  return await shape(issued.order, issued.tickets);
 }
 
 export async function passForToken(token: string): Promise<PassPayload | null> {
@@ -41,16 +43,16 @@ export async function passForToken(token: string): Promise<PassPayload | null> {
     const issued = await issueTickets(reference);
     const ticket = issued.tickets.find((item) => item.token === token);
     if (!ticket) return null;
-    return shape(issued.order, [ticket]);
+    return await shape(issued.order, [ticket]);
   }
   const data = await ticketRpc<Record<string, unknown> | null>("pass_for_token", { p_token: token });
   if (!data || data.ok !== true) return null;
   const order = orderFromToken(data);
   const ticket = await revealToken(order, data);
-  return shape(order, [ticket]);
+  return await shape(order, [ticket]);
 }
 
-function shape(order: OrderSnap, tickets: IssuedTicket[]): PassPayload {
+async function shape(order: OrderSnap, tickets: IssuedTicket[]): Promise<PassPayload> {
   return {
     serverNow: Date.now(),
     reference: order.reference,
@@ -61,16 +63,29 @@ function shape(order: OrderSnap, tickets: IssuedTicket[]): PassPayload {
     fixedQr: order.fixedQr,
     slug: order.slug,
     tierName: order.tierName,
-    tickets: tickets.map((ticket) => ({
-      token: ticket.token,
-      seq: ticket.seq,
-      holderName: ticket.holderName,
-      publicKey: ticket.publicKey,
-      privateKey: ticket.privateKey,
-      revocation: ticket.revocation,
-      backupCode: ticket.backupCode,
-      fixedQr: ticket.fixedQr,
-    })),
+    tickets: await Promise.all(
+      tickets.map(async (ticket) => ({
+        token: ticket.token,
+        seq: ticket.seq,
+        holderName: ticket.holderName,
+        publicKey: ticket.publicKey,
+        privateKey: ticket.privateKey,
+        revocation: ticket.revocation,
+        backupCode: ticket.backupCode,
+        fixedQr: ticket.fixedQr,
+        googleWalletUrl: await googleSaveUrl({
+          token: ticket.token,
+          holderName: ticket.holderName,
+          privateKey: Buffer.from(ticket.privateKey, "base64url"),
+          revocation: ticket.revocation,
+          title: order.title,
+          venue: order.venue,
+          startsAt: order.startsAt,
+          endsAt: order.endsAt,
+          eventId: order.eventId,
+        }),
+      })),
+    ),
   };
 }
 

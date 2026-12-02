@@ -46,12 +46,25 @@ export function wrappingKeys(): { current: string; keys: Map<string, Uint8Array>
     const bytes = base64UrlToBytes(part.slice(splitAt + 1).trim());
     if (id && bytes.length === 32) keys.set(id, bytes);
   }
+  const environment = appEnvironment();
+  const locked = environment === "production" || environment === "staging";
+  if (locked) {
+    for (const bytes of keys.values()) {
+      if (isPublishedStandIn(bytes)) throw new Error("ticket_key_missing");
+    }
+  }
   const kid = process.env.TICKET_KEY_ENCRYPTION_KID?.trim() ?? "";
   if (kid && keys.has(kid)) return { current: kid, keys };
-  const environment = appEnvironment();
-  if (environment === "production" || environment === "staging") throw new Error("ticket_key_missing");
+  if (locked) throw new Error("ticket_key_missing");
   keys.set(LOCAL_KID, new Uint8Array(32).fill(7));
   return { current: LOCAL_KID, keys };
+}
+
+/** The local stand-in published in source. Staging and production must not accept it under any name. */
+function isPublishedStandIn(bytes: Uint8Array): boolean {
+  if (bytes.length !== 32) return false;
+  for (const byte of bytes) if (byte !== 7) return false;
+  return true;
 }
 
 function rawBytes(bytes: Uint8Array): Uint8Array<ArrayBuffer> {

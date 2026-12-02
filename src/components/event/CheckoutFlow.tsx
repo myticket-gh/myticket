@@ -28,6 +28,25 @@ function keyFor(eventId: string, tierId: string, quantity: number): string {
   return created;
 }
 
+const CLAIM_ATTEMPT = "myticket-free-attempt";
+
+/** One key for this submit, including a retry. A new phone or a finished claim gets a new key. */
+function claimAttemptKey(fingerprint: string): string {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(CLAIM_ATTEMPT) || "null") as { fingerprint?: string; key?: string } | null;
+    if (saved?.fingerprint === fingerprint && saved.key && saved.key.length >= 16) return saved.key;
+  } catch {
+    /* A broken saved attempt starts a new one. */
+  }
+  const key = crypto.randomUUID();
+  sessionStorage.setItem(CLAIM_ATTEMPT, JSON.stringify({ fingerprint, key }));
+  return key;
+}
+
+function finishClaimAttempt() {
+  sessionStorage.removeItem(CLAIM_ATTEMPT);
+}
+
 export function CheckoutFlow({
   event,
   open,
@@ -236,7 +255,7 @@ export function CheckoutFlow({
         name,
         phone,
         phoneAgain,
-        idempotencyKey: keyFor(event.id, tier.id, quantity),
+        idempotencyKey: claimAttemptKey(`${event.id}|${tier.id}|${quantity}|${phone}|${name}`),
         turnstileToken: token,
       }),
     });
@@ -247,6 +266,7 @@ export function CheckoutFlow({
       setError(body.message || "Something went wrong. Try again in a moment.");
       return;
     }
+    finishClaimAttempt();
     window.location.assign(`/c/${body.reference}`);
   }
 

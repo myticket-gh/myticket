@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { shouldCaptureAnalytics, type ConsentState } from "@/lib/analytics/consent";
+import { isSecretTicketPath } from "@/lib/analytics/sanitize-url";
 import { initPostHog, trackPageview } from "@/lib/analytics/posthog";
 import { initSentry } from "@/lib/analytics/sentry";
 
@@ -45,9 +46,10 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!shouldCaptureAnalytics(consent)) return;
+    if (isSecretTicketPath(window.location.pathname)) return;
     initPostHog();
     initSentry();
-    trackPageview(window.location.href);
+    trackPageview(window.location.href, document.referrer);
   }, [consent]);
 
   const value = useMemo(() => ({ consent, ready, setConsent }), [consent, ready, setConsent]);

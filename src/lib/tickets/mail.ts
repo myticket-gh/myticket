@@ -65,6 +65,7 @@ export async function confirmationEmail(order: OrderSnap, tickets: IssuedTicket[
       venue: order.venue,
       startsAt: order.startsAt,
       endsAt: order.endsAt,
+      eventId: order.eventId,
     });
     if (google) lines.push("", `Add to Google Wallet: ${google}`);
   }

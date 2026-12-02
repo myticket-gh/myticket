@@ -90,6 +90,35 @@ describe("ticket signing", () => {
     expect(secondsLeft(1_000, 0)).toBe(29);
   });
 
+  it("refuses the published all-0x07 stand-in key in staging and production", async () => {
+    const standIn = Buffer.from(new Uint8Array(32).fill(7)).toString("base64url");
+    vi.stubEnv("APP_ENV", "production");
+    vi.stubEnv("TICKET_KEY_ENCRYPTION_KID", "prod");
+    vi.stubEnv("TICKET_KEY_ENCRYPTION_KEYS", `prod:${standIn}`);
+    await expect(
+      sealTicketCode({
+        token: new Uint8Array(16).fill(1),
+        revocation: 0,
+        fixed: false,
+        nowMs: 0,
+        offsetMs: 0,
+      }),
+    ).rejects.toThrow(/ticket_key_missing/);
+
+    vi.stubEnv("APP_ENV", "staging");
+    vi.stubEnv("TICKET_KEY_ENCRYPTION_KID", "named-local");
+    vi.stubEnv("TICKET_KEY_ENCRYPTION_KEYS", `named-local:${standIn}`);
+    await expect(
+      sealTicketCode({
+        token: new Uint8Array(16).fill(2),
+        revocation: 0,
+        fixed: false,
+        nowMs: 0,
+        offsetMs: 0,
+      }),
+    ).rejects.toThrow(/ticket_key_missing/);
+  });
+
   it("refuses to seal in production without a wrapping key", async () => {
     vi.stubEnv("APP_ENV", "production");
     vi.stubEnv("TICKET_KEY_ENCRYPTION_KID", "");

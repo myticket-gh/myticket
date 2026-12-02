@@ -59,7 +59,7 @@ D-156 wins over the older line in SPEC 7.1 that signs the fixed fields with an e
 - A checker accepts the current window and one window either side (SPEC 7.2). A window older than that fails. Any edited byte fails.
 - QR text: base64url of `M1` (2 bytes) + token (16) + window (uint32) + revocation (uint16) + signature (64). Error correction M. Quiet zone of 4 modules. Dark modules `#16120E` on a white plate `#FFFFFF` in both themes. The plate is never themed.
 - The wrapping key that encrypts each ticket private key, and each backup code, is AES-GCM. The key id is `TICKET_KEY_ENCRYPTION_KID`. The keys are `TICKET_KEY_ENCRYPTION_KEYS` as `id:base64` pairs of 32 bytes. Old tickets decrypt with the id stored on the row, so a new id rotates encryption without re-signing. Staging and production refuse to issue if the current id is missing. Local and test can use a stand-in key that is not a secret and must never be set in staging or production.
-- Private keys are returned only to the holder of the unguessable link, on the pass response, so the phone can sign offline. They are not in the email, not in WhatsApp, and not in a public JSON index. Ciphertext columns are not granted to `anon` or `authenticated`.
+- Private keys are returned only to the holder of the unguessable link, on the pass response, so the phone can sign offline. They are not in the email, not in WhatsApp, and not in a public JSON index. No sign-in is required (D-156, owner fix round). Whoever has `/c/{reference}` or `/pass/{token}` holds the ticket. The Slice 3 gate marks it used on the first scan. Forwarding the link forwards the ticket until that scan. Ciphertext lives in `ticket_secrets`, not on `tickets`, so a later select grant on `tickets` cannot expose it.
 - `ticket_verify_material(token)` returns one ticket's public key, revocation, and fixed-QR flag to `service_role` only. It does not list an event. Slice 3 will call it. There is no HTTP route for it in this slice.
 
 ## Wallet
@@ -67,7 +67,7 @@ D-156 wins over the older line in SPEC 7.1 that signs the fixed fields with an e
 The pass works with no wallet at all.
 
 - **Apple Wallet** is behind `APPLE_WALLET_ENABLED`. Unset or anything other than `true` is off. While off, the page, the email, and the pass route do not mention Apple Wallet. The route answers 404. A pass.json builder exists and is tested, but a button is shown only when the flag is on, the certificate env vars are set, and a signed `.pkpass` can be produced. This slice does not sign a `.pkpass` and does not show the button. An unsigned file would be a broken button.
-- **Google Wallet** needs no paid account. The issuer account in the Google Pay & Wallet Console is free. It is not the Google Play USD 25 developer fee, and it is not Apple's yearly fee. It still needs a Google account, an issuer id, and a Cloud service account key. Until `GOOGLE_WALLET_ISSUER_ID`, `GOOGLE_WALLET_SERVICE_ACCOUNT_EMAIL`, and `GOOGLE_WALLET_SERVICE_ACCOUNT_PRIVATE_KEY` are all set, the button and the email link are absent. When they are set, the link is a real `https://pay.google.com/gp/v/save/` JWT (RS256), and a multi-day event gets no wallet barcode (D-113). Tests use a key created in the test process. That key is not committed.
+- **Google Wallet** needs no paid account. The issuer account in the Google Pay & Wallet Console is free. It is not the Google Play USD 25 developer fee, and it is not Apple's yearly fee. It still needs a Google account, an issuer id, and a Cloud service account key. The key can be `GOOGLE_WALLET_SERVICE_ACCOUNT_JSON` or the separate email and private-key pair. Until the issuer id and one of those credential forms are set, the button and the email link are absent. When they are set, the event ticket class is created idempotently (an existing class is kept), and the link is a real `https://pay.google.com/gp/v/save/` JWT (RS256) with no ticket private key. The button is Google's official artwork. A multi-day event gets no wallet barcode (D-113). Tests use a key created in the test process. That key is not committed.
 
 ## Email, WhatsApp, nudges
 
@@ -122,6 +122,7 @@ The owner sets these. Values stay out of the repo.
 - `GOOGLE_WALLET_ISSUER_ID`
 - `GOOGLE_WALLET_SERVICE_ACCOUNT_EMAIL`
 - `GOOGLE_WALLET_SERVICE_ACCOUNT_PRIVATE_KEY`
+- `GOOGLE_WALLET_SERVICE_ACCOUNT_JSON` (the whole service-account JSON key file; an alternative to the email and private-key pair)
 
 `APP_ORIGIN` is optional. Links otherwise use `https://myticket.gh`.
 

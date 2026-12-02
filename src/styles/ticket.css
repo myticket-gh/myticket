@@ -91,6 +91,26 @@
   overflow-wrap: anywhere;
 }
 
+/* Official badge, unedited. Height matches other buttons. Ratio stays 199:55. 8px clear space on white. */
+.wallet-save {
+  margin: 8px 0;
+  padding: 8px;
+  background: #ffffff;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  line-height: 0;
+}
+
+.wallet-save a {
+  min-height: 56px;
+}
+
+.wallet-save img {
+  display: block;
+  height: 56px;
+  width: auto;
+}
+
 @media (max-height: 420px) {
   .pass-grid {
     grid-template-columns: minmax(132px, 180px) minmax(0, 1fr);

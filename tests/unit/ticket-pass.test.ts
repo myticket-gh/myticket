@@ -7,6 +7,7 @@ import { WORST_TICKET_NAMES } from "@/lib/tickets/examples";
 import { FIND_MESSAGE, requestTicketCode, resetRecoveryCodes } from "@/lib/tickets/find";
 import { qrSvg } from "@/lib/tickets/qr";
 import { applePassDocument, applePassReady, googleSaveUrl, googleWalletConfigured } from "@/lib/tickets/wallet";
+import { generateKeyPairSync } from "node:crypto";
 import { POST as findPost } from "@/app/api/tickets/find/route";
 import { GET as appleGet } from "@/app/api/tickets/wallet/apple/route";
 
@@ -42,6 +43,23 @@ describe("ticket pass screen", () => {
     expect(html).toContain("countdown-num");
     expect(html).not.toContain("Apple Wallet");
     expect(html).not.toContain("Google Wallet");
+    const withWallet = renderToStaticMarkup(
+      createElement(PassScreen, {
+        heading: "h1",
+        title: "Example: Long Name Night",
+        tickets: [{ token: "token-0", holderName: "Ama Mensah" }],
+        selected: 0,
+        svg,
+        seconds: null,
+        backupCode: null,
+        onShowBackup: () => undefined,
+        googleWalletUrl: "https://pay.google.com/gp/v/save/example-jwt",
+      }),
+    );
+    expect(withWallet).toContain("enUS_add_to_google_wallet_add-wallet-badge.svg");
+    expect(withWallet).toContain('alt="Add to Google Wallet"');
+    expect(withWallet).toContain("https://pay.google.com/gp/v/save/example-jwt");
+    expect(withWallet).not.toContain(">Add to Google Wallet<");
     expect(html).not.toContain("Show backup code</button>HNK");
     expect(html).toContain("#FFFFFF");
   });
@@ -72,6 +90,43 @@ describe("ticket pass screen", () => {
     vi.stubEnv("APPLE_WALLET_ENABLED", "true");
     const response = await appleGet();
     expect(response.status).toBe(404);
+  });
+
+  it("creates the Google Wallet class and saves a link with no private key", async () => {
+    const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+    vi.stubEnv("GOOGLE_WALLET_ISSUER_ID", "3388000000012345678");
+    vi.stubEnv("GOOGLE_WALLET_SERVICE_ACCOUNT_JSON", JSON.stringify({
+      client_email: "wallet@example.iam.gserviceaccount.com",
+      private_key: pem,
+    }));
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? "GET"} ${url}`);
+      const body = typeof init?.body === "string" ? init.body : "";
+      expect(body).not.toContain("privateKey");
+      if (String(url).includes("oauth2.googleapis.com")) {
+        return new Response(JSON.stringify({ access_token: "ya29.test" }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ error: { code: 409 } }), { status: 409 });
+    });
+    const secret = new Uint8Array(32).fill(9);
+    const url = await googleSaveUrl({
+      token: Buffer.from(new Uint8Array(16).fill(3)).toString("base64url"),
+      holderName: "Ama Mensah",
+      privateKey: secret,
+      revocation: 0,
+      title: "Night",
+      venue: "Accra",
+      startsAt: "2027-04-04T16:00:00.000Z",
+      endsAt: "2027-04-04T18:00:00.000Z",
+      eventId: "66666666-6666-6666-6666-666666666666",
+    });
+    expect(googleWalletConfigured()).toBe(true);
+    expect(url).toMatch(/^https:\/\/pay\.google\.com\/gp\/v\/save\//);
+    expect(calls.some((call) => call.includes("/walletobjects/v1/eventTicketClass"))).toBe(true);
+    expect(url).not.toContain(Buffer.from(secret).toString("base64url"));
+    expect(url).not.toContain(Buffer.from(secret).toString("base64"));
   });
 
   it("does not say whether a contact has tickets, and refuses a huge body", async () => {

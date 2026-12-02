@@ -1,4 +1,4 @@
-import { sanitizeUrlForAnalytics } from "./sanitize-url";
+import { isSecretTicketPath, sanitizeUrlForAnalytics } from "./sanitize-url";
 import { shouldCaptureAnalytics, type ConsentState } from "./consent";
 
 let posthog: import("posthog-js").PostHog | null = null;
@@ -9,13 +9,39 @@ export function initPostHog(): void {
   if (!key) return;
   if (posthog) return;
   void import("posthog-js").then(({ default: ph }) => {
-    ph.init(key, { api_host: host, autocapture: false, capture_pageview: false });
+    ph.init(key, {
+      api_host: host,
+      autocapture: false,
+      capture_pageview: false,
+      before_send: (event) => {
+        if (!event) return event;
+        for (const name of ["$current_url", "$referrer", "$pathname"] as const) {
+          const value = event.properties[name];
+          if (typeof value === "string") event.properties[name] = sanitizeUrlForAnalytics(value);
+        }
+        const current = event.properties.$current_url;
+        if (typeof current === "string") {
+          try {
+            if (isSecretTicketPath(new URL(current, "https://myticket.gh").pathname)) return null;
+          } catch {
+            /* A bad URL stays redacted and is not dropped here. */
+          }
+        }
+        return event;
+      },
+    });
     posthog = ph;
   });
 }
 
-export function trackPageview(url: string, consent: ConsentState = "granted"): void {
+export function trackPageview(url: string, referrer = "", consent: ConsentState = "granted"): void {
   if (!shouldCaptureAnalytics(consent)) return;
+  try {
+    if (isSecretTicketPath(new URL(url, "https://myticket.gh").pathname)) return;
+  } catch {
+    return;
+  }
   const clean = sanitizeUrlForAnalytics(url);
-  posthog?.capture("$pageview", { $current_url: clean });
+  const from = referrer ? sanitizeUrlForAnalytics(referrer) : "";
+  posthog?.capture("$pageview", from ? { $current_url: clean, $referrer: from } : { $current_url: clean });
 }

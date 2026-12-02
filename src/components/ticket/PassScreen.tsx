@@ -94,8 +94,12 @@ export function PassScreen({
         </ol>
       </section>
       {googleWalletUrl ? (
-        <p>
-          <a href={googleWalletUrl}>Add to Google Wallet</a>
+        <p className="wallet-save">
+          <a href={googleWalletUrl}>
+            {/* Google's badge is served unchanged. next/image would rewrite it. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/wallet/enUS_add_to_google_wallet_add-wallet-badge.svg" alt="Add to Google Wallet" />
+          </a>
         </p>
       ) : null}
       <button type="button" className="btn btn-quiet" onClick={onShowBackup}>
