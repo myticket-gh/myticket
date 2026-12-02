@@ -1,6 +1,6 @@
 # Slice 3 — Offline door scanner
 
-Status: building. Branch `build/005-offline-scanner`, cut from `build/001-foundations` at `27b69fd`.
+Status: implemented on `build/005-offline-scanner`, cut from `build/001-foundations` at `27b69fd`. Not pushed.
 
 Source of truth: `docs/SPEC.md` section 4.3 and section 7, `docs/DECISIONS.md` (especially D-156, D-120, D-46, D-118, D-138), and the local design board `design/v13.1`. This file records how those are built. Where this file and the spec disagree, the spec wins and the difference is marked UNCERTAIN.
 

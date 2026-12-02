@@ -45,6 +45,8 @@ export default async function EventEditor({
       )}
       <p>
         <Link href={`/organizer/events/${event.id}/sales`}>Sales</Link>
+        {" · "}
+        <Link href={`/organizer/events/${event.id}/gate`}>Gate</Link>
       </p>
       <ul>
         {event.tiers.map((tier) => (

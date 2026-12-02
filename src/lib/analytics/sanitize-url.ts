@@ -37,12 +37,14 @@ const SECRET_SEGMENT = /^(?:mt_|free_|pk_)[A-Za-z0-9_-]+$|^[A-Za-z0-9_-]{22,}$/;
 
 function redactPath(pathname: string): string {
   const parts = pathname.split("/");
-  if ((parts[1] === "c" || parts[1] === "pass") && parts.length > 2) return `/${parts[1]}/[redacted]`;
+  if ((parts[1] === "c" || parts[1] === "pass" || parts[1] === "gate") && parts.length > 2 && parts[2] !== "example") {
+    return `/${parts[1]}/[redacted]`;
+  }
   return parts.map((part, index) => (index > 0 && SECRET_SEGMENT.test(part) ? "[redacted]" : part)).join("/");
 }
 
 export function isSecretTicketPath(pathname: string): boolean {
-  return pathname === "/c" || pathname.startsWith("/c/") || pathname.startsWith("/pass/") || pathname.startsWith("/tickets/");
+  return pathname === "/c" || pathname.startsWith("/c/") || pathname.startsWith("/pass/") || pathname.startsWith("/tickets/") || pathname.startsWith("/gate/");
 }
 
 export function noteTicketPage(pathname: string): void {

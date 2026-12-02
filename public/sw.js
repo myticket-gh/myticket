@@ -21,6 +21,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/c/") ||
     url.pathname.startsWith("/pass/") ||
     url.pathname.startsWith("/tickets/example") ||
+    url.pathname.startsWith("/gate/") ||
     url.pathname.startsWith("/api/tickets/pass") ||
     url.pathname.startsWith("/api/checkout/status") ||
     url.pathname.startsWith("/fonts/") ||
