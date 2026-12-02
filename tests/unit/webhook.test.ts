@@ -63,6 +63,50 @@ describe("paystack webhook", () => {
     expect(seen).toEqual(["mt_real", 10964, "GHS"]);
   });
 
+  it("does not drop a later refund status for the same refund id as a replay", async () => {
+    const seen: string[] = [];
+    const remember = async (id: string) => {
+      if (seen.includes(id)) return "replay" as const;
+      seen.push(id);
+      return "new" as const;
+    };
+    const pending = JSON.stringify({
+      event: "refund.pending",
+      data: { id: 55, status: "pending", reference: "rf-abc", transaction_reference: "mt_x" },
+    });
+    const processed = JSON.stringify({
+      event: "refund.processed",
+      data: { id: 55, status: "processed", reference: "rf-abc", transaction_reference: "mt_x" },
+    });
+    await handlePaystackWebhook({
+      ...signed(pending),
+      remember,
+      verify: async () => ({ ok: false, reason: "refund" }),
+      markPaid: async () => ({ ok: false, result: "ignored" }),
+    });
+    const second = await handlePaystackWebhook({
+      ...signed(processed),
+      remember,
+      verify: async () => ({ ok: false, reason: "refund" }),
+      markPaid: async () => ({ ok: false, result: "ignored" }),
+    });
+    expect(second.body.replay).not.toBe(true);
+    expect(seen).toEqual(["refund.pending:55:pending", "refund.processed:55:processed"]);
+  });
+
+  it("rejects a refund webhook with a bad signature", async () => {
+    const body = JSON.stringify({ event: "refund.processed", data: { id: 1, status: "processed" } });
+    const res = await handlePaystackWebhook({
+      rawBody: body,
+      signature: "deadbeef",
+      secret,
+      remember: async () => "new",
+      verify: async () => ({ ok: false, reason: "no" }),
+      markPaid: async () => ({ ok: false, result: "no" }),
+    });
+    expect(res.status).toBe(401);
+  });
+
   it("refuses a live secret", async () => {
     const live = "sk_" + "live_not_a_real_key";
     const body = "{}";

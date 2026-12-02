@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+import * as refundCopy from "@/lib/payments/refund-copy";
 import {
   MOMO_REFUND_APPROVED_MESSAGE,
   MOMO_REFUND_IN_PROGRESS_MESSAGE,
@@ -16,5 +20,28 @@ describe("refund copy (D-169)", () => {
   it("uses tk7 in-progress timing without Paystack network headline", () => {
     expect(MOMO_REFUND_IN_PROGRESS_MESSAGE).toContain("14 working days");
     expect(MOMO_REFUND_IN_PROGRESS_MESSAGE).not.toMatch(/3-5/);
+  });
+
+  it("uses the 14 working day line for a cancelled event and never a card date", () => {
+    const text = (refundCopy as Record<string, string>).EVENT_CANCELLED_BUYER_MESSAGE ?? "";
+    expect(text).toContain("14 working days");
+    expect(text).toContain("Fees are non-refundable");
+    expect(text).not.toMatch(/1-5 working days/);
+    expect(text.toLowerCase()).not.toContain("card");
+  });
+
+  it("does not tell buyers a refund takes 1-5 working days", () => {
+    const root = path.join(process.cwd(), "src");
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.(ts|tsx)$/.test(entry.name)) files.push(full);
+      }
+    };
+    walk(root);
+    const hits = files.filter((file) => readFileSync(file, "utf8").includes("1-5 working days"));
+    expect(hits).toEqual([]);
   });
 });
