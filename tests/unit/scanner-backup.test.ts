@@ -96,6 +96,41 @@ describe("backup codes", () => {
     expect(qr.kind).toBe("valid");
   });
 
+  it("checks a 5000 ticket pack with a handful of hashes", async () => {
+    const code = "ABCD2345";
+    const match = await backupCodeHash("ticket-0", code);
+    const other = await backupCodeHash("ticket-other", "ZZZZZZZZ");
+    const tickets = Array.from({ length: 5000 }, (_, index) => ({
+      token: index === 0 ? "ticket-0" : `ticket-${index}`,
+      holderName: `Guest ${index}`,
+      phoneLast4: "0000",
+      backupCodeHash: index === 0 ? `${match}$AB` : `${other}$ZZ`,
+      voided: false,
+    }));
+    let hashes = 0;
+    const original = crypto.subtle.deriveBits.bind(crypto.subtle);
+    crypto.subtle.deriveBits = (async (...args: Parameters<SubtleCrypto["deriveBits"]>) => {
+      hashes += 1;
+      if (hashes === 1) return original(...args);
+      return new ArrayBuffer(32);
+    }) as SubtleCrypto["deriveBits"];
+    try {
+      const started = performance.now();
+      const verdict = await judgeBackup({
+        code,
+        tickets,
+        lock: { wrong: 0, lockedUntil: null },
+        nowMs: now,
+        scans: [],
+      });
+      expect(verdict.kind).toBe("valid");
+      expect(hashes).toBeLessThanOrEqual(8);
+      expect(performance.now() - started).toBeLessThan(1000);
+    } finally {
+      crypto.subtle.deriveBits = original;
+    }
+  });
+
   it("unlocks after five minutes", () => {
     const locked = noteWrongBackup({ wrong: 4, lockedUntil: null }, now).lock;
     const later = noteWrongBackup(locked, now + 5 * 60 * 1000);
