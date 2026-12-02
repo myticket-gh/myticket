@@ -32,6 +32,22 @@ describe("resolveAdmissions", () => {
     expect(result.flagged).toEqual(["aaa-later"]);
   });
 
+  it("lets the lower receive sequence win when the times are equal", () => {
+    const laterFirst = resolveAdmissions([
+      scan({ clientScanId: "later", scannedAt: "2026-12-02T18:00:01.000Z", receiveSeq: 9 }),
+      scan({ clientScanId: "earlier", scannedAt: "2026-12-02T18:00:01.000Z", receiveSeq: 2 }),
+    ]);
+    expect(laterFirst.winnerId).toBe("earlier");
+    expect(laterFirst.flagged).toEqual(["later"]);
+
+    const earlierFirst = resolveAdmissions([
+      scan({ clientScanId: "earlier", scannedAt: "2026-12-02T18:00:01.000Z", receiveSeq: 2 }),
+      scan({ clientScanId: "later", scannedAt: "2026-12-02T18:00:01.000Z", receiveSeq: 9 }),
+    ]);
+    expect(earlierFirst.winnerId).toBe("earlier");
+    expect(earlierFirst.flagged).toEqual(["later"]);
+  });
+
   it("does not use the client id to break a tie", () => {
     const result = resolveAdmissions([
       scan({ clientScanId: "b", scannedAt: "2026-12-02T18:00:01.000Z" }),

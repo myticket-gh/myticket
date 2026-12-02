@@ -4,6 +4,7 @@ export type UploadedScan = {
   method: "qr" | "backup" | "name";
   admitted: boolean;
   scannedAt: string;
+  receiveSeq?: number;
 };
 
 export function resolveAdmissions(scans: UploadedScan[]): {
