@@ -716,6 +716,25 @@ describe.skipIf(!ready)("scanner database", () => {
     expect(winner?.client_scan_id).toBe("zzz-first-received");
   });
 
+  it("rejects a sync when the link expiry is empty and the event ended more than a day ago", async () => {
+    await asService(`
+      insert into public.events (id, organizer_id, title, slug, status, ends_at)
+      values ('d4444444-4444-4444-8444-444444444444', '44444444-4444-4444-4444-444444444444', 'Cleared night', 'cleared-night', 'draft', now() + interval '2 days');
+      insert into public.gate_links (id, event_id, label, expires_at)
+      values ('d5555555-5555-4555-8555-555555555555', 'd4444444-4444-4444-8444-444444444444', 'Cleared door', now() + interval '2 days');
+      insert into public.gate_link_secrets (gate_link_id, token_hash, session_hash, device_hash)
+      values ('d5555555-5555-4555-8555-555555555555', 'token-hash-cleared', 'session-hash-cleared', 'device-hash-cleared');
+      update public.gate_links set expires_at = null where id = 'd5555555-5555-4555-8555-555555555555';
+      update public.events set ends_at = now() - interval '48 hours' where id = 'd4444444-4444-4444-8444-444444444444';
+    `);
+    const [row] = await asService<Array<{ result: { ok?: boolean } }>>(
+      `select public.sync_gate_scans('session-hash-cleared', $1::jsonb) as result`,
+      [{ deviceHash: "device-hash-cleared", scans: [] }],
+      true,
+    );
+    expect(row?.result.ok).toBe(false);
+  });
+
   it("tells the phone how many scans were rejected", async () => {
     process.env.DATABASE_URL = databaseUrl;
     process.env.ENVIRONMENT = "local";
