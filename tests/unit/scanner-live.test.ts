@@ -176,6 +176,11 @@ describe.skipIf(!ready)("scanner database", () => {
       `update public.tickets set public_token = $1, public_key = $2 where id = '12121212-1212-4121-8121-121212121212'`,
       [token, bytesToBase64Url(keys.publicKey)],
     );
+    await sql.unsafe(`
+      update public.gate_link_secrets
+         set redeemed_at = now() - interval '1 hour'
+       where session_hash = 'session-hash-value1'
+    `);
     const ticket = {
       token,
       publicKey: bytesToBase64Url(keys.publicKey),
@@ -217,8 +222,8 @@ describe.skipIf(!ready)("scanner database", () => {
     await sql.unsafe(`
       insert into public.gate_links (id, event_id, label, expires_at)
       values ('13131313-1313-4131-8131-131313131313', 'a1111111-1111-4111-8111-111111111111', 'Door 2', now() + interval '3 days');
-      insert into public.gate_link_secrets (gate_link_id, token_hash, session_hash, device_hash)
-      values ('13131313-1313-4131-8131-131313131313', 'token-hash-value2', 'session-hash-value2', 'device-hash-value2');
+      insert into public.gate_link_secrets (gate_link_id, token_hash, session_hash, device_hash, redeemed_at)
+      values ('13131313-1313-4131-8131-131313131313', 'token-hash-value2', 'session-hash-value2', 'device-hash-value2', now() - interval '1 hour');
     `);
     const second = await asService<Array<{ result: { scans?: Array<{ clientScanId: string; admitted: boolean; conflict: boolean }> } }>>(
       `select public.sync_gate_scans('session-hash-value2', $1::jsonb) as result`,

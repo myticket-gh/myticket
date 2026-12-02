@@ -98,11 +98,11 @@ export function LiveDoor({ token }: { token: string }) {
     })();
   }, [token]);
 
-  async function pushScans() {
+  async function pushScans(): Promise<{ accepted: number; rejected: number; scans: Array<{ admitted?: boolean; reason?: string }> }> {
     const rows = (await readGateSecret<StoredScan[]>("scans")) ?? [];
     const pending = rows.filter((row) => row.admitted && row.clientScanId && row.token);
-    if (!sessionRef.current || pending.length === 0) return;
-    await fetch("/api/gate/sync", {
+    if (!sessionRef.current || pending.length === 0) return { accepted: 0, rejected: 0, scans: [] };
+    const response = await fetch("/api/gate/sync", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -118,6 +118,9 @@ export function LiveDoor({ token }: { token: string }) {
         })),
       }),
     });
+    if (!response.ok) throw new Error("sync failed");
+    const body = (await response.json()) as { accepted?: number; rejected?: number; scans?: Array<{ admitted?: boolean; reason?: string }> };
+    return { accepted: body.accepted ?? 0, rejected: body.rejected ?? 0, scans: body.scans ?? [] };
   }
 
   async function persistScan(next: ScanVerdict, row: Omit<StoredScan, "admitted" | "scannedAt"> & { scannedAt?: string }) {
@@ -292,7 +295,14 @@ export function LiveDoor({ token }: { token: string }) {
               type="button"
               onClick={() => {
                 void pushScans()
-                  .then(() => setNote("Synced."))
+                  .then((result) => {
+                    if (result.rejected > 0) {
+                      const reasons = [...new Set(result.scans.filter((scan) => scan.admitted === false && scan.reason).map((scan) => scan.reason))];
+                      setNote(`${result.accepted} accepted, ${result.rejected} rejected. ${reasons.join(", ")}`);
+                      return;
+                    }
+                    setNote("Synced.");
+                  })
                   .catch(() => setNote("Still offline."));
               }}
             >

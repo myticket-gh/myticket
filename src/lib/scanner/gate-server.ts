@@ -59,7 +59,30 @@ async function rpc<T>(name: string, args: Record<string, unknown>, query: string
 }
 
 type RedeemRow = { ok?: boolean; event_id?: string; ends_at?: string; unlock_generation?: number };
-type PackRow = { ok?: boolean; error?: string; eventId?: string; endsAt?: string; tickets?: Array<Record<string, unknown>> };
+type PackRow = {
+  ok?: boolean;
+  error?: string;
+  eventId?: string;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  redeemedAt?: string | null;
+  tickets?: Array<Record<string, unknown>>;
+};
+
+type StoredScanRow = {
+  clientScanId?: string;
+  admitted?: boolean;
+  conflict?: boolean;
+  verdict?: string;
+  reason?: string;
+  scannedAt?: string | null;
+};
+
+function clockMillis(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 function toTicket(row: Record<string, unknown>, eventId: string): ServerTicket {
   return {
@@ -111,21 +134,37 @@ export async function redeemStaffLink(input: { token: string; code: string; devi
   };
 }
 
-export async function syncStaffScans(input: { sessionHash: string; deviceHash: string; scans: IncomingScan[] }): Promise<{ ok: boolean }> {
+export async function syncStaffScans(input: { sessionHash: string; deviceHash: string; scans: IncomingScan[] }): Promise<{
+  ok: boolean;
+  accepted: number;
+  rejected: number;
+  scans: StoredScanRow[];
+}> {
   const packed = await rpc<PackRow>(
     "gate_pack",
     { p_session_hash: input.sessionHash, p_device_hash: input.deviceHash },
     `select public.gate_pack($1, $2) as result`,
     [input.sessionHash, input.deviceHash],
   );
-  if (!packed?.ok || !packed.eventId) return { ok: false };
+  if (!packed?.ok || !packed.eventId) return { ok: false, accepted: 0, rejected: 0, scans: [] };
   const tickets = (packed.tickets ?? []).map((row) => toTicket(row, packed.eventId ?? ""));
   const serverNowMs = Date.now();
   const proofKey = gateProofKey();
   const verified = [];
   for (const scan of input.scans.slice(0, 100)) {
     const ticket = tickets.find((item) => item.token === scan.token) ?? null;
-    verified.push(await verifySyncScan({ scan, ticket, eventId: packed.eventId, serverNowMs, proofKey }));
+    verified.push(
+      await verifySyncScan({
+        scan,
+        ticket,
+        eventId: packed.eventId,
+        serverNowMs,
+        proofKey,
+        redeemedAtMs: clockMillis(packed.redeemedAt) ?? undefined,
+        eventStartsAtMs: clockMillis(packed.startsAt),
+        eventEndsAtMs: clockMillis(packed.endsAt),
+      }),
+    );
   }
   const body = {
     deviceHash: input.deviceHash,
@@ -140,13 +179,16 @@ export async function syncStaffScans(input: { sessionHash: string; deviceHash: s
       reason: scan.reason,
     })),
   };
-  const result = await rpc<{ ok?: boolean }>(
+  const result = await rpc<{ ok?: boolean; scans?: StoredScanRow[] }>(
     "sync_gate_scans",
     { p_session_hash: input.sessionHash, p_body: body, p_proof_key: proofKey },
     `select public.sync_gate_scans($1, $2::jsonb, $3) as result`,
     [input.sessionHash, body, proofKey],
   );
-  return { ok: Boolean(result?.ok) };
+  const scans = result?.scans ?? [];
+  const accepted = scans.filter((scan) => scan.verdict === "valid").length;
+  const rejected = scans.filter((scan) => scan.verdict !== "valid").length;
+  return { ok: Boolean(result?.ok), accepted, rejected, scans };
 }
 
 export async function localGateView(eventId: string): Promise<{ title: string; checkedIn: number } | null> {

@@ -37,6 +37,8 @@ describe("server scan verification", () => {
       eventId,
       serverNowMs: Date.UTC(2026, 11, 2, 3, 30, 0),
       proofKey,
+      eventStartsAtMs: Date.UTC(2026, 11, 2, 0, 0, 0),
+      eventEndsAtMs: Date.UTC(2026, 11, 2, 23, 0, 0),
     });
     expect(decision.admitted).toBe(false);
     expect(decision.countsAsQr).toBe(false);
@@ -111,9 +113,12 @@ describe("server scan verification", () => {
       eventId,
       serverNowMs: now,
       proofKey,
+      eventStartsAtMs: Date.UTC(2026, 11, 2, 0, 0, 0),
+      eventEndsAtMs: Date.UTC(2026, 11, 2, 23, 0, 0),
     });
-    expect(clamped.admitted).toBe(true);
-    expect(clamped.scannedAt).toBe(new Date(now).toISOString());
+    expect(clamped.admitted).toBe(false);
+    expect(clamped.scannedAt).not.toContain("2000-");
+    expect(clamped.proof).toBe("");
   });
 
   it("verifies a backup code on the server and does not count it as a qr scan", async () => {

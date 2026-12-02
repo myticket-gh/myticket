@@ -8,6 +8,8 @@ import { hashGateValue } from "@/lib/scanner/gate-server";
 import { FIXED_WINDOW, bytesToBase64Url } from "@/lib/tickets/codec";
 import { newTicketKey, signWindow } from "@/lib/tickets/keys";
 
+test.describe.configure({ mode: "serial" });
+
 const doorToken = "e2eDoorToken0123456789abcdef";
 const doorCode = "246810";
 const eventId = "c3333333-3333-4333-8333-333333333333";
@@ -154,9 +156,23 @@ test("shows a rejected scan instead of saying the sync worked", async ({ page, b
   await page.getByLabel("Door code").fill(doorCode);
   await page.getByRole("button", { name: "Open this door" }).click();
   await expect(page.getByRole("heading", { name: "Ready" })).toBeVisible();
+  await page.context().setOffline(true);
   await page.getByLabel("Ticket code").fill(qr);
   await page.getByRole("button", { name: "Check ticket" }).click();
   await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await expect.poll(async () => page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("myticket-gate");
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => resolve(open.result);
+    });
+    const scans = await new Promise<Array<{ scannedAt?: string; admitted?: boolean }>>((resolve, reject) => {
+      const read = database.transaction("kv", "readonly").objectStore("kv").get("scans");
+      read.onerror = () => reject(read.error);
+      read.onsuccess = () => resolve(read.result ?? []);
+    });
+    return scans.some((scan) => scan.admitted && (scan.scannedAt?.length ?? 0) > 10);
+  })).toBe(true);
   await page.evaluate(async () => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const open = indexedDB.open("myticket-gate");
@@ -170,11 +186,14 @@ test("shows a rejected scan instead of saying the sync worked", async ({ page, b
     });
     const rewritten = scans.map((scan) => ({ ...scan, scannedAt: "2000-01-01T00:00:00.000Z" }));
     await new Promise<void>((resolve, reject) => {
-      const write = database.transaction("kv", "readwrite").objectStore("kv").put(rewritten, "scans");
-      write.onerror = () => reject(write.error);
-      write.onsuccess = () => resolve();
+      const tx = database.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(rewritten, "scans");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
     });
   });
+  await page.context().setOffline(false);
   await page.reload();
   await page.getByRole("button", { name: "Sync" }).click();
   await expect(page.getByText(/rejected/i)).toBeVisible();

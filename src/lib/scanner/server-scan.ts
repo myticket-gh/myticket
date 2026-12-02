@@ -6,12 +6,12 @@ import { openTicketCode } from "@/lib/tickets/keys";
 import { backupMatches } from "./backup";
 
 /**
- * A phone clock is kept only inside this window of the server receive time.
- * Outside it, the server clamps the stored time to its own clock so a
- * back-dated scan cannot win the earliest-admission race.
- * Two minutes covers a slow request without trusting an offline clock.
+ * A phone may be up to two minutes ahead of the server. Older times are kept
+ * when they are after this phone opened the list and inside the event
+ * (start through 24 hours after the end). Anything else is rejected.
  */
 export const CLOCK_SKEW_MS = 2 * 60 * 1000;
+const EVENT_GRACE_MS = 24 * 60 * 60 * 1000;
 
 export type IncomingScan = {
   clientScanId?: string;
@@ -47,12 +47,24 @@ export type VerifiedScan = {
   reason: string;
 };
 
-export function acceptedScanTime(clientIso: string | undefined, serverNowMs: number): string {
+export type ScanClock = {
+  redeemedAtMs?: number;
+  eventStartsAtMs?: number | null;
+  eventEndsAtMs?: number | null;
+};
+
+export function boundedScanTime(
+  clientIso: string | undefined,
+  serverNowMs: number,
+  clock: ScanClock = {},
+): { ok: true; scannedAt: string; atMs: number } | { ok: false; reason: string } {
   const parsed = Date.parse(clientIso ?? "");
-  if (!Number.isFinite(parsed) || Math.abs(parsed - serverNowMs) > CLOCK_SKEW_MS) {
-    return new Date(serverNowMs).toISOString();
-  }
-  return new Date(parsed).toISOString();
+  if (!Number.isFinite(parsed)) return { ok: false, reason: "Unreadable scan time" };
+  if (clock.redeemedAtMs != null && parsed < clock.redeemedAtMs) return { ok: false, reason: "Before this phone opened the list" };
+  if (parsed > serverNowMs + CLOCK_SKEW_MS) return { ok: false, reason: "After the server clock" };
+  if (clock.eventStartsAtMs != null && parsed < clock.eventStartsAtMs) return { ok: false, reason: "Outside the event" };
+  if (clock.eventEndsAtMs != null && parsed > clock.eventEndsAtMs + EVENT_GRACE_MS) return { ok: false, reason: "Outside the event" };
+  return { ok: true, scannedAt: new Date(parsed).toISOString(), atMs: parsed };
 }
 
 export function proofCanonical(scan: Pick<VerifiedScan, "clientScanId" | "token" | "method" | "signatureOk" | "scannedAt" | "countsAsQr">): string {
@@ -83,12 +95,34 @@ export async function verifySyncScan(input: {
   eventId: string;
   serverNowMs: number;
   proofKey: string;
+  redeemedAtMs?: number;
+  eventStartsAtMs?: number | null;
+  eventEndsAtMs?: number | null;
 }): Promise<VerifiedScan> {
   const method = methodOf(input.scan.method);
   const token = String(input.scan.token ?? "");
-  const scannedAt = acceptedScanTime(input.scan.scannedAt, input.serverNowMs);
+  const bounded = boundedScanTime(input.scan.scannedAt, input.serverNowMs, {
+    redeemedAtMs: input.redeemedAtMs,
+    eventStartsAtMs: input.eventStartsAtMs,
+    eventEndsAtMs: input.eventEndsAtMs,
+  });
   const ticket = input.ticket;
   const sameEvent = ticket !== null && ticket.eventId === input.eventId && ticket.token === token && !ticket.voided;
+  if (!bounded.ok) {
+    return {
+      clientScanId: String(input.scan.clientScanId ?? ""),
+      token,
+      method,
+      verdict: "invalid",
+      signatureOk: false,
+      countsAsQr: false,
+      admitted: false,
+      scannedAt: "",
+      proof: "",
+      reason: bounded.reason,
+    };
+  }
+  const scannedAt = bounded.scannedAt;
   let signatureOk = false;
   let admitted = false;
   let reason = "Not checked";
@@ -101,7 +135,7 @@ export async function verifySyncScan(input: {
         publicKey: base64UrlToBytes(ticket.publicKey),
         revocation: ticket.revocation,
         fixed: ticket.fixedQr,
-        nowMs: input.serverNowMs,
+        nowMs: bounded.atMs,
         offsetMs: 0,
       });
       signatureOk = opened.ok;
