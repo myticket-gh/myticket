@@ -79,6 +79,7 @@ export type MemoryEvent = {
   organizerId: string;
   whatsappSales?: boolean;
   fixedQr?: boolean;
+  salesPaused?: boolean;
   tiers: Tier[];
 };
 
@@ -154,6 +155,23 @@ function seedEvents(): MemoryEvent[] {
       privateKey: "example-private-key",
       organizerId: "org-example",
       tiers: [{ id: "t-private", name: "General", pricePesewas: 10000, admitsCount: 1, quantity: 20, remaining: 20 }],
+    },
+    {
+      id: "e-paused",
+      slug: "example-paused",
+      title: "Example: Sales paused",
+      venue: "Example Pavilion, Accra",
+      description: "A sample event whose organiser is at the sales limit. Buyers are not shown the numbers.",
+      startsAt: "2027-06-12T16:00:00.000Z",
+      endsAt: "2027-06-12T22:00:00.000Z",
+      hostName: "Example Collective",
+      posterUrl: POSTER,
+      isExample: true,
+      status: "published",
+      visibility: "public",
+      organizerId: "org-example",
+      salesPaused: true,
+      tiers: [{ id: "t-paused", name: "General", pricePesewas: 10000, admitsCount: 1, quantity: 40, remaining: 40 }],
     },
   ];
 }
@@ -280,7 +298,9 @@ class MemoryStore {
       };
     }
     const tiers = event.tiers.map((tier) => ({ ...tier, remaining: this.remaining(tier) }));
-    return toPublic(event, tiers, this.committedFace() >= this.organiser.cap);
+    const freeOnly = tiers.every((tier) => tier.pricePesewas === 0);
+    const capBlocked = Boolean(event.salesPaused) || (!freeOnly && this.committedFace() >= this.organiser.cap);
+    return toPublic(event, tiers, capBlocked);
   }
 
   listMine() {
@@ -392,7 +412,7 @@ class MemoryStore {
       }
       if (this.remaining(tier) < quantity) return { ok: false, error: "sold_out", message: checkoutMessage("sold_out") };
       const quote = quoteOrder([{ unitPricePesewas: tier.pricePesewas, quantity, admitsCount: tier.admitsCount }]);
-      if (quote.ticketPesewas > 0 && this.committedFace() + quote.ticketPesewas > this.organiser.cap) {
+      if (quote.ticketPesewas > 0 && (event.salesPaused || this.committedFace() + quote.ticketPesewas > this.organiser.cap)) {
         return { ok: false, error: "sales_cap", message: checkoutMessage("sales_cap") };
       }
       const orderId = crypto.randomUUID();

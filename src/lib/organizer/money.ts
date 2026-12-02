@@ -54,17 +54,15 @@ export async function loadPayoutSummary(organizerId: string | undefined): Promis
     if (h.get(MONEY_SUMMARY_TEST_ERROR_HEADER) === "1") {
       return { status: "error", summary: null };
     }
-    if (!organizerId) {
-      return {
-        status: "ok",
-        summary: {
-          heldPesewas: 275_000,
-          paidOutPesewas: 0,
-          inReviewPesewas: 0,
-          recipient: { label: "MTN MoMo 024 ••• 0142 · Kwesi Asante", network: "mtn" },
-        },
-      };
-    }
+    return {
+      status: "ok",
+      summary: {
+        heldPesewas: 275_000,
+        paidOutPesewas: 0,
+        inReviewPesewas: 0,
+        recipient: { label: "MTN MoMo 024 ••• 0142 · Kwesi Asante", network: "mtn" },
+      },
+    };
   }
   if (!organizerId) {
     return {

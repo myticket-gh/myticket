@@ -62,9 +62,11 @@ export function EventView({ event }: { event: PublicEvent }) {
         </p>
       ) : null}
       {event.capBlocked ? (
-        <p className="note note-warn" role="status">
-          Sales are paused. This host has reached their limit for now.
-        </p>
+        <section className="note note-warn" aria-labelledby="sales-paused-title">
+          <p className="badge">Sales paused</p>
+          <h2 id="sales-paused-title">Sales are paused for now</h2>
+          <p>This organiser has reached their sales limit, so we can&apos;t take this order. You haven&apos;t been charged.</p>
+        </section>
       ) : null}
       <div className="tier-list">
         {event.tiers.map((tier) => (
