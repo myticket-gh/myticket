@@ -41,8 +41,10 @@ export async function backupCodeHash(token: string, code: string, salt = crypto.
 
 export async function backupMatches(stored: string, token: string, code: string): Promise<boolean> {
   if (!stored || !code.trim()) return false;
-  const [name, rounds, saltText, digest] = stored.split("$");
-  if (name !== "pbkdf2-sha256" || Number(rounds) !== BACKUP_KDF_ITERATIONS || !saltText || !digest) return false;
+  const parts = stored.split("$");
+  if (parts.length < 5) return false;
+  const [name, rounds, saltText, digest, storedPrefix] = parts;
+  if (name !== "pbkdf2-sha256" || Number(rounds) !== BACKUP_KDF_ITERATIONS || !saltText || !digest || !storedPrefix) return false;
   const actual = bytesToBase64Url(await deriveBackup(token, code, base64UrlToBytes(saltText), BACKUP_KDF_ITERATIONS));
   return sameHash(actual, digest);
 }
@@ -104,7 +106,7 @@ export async function judgeBackup(input: {
   for (const ticket of input.tickets) {
     if (ticket.voided) continue;
     const storedPrefix = ticket.backupCodeHash.split("$")[4];
-    if (prefix.length >= 2 && storedPrefix && storedPrefix !== prefix) continue;
+    if (!storedPrefix || storedPrefix !== prefix) continue;
     if (await backupMatches(ticket.backupCodeHash, ticket.token, code)) {
       match = ticket;
       break;
