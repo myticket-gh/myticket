@@ -1,0 +1,165 @@
+import { describe, expect, it } from "vitest";
+
+import { CLOCK_SKEW_MS, verifySyncScan } from "@/lib/scanner/server-scan";
+import { bytesToBase64Url } from "@/lib/tickets/codec";
+import { newTicketKey, signWindow } from "@/lib/tickets/keys";
+import { backupCodeHash } from "@/lib/scanner/backup";
+
+const proofKey = "test-gate-proof-key";
+const eventId = "event-1";
+
+function ticket(partial: { token: string; publicKey: string; voided?: boolean; fixedQr?: boolean; backupCodeHash?: string }) {
+  return {
+    token: partial.token,
+    publicKey: partial.publicKey,
+    revocation: 0,
+    fixedQr: partial.fixedQr ?? false,
+    voided: partial.voided ?? false,
+    eventId,
+    backupCodeHash: partial.backupCodeHash ?? "",
+  };
+}
+
+describe("server scan verification", () => {
+  it("does not admit a forged unsigned scan dated 2000-01-01", async () => {
+    const keys = newTicketKey();
+    const token = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(16)));
+    const decision = await verifySyncScan({
+      scan: {
+        clientScanId: "forged-ancient",
+        token,
+        method: "qr",
+        verdict: "valid",
+        scannedAt: "2000-01-01T00:00:00.000Z",
+        qr: "not-a-real-code",
+      },
+      ticket: ticket({ token, publicKey: bytesToBase64Url(keys.publicKey) }),
+      eventId,
+      serverNowMs: Date.UTC(2026, 11, 2, 3, 30, 0),
+      proofKey,
+    });
+    expect(decision.admitted).toBe(false);
+    expect(decision.countsAsQr).toBe(false);
+    expect(decision.scannedAt).not.toContain("2000-");
+    expect(decision.proof).toBe("");
+  });
+
+  it("never admits a voided ticket, even with a real signature", async () => {
+    const keys = newTicketKey();
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = bytesToBase64Url(tokenBytes);
+    const now = Date.UTC(2026, 11, 2, 3, 30, 0);
+    const qr = signWindow(keys.privateKey, tokenBytes, Math.floor(now / 30_000), 0);
+    const decision = await verifySyncScan({
+      scan: { clientScanId: "voided-real", token, method: "qr", verdict: "valid", scannedAt: new Date(now).toISOString(), qr },
+      ticket: ticket({ token, publicKey: bytesToBase64Url(keys.publicKey), voided: true }),
+      eventId,
+      serverNowMs: now,
+      proofKey,
+    });
+    expect(decision.admitted).toBe(false);
+    expect(decision.countsAsQr).toBe(false);
+  });
+
+  it("sets counts_as_qr only when the server verified a qr signature", async () => {
+    const keys = newTicketKey();
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = bytesToBase64Url(tokenBytes);
+    const now = Date.UTC(2026, 11, 2, 3, 30, 0);
+    const qr = signWindow(keys.privateKey, tokenBytes, Math.floor(now / 30_000), 0);
+    const unsigned = await verifySyncScan({
+      scan: { clientScanId: "unsigned", token, method: "qr", verdict: "valid", scannedAt: new Date(now).toISOString() },
+      ticket: ticket({ token, publicKey: bytesToBase64Url(keys.publicKey) }),
+      eventId,
+      serverNowMs: now,
+      proofKey,
+    });
+    expect(unsigned.countsAsQr).toBe(false);
+    expect(unsigned.admitted).toBe(false);
+    const signed = await verifySyncScan({
+      scan: { clientScanId: "signed", token, method: "qr", scannedAt: new Date(now).toISOString(), qr },
+      ticket: ticket({ token, publicKey: bytesToBase64Url(keys.publicKey) }),
+      eventId,
+      serverNowMs: now,
+      proofKey,
+    });
+    expect(signed.admitted).toBe(true);
+    expect(signed.countsAsQr).toBe(true);
+    expect(signed.signatureOk).toBe(true);
+    expect(signed.proof).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("keeps a client time inside the skew and clamps a time outside it", async () => {
+    const keys = newTicketKey();
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = bytesToBase64Url(tokenBytes);
+    const now = Date.UTC(2026, 11, 2, 3, 30, 0);
+    const qr = signWindow(keys.privateKey, tokenBytes, Math.floor(now / 30_000), 0);
+    const inside = new Date(now - 30_000).toISOString();
+    const kept = await verifySyncScan({
+      scan: { clientScanId: "kept", token, method: "qr", scannedAt: inside, qr },
+      ticket: ticket({ token, publicKey: bytesToBase64Url(keys.publicKey) }),
+      eventId,
+      serverNowMs: now,
+      proofKey,
+    });
+    expect(kept.scannedAt).toBe(inside);
+    expect(CLOCK_SKEW_MS).toBe(2 * 60 * 1000);
+    const clamped = await verifySyncScan({
+      scan: { clientScanId: "clamped", token, method: "qr", scannedAt: "2000-01-01T00:00:00.000Z", qr },
+      ticket: ticket({ token, publicKey: bytesToBase64Url(keys.publicKey) }),
+      eventId,
+      serverNowMs: now,
+      proofKey,
+    });
+    expect(clamped.admitted).toBe(true);
+    expect(clamped.scannedAt).toBe(new Date(now).toISOString());
+  });
+
+  it("verifies a backup code on the server and does not count it as a qr scan", async () => {
+    const token = "backup-token";
+    const hash = await backupCodeHash(token, "ABCD2345");
+    const now = Date.UTC(2026, 11, 2, 3, 30, 0);
+    const claimed = await verifySyncScan({
+      scan: { clientScanId: "claim", token, method: "backup", verdict: "valid", scannedAt: new Date(now).toISOString() },
+      ticket: ticket({ token, publicKey: "pk", backupCodeHash: hash }),
+      eventId,
+      serverNowMs: now,
+      proofKey,
+    });
+    expect(claimed.admitted).toBe(false);
+    expect(claimed.countsAsQr).toBe(false);
+    const checked = await verifySyncScan({
+      scan: {
+        clientScanId: "code",
+        token,
+        method: "backup",
+        scannedAt: new Date(now).toISOString(),
+        backupCode: "abcd2345",
+      },
+      ticket: ticket({ token, publicKey: "pk", backupCodeHash: hash }),
+      eventId,
+      serverNowMs: now,
+      proofKey,
+    });
+    expect(checked.admitted).toBe(true);
+    expect(checked.countsAsQr).toBe(false);
+    expect(checked.signatureOk).toBe(false);
+  });
+
+  it("refuses a ticket from another event", async () => {
+    const keys = newTicketKey();
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = bytesToBase64Url(tokenBytes);
+    const now = Date.UTC(2026, 11, 2, 3, 30, 0);
+    const qr = signWindow(keys.privateKey, tokenBytes, Math.floor(now / 30_000), 0);
+    const decision = await verifySyncScan({
+      scan: { clientScanId: "other", token, method: "qr", verdict: "valid", scannedAt: new Date(now).toISOString(), qr },
+      ticket: ticket({ token, publicKey: bytesToBase64Url(keys.publicKey) }),
+      eventId: "event-2",
+      serverNowMs: now,
+      proofKey,
+    });
+    expect(decision.admitted).toBe(false);
+  });
+});
