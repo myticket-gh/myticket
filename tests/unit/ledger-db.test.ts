@@ -356,4 +356,73 @@ describe.skipIf(!ready)("money ledger", () => {
       await sql.end({ timeout: 2 });
     }
   }, 120_000);
+
+  it("rejects idempotent journal replay with different lines", async () => {
+    const sql = postgres(databaseUrl!, { max: 4 });
+    try {
+      await resetAndMigrate(sql);
+      await seedOrganiser(sql);
+      await sql`
+        insert into public.events (id, organizer_id, title, slug, status, visibility, is_example, ends_at) values
+          ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Example Night', 'example-idem', 'published', 'public', true, now() + interval '7 days')
+      `;
+      const clearing = await sql<{ id: string }[]>`
+        select private.ensure_ledger_account('buyer_payment_clearing'::public.ledger_account_kind) as id
+      `;
+      const held = await sql<{ id: string }[]>`
+        select private.ensure_ledger_account(
+          'organizer_held'::public.ledger_account_kind,
+          '44444444-4444-4444-4444-444444444444'::uuid,
+          '66666666-6666-6666-6666-666666666666'::uuid
+        ) as id
+      `;
+      const lines = JSON.stringify([
+        { account_id: clearing[0].id, debit_pesewas: 100, credit_pesewas: 0 },
+        { account_id: held[0].id, debit_pesewas: 0, credit_pesewas: 100 },
+      ]);
+      await sql`
+        select private.post_ledger_journal(
+          'test-idem-key-00000001', 'test', null, null, null, null, ${lines}::jsonb
+        )
+      `;
+      const badLines = JSON.stringify([
+        { account_id: clearing[0].id, debit_pesewas: 200, credit_pesewas: 0 },
+        { account_id: held[0].id, debit_pesewas: 0, credit_pesewas: 200 },
+      ]);
+      await expect(
+        sql`
+          select private.post_ledger_journal(
+            'test-idem-key-00000001', 'test', null, null, null, null, ${badLines}::jsonb
+          )
+        `,
+      ).rejects.toThrow(/idempotency key/);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("rejects unbalanced ledger journals at commit", async () => {
+    const sql = postgres(databaseUrl!, { max: 4 });
+    try {
+      await resetAndMigrate(sql);
+      await expect(
+        sql.begin(async (tx) => {
+          const [journal] = await tx<{ id: string }[]>`
+            insert into public.ledger_journals (idempotency_key, kind)
+            values ('unbalanced-journal-00001', 'test_bad')
+            returning id
+          `;
+          const clearing = await tx<{ id: string }[]>`
+            select private.ensure_ledger_account('buyer_payment_clearing'::public.ledger_account_kind) as id
+          `;
+          await tx`
+            insert into public.ledger_entries (journal_id, account_id, debit_pesewas, credit_pesewas)
+            values (${journal.id}::uuid, ${clearing[0].id}::uuid, 100, 0)
+          `;
+        }),
+      ).rejects.toThrow(/does not balance/);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
 });
