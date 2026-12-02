@@ -35,7 +35,8 @@ async function deriveBackup(token: string, code: string, salt: Uint8Array, itera
 
 export async function backupCodeHash(token: string, code: string, salt = crypto.getRandomValues(new Uint8Array(16))): Promise<string> {
   const digest = await deriveBackup(token, code, salt, BACKUP_KDF_ITERATIONS);
-  return `pbkdf2-sha256$${BACKUP_KDF_ITERATIONS}$${bytesToBase64Url(salt)}$${bytesToBase64Url(digest)}`;
+  const prefix = code.trim().toUpperCase().slice(0, 2);
+  return `pbkdf2-sha256$${BACKUP_KDF_ITERATIONS}$${bytesToBase64Url(salt)}$${bytesToBase64Url(digest)}$${prefix}`;
 }
 
 export async function backupMatches(stored: string, token: string, code: string): Promise<boolean> {
@@ -80,10 +81,16 @@ export async function judgeBackup(input: {
       admitted: false,
     };
   }
+  const prefix = input.code.trim().toUpperCase().slice(0, 2);
   let match: BackupTicket | null = null;
   for (const ticket of input.tickets) {
     if (ticket.voided) continue;
-    if (await backupMatches(ticket.backupCodeHash, ticket.token, input.code)) match = ticket;
+    const storedPrefix = ticket.backupCodeHash.split("$")[4];
+    if (prefix.length >= 2 && storedPrefix && storedPrefix !== prefix) continue;
+    if (await backupMatches(ticket.backupCodeHash, ticket.token, input.code)) {
+      match = ticket;
+      break;
+    }
   }
   if (!match) {
     return {
