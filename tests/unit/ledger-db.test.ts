@@ -78,13 +78,27 @@ async function seedOrganiser(sql: postgres.Sql) {
     values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1'::uuid, 'organiser-a@example.test')
     on conflict (id) do nothing
   `;
+  const [row] = await sql<{ profile_id: string }[]>`
+    select id as profile_id from public.profiles where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1'::uuid
+  `;
+  const orgId = "44444444-4444-4444-4444-444444444444";
+  await sql`
+    insert into public.organizers (id, owner_profile_id, slug, display_name, sales_cap_pesewas)
+    values (${orgId}, ${row.profile_id}, 'example-a', 'Example Collective A', 3000000)
+    on conflict (id) do nothing
+  `;
+  await sql`
+    insert into public.organizer_members (organizer_id, profile_id, role)
+    values (${orgId}, ${row.profile_id}, 'owner')
+    on conflict do nothing
+  `;
 }
 
-describe("money ledger", () => {
-  const databaseUrl = localUrl(url);
-  const run = databaseUrl && (await reachable(databaseUrl));
+const databaseUrl = localUrl(url);
+const ready = databaseUrl ? await reachable(databaseUrl) : false;
 
-  (run ? it : it.skip)("balances paid orders and flags reconciliation", async () => {
+describe.skipIf(!ready)("money ledger", () => {
+  it("balances paid orders and flags reconciliation", async () => {
     const sql = postgres(databaseUrl!, { max: 4 });
     try {
       await resetAndMigrate(sql);
@@ -137,7 +151,7 @@ describe("money ledger", () => {
     }
   }, 120_000);
 
-  (run ? it : it.skip)("books duplicate charges to refunds payable with fees included", async () => {
+  it("books duplicate charges to refunds payable with fees included", async () => {
     const sql = postgres(databaseUrl!, { max: 4 });
     try {
       await resetAndMigrate(sql);

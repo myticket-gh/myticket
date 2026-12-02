@@ -44,9 +44,13 @@ export default async function EventEditor({
         <p className="meta">Publish to get the public link.</p>
       )}
       <p>
+        <Link href={`/organizer/events/${event.id}/dashboard`}>Dashboard</Link>
+        {" · "}
         <Link href={`/organizer/events/${event.id}/sales`}>Sales</Link>
         {" · "}
         <Link href={`/organizer/events/${event.id}/gate`}>Gate</Link>
+        {" · "}
+        <Link href="/organizer/payouts">Payouts</Link>
       </p>
       <ul>
         {event.tiers.map((tier) => (

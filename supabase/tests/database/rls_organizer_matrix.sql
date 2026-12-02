@@ -27,8 +27,8 @@ insert into public.organizer_debts (id, organizer_id)
 values ('aaaaaaaa-bbbb-bbbb-bbbb-bbbbbbbbbba2', '55555555-5555-5555-5555-555555555555')
 on conflict (id) do nothing;
 
-insert into public.ledger_accounts (id, organizer_id)
-values ('aaaaaaaa-bbbb-bbbb-bbbb-bbbbbbbbbba3', '55555555-5555-5555-5555-555555555555')
+insert into public.ledger_accounts (id, organizer_id, kind)
+values ('aaaaaaaa-bbbb-bbbb-bbbb-bbbbbbbbbba3', '55555555-5555-5555-5555-555555555555', 'organizer_payable')
 on conflict (id) do nothing;
 
 insert into public.payments (id, organizer_id)

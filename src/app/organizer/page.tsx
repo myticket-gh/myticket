@@ -42,6 +42,9 @@ export default async function OrganiserHome({ searchParams }: { searchParams: Pr
             <li>
               <Link href="/organizer/get-paid">Get paid</Link>
             </li>
+            <li>
+              <Link href="/organizer/payouts">Payouts</Link>
+            </li>
           </ul>
           <p className="meta">
             {data.payoutReady ? "Get paid is ready for test payouts." : "Paid events stay unpublished until Get paid is verified."}
