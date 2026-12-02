@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+
+import { BACKUP_ALPHABET } from "@/lib/tickets/codec";
+import { backupCodeHash, judgeBackup, noteWrongBackup, type BackupLock } from "@/lib/scanner/backup";
+import { judgeQr, type PackTicket } from "@/lib/scanner/verify";
+import { bytesToBase64Url } from "@/lib/tickets/codec";
+import { newTicketKey, signWindow } from "@/lib/tickets/keys";
+import { base64UrlToBytes } from "@/lib/tickets/codec";
+
+const now = Date.UTC(2026, 11, 2, 18, 0, 0);
+
+describe("backup codes", () => {
+  it("uses the keypad alphabet with no look-alike characters", () => {
+    expect(BACKUP_ALPHABET).not.toMatch(/[01OI]/);
+    expect(BACKUP_ALPHABET).toHaveLength(32);
+  });
+
+  it("matches a code offline from the hash and shows the last 4", async () => {
+    const token = "ticket-token-value";
+    const hash = await backupCodeHash(token, "ABCD2345");
+    const verdict = await judgeBackup({
+      code: "abcd2345",
+      tickets: [
+        {
+          token,
+          holderName: "Ama Mensah",
+          phoneLast4: "0142",
+          backupCodeHash: hash,
+          voided: false,
+        },
+      ],
+      lock: { wrong: 0, lockedUntil: null },
+      nowMs: now,
+      scans: [],
+    });
+    expect(verdict.kind).toBe("valid");
+    expect(verdict.method).toBe("backup");
+    expect(verdict.countsAsQr).toBe(false);
+    expect(verdict.holderName).toBe("Ama Mensah");
+    expect(verdict.phoneLast4).toBe("0142");
+    expect(JSON.stringify(verdict)).not.toContain("+233");
+  });
+
+  it("locks code entry after five wrong codes and still allows a QR", async () => {
+    let lock: BackupLock = { wrong: 0, lockedUntil: null };
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const result = noteWrongBackup(lock, now);
+      lock = result.lock;
+    }
+    expect(lock.lockedUntil).toBe(now + 5 * 60 * 1000);
+    const blocked = await judgeBackup({
+      code: "ABCD2345",
+      tickets: [{ token: "t", holderName: "Ama", phoneLast4: "0142", backupCodeHash: await backupCodeHash("t", "ABCD2345"), voided: false }],
+      lock,
+      nowMs: now + 1000,
+      scans: [],
+    });
+    expect(blocked.kind).toBe("invalid");
+    expect(blocked.reason).toBe("Code entry locked");
+    expect(blocked.admitted).toBe(false);
+
+    const keys = newTicketKey();
+    const row: PackTicket = {
+      token: bytesToBase64Url(crypto.getRandomValues(new Uint8Array(16))),
+      publicKey: bytesToBase64Url(keys.publicKey),
+      revocation: 0,
+      fixedQr: false,
+      holderName: "Ama",
+      tierName: "General",
+      voided: false,
+      phoneLast4: "0142",
+      backupCodeHash: "hash",
+      eventId: "event-1",
+    };
+    const text = signWindow(keys.privateKey, base64UrlToBytes(row.token), Math.floor(now / 30_000), 0);
+    const qr = await judgeQr({ text, eventId: "event-1", tickets: [row], nowMs: now, offsetMs: 0, scans: [] });
+    expect(qr.kind).toBe("valid");
+  });
+
+  it("unlocks after five minutes", () => {
+    const locked = noteWrongBackup({ wrong: 4, lockedUntil: null }, now).lock;
+    const later = noteWrongBackup(locked, now + 5 * 60 * 1000);
+    expect(later.lock.wrong).toBe(1);
+    expect(later.lock.lockedUntil).toBeNull();
+  });
+});
