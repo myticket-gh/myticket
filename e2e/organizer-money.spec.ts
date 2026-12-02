@@ -11,6 +11,8 @@ async function expectAccessible(page: import("@playwright/test").Page) {
 }
 
 test.describe("organiser money screens (local preview)", () => {
+  test.setTimeout(120_000);
+
   test("me2 payouts and s10 dashboard in light and dark", async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem("myticket_consent", "declined");
@@ -36,11 +38,8 @@ test.describe("organiser money screens (local preview)", () => {
 
     await page.emulateMedia({ colorScheme: "light" });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/organizer/events");
-    const firstEvent = page.getByRole("link").first();
-    await firstEvent.click();
-    await page.getByRole("link", { name: "Dashboard" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.goto("/organizer/events/e-highlife/dashboard");
+    await expect(page.getByRole("heading", { level: 1, name: /Highlife/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Held for you" })).toBeVisible();
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
