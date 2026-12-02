@@ -252,3 +252,58 @@ test("an online scan shows a refused door instead of a green result", async ({ p
   await expect(page.getByText("Still offline.")).toHaveCount(0);
   await axe(page);
 });
+
+test("the next scan is announced without the previous rejected sync", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await page.goto(`/gate/${doorToken}`);
+  await page.getByLabel("Door code").fill(doorCode);
+  await page.getByRole("button", { name: "Open this door" }).click();
+  await expect(page.getByRole("heading", { name: "Ready" })).toBeVisible();
+  await page.context().setOffline(true);
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await expect.poll(async () => page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("myticket-gate");
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => resolve(open.result);
+    });
+    const scans = await new Promise<Array<{ scannedAt?: string; admitted?: boolean }>>((resolve, reject) => {
+      const read = database.transaction("kv", "readonly").objectStore("kv").get("scans");
+      read.onerror = () => reject(read.error);
+      read.onsuccess = () => resolve(read.result ?? []);
+    });
+    return scans.some((scan) => scan.admitted && (scan.scannedAt?.length ?? 0) > 10);
+  })).toBe(true);
+  await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("myticket-gate");
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => resolve(open.result);
+    });
+    const scans = await new Promise<Array<{ scannedAt?: string }>>((resolve, reject) => {
+      const read = database.transaction("kv", "readonly").objectStore("kv").get("scans");
+      read.onerror = () => reject(read.error);
+      read.onsuccess = () => resolve(read.result ?? []);
+    });
+    const rewritten = scans.map((scan) => ({ ...scan, scannedAt: "2000-01-01T00:00:00.000Z" }));
+    await new Promise<void>((resolve, reject) => {
+      const tx = database.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(rewritten, "scans");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  });
+  await page.context().setOffline(false);
+  await page.getByRole("button", { name: "Sync" }).click();
+  await expect(page.getByText(/1 rejected/)).toBeVisible();
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "ALREADY SCANNED" })).toBeVisible();
+  await expect(page.getByRole("status")).not.toContainText(/rejected/i);
+  await expect(page.getByText(/1 rejected/)).toBeVisible();
+});
