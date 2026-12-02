@@ -475,11 +475,13 @@ moneyLedgerSuite(() => {
         values ('55555555-5555-5555-5555-555555555555', ${profileB.id}, 'owner')
         on conflict do nothing
       `;
-      await sql`select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1', true)`;
-      await sql`select set_config('request.jwt.claim.role', 'authenticated', true)`;
-      await sql`set local role authenticated`;
       await expect(
-        sql`select public.organizer_money_summary('55555555-5555-5555-5555-555555555555'::uuid)`,
+        sql.begin(async (tx) => {
+          await tx`select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1', true)`;
+          await tx`select set_config('request.jwt.claim.role', 'authenticated', true)`;
+          await tx`set local role authenticated`;
+          await tx`select public.organizer_money_summary('55555555-5555-5555-5555-555555555555'::uuid)`;
+        }),
       ).rejects.toMatchObject({ code: "42501" });
     } finally {
       await sql.end({ timeout: 2 });
