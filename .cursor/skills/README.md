@@ -25,6 +25,22 @@ Use these skills when building or reviewing My Ticket. They are a guide, not a r
 - **supabase-postgres-best-practices** — Postgres rules for schema, SQL, RLS, and migrations. Copied verbatim from Supabase.
 - **nextjs-on-cloudflare** — Next.js on Cloudflare Workers. Copied verbatim from Cloudflare. My Ticket stays on OpenNext; see DECISIONS.md.
 - **workers-best-practices** — Production Workers: config, runtime, and platform APIs. Copied verbatim from Cloudflare.
+- **ponytail** — Write, fix, or refactor with the smallest change that fully solves it. Use to keep My Ticket code simple and avoid over-engineering.
+- **ponytail-review** — Plain-English review of a change for correctness, safety, tests, speed, and lean code. Changes nothing.
+- **ponytail-audit** — Ranked review of a whole area for bugs, security, untested risky code, slow paths, and dead code. Changes nothing.
+- **review-animations** — Review motion code against a high craft bar. Default to flagging; approval is earned.
+- **improve-animations** — Survey motion in the app, then write a ranked audit and plans. Plans only; it does not apply the changes.
+- **animate** — Build a new animation from scratch: whether it should move, which properties, timing, and how it interrupts or exits.
+- **choreograph** — Coordinate several elements that animate together so a group reads as one motion, not a pile of separate ones.
+- **animation-vocabulary** — Turn a vague motion description into the exact term. For naming an effect, not designing or building one.
+- **find-animation-opportunities** — Find places that should animate, and reject ones that shouldn't. Proposes motion; does not implement it.
+- **apple-design** — Apple-style interface and motion guidance for the web: gestures, springs, sheets, typography, and reduced motion. Useful for the iPhone-first PWA.
+- **pick-ui-library** — Pick a library for a given frontend task from a curated list. Only use when explicitly asked.
+- **prototype** — Build several genuinely different versions of a UI piece so one can be chosen. Only use when explicitly asked.
+- **awwwards-inspiration** — Find design references when a screen needs a stronger look, or when asked for inspiration research.
+- **remove-animations** — Find motion the interface doesn't need and remove it. Subtracts only; it never adds or retunes motion.
+- **verification-before-completion** — Do not claim work is done without fresh verification evidence. Run the check, read the output, then state the result.
+- **requesting-code-review** — Request an independent code review after a major feature or before merge, using the included reviewer brief.
 
 Check every build on phones, iPads (both orientations), laptops, and large desktops, in light and dark mode.
 
