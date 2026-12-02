@@ -23,6 +23,15 @@ describe("resolveAdmissions", () => {
     expect(result.flagged).toEqual(["late"]);
   });
 
+  it("keeps the first received scan when the times are equal", () => {
+    const result = resolveAdmissions([
+      scan({ clientScanId: "zzz-first", scannedAt: "2026-12-02T18:00:01.000Z" }),
+      scan({ clientScanId: "aaa-later", scannedAt: "2026-12-02T18:00:01.000Z" }),
+    ]);
+    expect(result.winnerId).toBe("zzz-first");
+    expect(result.flagged).toEqual(["aaa-later"]);
+  });
+
   it("breaks a tie with the smaller client id", () => {
     const result = resolveAdmissions([
       scan({ clientScanId: "b", scannedAt: "2026-12-02T18:00:01.000Z" }),
