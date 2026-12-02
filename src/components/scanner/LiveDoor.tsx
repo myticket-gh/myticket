@@ -383,9 +383,7 @@ export function LiveDoor({ token }: { token: string }) {
           {`${verdict.reason}${verdict.holderName ? `. ${verdict.holderName}` : ""}${verdict.phoneLast4 ? `. Phone ending ${verdict.phoneLast4}` : ""}${verdict.firstScannedAt ? `. First scan ${verdict.firstScannedAt}` : ""}`}
         </p>
       )}
-      {syncNote ? (
-        syncNote === "Synced." || syncNote === "Still offline." ? <p role="status">{syncNote}</p> : <p>{syncNote}</p>
-      ) : null}
+      {syncNote ? <p role="status" aria-live="polite">{syncNote}</p> : null}
       {verdict && note ? <p role="status">{note}</p> : null}
       {!pack ? (
         <form onSubmit={(event) => void redeem(event)}>
