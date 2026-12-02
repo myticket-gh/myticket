@@ -102,7 +102,7 @@ export function ScannerApp({ pack, sampleText, wrongText, backupCode, nowMs }: P
     <main className={`gate ${verdict ? `gate-${verdict.kind}` : ""}`}>
       <p>Example door · {pack.title}</p>
       <h1>{verdict?.title ?? "Ready"}</h1>
-      <p role="status" aria-live="assertive">
+      <p role="alert">
         {verdict ? `${verdict.reason}${verdict.holderName ? `. ${verdict.holderName}` : ""}${verdict.phoneLast4 ? `. Phone ending ${verdict.phoneLast4}` : ""}${verdict.firstScannedAt ? `. First scan ${verdict.firstScannedAt}` : ""}` : "Point the camera, or look the guest up."}
       </p>
       {cameraNote ? <p>{cameraNote}</p> : null}

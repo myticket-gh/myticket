@@ -8,6 +8,9 @@ export type StoredScan = {
   method?: "qr" | "backup" | "name";
   qr?: string;
   backupCode?: string;
+  reason?: string;
+  /** True once the server has answered for this scan. A network failure leaves this unset so the scan stays queued. */
+  synced?: boolean;
 };
 
 export type ScanLog = {
@@ -81,6 +84,10 @@ export function openBrowserScanLog(): ScanLog {
       return (await idbGet<BackupLock>("lock")) ?? emptyLock;
     },
   };
+}
+
+export async function saveStoredScans(scans: StoredScan[]): Promise<void> {
+  await idbSet("scans", scans);
 }
 
 export async function saveGateSecret(key: string, value: unknown): Promise<void> {

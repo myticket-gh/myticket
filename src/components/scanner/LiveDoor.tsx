@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { judgeBackup, noteWrongBackup, type BackupLock } from "@/lib/scanner/backup";
 import { findGuests } from "@/lib/scanner/lookup";
 import { wipeDue, type GatePack } from "@/lib/scanner/pack";
-import { openBrowserScanLog, readGateSecret, saveGateSecret, wipeGateStorage, type StoredScan } from "@/lib/scanner/scan-log";
+import { openBrowserScanLog, readGateSecret, saveGateSecret, saveStoredScans, wipeGateStorage, type StoredScan } from "@/lib/scanner/scan-log";
 import { holdScreenAwake } from "@/lib/scanner/screen";
 import { createVaultKey, openVault, sealVault, type SealedPack } from "@/lib/scanner/vault";
 import { judgeQr, type ScanVerdict } from "@/lib/scanner/verify";
@@ -43,12 +43,28 @@ class SyncRefused extends Error {
   }
 }
 
+class SyncRetry extends Error {
+  constructor() {
+    super("This scan will retry.");
+    this.name = "SyncRetry";
+  }
+}
+
 function refusalMessage(error: string | undefined): string {
   if (error === "expired") return "Sync refused: this door link has expired";
   if (error === "unauthorized" || error === "wrong_device") return "Sync refused: this door link was not accepted";
   if (error === "too_many") return "Sync refused: that batch is too large";
   if (error) return `Sync refused: ${error}`;
   return "Sync refused.";
+}
+
+function verdictSentence(verdict: ScanVerdict): string {
+  const extra: string[] = [];
+  if (verdict.holderName) extra.push(verdict.holderName);
+  if (verdict.phoneLast4) extra.push(`Phone ending ${verdict.phoneLast4}`);
+  if (verdict.firstScannedAt) extra.push(`First scan ${verdict.firstScannedAt}`);
+  const reason = extra.length > 0 ? verdict.reason.replace(/[.!?]+$/, "") : verdict.reason;
+  return [reason, ...extra].join(". ");
 }
 
 function cue(kind: ScanVerdict["kind"]) {
@@ -73,12 +89,14 @@ export function LiveDoor({ token }: { token: string }) {
   const [lock, setLock] = useState<BackupLock>({ wrong: 0, lockedUntil: null });
   const [note, setNote] = useState("");
   const [syncNote, setSyncNote] = useState("");
+  const [checking, setChecking] = useState(false);
   const [ready, setReady] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const sessionRef = useRef("");
   const deviceRef = useRef("");
   const lastScanRef = useRef("");
+  const verdictByScan = useRef(new Map<string, ScanVerdict>());
 
   useEffect(() => {
     void holdScreenAwake();
@@ -92,6 +110,17 @@ export function LiveDoor({ token }: { token: string }) {
       setLock(storedLock);
       const priorScans = await readGateSecret<StoredScan[]>("scans");
       setScans(priorScans ?? []);
+      const latest = priorScans?.[priorScans.length - 1];
+      if (latest && !latest.admitted && latest.reason) {
+        setVerdict({
+          kind: "invalid",
+          title: "REJECTED",
+          reason: latest.reason,
+          method: latest.method ?? "qr",
+          countsAsQr: false,
+          admitted: false,
+        });
+      }
       if (!saved) {
         setReady(true);
         return;
@@ -117,55 +146,89 @@ export function LiveDoor({ token }: { token: string }) {
 
   type SyncBody = { accepted: number; rejected: number; scans: Array<{ clientScanId?: string; admitted?: boolean; reason?: string }> };
 
-  function showRefusedScan(reason: string) {
-    setSyncNote(reason);
-    setVerdict((current) => ({
-      kind: "invalid",
-      title: "REJECTED",
-      reason,
-      holderName: current?.holderName,
-      phoneLast4: current?.phoneLast4,
-      method: current?.method ?? "qr",
-      countsAsQr: false,
-      admitted: false,
-    }));
+  async function writeScans(next: StoredScan[]) {
+    await saveStoredScans(next);
+    setScans(next);
+  }
+
+  async function rememberRefusal(reason: string) {
+    const rows = (await readGateSecret<StoredScan[]>("scans")) ?? [];
+    await writeScans(rows.map((row) => (row.admitted && !row.synced ? { ...row, admitted: false, synced: true, reason } : row)));
+  }
+
+  async function rememberSync(result: SyncBody) {
+    const rows = (await readGateSecret<StoredScan[]>("scans")) ?? [];
+    const remote = new Map(result.scans.map((scan) => [scan.clientScanId, scan]));
+    await writeScans(
+      rows.map((row) => {
+        const answer = remote.get(row.clientScanId);
+        if (!answer) return row;
+        if (answer.admitted === false) return { ...row, admitted: false, synced: true, reason: answer.reason || "Rejected" };
+        return { ...row, admitted: true, synced: true };
+      }),
+    );
+  }
+
+  async function showRefusedScan(reason: string) {
+    await rememberRefusal(reason);
+    setSyncNote("");
+    const own = verdictFor(lastScanRef.current, reason);
+    setVerdict(
+      own ?? {
+        kind: "invalid",
+        title: "REJECTED",
+        reason,
+        method: "qr",
+        countsAsQr: false,
+        admitted: false,
+      },
+    );
     cue("invalid");
   }
 
-  function showSyncResult(result: SyncBody) {
+  function verdictFor(id: string, rejection?: string): ScanVerdict | null {
+    const own = verdictByScan.current.get(id);
+    if (!own) return null;
+    if (!rejection) return own;
+    return {
+      kind: "invalid",
+      title: "REJECTED",
+      reason: rejection,
+      holderName: own.holderName,
+      phoneLast4: own.phoneLast4,
+      method: own.method,
+      countsAsQr: false,
+      admitted: false,
+    };
+  }
+
+  async function showSyncResult(result: SyncBody) {
+    await rememberSync(result);
+    const screenId = lastScanRef.current;
+    const screen = result.scans.find((scan) => scan.clientScanId === screenId);
     if (result.rejected > 0) {
-      const reasons = [...new Set(result.scans.filter((scan) => scan.admitted === false && scan.reason).map((scan) => scan.reason))];
-      setSyncNote(`${result.accepted} accepted, ${result.rejected} rejected. ${reasons.join(", ")}`);
-      const screen = result.scans.find((scan) => scan.clientScanId === lastScanRef.current);
-      if (screen && screen.admitted === false) {
-        setVerdict((current) => ({
-          kind: "invalid",
-          title: "REJECTED",
-          reason: screen.reason || "Rejected",
-          holderName: current?.holderName,
-          phoneLast4: current?.phoneLast4,
-          method: current?.method ?? "qr",
-          countsAsQr: false,
-          admitted: false,
-        }));
-        cue("invalid");
+      setSyncNote(`${result.accepted} accepted, ${result.rejected} rejected.`);
+      const own = screen?.admitted === false ? verdictFor(screenId, screen.reason || "Rejected") : verdictFor(screenId);
+      if (own) {
+        setVerdict(own);
+        if (screen?.admitted === false) cue("invalid");
       }
       return;
     }
     setSyncNote("Synced.");
   }
 
-  function showSyncError(error: unknown, keepLocalAdmit: boolean) {
+  async function showSyncError(error: unknown) {
     if (error instanceof SyncRefused) {
-      showRefusedScan(error.message);
+      await showRefusedScan(error.message);
       return;
     }
-    if (!keepLocalAdmit) setSyncNote("Still offline.");
+    setSyncNote(navigator.onLine ? "The server is busy. This scan will retry." : "Still offline. This scan will retry.");
   }
 
   async function pushScans(): Promise<SyncBody> {
     const rows = (await readGateSecret<StoredScan[]>("scans")) ?? [];
-    const pending = rows.filter((row) => row.admitted && row.clientScanId && row.token);
+    const pending = rows.filter((row) => row.admitted && !row.synced && row.clientScanId && row.token);
     if (!sessionRef.current || pending.length === 0) return { accepted: 0, rejected: 0, scans: [] };
     const response = await fetch("/api/gate/sync", {
       method: "POST",
@@ -184,6 +247,7 @@ export function LiveDoor({ token }: { token: string }) {
       }),
     });
     if (!response.ok) {
+      if (response.status === 408 || response.status === 429 || response.status >= 500) throw new SyncRetry();
       const failed = (await response.json().catch(() => ({}))) as { error?: string };
       throw new SyncRefused(refusalMessage(failed.error));
     }
@@ -192,17 +256,53 @@ export function LiveDoor({ token }: { token: string }) {
   }
 
   async function persistScan(next: ScanVerdict, row: Omit<StoredScan, "admitted" | "scannedAt"> & { scannedAt?: string }) {
-    setVerdict(next);
-    cue(next.kind);
-    if (!next.admitted || !row.token) return;
+    const queued = next.admitted && Boolean(row.token);
+    const waitForServer = queued && navigator.onLine;
+    if (!waitForServer) {
+      setChecking(false);
+      setVerdict(next);
+      cue(next.kind);
+    } else {
+      setChecking(true);
+    }
+    if (!queued) return;
     const stored: StoredScan = { ...row, scannedAt: row.scannedAt ?? new Date().toISOString(), admitted: true };
     lastScanRef.current = stored.clientScanId ?? "";
+    if (stored.clientScanId) verdictByScan.current.set(stored.clientScanId, next);
     setScans((current) => [...current, stored]);
-    await openBrowserScanLog().rememberScan(stored);
+    let showedLocal = !waitForServer;
+    let settled = !waitForServer;
+    const timer = waitForServer
+      ? window.setTimeout(() => {
+          if (settled) return;
+          showedLocal = true;
+          setChecking(false);
+          setVerdict(next);
+          cue(next.kind);
+        }, 1_500)
+      : 0;
     try {
-      showSyncResult(await pushScans());
+      await openBrowserScanLog().rememberScan(stored);
+      const result = await pushScans();
+      settled = true;
+      if (timer) window.clearTimeout(timer);
+      await showSyncResult(result);
+      if (waitForServer && result.rejected === 0) {
+        setVerdict(next);
+        if (!showedLocal) cue(next.kind);
+      }
+      setChecking(false);
     } catch (error) {
-      showSyncError(error, true);
+      settled = true;
+      if (timer) window.clearTimeout(timer);
+      if (error instanceof SyncRefused || error instanceof SyncRetry || error instanceof TypeError) {
+        await showSyncError(error);
+      }
+      if (!(error instanceof SyncRefused)) {
+        setVerdict(next);
+        if (!showedLocal) cue(next.kind);
+      }
+      setChecking(false);
     }
   }
 
@@ -282,16 +382,16 @@ export function LiveDoor({ token }: { token: string }) {
   }
 
   return (
-    <main className={`gate ${verdict ? `gate-${verdict.kind}` : ""}`}>
+    <main className={`gate ${checking || !verdict ? "" : `gate-${verdict.kind}`}`}>
       <p>{pack ? pack.title : "Staff door"}</p>
-      <h1>{verdict?.title ?? (pack ? "Ready" : "Enter the door code")}</h1>
-      <p role="status" aria-live="assertive">
-        {verdict
-          ? `${verdict.reason}${verdict.holderName ? `. ${verdict.holderName}` : ""}${verdict.phoneLast4 ? `. Phone ending ${verdict.phoneLast4}` : ""}${verdict.firstScannedAt ? `. First scan ${verdict.firstScannedAt}` : ""}`
-          : note || (pack ? "Point the camera, or look the guest up." : "The code was shown once to the organiser.")}
-      </p>
-      {syncNote ? <p aria-live="polite">{syncNote}</p> : null}
-      {verdict && note ? <p aria-live="polite">{note}</p> : null}
+      <h1>{checking ? "Checking..." : (verdict?.title ?? (pack ? "Ready" : "Enter the door code"))}</h1>
+      {checking || !verdict ? (
+        <p role="status">{checking ? "Checking this ticket" : note || (pack ? "Point the camera, or look the guest up." : "The code was shown once to the organiser.")}</p>
+      ) : (
+        <p role="alert">{verdictSentence(verdict)}</p>
+      )}
+      {syncNote ? <p role="status" aria-live="polite">{syncNote}</p> : null}
+      {verdict && note ? <p role="status">{note}</p> : null}
       {!pack ? (
         <form onSubmit={(event) => void redeem(event)}>
           <label>
@@ -370,7 +470,9 @@ export function LiveDoor({ token }: { token: string }) {
               className="gate-hit"
               type="button"
               onClick={() => {
-                void pushScans().then(showSyncResult).catch((error: unknown) => showSyncError(error, false));
+                void pushScans()
+                  .then((result) => showSyncResult(result))
+                  .catch((error: unknown) => showSyncError(error));
               }}
             >
               Sync
