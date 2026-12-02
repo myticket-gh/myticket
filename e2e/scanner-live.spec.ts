@@ -365,11 +365,15 @@ test("a refused scan stays refused after reload and does not count as admitted",
   await page.reload();
   expect(await admittedCount(page)).toBe(0);
   await expect(page.locator("main [role='alert']")).toContainText("Sync refused: this door link has expired");
+  const refusedAgain = page.waitForResponse(
+    (response) => response.url().includes("/api/gate/sync") && response.request().method() === "POST",
+  );
   await page.getByLabel("Ticket code").fill(qr);
   await page.getByRole("button", { name: "Check ticket" }).click();
+  await refusedAgain;
   await expect(page.getByRole("heading", { name: "ALREADY SCANNED" })).toHaveCount(0);
   await expect(page.locator("main [role='alert']")).toContainText("Sync refused: this door link has expired");
-  expect(await admittedCount(page)).toBe(0);
+  await expect.poll(async () => admittedCount(page)).toBe(0);
 });
 
 test("a rejected scan can be checked again instead of saying it was already admitted", async ({ page, browserName }) => {
