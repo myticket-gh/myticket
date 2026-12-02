@@ -65,9 +65,10 @@ values
   ('77777777-7777-7777-7777-777777777777', '55555555-5555-5555-5555-555555555555', 'Example Night B', 'example-night-b', 'draft', now() + interval '30 days')
 on conflict (id) do nothing;
 
-insert into public.orders (id, organizer_id, buyer_profile_id)
+-- Sample row only. A held or paid order with no event raises not_on_sale.
+insert into public.orders (id, organizer_id, buyer_profile_id, status)
 values
-  ('88888888-8888-8888-8888-888888888888', '44444444-4444-4444-4444-444444444444', '33333333-3333-3333-3333-333333333333')
+  ('88888888-8888-8888-8888-888888888888', '44444444-4444-4444-4444-444444444444', '33333333-3333-3333-3333-333333333333', 'example')
 on conflict (id) do nothing;
 
 -- Published example events for the public page. Dates are after December 2026.

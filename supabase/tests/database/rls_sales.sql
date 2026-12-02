@@ -1,6 +1,11 @@
 begin;
 select plan(8);
 
+-- A paid row is refused unless the event is on sale. Publish for the insert, then put the draft back.
+update public.events
+set status = 'published', ends_at = now() + interval '30 days'
+where id = '77777777-7777-7777-7777-777777777777';
+
 insert into public.orders (
   id, organizer_id, event_id, status, buyer_name, buyer_phone, buyer_email,
   face_value_pesewas, buyer_total_pesewas
@@ -24,6 +29,10 @@ values ('77777777-7777-7777-7777-777777777777', 'SECRET', 'percent', 10, true);
 
 insert into public.organizer_free_ticket_packs (organizer_id, event_id, pack_size, tickets_bought, status)
 values ('55555555-5555-5555-5555-555555555555', '77777777-7777-7777-7777-777777777777', 50, 50, 'paid');
+
+update public.events
+set status = 'draft'
+where id = '77777777-7777-7777-7777-777777777777';
 
 update public.events
 set status = 'published', visibility = 'public', is_example = true
