@@ -1,0 +1,147 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+import { expect, test } from "@playwright/test";
+import postgres from "postgres";
+
+import { hashGateValue } from "@/lib/scanner/gate-server";
+import { FIXED_WINDOW, bytesToBase64Url } from "@/lib/tickets/codec";
+import { newTicketKey, signWindow } from "@/lib/tickets/keys";
+
+const doorToken = "e2eDoorToken0123456789abcdef";
+const doorCode = "246810";
+const eventId = "c3333333-3333-4333-8333-333333333333";
+const databaseUrl = "postgresql://postgres@127.0.0.1:5432/myticket_e2e";
+
+function preprocess(name: string, source: string): string {
+  if (!name.includes("20251201000006")) return source;
+  return source.replace(/create extension if not exists pg_cron with schema extensions;/g, "select 1;").replace(/do \$net\$[\s\S]*?\$net\$;/g, "select 1;");
+}
+
+async function seed(): Promise<string> {
+  const admin = postgres("postgresql://postgres@127.0.0.1:5432/postgres", { max: 1, onnotice: () => undefined });
+  await admin.unsafe("select pg_terminate_backend(pid) from pg_stat_activity where datname = 'myticket_e2e' and pid <> pg_backend_pid()").catch(() => undefined);
+  await admin.unsafe("drop database if exists myticket_e2e").catch(() => undefined);
+  await admin.unsafe("create database myticket_e2e");
+  await admin.end({ timeout: 1 }).catch(() => undefined);
+
+  const sql = postgres(databaseUrl, { max: 1, onnotice: () => undefined });
+  await sql.unsafe(`
+    drop schema if exists public cascade;
+    drop schema if exists private cascade;
+    drop schema if exists auth cascade;
+    drop schema if exists extensions cascade;
+    create schema public;
+    create schema auth;
+    grant all on schema public to postgres;
+    create table auth.users (
+      id uuid primary key,
+      email text,
+      raw_user_meta_data jsonb default '{}'::jsonb,
+      raw_app_meta_data jsonb default '{}'::jsonb
+    );
+    create or replace function auth.uid() returns uuid language sql stable as $fn$
+      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+    $fn$;
+  `);
+  await sql.unsafe(`
+    do $$ begin
+      if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+      if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+      if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
+    end $$;
+    grant anon, authenticated, service_role to postgres;
+  `);
+  const dir = path.join(process.cwd(), "supabase/migrations");
+  for (const name of readdirSync(dir).filter((file) => file.endsWith(".sql")).sort()) {
+    await sql.unsafe(preprocess(name, readFileSync(path.join(dir, name), "utf8")));
+  }
+
+  const keys = newTicketKey();
+  const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+  const publicToken = bytesToBase64Url(tokenBytes);
+  const qr = signWindow(keys.privateKey, tokenBytes, FIXED_WINDOW, 0);
+  const tokenHash = await hashGateValue(doorToken);
+  const codeHash = await hashGateValue(doorCode);
+  await sql.unsafe(`
+    insert into auth.users (id) values ('cccccccc-cccc-cccc-cccc-ccccccccccc4');
+    delete from public.profiles where user_id = 'cccccccc-cccc-cccc-cccc-ccccccccccc4';
+    insert into public.profiles (id, user_id, display_name, role)
+    values ('33333333-3333-4333-8333-333333333334', 'cccccccc-cccc-cccc-cccc-ccccccccccc4', 'Owner', 'organiser');
+    insert into public.organizers (id, owner_profile_id, slug, display_name)
+    values ('44444444-4444-4444-8444-444444444444', '33333333-3333-4333-8333-333333333334', 'e2e-gate', 'E2E');
+    insert into public.organizer_members (organizer_id, profile_id, role)
+    values ('44444444-4444-4444-8444-444444444444', '33333333-3333-4333-8333-333333333334', 'owner');
+    insert into public.events (id, organizer_id, title, slug, status, ends_at)
+    values ('${eventId}', '44444444-4444-4444-8444-444444444444', 'Door night', 'door-night', 'published', now() + interval '2 days');
+    insert into public.orders (id, organizer_id, event_id, status, buyer_phone, buyer_name)
+    values ('88888888-8888-4888-8888-888888888888', '44444444-4444-4444-8444-444444444444', '${eventId}', 'paid', '+233240008891', '王伟');
+  `);
+  await sql.begin(async (tx) => {
+    await tx.unsafe("set local role service_role");
+    await tx.unsafe(
+      `insert into public.tickets (id, order_id, event_id, public_token, public_key, holder_name, revocation, fixed_qr)
+       values ('12121212-1212-4121-8121-121212121299', '88888888-8888-4888-8888-888888888888', $1::uuid, $2, $3, '王伟', 0, true)`,
+      [eventId, publicToken, bytesToBase64Url(keys.publicKey)],
+    );
+    await tx.unsafe(
+      `select public.create_gate_link($1::uuid, $2::uuid, 'Door', $3, $4, now() + interval '15 minutes', null)`,
+      ["33333333-3333-4333-8333-333333333334", eventId, tokenHash, codeHash],
+    );
+  });
+  await sql.end({ timeout: 1 }).catch(() => undefined);
+  return qr;
+}
+
+test("redeem, scan offline, reload amber, then sync the database count", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await page.goto(`/gate/${doorToken}`);
+  await page.evaluate(async () => {
+    const ready = await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.ready;
+    await ready.update().catch(() => undefined);
+  });
+  await page.reload();
+  await page.getByLabel("Door code").fill(doorCode);
+  await page.getByRole("button", { name: "Open this door" }).click();
+  await expect(page.getByRole("heading", { name: "Ready" })).toBeVisible();
+  await page.context().setOffline(true);
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await expect(page.getByText("王伟")).toBeVisible();
+  await page.reload();
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "ALREADY SCANNED" })).toBeVisible();
+  const shown = await page.getByRole("status").innerText();
+  const stored = await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("myticket-gate");
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => resolve(open.result);
+    });
+    const scans = await new Promise<Array<{ scannedAt?: string; admitted?: boolean }>>((resolve, reject) => {
+      const tx = database.transaction("kv", "readonly");
+      const read = tx.objectStore("kv").get("scans");
+      read.onerror = () => reject(read.error);
+      read.onsuccess = () => resolve(read.result ?? []);
+    });
+    return scans.find((scan) => scan.admitted)?.scannedAt ?? "";
+  });
+  expect(stored.length).toBeGreaterThan(10);
+  expect(shown).toContain(stored);
+  await page.context().setOffline(false);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Sync" })).toBeVisible();
+  const synced = page.waitForResponse((response) => response.url().includes("/api/gate/sync"));
+  await page.getByRole("button", { name: "Sync" }).click();
+  const response = await synced;
+  expect(response.status(), await response.text()).toBe(200);
+  await expect(page.getByText("Synced.")).toBeVisible();
+  await page.goto(`/organizer/events/${eventId}/gate`);
+  await expect(page.getByText("Checked in:")).toBeVisible();
+  await expect(page.locator("main").getByText("1", { exact: true })).toBeVisible();
+});

@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { BACKUP_ALPHABET } from "@/lib/tickets/codec";
 import { judgeBackup, noteWrongBackup, type BackupLock } from "@/lib/scanner/backup";
 import type { GatePack } from "@/lib/scanner/pack";
+import { findGuests } from "@/lib/scanner/lookup";
 import { judgeQr, type LocalScan, type ScanVerdict } from "@/lib/scanner/verify";
 
 type Props = {
@@ -45,13 +46,16 @@ export function ScannerApp({ pack, sampleText, wrongText, backupCode, nowMs }: P
   const [cameraNote, setCameraNote] = useState("");
   const [cameraOn, setCameraOn] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const lockRef = useRef(lock);
+  lockRef.current = lock;
 
-  async function show(next: ScanVerdict, token: string) {
+  async function show(next: ScanVerdict, token: string, report = true) {
     setVerdict(next);
     cue(next.kind);
     if (next.admitted) {
       const scannedAt = new Date(nowMs).toISOString();
       setScans((current) => [...current, { token, admitted: true, scannedAt, verdict: next.kind }]);
+      if (!report) return;
       await fetch("/api/gate/example-sync", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -67,20 +71,31 @@ export function ScannerApp({ pack, sampleText, wrongText, backupCode, nowMs }: P
   }
 
   async function submitCode(value: string) {
+    const current = lockRef.current;
+    if (current.lockedUntil !== null && Date.now() < current.lockedUntil) {
+      setVerdict({ kind: "invalid", title: "INVALID", reason: "Code entry locked", method: "backup", countsAsQr: false, admitted: false });
+      return;
+    }
+    const counted = noteWrongBackup(current, Date.now()).lock;
+    lockRef.current = counted;
+    setLock(counted);
     const next = await judgeBackup({
       code: value,
       tickets: pack.tickets,
-      lock,
-      nowMs: lock.lockedUntil && Date.now() < lock.lockedUntil ? Date.now() : nowMs,
+      lock: current,
+      nowMs,
       scans,
     });
-    if (next.reason === "Code not recognised") setLock(noteWrongBackup(lock, Date.now()).lock);
+    if (next.reason !== "Code not recognised") {
+      lockRef.current = current;
+      setLock(current);
+    }
     const token = pack.tickets.find((ticket) => ticket.holderName === next.holderName)?.token ?? pack.tickets[0]?.token ?? "";
     await show(next, token);
     setCode("");
   }
 
-  const matches = pack.tickets.filter((ticket) => query.trim().length > 1 && ticket.holderName.toLowerCase().includes(query.trim().toLowerCase()));
+  const matches = findGuests(pack.tickets, query);
   const locked = lock.lockedUntil !== null && Date.now() < lock.lockedUntil;
 
   return (
@@ -106,6 +121,20 @@ export function ScannerApp({ pack, sampleText, wrongText, backupCode, nowMs }: P
             {matches.map((ticket) => (
               <li key={ticket.token}>
                 {ticket.holderName} · phone ending {ticket.phoneLast4}. Ask for ID.
+                <button
+                  className="gate-hit"
+                  type="button"
+                  onClick={() => {
+                    const prior = scans.find((scan) => scan.token === ticket.token && scan.admitted);
+                    if (prior) {
+                      setVerdict({ kind: "already", title: "ALREADY SCANNED", reason: "Already scanned", holderName: ticket.holderName, phoneLast4: ticket.phoneLast4, firstScannedAt: prior.scannedAt, method: "name", countsAsQr: false, admitted: false });
+                      return;
+                    }
+                    void show({ kind: "valid", title: "VALID", reason: "Checked in by name", holderName: ticket.holderName, phoneLast4: ticket.phoneLast4, method: "name", countsAsQr: false, admitted: true }, ticket.token, false);
+                  }}
+                >
+                  Check in {ticket.holderName}
+                </button>
               </li>
             ))}
           </ul>
@@ -141,6 +170,9 @@ export function ScannerApp({ pack, sampleText, wrongText, backupCode, nowMs }: P
         </button>
         <button className="gate-hit" type="button" onClick={() => void scanText(wrongText)}>
           Scan another event
+        </button>
+        <button className="gate-hit" type="button" onClick={() => void scanText("not-a-ticket")}>
+          Check an edited ticket
         </button>
         <button className="gate-hit" type="button" onClick={() => setPanel("backup")}>
           Backup code

@@ -31,6 +31,18 @@ export default async function ExampleGatePage() {
         backupCodeHash: await backupCodeHash(publicToken, backupCode),
         eventId: "e-highlife",
       },
+      ...["Akosua Adwoa Ọkọ", "فاطمة", "王伟"].map((holderName, index) => ({
+        token: `guest-${index}`,
+        publicKey: bytesToBase64Url(keys.publicKey),
+        revocation: 0,
+        fixedQr: false,
+        holderName,
+        tierName: "General",
+        voided: false,
+        phoneLast4: ["0142", "2204", "8891"][index] ?? "0000",
+        backupCodeHash: "",
+        eventId: "e-highlife",
+      })),
     ],
   };
   return <ScannerApp pack={pack} sampleText={sampleText} wrongText={wrongText} backupCode={backupCode} nowMs={nowMs} />;

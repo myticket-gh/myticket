@@ -153,7 +153,7 @@ describe.skipIf(!ready)("scanner database", () => {
       `select public.redeem_gate_link('token-hash-value1', 'code-hash-value1', 'device-hash-value1', 'session-hash-value1') as result`,
     );
     expect(redeemed[0]?.result.ok).toBe(true);
-    const packed = await asService<Array<{ result: unknown }>>(`select public.gate_pack('session-hash-value1') as result`);
+    const packed = await asService<Array<{ result: unknown }>>(`select public.gate_pack('session-hash-value1', 'device-hash-value1') as result`);
     const dumped = JSON.stringify(packed[0]?.result);
     expect(dumped).toContain("public-key-value");
     expect(dumped).toContain("0142");
@@ -471,6 +471,14 @@ describe.skipIf(!ready)("scanner database", () => {
       select admitted from public.ticket_scans where client_scan_id = 'wrong-device-scan'
     `;
     expect(row?.admitted ?? false).toBe(false);
+    const wrongPack = await asService<Array<{ result: { ok?: boolean } }>>(
+      `select public.gate_pack('session-hash-bound', 'someone-elses-phone') as result`,
+    );
+    expect(wrongPack[0]?.result.ok).toBe(false);
+    const rightPack = await asService<Array<{ result: { ok?: boolean } }>>(
+      `select public.gate_pack('session-hash-bound', 'device-hash-bound') as result`,
+    );
+    expect(rightPack[0]?.result.ok).toBe(true);
   });
 
   it("caps a null link expiry at the event end plus 24 hours and rejects sync after that", async () => {
@@ -518,7 +526,7 @@ describe.skipIf(!ready)("scanner database", () => {
       )
     `);
     const packed = await asService<Array<{ result: { ok?: boolean; error?: string } }>>(
-      `select public.gate_pack('session-hash-value1') as result`,
+      `select public.gate_pack('session-hash-value1', 'device-hash-value1') as result`,
     );
     expect(packed[0]?.result.ok).toBe(false);
     await expect(

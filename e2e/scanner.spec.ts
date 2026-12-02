@@ -64,6 +64,7 @@ test.describe("door scanner", () => {
   });
 
   test("verdicts, backup lock, and the organiser count", async ({ page, browserName }) => {
+    test.setTimeout(120_000);
     test.skip(browserName !== "chromium", "one browser is enough for the behaviour");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/organizer/events/e-highlife/gate");
@@ -82,6 +83,11 @@ test.describe("door scanner", () => {
     await page.getByRole("button", { name: "Find by name" }).click();
     await page.getByLabel("Guest name").fill("A".repeat(20));
     await expect(page.getByText("Ask for ID")).toBeVisible();
+    await page.getByLabel("Guest name").fill("8891");
+    await expect(page.getByRole("button", { name: "Check in 王伟" })).toBeVisible();
+    await page.getByRole("button", { name: "Check in 王伟" }).click();
+    await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+    await expect(page.getByText("Checked in by name")).toBeVisible();
 
     await page.getByRole("button", { name: "Backup code" }).click();
     const field = page.getByLabel("Backup code");
@@ -96,5 +102,22 @@ test.describe("door scanner", () => {
     await page.goto("/organizer/events/e-highlife/gate");
     await expect(page.getByText("Checked in:")).toBeVisible();
     await expect(page.locator("main").getByText("1", { exact: true })).toBeVisible();
+    await expect(page.getByText("王伟")).toBeVisible();
+    await expect(page.getByText("فاطمة")).toBeVisible();
+    await expect(page.getByText("Akosua Adwoa Ọkọ")).toBeVisible();
+
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto("/gate/example");
+      await page.getByRole("button", { name: "Scan sample ticket" }).click();
+      await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+      await axe(page);
+      await page.getByRole("button", { name: "Scan sample ticket" }).click();
+      await expect(page.getByRole("heading", { name: "ALREADY SCANNED" })).toBeVisible();
+      await axe(page);
+      await page.getByRole("button", { name: "Check an edited ticket" }).click();
+      await expect(page.getByRole("heading", { name: "INVALID" })).toBeVisible();
+      await axe(page);
+    }
   });
 });

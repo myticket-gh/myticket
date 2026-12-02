@@ -1,0 +1,346 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+
+import { judgeBackup, noteWrongBackup, type BackupLock } from "@/lib/scanner/backup";
+import { findGuests } from "@/lib/scanner/lookup";
+import { wipeDue, type GatePack } from "@/lib/scanner/pack";
+import { openBrowserScanLog, readGateSecret, saveGateSecret, wipeGateStorage, type StoredScan } from "@/lib/scanner/scan-log";
+import { holdScreenAwake } from "@/lib/scanner/screen";
+import { createVaultKey, openVault, sealVault, type SealedPack } from "@/lib/scanner/vault";
+import { judgeQr, type ScanVerdict } from "@/lib/scanner/verify";
+import { BACKUP_ALPHABET, bytesToBase64Url, decodeQrText } from "@/lib/tickets/codec";
+
+type SavedDoor = {
+  sessionHash: string;
+  deviceHash: string;
+  sealed: SealedPack;
+  endsAt: string | null;
+};
+
+async function deviceHash(): Promise<string> {
+  const existing = await readGateSecret<string>("deviceHash");
+  if (existing) return existing;
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const hash = bytesToBase64Url(new Uint8Array(digest));
+  await saveGateSecret("deviceHash", hash);
+  return hash;
+}
+
+async function vaultKey(): Promise<CryptoKey> {
+  const existing = await readGateSecret<CryptoKey>("vaultKey");
+  if (existing) return existing;
+  const key = await createVaultKey();
+  await saveGateSecret("vaultKey", key);
+  return key;
+}
+
+function cue(kind: ScanVerdict["kind"]) {
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(kind === "valid" ? 40 : [30, 40, 30]);
+    }
+  } catch {
+    /* Sound is optional. The word on screen is the result. */
+  }
+}
+
+export function LiveDoor({ token }: { token: string }) {
+  const [pack, setPack] = useState<GatePack | null>(null);
+  const [code, setCode] = useState("");
+  const [qrText, setQrText] = useState("");
+  const [backup, setBackup] = useState("");
+  const [query, setQuery] = useState("");
+  const [panel, setPanel] = useState<"door" | "backup" | "find">("door");
+  const [verdict, setVerdict] = useState<ScanVerdict | null>(null);
+  const [scans, setScans] = useState<StoredScan[]>([]);
+  const [lock, setLock] = useState<BackupLock>({ wrong: 0, lockedUntil: null });
+  const [note, setNote] = useState("");
+  const [ready, setReady] = useState(false);
+  const [cameraOn, setCameraOn] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const sessionRef = useRef("");
+  const deviceRef = useRef("");
+
+  useEffect(() => {
+    void holdScreenAwake();
+    if ("serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    }
+    const log = openBrowserScanLog();
+    void (async () => {
+      const saved = await readGateSecret<SavedDoor>(`door:${token}`);
+      const storedLock = await log.lock();
+      setLock(storedLock);
+      const priorScans = await readGateSecret<StoredScan[]>("scans");
+      setScans(priorScans ?? []);
+      if (!saved) {
+        setReady(true);
+        return;
+      }
+      if (saved.endsAt && wipeDue(saved.endsAt, Date.now())) {
+        await wipeGateStorage();
+        setNote("This event list has been wiped.");
+        setReady(true);
+        return;
+      }
+      try {
+        const key = await vaultKey();
+        const opened = (await openVault(key, saved.sealed)) as GatePack;
+        setPack(opened);
+        sessionRef.current = saved.sessionHash;
+        deviceRef.current = saved.deviceHash;
+      } catch {
+        setNote("This phone could not open the saved list.");
+      }
+      setReady(true);
+    })();
+  }, [token]);
+
+  async function pushScans() {
+    const rows = (await readGateSecret<StoredScan[]>("scans")) ?? [];
+    const pending = rows.filter((row) => row.admitted && row.clientScanId && row.token);
+    if (!sessionRef.current || pending.length === 0) return;
+    await fetch("/api/gate/sync", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        sessionHash: sessionRef.current,
+        deviceHash: deviceRef.current,
+        scans: pending.map((row) => ({
+          clientScanId: row.clientScanId,
+          token: row.token,
+          method: row.method ?? "qr",
+          scannedAt: row.scannedAt,
+          qr: row.qr,
+          backupCode: row.backupCode,
+        })),
+      }),
+    });
+  }
+
+  async function persistScan(next: ScanVerdict, row: Omit<StoredScan, "admitted" | "scannedAt"> & { scannedAt?: string }) {
+    setVerdict(next);
+    cue(next.kind);
+    if (!next.admitted || !row.token) return;
+    const stored: StoredScan = { ...row, scannedAt: row.scannedAt ?? new Date().toISOString(), admitted: true };
+    setScans((current) => [...current, stored]);
+    await openBrowserScanLog().rememberScan(stored);
+    await pushScans().catch(() => undefined);
+  }
+
+  async function redeem(event: FormEvent) {
+    event.preventDefault();
+    setNote("");
+    const hash = await deviceHash();
+    const response = await fetch("/api/gate/redeem", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token, code, deviceHash: hash }),
+    });
+    const payload = (await response.json().catch(() => ({ ok: false }))) as { ok?: boolean; sessionHash?: string; pack?: GatePack };
+    if (!response.ok || !payload.ok || !payload.pack || !payload.sessionHash) {
+      setNote("Code not accepted.");
+      return;
+    }
+    const key = await vaultKey();
+    const sealed = await sealVault(key, payload.pack);
+    const saved: SavedDoor = { sessionHash: payload.sessionHash, deviceHash: hash, sealed, endsAt: payload.pack.endsAt };
+    await saveGateSecret(`door:${token}`, saved);
+    setPack(payload.pack);
+    sessionRef.current = payload.sessionHash;
+    deviceRef.current = hash;
+    setCode("");
+  }
+
+  async function scanText(text: string) {
+    if (!pack) return;
+    const decoded = decodeQrText(text);
+    const token = decoded ? bytesToBase64Url(decoded.token) : "";
+    const log = openBrowserScanLog();
+    const prior = token ? await log.prior(token) : null;
+    const localScans = prior ? [{ token, admitted: true, scannedAt: prior.scannedAt, verdict: "valid" }] : [];
+    const next = await judgeQr({ text, eventId: pack.eventId, tickets: pack.tickets, nowMs: Date.now(), offsetMs: 0, scans: localScans });
+    await persistScan(next, { token, method: "qr", qr: text, clientScanId: crypto.randomUUID() });
+  }
+
+  async function submitBackup(event: FormEvent) {
+    event.preventDefault();
+    if (!pack) return;
+    const log = openBrowserScanLog();
+    const currentLock = await log.lock();
+    const localScans = scans.filter((scan) => scan.admitted).map((scan) => ({ token: scan.token, admitted: true, scannedAt: scan.scannedAt, verdict: "valid" }));
+    const next = await judgeBackup({ code: backup, tickets: pack.tickets.map((ticket) => ({ token: ticket.token, holderName: ticket.holderName, phoneLast4: ticket.phoneLast4, backupCodeHash: ticket.backupCodeHash, voided: ticket.voided })), lock: currentLock, nowMs: Date.now(), scans: localScans });
+    if (next.reason === "Code not recognised") {
+      const updated = noteWrongBackup(currentLock, Date.now()).lock;
+      setLock(updated);
+      await log.rememberLock(updated);
+    }
+    const ticket = pack.tickets.find((item) => item.holderName === next.holderName);
+    await persistScan(next, { token: ticket?.token ?? "", method: "backup", backupCode: backup, clientScanId: crypto.randomUUID() });
+    setBackup("");
+  }
+
+  async function checkIn(guestToken: string, name: string, phoneLast4: string) {
+    if (!pack) return;
+    const prior = await openBrowserScanLog().prior(guestToken);
+    if (prior) {
+      setVerdict({ kind: "already", title: "ALREADY SCANNED", reason: "Already scanned", holderName: name, phoneLast4, firstScannedAt: prior.scannedAt, method: "name", countsAsQr: false, admitted: false });
+      return;
+    }
+    const next: ScanVerdict = { kind: "valid", title: "VALID", reason: "Checked in by name", holderName: name, phoneLast4, method: "name", countsAsQr: false, admitted: true };
+    await persistScan(next, { token: guestToken, method: "name", clientScanId: crypto.randomUUID() });
+  }
+
+  const matches = pack ? findGuests(pack.tickets, query) : [];
+  const locked = lock.lockedUntil !== null && Date.now() < lock.lockedUntil;
+
+  if (!ready) {
+    return (
+      <main className="gate">
+        <h1>Ready</h1>
+      </main>
+    );
+  }
+
+  return (
+    <main className={`gate ${verdict ? `gate-${verdict.kind}` : ""}`}>
+      <p>{pack ? pack.title : "Staff door"}</p>
+      <h1>{verdict?.title ?? (pack ? "Ready" : "Enter the door code")}</h1>
+      <p role="status" aria-live="assertive">
+        {verdict
+          ? `${verdict.reason}${verdict.holderName ? `. ${verdict.holderName}` : ""}${verdict.phoneLast4 ? `. Phone ending ${verdict.phoneLast4}` : ""}${verdict.firstScannedAt ? `. First scan ${verdict.firstScannedAt}` : ""}`
+          : note || (pack ? "Point the camera, or look the guest up." : "The code was shown once to the organiser.")}
+      </p>
+      {!pack ? (
+        <form onSubmit={(event) => void redeem(event)}>
+          <label>
+            Door code
+            <input value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="off" />
+          </label>
+          <button className="gate-hit" type="submit">
+            Open this door
+          </button>
+        </form>
+      ) : (
+        <>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void scanText(qrText);
+            }}
+          >
+            <label>
+              Ticket code
+              <input value={qrText} onChange={(event) => setQrText(event.target.value.trim())} autoComplete="off" />
+            </label>
+            <button className="gate-hit" type="submit">
+              Check ticket
+            </button>
+          </form>
+          <video ref={videoRef} muted playsInline aria-label="Camera preview" hidden={!cameraOn} />
+          {panel === "find" ? (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+              }}
+            >
+              <label>
+                Guest name or phone
+                <input value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
+              </label>
+              <ul>
+                {matches.map((guest) => (
+                  <li key={guest.token}>
+                    {guest.holderName} · phone ending {guest.phoneLast4}. Ask for ID.
+                    <button className="gate-hit" type="button" onClick={() => void checkIn(guest.token, guest.holderName, guest.phoneLast4)}>
+                      Check in {guest.holderName}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </form>
+          ) : null}
+          {panel === "backup" ? (
+            <form onSubmit={(event) => void submitBackup(event)}>
+              <label>
+                Backup code
+                <input value={backup} onChange={(event) => setBackup(event.target.value.toUpperCase())} autoComplete="off" />
+              </label>
+              <div className="gate-keys">
+                {BACKUP_ALPHABET.split("").map((letter) => (
+                  <button key={letter} className="gate-hit" type="button" onClick={() => setBackup((current) => (current + letter).slice(0, 8))}>
+                    {letter}
+                  </button>
+                ))}
+              </div>
+              <button className="gate-hit" type="submit" disabled={locked}>
+                {locked ? "Code entry locked" : "Check code"}
+              </button>
+            </form>
+          ) : null}
+          <div className="gate-actions">
+            <button className="gate-hit" type="button" onClick={() => setPanel("backup")}>
+              Backup code
+            </button>
+            <button className="gate-hit" type="button" onClick={() => setPanel("find")}>
+              Find by name
+            </button>
+            <button
+              className="gate-hit"
+              type="button"
+              onClick={() => {
+                void pushScans()
+                  .then(() => setNote("Synced."))
+                  .catch(() => setNote("Still offline."));
+              }}
+            >
+              Sync
+            </button>
+            <button
+              className="gate-hit"
+              type="button"
+              onClick={() => {
+                if (!navigator.mediaDevices?.getUserMedia) {
+                  setNote("Camera is unavailable. Type the ticket code.");
+                  return;
+                }
+                void navigator.mediaDevices
+                  .getUserMedia({ video: { facingMode: "environment" } })
+                  .then(async (stream) => {
+                    const video = videoRef.current;
+                    if (!video) {
+                      stream.getTracks().forEach((track) => track.stop());
+                      return;
+                    }
+                    setCameraOn(true);
+                    video.srcObject = stream;
+                    await video.play();
+                    const canvas = document.createElement("canvas");
+                    const context = canvas.getContext("2d", { willReadFrequently: true });
+                    const decoder = (await import("jsqr")).default;
+                    const read = () => {
+                      if (video.readyState >= 2 && context) {
+                        canvas.width = video.videoWidth;
+                        canvas.height = video.videoHeight;
+                        context.drawImage(video, 0, 0);
+                        const frame = context.getImageData(0, 0, canvas.width, canvas.height);
+                        const found = decoder(frame.data, frame.width, frame.height);
+                        if (found?.data) void scanText(found.data);
+                      }
+                      requestAnimationFrame(read);
+                    };
+                    read();
+                  })
+                  .catch(() => setNote("Camera is unavailable. Type the ticket code."));
+              }}
+            >
+              Use camera
+            </button>
+          </div>
+        </>
+      )}
+    </main>
+  );
+}

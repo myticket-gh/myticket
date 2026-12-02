@@ -34,4 +34,20 @@ describe("gate redeem route", () => {
     expect(closed.ok).toBe(false);
     expect(closed.status).toBeGreaterThanOrEqual(400);
   });
+
+  it("locks the route after eight code attempts", async () => {
+    resetRateLimits();
+    let status = 0;
+    for (let attempt = 0; attempt < 9; attempt += 1) {
+      const response = await POST(
+        new Request("http://127.0.0.1/api/gate/redeem", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ token: "rate-limit-token", code: "111111", deviceHash: "device-hash-value1" }),
+        }),
+      );
+      status = response.status;
+    }
+    expect(status).toBe(429);
+  });
 });
