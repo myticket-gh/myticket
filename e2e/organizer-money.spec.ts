@@ -89,8 +89,20 @@ test.describe("organiser money screens (local preview)", () => {
       await page.setViewportSize({ width: 320, height: 700 });
       await page.goto("/organizer/events/e-highlife/dashboard");
       await expect(page.getByRole("heading", { name: "Held for you" })).toBeVisible();
-      const overflow = await page.locator(".money-held-card").evaluate((el) => el.scrollWidth - el.clientWidth);
-      expect(overflow, `${scheme} held card overflow`).toBeLessThanOrEqual(0);
+      const overflow = await page.evaluate(() => {
+        const head = document.querySelector(".money-held-head");
+        const badge = head?.querySelector(".badge");
+        const view = document.documentElement.clientWidth;
+        const badgeRight = badge?.getBoundingClientRect().right ?? 0;
+        return {
+          document: document.documentElement.scrollWidth - view,
+          badgePastHead: badge && head ? badgeRight - head.getBoundingClientRect().right : 0,
+          badgePastView: badgeRight - view,
+        };
+      });
+      expect(overflow.document, `${scheme} page overflow`).toBeLessThanOrEqual(0);
+      expect(overflow.badgePastHead, `${scheme} badge past header`).toBeLessThanOrEqual(1);
+      expect(overflow.badgePastView, `${scheme} badge past viewport`).toBeLessThanOrEqual(1);
       await page.screenshot({ path: `${artifactDir}/s10-320-${scheme}.png`, fullPage: true });
     }
   });
