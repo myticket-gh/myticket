@@ -146,7 +146,7 @@ export async function initializeTestTransaction(
 
 /** Refunds a test charge. Refuses a live secret and never starts a transfer. */
 export async function refundTestCharge(
-  input: { reference: string; amountPesewas?: number },
+  input: { reference: string; amountPesewas?: number; refundReference?: string },
   secret: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ ok: true } | { ok: false }> {
@@ -156,6 +156,7 @@ export async function refundTestCharge(
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       transaction: input.reference,
+      ...(input.refundReference ? { reference: input.refundReference } : {}),
       ...(typeof input.amountPesewas === "number" ? { amount: input.amountPesewas } : {}),
     }),
     signal: AbortSignal.timeout(10_000),

@@ -36,6 +36,19 @@ export default async function EventEditor({
       <p>
         {event.status} · {event.visibility}
       </p>
+      {event.status === "cancelled" ? (
+        <section className="note" aria-labelledby="cancelled-manage">
+          <h2 id="cancelled-manage">Cancelled</h2>
+          <p>Refunds in progress, sent, and needs attention are listed on refund progress. Money stays in the hold until each refund is sent. Within 14 working days. Fees are non-refundable.</p>
+          <p>
+            <Link href={`/organizer/events/${event.id}/refunds`}>Refund progress</Link>
+          </p>
+        </section>
+      ) : event.status === "published" ? (
+        <p>
+          <Link href={`/organizer/events/${event.id}/cancel`}>Cancel event</Link>
+        </p>
+      ) : null}
       {event.status === "published" ? (
         <p>
           <Link href={publicHref}>View public page</Link>

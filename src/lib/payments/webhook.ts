@@ -15,6 +15,12 @@ export async function handlePaystackWebhook(input: {
   verify: (reference: string) => Promise<VerifiedCharge | { ok: false; reason: string }>;
   markPaid: (reference: string, amountPesewas: number, currency: string) => Promise<MarkPaidResult>;
   refund?: (reference: string, amountPesewas: number | undefined) => Promise<void>;
+  applyRefund?: (input: {
+    reference: string;
+    providerRefundId: string;
+    status: string;
+    amount: number | null;
+  }) => Promise<void>;
 }): Promise<{ status: number; body: Record<string, unknown> }> {
   let secret: string;
   try {
@@ -28,18 +34,31 @@ export async function handlePaystackWebhook(input: {
     return { status: 401, body: { error: "unauthorized" } };
   }
 
-  let parsed: { event?: string; data?: { id?: number | string; reference?: string; status?: string } };
+  let parsed: { event?: string; data?: { id?: number | string; reference?: string; status?: string; amount?: number } };
   try {
     parsed = JSON.parse(input.rawBody) as typeof parsed;
   } catch {
     return { status: 400, body: { error: "bad_body" } };
   }
 
-  const providerEventId = parsed.data?.id != null ? String(parsed.data.id) : "";
+  const providerEventId =
+    parsed.event && parsed.data?.id != null
+      ? `${parsed.event}:${String(parsed.data.id)}:${parsed.data.status ?? ""}`
+      : "";
   if (!providerEventId) return { status: 200, body: { ignored: true } };
 
   const memory = await input.remember(providerEventId);
   if (memory === "replay") return { status: 200, body: { replay: true } };
+
+  if (parsed.event?.startsWith("refund.") && input.applyRefund && parsed.data?.reference) {
+    await input.applyRefund({
+      reference: parsed.data.reference,
+      providerRefundId: parsed.data.id != null ? String(parsed.data.id) : "",
+      status: parsed.data.status ?? "",
+      amount: typeof parsed.data.amount === "number" ? parsed.data.amount : null,
+    });
+    return { status: 200, body: { ok: true } };
+  }
 
   if (parsed.event !== "charge.success" || parsed.data?.status !== "success" || !parsed.data.reference) {
     return { status: 200, body: { ignored: true } };

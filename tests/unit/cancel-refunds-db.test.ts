@@ -164,8 +164,12 @@ async function paidOrder(sql: postgres.Sql, eventId: string, tierId: string, fac
     values (${order.id}::uuid, ${tierId}::uuid, 1, ${face}, 1, ${face})
   `;
   const [ticket] = await sql<{ id: string }[]>`
-    insert into public.tickets (order_id, revocation, private_key_ciphertext)
-    values (${order.id}::uuid, 0, 'secret-key') returning id
+    insert into public.tickets (order_id, revocation)
+    values (${order.id}::uuid, 0) returning id
+  `;
+  await sql`
+    insert into public.ticket_secrets (ticket_id, private_key_ciphertext, backup_ciphertext, key_id)
+    values (${ticket.id}::uuid, 'secret-key', 'backup-code', 'unit-key')
   `;
   const reference = `mt_${order.id.replace(/-/g, "")}`;
   await sql`

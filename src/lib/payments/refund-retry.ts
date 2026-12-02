@@ -58,10 +58,11 @@ export async function retryFailedRefunds(now = Date.now()) {
     if (!row || typeof row !== "object" || !("reference" in row)) continue;
     const reference = String(row.reference);
     const amount = "amount_pesewas" in row ? Number(row.amount_pesewas) : undefined;
+    const refundReference = "refund_reference" in row && typeof row.refund_reference === "string" ? row.refund_reference : undefined;
     retried += 1;
     let ok = false;
     try {
-      const result = await refundTestCharge({ reference, amountPesewas: amount }, secret);
+      const result = await refundTestCharge({ reference, amountPesewas: amount, refundReference }, secret);
       ok = result.ok;
     } catch {
       ok = false;

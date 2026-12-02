@@ -38,7 +38,26 @@ export async function POST(request: Request) {
     refund: async (reference, amountPesewas) => {
       const secret = process.env.PAYSTACK_SECRET_KEY;
       if (!secret) return;
-      await refundTestCharge({ reference, amountPesewas }, secret);
+      let ok = false;
+      try {
+        const result = await refundTestCharge({ reference, amountPesewas }, secret);
+        ok = result.ok;
+      } catch {
+        ok = false;
+      }
+      const supabase = createServiceClient();
+      if (!supabase || isLocalPreview()) return;
+      await supabase.rpc("note_refund_result", { p_reference: reference, p_amount: amountPesewas ?? null, p_ok: ok });
+    },
+    applyRefund: async (event) => {
+      const supabase = createServiceClient();
+      if (!supabase || isLocalPreview()) return;
+      await supabase.rpc("apply_refund_event", {
+        p_reference: event.reference,
+        p_provider_refund_id: event.providerRefundId,
+        p_provider_status: event.status,
+        p_amount: event.amount,
+      });
     },
   });
 

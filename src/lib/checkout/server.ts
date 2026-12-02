@@ -510,9 +510,19 @@ async function refundRecordedCharge(reference: string, marked: Marked) {
   const amount = typeof marked.refund_pesewas === "number" ? marked.refund_pesewas : 0;
   try {
     const result = await refundTestCharge({ reference, amountPesewas: marked.refund_pesewas }, secret);
-    if (!result.ok) await rememberRefundFailure(reference, amount, marked.result);
+    if (result.ok) await rememberRefundResult(reference, amount, true);
+    else await rememberRefundFailure(reference, amount, marked.result);
   } catch {
     await rememberRefundFailure(reference, amount, marked.result);
+  }
+}
+
+async function rememberRefundResult(reference: string, amount: number, ok: boolean) {
+  if (isLocalPreview()) return;
+  try {
+    await rpc("note_refund_result", { p_reference: reference, p_amount: amount, p_ok: ok });
+  } catch {
+    return;
   }
 }
 
