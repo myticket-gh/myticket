@@ -65,7 +65,7 @@ export function EventView({ event }: { event: PublicEvent }) {
         <section className="note note-warn" aria-labelledby="sales-paused-title">
           <p className="badge">Sales paused</p>
           <h2 id="sales-paused-title">Sales are paused for now</h2>
-          <p>This organiser has reached their sales limit, so we can't take this order. You haven't been charged.</p>
+          <p>This organiser has reached their sales limit, so we can&apos;t take this order. You haven&apos;t been charged.</p>
         </section>
       ) : null}
       <div className="tier-list">
