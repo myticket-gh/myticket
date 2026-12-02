@@ -767,6 +767,18 @@ test("a failed save still leaves the local verdict", async ({ page, browserName 
   await expect(page.locator("main [role='alert']")).toContainText("王伟");
 });
 
+test("a fast refusal names the guest", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await openDoor(page);
+  await stubSync(page, 401);
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.locator("main [role='alert']")).toContainText("Sync refused: this door link has expired");
+  await expect(page.locator("main [role='alert']")).toContainText("王伟");
+});
+
 test("a door verdict does not combine status with assertive", async ({ page, browserName }) => {
   test.skip(browserName !== "webkit", "the phone check runs on WebKit");
   test.setTimeout(120_000);
