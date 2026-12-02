@@ -671,4 +671,173 @@ suite(() => {
       await sql.end({ timeout: 2 });
     }
   });
+
+  it("does not keep a sales cap a member sets while creating an event", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seedPair(sql);
+      const eventId = "71717171-7171-7171-7171-717171717171";
+      let insertError = "";
+      try {
+        await asUser(sql, USER_A, async (tx) => {
+          await tx`
+            insert into public.events (id, organizer_id, title, slug, status, visibility, sales_cap_pesewas)
+            values (
+              ${eventId}::uuid, ${ORG}::uuid, 'Self set', 'self-set-cap',
+              'draft'::public.event_status, 'public', 50000000
+            )
+          `;
+        });
+      } catch (error) {
+        insertError = pgError(error);
+      }
+      expect(insertError, insertError).toBe("");
+      const [stored] = await sql<{ sales_cap_pesewas: number | null }[]>`
+        select sales_cap_pesewas from public.events where id = ${eventId}::uuid
+      `;
+      expect(stored?.sales_cap_pesewas ?? "missing").toBeNull();
+
+      const tierId = crypto.randomUUID();
+      await sql`
+        insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity)
+        values (${tierId}::uuid, ${eventId}::uuid, 'General', 150000, 20)
+      `;
+      await sql`
+        update public.events set status = 'published'::public.event_status where id = ${eventId}::uuid
+      `;
+      const past = new Date(Date.now() - 73 * 60 * 60 * 1000).toISOString();
+      const cleanTier = await addEvent(sql, {
+        id: "72727272-7272-7272-7272-727272727272",
+        slug: "clean-before-self-set",
+        price: 50000,
+        quantity: 2,
+      });
+      const orderId = await payFace(sql, "72727272-7272-7272-7272-727272727272", cleanTier, 50000);
+      await admit(sql, orderId, 20, true, true);
+      await closeEvent(sql, "72727272-7272-7272-7272-727272727272", "ended", past);
+      const [held] = await sql<{ create_hold: { ok: boolean; error?: string } }[]>`
+        select public.create_hold(${eventId}::uuid, ${tierId}::uuid, 10, 'cap-insert-bypass01') as create_hold
+      `;
+      expect(held.create_hold.error ?? "ok", JSON.stringify(held.create_hold)).toBe("sales_cap");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  });
+
+  it("does not keep a sales cap or payout_ready a member sets while creating an organiser", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seedPair(sql);
+      const [profile] = await sql<{ id: string }[]>`
+        select id from public.profiles where user_id = ${USER_A}::uuid
+      `;
+      const orgId = "73737373-7373-7373-7373-737373737373";
+      let insertError = "";
+      try {
+        await asUser(sql, USER_A, async (tx) => {
+          await tx`
+            insert into public.organizers (id, owner_profile_id, slug, display_name, sales_cap_pesewas, payout_ready)
+            values (${orgId}::uuid, ${profile.id}::uuid, 'self-cap-org', 'Self cap', 999999999, true)
+          `;
+        });
+      } catch (error) {
+        insertError = pgError(error);
+      }
+      expect(insertError, insertError).toBe("");
+      const [row] = await sql<{ sales_cap_pesewas: number; payout_ready: boolean }[]>`
+        select sales_cap_pesewas, payout_ready from public.organizers where id = ${orgId}::uuid
+      `;
+      expect(row.sales_cap_pesewas).toBe(300000);
+      expect(row.payout_ready).toBe(false);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  });
+
+  it("does not approve a request that is not higher than the cap already in force", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seedPair(sql);
+      const past = new Date(Date.now() - 73 * 60 * 60 * 1000).toISOString();
+      const cleanTier = await addEvent(sql, {
+        id: "74747474-7474-7474-7474-747474747474",
+        slug: "clean-before-shrink",
+        price: 50000,
+        quantity: 2,
+      });
+      const orderId = await payFace(sql, "74747474-7474-7474-7474-747474747474", cleanTier, 50000);
+      await admit(sql, orderId, 20, true, true);
+      await closeEvent(sql, "74747474-7474-7474-7474-747474747474", "ended", past);
+      const eventId = "75757575-7575-7575-7575-757575757575";
+      await addEvent(sql, { id: eventId, slug: "shrink-ask", price: 10000, quantity: 5 });
+      const [pending] = await sql<{ id: string }[]>`
+        insert into public.limit_requests (organizer_id, event_id, asked_pesewas, note)
+        values (${ORG}::uuid, ${eventId}::uuid, 500000, 'Lower than the event default')
+        returning id
+      `;
+      let decided: { ok?: boolean; error?: string } = {};
+      try {
+        decided = await asUser(sql, USER_OWNER, async (tx) => {
+          const [row] = await tx<{ result: { ok?: boolean; error?: string } }[]>`
+            select public.decide_limit_request(${pending.id}::uuid, true) as result
+          `;
+          return row.result;
+        });
+      } catch (error) {
+        decided = { ok: false, error: pgError(error) };
+      }
+      expect(decided.error, JSON.stringify(decided)).toBe("not_a_raise");
+      const [cap] = await sql<{ sales_cap_pesewas: number | null }[]>`
+        select sales_cap_pesewas from public.events where id = ${eventId}::uuid
+      `;
+      expect(cap.sales_cap_pesewas).toBeNull();
+      const [still] = await sql<{ status: string }[]>`
+        select status from public.limit_requests where id = ${pending.id}::uuid
+      `;
+      expect(still.status).toBe("pending");
+      const otherId = "76767676-7676-7676-7676-767676767676";
+      await addEvent(sql, { id: otherId, slug: "shrink-submit", price: 10000, quantity: 5 });
+      let submitted: { ok?: boolean; error?: string } = {};
+      try {
+        submitted = await asUser(sql, USER_A, async (tx) => {
+          const [row] = await tx<{ result: { ok?: boolean; error?: string } }[]>`
+            select public.submit_limit_request(${otherId}::uuid, 500000, 'Lower than the event default') as result
+          `;
+          return row.result;
+        });
+      } catch (error) {
+        submitted = { ok: false, error: pgError(error) };
+      }
+      expect(submitted.error, JSON.stringify(submitted)).toBe("not_a_raise");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  });
+
+  it("does not let a platform admin mark their own profile as the platform owner", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seedPair(sql);
+      let updateError = "";
+      try {
+        await asUser(sql, USER_ADMIN, async (tx) => {
+          await tx`
+            update public.profiles set is_platform_owner = true where user_id = ${USER_ADMIN}::uuid
+          `;
+        });
+      } catch (error) {
+        updateError = pgError(error);
+      }
+      const [row] = await sql<{ is_platform_owner: boolean }[]>`
+        select is_platform_owner from public.profiles where user_id = ${USER_ADMIN}::uuid
+      `;
+      expect(row.is_platform_owner, updateError).toBe(false);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  });
 });
