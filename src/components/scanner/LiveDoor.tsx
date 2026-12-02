@@ -209,12 +209,12 @@ export function LiveDoor({ token }: { token: string }) {
     setSyncNote("Synced.");
   }
 
-  async function showSyncError(error: unknown, keepLocalAdmit: boolean) {
+  async function showSyncError(error: unknown) {
     if (error instanceof SyncRefused) {
       await showRefusedScan(error.message);
       return;
     }
-    setSyncNote(keepLocalAdmit ? "This scan will retry." : "Still offline. This scan will retry.");
+    setSyncNote(navigator.onLine ? "The server is busy. This scan will retry." : "Still offline. This scan will retry.");
   }
 
   async function pushScans(): Promise<SyncBody> {
@@ -287,7 +287,7 @@ export function LiveDoor({ token }: { token: string }) {
       settled = true;
       if (timer) window.clearTimeout(timer);
       if (error instanceof SyncRefused || error instanceof SyncRetry || error instanceof TypeError) {
-        await showSyncError(error, true);
+        await showSyncError(error);
       }
       if (!(error instanceof SyncRefused)) {
         setVerdict(next);
@@ -465,7 +465,7 @@ export function LiveDoor({ token }: { token: string }) {
               onClick={() => {
                 void pushScans()
                   .then((result) => showSyncResult(result))
-                  .catch((error: unknown) => showSyncError(error, false));
+                  .catch((error: unknown) => showSyncError(error));
               }}
             >
               Sync
