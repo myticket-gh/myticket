@@ -260,7 +260,6 @@ export function LiveDoor({ token }: { token: string }) {
     lastScanRef.current = stored.clientScanId ?? "";
     if (stored.clientScanId) verdictByScan.current.set(stored.clientScanId, next);
     setScans((current) => [...current, stored]);
-    await openBrowserScanLog().rememberScan(stored);
     let showedLocal = !waitForServer;
     let settled = !waitForServer;
     const timer = waitForServer
@@ -273,6 +272,7 @@ export function LiveDoor({ token }: { token: string }) {
         }, 1_500)
       : 0;
     try {
+      await openBrowserScanLog().rememberScan(stored);
       const result = await pushScans();
       settled = true;
       if (timer) window.clearTimeout(timer);
@@ -285,7 +285,9 @@ export function LiveDoor({ token }: { token: string }) {
     } catch (error) {
       settled = true;
       if (timer) window.clearTimeout(timer);
-      await showSyncError(error, true);
+      if (error instanceof SyncRefused || error instanceof SyncRetry || error instanceof TypeError) {
+        await showSyncError(error, true);
+      }
       if (!(error instanceof SyncRefused)) {
         setVerdict(next);
         if (!showedLocal) cue(next.kind);
