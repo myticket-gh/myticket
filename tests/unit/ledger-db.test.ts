@@ -548,6 +548,186 @@ moneyLedgerSuite(() => {
     }
   }, 120_000);
 
+  function serverWouldRefund(result: string): boolean {
+    return result === "late_refund" || result === "duplicate_refund" || result === "coupon_exhausted";
+  }
+
+  it("does not book a second refund when coupon_exhausted is replayed", async () => {
+    const sql = postgres(databaseUrl!, { max: 4 });
+    try {
+      await resetAndMigrate(sql);
+      await seedOrganiser(sql);
+      await sql`
+        insert into public.events (id, organizer_id, title, slug, status, visibility, is_example, ends_at) values
+          ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Example Night', 'example-coupon-replay', 'published', 'public', true, now() + interval '7 days')
+      `;
+      await sql`
+        insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity) values
+          ('12121212-1212-1212-1212-121212121212', '66666666-6666-6666-6666-666666666666', 'General', 10000, 20)
+      `;
+      await sql`
+        insert into public.coupons (event_id, code, kind, percent_off, max_uses, active) values
+          ('66666666-6666-6666-6666-666666666666', 'ONCE', 'percent', 0, 1, true)
+      `;
+      const [held] = await sql<{ create_hold: { ok: boolean; order_id: string } }[]>`
+        select public.create_hold(
+          '66666666-6666-6666-6666-666666666666'::uuid,
+          '12121212-1212-1212-1212-121212121212'::uuid,
+          1, 'coupon-replay-hold-0001'
+        ) as create_hold
+      `;
+      const [applied] = await sql<{ apply_coupon: { ok: boolean } }[]>`
+        select public.apply_coupon(${held.create_hold.order_id}::uuid, 'ONCE') as apply_coupon
+      `;
+      expect(applied.apply_coupon.ok).toBe(true);
+      await sql`
+        update public.coupons set max_uses = 0
+        where event_id = '66666666-6666-6666-6666-666666666666' and upper(code) = 'ONCE'
+      `;
+      const [attempt] = await sql<{ create_payment_attempt: { reference: string; amount_pesewas: number } }[]>`
+        select public.create_payment_attempt(
+          ${held.create_hold.order_id}::uuid, 'coupon-replay-pay-0001', 'momo', 'mtn',
+          'Ama Mensah', '+233241234567', 'ama@example.test'
+        ) as create_payment_attempt
+      `;
+      const amount = attempt.create_payment_attempt.amount_pesewas;
+      const reference = attempt.create_payment_attempt.reference;
+      const [first] = await sql<{ mark_order_paid: { result: string } }[]>`
+        select public.mark_order_paid(${reference}, ${amount}, 'GHS') as mark_order_paid
+      `;
+      const [second] = await sql<{ mark_order_paid: { result: string } }[]>`
+        select public.mark_order_paid(${reference}, ${amount}, 'GHS') as mark_order_paid
+      `;
+      expect(first.mark_order_paid.result).toBe("coupon_exhausted");
+      expect(second.mark_order_paid.result).toBe("duplicate_noop");
+      const refundCalls = [first.mark_order_paid.result, second.mark_order_paid.result].filter(serverWouldRefund).length;
+      expect(refundCalls).toBe(1);
+      const [refunds] = await sql<{ count: string }[]>`
+        select count(*)::text as count from public.refunds where reason = 'coupon_exhausted'
+      `;
+      const [journals] = await sql<{ count: string }[]>`
+        select count(*)::text as count
+        from public.ledger_journals j
+        join public.refunds r on r.id = j.refund_id
+        where r.reason = 'coupon_exhausted'
+      `;
+      expect(refunds.count).toBe("1");
+      expect(journals.count).toBe("1");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("does not book a second refund when late_refund is replayed", async () => {
+    const sql = postgres(databaseUrl!, { max: 4 });
+    try {
+      await resetAndMigrate(sql);
+      await seedOrganiser(sql);
+      await sql`
+        insert into public.events (id, organizer_id, title, slug, status, visibility, is_example, ends_at) values
+          ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Example Night', 'example-late-replay', 'published', 'public', true, now() + interval '7 days')
+      `;
+      await sql`
+        insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity) values
+          ('12121212-1212-1212-1212-121212121212', '66666666-6666-6666-6666-666666666666', 'General', 10000, 1)
+      `;
+      const [held] = await sql<{ create_hold: { ok: boolean; order_id: string } }[]>`
+        select public.create_hold(
+          '66666666-6666-6666-6666-666666666666'::uuid,
+          '12121212-1212-1212-1212-121212121212'::uuid,
+          1, 'late-replay-hold-000001'
+        ) as create_hold
+      `;
+      expect(held.create_hold.ok).toBe(true);
+      await sql`
+        update public.ticket_tiers set quantity = 0
+        where id = '12121212-1212-1212-1212-121212121212'
+      `;
+      const [attempt] = await sql<{ create_payment_attempt: { reference: string; amount_pesewas: number } }[]>`
+        select public.create_payment_attempt(
+          ${held.create_hold.order_id}::uuid, 'late-replay-pay-00001', 'momo', 'mtn',
+          'Ama Mensah', '+233241234567', 'ama@example.test'
+        ) as create_payment_attempt
+      `;
+      const amount = attempt.create_payment_attempt.amount_pesewas;
+      const reference = attempt.create_payment_attempt.reference;
+      const [first] = await sql<{ mark_order_paid: { result: string } }[]>`
+        select public.mark_order_paid(${reference}, ${amount}, 'GHS') as mark_order_paid
+      `;
+      const [second] = await sql<{ mark_order_paid: { result: string } }[]>`
+        select public.mark_order_paid(${reference}, ${amount}, 'GHS') as mark_order_paid
+      `;
+      expect(first.mark_order_paid.result).toBe("late_refund");
+      expect(second.mark_order_paid.result).toBe("duplicate_noop");
+      const refundCalls = [first.mark_order_paid.result, second.mark_order_paid.result].filter(serverWouldRefund).length;
+      expect(refundCalls).toBe(1);
+      const [refunds] = await sql<{ count: string }[]>`
+        select count(*)::text as count from public.refunds where reason = 'late'
+      `;
+      const [journals] = await sql<{ count: string }[]>`
+        select count(*)::text as count
+        from public.ledger_journals j
+        join public.refunds r on r.id = j.refund_id
+        where r.reason = 'late'
+      `;
+      const [order] = await sql<{ status: string }[]>`
+        select status from public.orders where id = ${held.create_hold.order_id}::uuid
+      `;
+      expect(refunds.count).toBe("1");
+      expect(journals.count).toBe("1");
+      expect(order.status).toBe("refunded");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("lets two connections create the same system ledger account", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    const other = postgres(databaseUrl!, { max: 1 });
+    const watch = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await sql`delete from public.ledger_entries`;
+      await sql`delete from public.ledger_journals`;
+      await sql`delete from public.ledger_accounts where organizer_id is null and event_id is null`;
+
+      let releaseHold: () => void = () => undefined;
+      const hold = new Promise<void>((resolve) => {
+        releaseHold = resolve;
+      });
+      const winner = sql.begin(async (tx) => {
+        await tx`insert into public.ledger_accounts (kind) values ('paystack_fee_liability')`;
+        await hold;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const raced = other`
+        select private.ensure_ledger_account('paystack_fee_liability'::public.ledger_account_kind) as id
+      `;
+      const started = Date.now();
+      let sawLock = false;
+      while (Date.now() - started < 4000) {
+        const [row] = await watch<{ n: number }[]>`
+          select count(*)::int as n from pg_stat_activity
+          where wait_event_type = 'Lock' and query ilike '%ensure_ledger_account%'
+        `;
+        if (row.n > 0) {
+          sawLock = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      }
+      expect(sawLock).toBe(true);
+      releaseHold();
+      await winner;
+      const rows = await raced;
+      expect(rows[0]?.id).toBeTruthy();
+    } finally {
+      await sql.end({ timeout: 2 });
+      await other.end({ timeout: 2 });
+      await watch.end({ timeout: 2 });
+    }
+  }, 120_000);
+
   it("rejects unbalanced ledger journals at commit", async () => {
     const sql = postgres(databaseUrl!, { max: 4 });
     try {

@@ -79,4 +79,19 @@ test.describe("organiser money screens (local preview)", () => {
     await expect(page.locator("main [role='alert']")).toContainText("could not load money for this event");
     await page.screenshot({ path: `${artifactDir}/s10-error-phone-dark.png`, fullPage: true });
   });
+
+  test("held card does not overflow horizontally at 320px", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("myticket_consent", "declined");
+    });
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: 320, height: 700 });
+      await page.goto("/organizer/events/e-highlife/dashboard");
+      await expect(page.getByRole("heading", { name: "Held for you" })).toBeVisible();
+      const overflow = await page.locator(".money-held-card").evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(overflow, `${scheme} held card overflow`).toBeLessThanOrEqual(0);
+      await page.screenshot({ path: `${artifactDir}/s10-320-${scheme}.png`, fullPage: true });
+    }
+  });
 });
