@@ -54,7 +54,7 @@ alter table public.ledger_journals force row level security;
 create policy "ledger_journals_select" on public.ledger_journals for select to authenticated
   using (
     public.is_platform_admin()
-    or organizer_id in (select public.organizer_ids_for_profile())
+    or organizer_id in (select private.organizer_ids_for_profile())
   );
 
 create policy "ledger_journals_deny_write" on public.ledger_journals for all to authenticated
