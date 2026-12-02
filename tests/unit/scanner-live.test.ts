@@ -593,7 +593,8 @@ describe.skipIf(!ready)("scanner database", () => {
     const atSix = Date.UTC(2026, 11, 1, 18, 0, 0);
     const atSixOhFive = Date.UTC(2026, 11, 1, 18, 5, 0);
     const serverNow = Date.UTC(2026, 11, 1, 21, 0, 0);
-    const qr = signWindow(keys.privateKey, tokenBytes, Math.floor(atSix / 30_000), 0);
+    const qrAtSix = signWindow(keys.privateKey, tokenBytes, Math.floor(atSix / 30_000), 0);
+    const qrAtSixOhFive = signWindow(keys.privateKey, tokenBytes, Math.floor(atSixOhFive / 30_000), 0);
     await asService(
       `insert into public.tickets (id, order_id, event_id, public_token, public_key, holder_name, revocation, fixed_qr)
        values ('2a2a2a2a-2a2a-42a2-82a2-2a2a2a2a2a2a', '88888888-8888-8888-8888-888888888888', 'a1111111-1111-4111-8111-111111111111', $1, $2, 'Two Phone Guest', 0, false)`,
@@ -627,12 +628,12 @@ describe.skipIf(!ready)("scanner database", () => {
       eventEndsAtMs: Date.UTC(2026, 12, 4, 23, 0, 0),
     };
     const phoneB = await verifySyncScan({
-      scan: { clientScanId: "aaa-later-phone", token, method: "qr", scannedAt: new Date(atSixOhFive).toISOString(), qr },
+      scan: { clientScanId: "aaa-later-phone", token, method: "qr", scannedAt: new Date(atSixOhFive).toISOString(), qr: qrAtSixOhFive },
       ticket: ticketRow,
       ...bounds,
     });
     const phoneA = await verifySyncScan({
-      scan: { clientScanId: "zzz-earlier-phone", token, method: "qr", scannedAt: new Date(atSix).toISOString(), qr },
+      scan: { clientScanId: "zzz-earlier-phone", token, method: "qr", scannedAt: new Date(atSix).toISOString(), qr: qrAtSix },
       ticket: ticketRow,
       ...bounds,
     });
