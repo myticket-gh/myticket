@@ -276,21 +276,21 @@ export function LiveDoor({ token }: { token: string }) {
       const result = await pushScans();
       settled = true;
       if (timer) window.clearTimeout(timer);
-      setChecking(false);
       await showSyncResult(result);
       if (waitForServer && result.rejected === 0) {
         setVerdict(next);
         if (!showedLocal) cue(next.kind);
       }
+      setChecking(false);
     } catch (error) {
       settled = true;
       if (timer) window.clearTimeout(timer);
-      setChecking(false);
       await showSyncError(error, true);
       if (!(error instanceof SyncRefused)) {
         setVerdict(next);
         if (!showedLocal) cue(next.kind);
       }
+      setChecking(false);
     }
   }
 
