@@ -22,7 +22,14 @@ export function resolveAdmissions(scans: UploadedScan[]): {
   }
   const contenders = rows
     .filter((scan) => scan.admitted)
-    .sort((left, right) => left.scannedAt.localeCompare(right.scannedAt));
+    .sort((left, right) => {
+      const byTime = left.scannedAt.localeCompare(right.scannedAt);
+      if (byTime !== 0) return byTime;
+      if (left.receiveSeq == null && right.receiveSeq == null) return 0;
+      if (left.receiveSeq == null) return 1;
+      if (right.receiveSeq == null) return -1;
+      return left.receiveSeq - right.receiveSeq;
+    });
   const winner = contenders[0] ?? null;
   return {
     winnerId: winner?.clientScanId ?? null,
