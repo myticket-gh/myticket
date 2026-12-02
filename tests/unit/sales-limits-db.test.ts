@@ -709,7 +709,8 @@ suite(() => {
       const [stored] = await sql<{ sales_cap_pesewas: number | null }[]>`
         select sales_cap_pesewas from public.events where id = ${eventId}::uuid
       `;
-      expect(stored?.sales_cap_pesewas ?? "missing").toBeNull();
+      expect(stored, "event row").toBeTruthy();
+      expect(stored.sales_cap_pesewas).toBeNull();
 
       const tierId = crypto.randomUUID();
       await sql`
