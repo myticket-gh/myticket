@@ -116,6 +116,9 @@ async function seedPair(sql: postgres.Sql) {
 async function asUser<T>(sql: postgres.Sql, userId: string, fn: (tx: postgres.TransactionSql) => Promise<T>): Promise<T> {
   const result = await sql.begin(async (tx) => {
     await tx.unsafe(`select set_config('request.jwt.claim.sub', '${userId}', true)`);
+    await tx.unsafe(
+      `select set_config('request.jwt.claims', '{"aal":"aal2","sub":"${userId}"}', true)`,
+    );
     await tx.unsafe(`set local role authenticated`);
     return fn(tx);
   });

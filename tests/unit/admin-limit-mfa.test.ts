@@ -25,10 +25,17 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import { POST } from "@/app/api/admin/limit-request/route";
 
+const previousEnvironment = process.env.ENVIRONMENT;
+const previousServiceRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
 afterEach(() => {
   rpc.mockClear();
   getAal.mockClear();
   redirect.mockClear();
+  if (previousEnvironment === undefined) delete process.env.ENVIRONMENT;
+  else process.env.ENVIRONMENT = previousEnvironment;
+  if (previousServiceRole === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  else process.env.SUPABASE_SERVICE_ROLE_KEY = previousServiceRole;
 });
 
 describe("admin limit decision route", () => {
