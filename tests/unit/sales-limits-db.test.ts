@@ -58,6 +58,9 @@ async function resetAndMigrate(sql: postgres.Sql) {
     create or replace function auth.uid() returns uuid language sql stable as $fn$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
     $fn$;
+    create or replace function auth.jwt() returns jsonb language sql stable as $jwt$
+      select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb;
+    $jwt$;
   `);
   await sql.unsafe(`
     do $$ begin
@@ -850,6 +853,90 @@ suite(() => {
         select is_platform_owner from public.profiles where user_id = ${USER_ADMIN}::uuid
       `;
       expect(row.is_platform_owner, updateError).toBe(false);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  });
+
+  it("refuses a password-only admin session that tries to raise a sales cap", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seedPair(sql);
+      const eventId = "81818181-8181-8181-8181-818181818181";
+      await addEvent(sql, { id: eventId, slug: "aal1-raise", price: 10000, quantity: 5 });
+      const submitted = await asUser(sql, USER_A, async (tx) => {
+        const [row] = await tx<{ result: { ok?: boolean; id?: string; error?: string } }[]>`
+          select public.submit_limit_request(${eventId}::uuid, 500000, 'Needs a higher limit') as result
+        `;
+        return row.result;
+      });
+      const requestId = submitted.id ?? "00000000-0000-0000-0000-000000000000";
+      let decided: { ok?: boolean; error?: string } = {};
+      try {
+        decided = await sql.begin(async (tx) => {
+          await tx.unsafe(`select set_config('request.jwt.claim.sub', '${USER_ADMIN}', true)`);
+          await tx.unsafe(
+            `select set_config('request.jwt.claims', '{"aal":"aal1","sub":"${USER_ADMIN}"}', true)`,
+          );
+          await tx.unsafe(`set local role authenticated`);
+          const [row] = await tx<{ result: { ok?: boolean; error?: string } }[]>`
+            select public.decide_limit_request(${requestId}::uuid, true) as result
+          `;
+          return row.result;
+        });
+      } catch (error) {
+        decided = { ok: false, error: pgError(error) };
+      }
+      expect(decided.error, JSON.stringify(decided)).toBe("mfa_required");
+      const [cap] = await sql<{ sales_cap_pesewas: number }[]>`
+        select sales_cap_pesewas from public.organizers where id = ${ORG}::uuid
+      `;
+      expect(cap.sales_cap_pesewas).toBe(300000);
+      const [audit] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.audit_log where action = 'limit_request.decide'
+      `;
+      expect(audit.n).toBe(0);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  });
+
+  it("counts a pending paid order toward the 10 tickets a phone can hold, including a free claim", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seedPair(sql);
+      const eventId = "82828282-8282-8282-8282-828282828282";
+      const paidTier = await addEvent(sql, { id: eventId, slug: "phone-and-free", price: 100, quantity: 30 });
+      const freeTier = crypto.randomUUID();
+      await sql`
+        insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity)
+        values (${freeTier}::uuid, ${eventId}::uuid, 'Free', 0, 30)
+      `;
+      const [held] = await sql<{ create_hold: { ok: boolean; error?: string; order_id?: string } }[]>`
+        select public.create_hold(${eventId}::uuid, ${paidTier}::uuid, 10, 'phone-gap-hold-0001') as create_hold
+      `;
+      expect(held.create_hold.ok, JSON.stringify(held.create_hold)).toBe(true);
+      const orderId = held.create_hold.order_id ?? "00000000-0000-0000-0000-000000000000";
+      const [attempt] = await sql<{ create_payment_attempt: { ok: boolean; error?: string } }[]>`
+        select public.create_payment_attempt(
+          ${orderId}::uuid,
+          'phone-gap-pay-00001', 'momo', 'mtn', 'Ama Mensah', '+233240000010', 'ama@example.test'
+        ) as create_payment_attempt
+      `;
+      expect(attempt.create_payment_attempt.ok, JSON.stringify(attempt.create_payment_attempt)).toBe(true);
+      const [claimed] = await sql<{ free_claim: { ok: boolean; error?: string } }[]>`
+        select public.free_claim(
+          ${eventId}::uuid,
+          ${freeTier}::uuid,
+          1,
+          'Ama Mensah',
+          '+233240000010',
+          'phone-gap-free-0001'
+        ) as free_claim
+      `;
+      expect(claimed.free_claim.error, JSON.stringify(claimed.free_claim)).toBe("phone_limit");
     } finally {
       await sql.end({ timeout: 2 });
     }
