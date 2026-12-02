@@ -658,6 +658,22 @@ test("a rate limit keeps the scan queued and says it will retry", async ({ page,
   expect(await admittedCount(page)).toBe(1);
 });
 
+test("a request timeout keeps the scan queued and says it will retry", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await openDoor(page);
+  await stubSync(page, 408);
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await expect(page.getByText(/will retry/i)).toBeVisible();
+  await expect(page.locator("main [role='alert']")).not.toContainText("Sync refused");
+  await page.reload();
+  expect(await admittedCount(page)).toBe(1);
+  await expect(page.getByRole("heading", { name: "REJECTED" })).toHaveCount(0);
+});
+
 test("a dropped network keeps the scan queued and says it will retry", async ({ page, browserName }) => {
   test.skip(browserName !== "webkit", "the phone check runs on WebKit");
   test.setTimeout(120_000);
