@@ -1,4 +1,4 @@
-import { base64UrlToBytes, bytesToBase64Url } from "@/lib/tickets/codec";
+import { BACKUP_ALPHABET, base64UrlToBytes, bytesToBase64Url } from "@/lib/tickets/codec";
 
 import type { LocalScan, ScanVerdict } from "./verify";
 
@@ -64,6 +64,13 @@ export function noteWrongBackup(lock: BackupLock, nowMs: number): { lock: Backup
   return { lock: { wrong, lockedUntil: null } };
 }
 
+function usableBackupCode(code: string): string | null {
+  const normalized = code.trim().toUpperCase();
+  if (normalized.length !== 8) return null;
+  if ([...normalized].some((char) => !BACKUP_ALPHABET.includes(char))) return null;
+  return normalized;
+}
+
 export async function judgeBackup(input: {
   code: string;
   tickets: BackupTicket[];
@@ -81,13 +88,24 @@ export async function judgeBackup(input: {
       admitted: false,
     };
   }
-  const prefix = input.code.trim().toUpperCase().slice(0, 2);
+  const code = usableBackupCode(input.code);
+  if (!code) {
+    return {
+      kind: "invalid",
+      title: "INVALID",
+      reason: "Code not recognised",
+      method: "backup",
+      countsAsQr: false,
+      admitted: false,
+    };
+  }
+  const prefix = code.slice(0, 2);
   let match: BackupTicket | null = null;
   for (const ticket of input.tickets) {
     if (ticket.voided) continue;
     const storedPrefix = ticket.backupCodeHash.split("$")[4];
     if (prefix.length >= 2 && storedPrefix && storedPrefix !== prefix) continue;
-    if (await backupMatches(ticket.backupCodeHash, ticket.token, input.code)) {
+    if (await backupMatches(ticket.backupCodeHash, ticket.token, code)) {
       match = ticket;
       break;
     }

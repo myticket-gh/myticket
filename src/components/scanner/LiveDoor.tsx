@@ -190,7 +190,8 @@ export function LiveDoor({ token }: { token: string }) {
 
   async function submitBackup(event: FormEvent) {
     event.preventDefault();
-    if (!pack) return;
+    const typed = backup.trim().toUpperCase();
+    if (!pack || typed.length !== 8 || [...typed].some((char) => !BACKUP_ALPHABET.includes(char))) return;
     const log = openBrowserScanLog();
     const currentLock = await log.lock();
     const localScans = scans.filter((scan) => scan.admitted).map((scan) => ({ token: scan.token, admitted: true, scannedAt: scan.scannedAt, verdict: "valid" }));
@@ -299,7 +300,7 @@ export function LiveDoor({ token }: { token: string }) {
                   </button>
                 ))}
               </div>
-              <button className="gate-hit" type="submit" disabled={locked}>
+              <button className="gate-hit" type="submit" disabled={locked || backup.length !== 8 || [...backup].some((char) => !BACKUP_ALPHABET.includes(char))}>
                 {locked ? "Code entry locked" : "Check code"}
               </button>
             </form>
