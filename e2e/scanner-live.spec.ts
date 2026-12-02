@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 
 import { hashGateValue } from "@/lib/scanner/gate-server";
@@ -9,6 +10,20 @@ import { FIXED_WINDOW, bytesToBase64Url } from "@/lib/tickets/codec";
 import { newTicketKey, signWindow } from "@/lib/tickets/keys";
 
 test.describe.configure({ mode: "serial" });
+
+async function axe(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+}
+
+async function expireDoor() {
+  const sql = postgres(databaseUrl, { max: 1, onnotice: () => undefined });
+  await sql.unsafe(
+    `update public.gate_links set expires_at = null where event_id = '${eventId}';
+     update public.events set ends_at = now() - interval '48 hours' where id = '${eventId}';`,
+  );
+  await sql.end({ timeout: 1 }).catch(() => undefined);
+}
 
 const doorToken = "e2eDoorToken0123456789abcdef";
 const doorCode = "246810";
@@ -194,8 +209,29 @@ test("shows a rejected scan instead of saying the sync worked", async ({ page, b
     });
   });
   await page.context().setOffline(false);
-  await page.reload();
   await page.getByRole("button", { name: "Sync" }).click();
-  await expect(page.getByText(/rejected/i)).toBeVisible();
+  await expect(page.getByText(/1 rejected/)).toBeVisible();
+  await expect(page.getByText("Before this phone opened the list")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "VALID" })).toHaveCount(0);
   await expect(page.getByText("Synced.")).toHaveCount(0);
+});
+
+test("says the door link expired instead of saying the phone is offline", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await page.goto(`/gate/${doorToken}`);
+  await page.getByLabel("Door code").fill(doorCode);
+  await page.getByRole("button", { name: "Open this door" }).click();
+  await expect(page.getByRole("heading", { name: "Ready" })).toBeVisible();
+  await page.context().setOffline(true);
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await expireDoor();
+  await page.context().setOffline(false);
+  await page.getByRole("button", { name: "Sync" }).click();
+  await expect(page.getByText("Sync refused: this door link has expired")).toBeVisible();
+  await expect(page.getByText("Still offline.")).toHaveCount(0);
+  await axe(page);
 });
