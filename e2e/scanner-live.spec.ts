@@ -744,6 +744,29 @@ test("an online scan announces the verdict once", async ({ page, browserName }) 
   expect(announced[0]).not.toContain("Checking");
 });
 
+test("a failed save still leaves the local verdict", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await openDoor(page);
+  await page.evaluate(() => {
+    const storage = IDBObjectStore.prototype as IDBObjectStore & { put: IDBObjectStore["put"] };
+    const original = storage.put;
+    storage.put = function (value: unknown, key?: IDBValidKey) {
+      if (key === "scans") {
+        storage.put = original;
+        throw new Error("disk full");
+      }
+      return original.call(this, value, key);
+    };
+  });
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Checking..." })).toHaveCount(0);
+  await expect(page.locator("main [role='alert']")).toContainText("王伟");
+});
+
 test("a door verdict does not combine status with assertive", async ({ page, browserName }) => {
   test.skip(browserName !== "webkit", "the phone check runs on WebKit");
   test.setTimeout(120_000);
