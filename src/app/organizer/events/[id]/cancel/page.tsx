@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { EVENT_CANCELLED_BUYER_MESSAGE } from "@/lib/payments/refund-copy";
-
 export default function CancelEventPage() {
   const [typed, setTyped] = useState("");
   const ready = typed === "CANCEL";
@@ -12,8 +10,10 @@ export default function CancelEventPage() {
     <main className="screen">
       <h1>Cancel this event</h1>
       <p>2 paid orders. Ticket price to refund: GH¢ 50.00. From held money, you owe nothing.</p>
-      <p>Fees are non-refundable. {EVENT_CANCELLED_BUYER_MESSAGE}</p>
-      <p>The ticket price goes back within 14 working days.</p>
+      <p>
+        Fees are non-refundable. This event was cancelled. Your ticket price is going back to the Mobile Money
+        wallet you paid with, within 14 working days. Fees are non-refundable.
+      </p>
       <form
         onSubmit={(event) => {
           event.preventDefault();
