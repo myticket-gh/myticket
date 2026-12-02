@@ -1,4 +1,4 @@
-import { isSecretTicketPath, sanitizeUrlForAnalytics, ticketPageSeen } from "./sanitize-url";
+import { isSecretTicketPath, sanitizeUrlForAnalytics, scrubAnalyticsTree, ticketPageSeen } from "./sanitize-url";
 import { shouldCaptureAnalytics, type ConsentState } from "./consent";
 
 let posthog: import("posthog-js").PostHog | null = null;
@@ -15,10 +15,7 @@ export function initPostHog(): void {
       capture_pageview: false,
       before_send: (event) => {
         if (!event || ticketPageSeen()) return null;
-        for (const name of ["$current_url", "$referrer", "$pathname"] as const) {
-          const value = event.properties[name];
-          if (typeof value === "string") event.properties[name] = sanitizeUrlForAnalytics(value);
-        }
+        event.properties = scrubPostHogProperties(event.properties);
         const current = event.properties.$current_url;
         if (typeof current === "string") {
           try {
@@ -32,6 +29,10 @@ export function initPostHog(): void {
     });
     posthog = ph;
   });
+}
+
+export function scrubPostHogProperties(properties: Record<string, unknown>): Record<string, unknown> {
+  return scrubAnalyticsTree(properties) as Record<string, unknown>;
 }
 
 export function neutralizeAnalytics(): void {

@@ -79,19 +79,28 @@ export function googleWalletConfigured(): boolean {
   return Boolean(process.env.GOOGLE_WALLET_ISSUER_ID?.trim() && googleServiceAccount());
 }
 
-function httpsOrigin(raw: string | undefined, fallback: string): string {
-  const value = raw?.trim() || fallback;
-  if (!value.startsWith("https://")) return fallback;
-  return value.replace(/\/$/, "");
+/** Scheme, host, and port only. Anything else is refused so the raw env value never reaches the JWT. */
+function bareHttpsOrigin(raw: string | undefined): string | null {
+  const value = raw?.trim() ?? "";
+  if (!value) return null;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:") return null;
+  if (url.username !== "" || url.password !== "") return null;
+  if (url.pathname !== "/" && url.pathname !== "") return null;
+  if (url.search !== "" || url.hash !== "") return null;
+  return url.origin;
 }
 
 function walletOrigins(): string[] {
-  const origins = [httpsOrigin(process.env.APP_ORIGIN, "https://myticket.gh")];
-  const staging = process.env.APP_STAGING_ORIGIN?.trim() ?? "";
-  if (staging.startsWith("https://")) {
-    const clean = staging.replace(/\/$/, "");
-    if (!origins.includes(clean)) origins.push(clean);
-  }
+  const primary = bareHttpsOrigin(process.env.APP_ORIGIN) ?? "https://myticket.gh";
+  const origins = [primary];
+  const staging = bareHttpsOrigin(process.env.APP_STAGING_ORIGIN);
+  if (staging && !origins.includes(staging)) origins.push(staging);
   return origins;
 }
 

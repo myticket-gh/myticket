@@ -8,6 +8,7 @@ import {
   scrubSentryBreadcrumb,
   ticketPageSeen,
 } from "@/lib/analytics/sanitize-url";
+import { scrubPostHogProperties } from "@/lib/analytics/posthog";
 
 describe("sanitizeUrlForAnalytics", () => {
   it("strips sensitive query params", () => {
@@ -110,6 +111,36 @@ describe("sanitizeUrlForAnalytics", () => {
     expect(scrubSentryBreadcrumb({ category: "navigation", data: { to: "/e/night?pass=pk_secretvalue" } })?.data?.to).toBe("/e/night");
     expect(String(clean.extra?.link ?? "")).toContain("[redacted]");
     expect(String(clean.extra?.link ?? "")).not.toContain("abcdEFGHijklMNOP");
+  });
+
+  it("redacts ticket references in every Sentry string, including exceptions", () => {
+    let deep: unknown = "mt_secretvalue";
+    for (let i = 0; i < 30; i += 1) deep = { nest: deep };
+    const event = {
+      message: "failed https://myticket.gh/c/mt_secretvalue",
+      exception: { values: [{ type: "Error", value: "ticket free_secretvalue" }] },
+      tags: { page: "pk_secretvalue" },
+      contexts: { trace: { description: "https://myticket.gh/pass/abcdEFGHijklMNOP" } },
+      logentry: { message: "see mt_secretvalue" },
+      deep,
+    };
+    const dumped = JSON.stringify(scrubAnalyticsEvent(event));
+    expect(dumped).not.toContain("mt_");
+    expect(dumped).not.toContain("free_");
+    expect(dumped).not.toContain("pk_");
+    expect(dumped).not.toContain("abcdEFGHijklMNOP");
+  });
+
+  it("redacts ticket references in every PostHog property", () => {
+    const props = scrubPostHogProperties({
+      $current_url: "https://myticket.gh/e/night?reference=mt_secretvalue",
+      note: "free_secretvalue",
+      nested: { link: "https://myticket.gh/c/pk_secretvalue" },
+    });
+    const dumped = JSON.stringify(props);
+    expect(dumped).not.toContain("mt_");
+    expect(dumped).not.toContain("free_");
+    expect(dumped).not.toContain("pk_");
   });
 
   it("stops analytics for the rest of the session after a ticket page", () => {

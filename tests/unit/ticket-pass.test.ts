@@ -166,6 +166,75 @@ describe("ticket pass screen", () => {
     expect(Number(claims.exp) - Number(claims.iat)).toBeLessThanOrEqual(60 * 60 * 24);
   });
 
+  it("keeps only a bare https origin in the Google save JWT", async () => {
+    const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+    vi.stubEnv("GOOGLE_WALLET_ISSUER_ID", "3388000000012345678");
+    vi.stubEnv("GOOGLE_WALLET_SERVICE_ACCOUNT_JSON", JSON.stringify({
+      client_email: "wallet@example.iam.gserviceaccount.com",
+      private_key: pem,
+    }));
+    vi.stubEnv("APP_ORIGIN", "https://user:secret@tickets.example:8443/c/mt_secretvalue?reference=free_abc#frag");
+    vi.stubEnv("APP_STAGING_ORIGIN", "https://staging.myticket.gh:8443/");
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (String(url).includes("oauth2.googleapis.com")) {
+        return new Response(JSON.stringify({ access_token: "ya29.test" }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ error: { code: 409 } }), { status: 409 });
+    });
+    const url = await googleSaveUrl({
+      token: Buffer.from(new Uint8Array(16).fill(6)).toString("base64url"),
+      holderName: "Ama Mensah",
+      privateKey: new Uint8Array(32).fill(8),
+      revocation: 0,
+      title: "Night",
+      venue: "Accra",
+      startsAt: "2027-04-04T16:00:00.000Z",
+      endsAt: "2027-04-04T18:00:00.000Z",
+      eventId: "99999999-9999-9999-9999-999999999999",
+    });
+    expect(url).toMatch(/^https:\/\/pay\.google\.com\/gp\/v\/save\//);
+    const claims = decodeJwt(url!.slice("https://pay.google.com/gp/v/save/".length));
+    expect(claims.origins).toEqual(["https://myticket.gh", "https://staging.myticket.gh:8443"]);
+    const dumped = JSON.stringify(claims);
+    expect(dumped).not.toContain("user:secret");
+    expect(dumped).not.toContain("mt_secretvalue");
+    expect(dumped).not.toContain("free_abc");
+  });
+
+  it("drops a staging origin that is not a bare https origin", async () => {
+    const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+    vi.stubEnv("GOOGLE_WALLET_ISSUER_ID", "3388000000012345678");
+    vi.stubEnv("GOOGLE_WALLET_SERVICE_ACCOUNT_JSON", JSON.stringify({
+      client_email: "wallet@example.iam.gserviceaccount.com",
+      private_key: pem,
+    }));
+    vi.stubEnv("APP_ORIGIN", "https://tickets.example:8443");
+    vi.stubEnv("APP_STAGING_ORIGIN", "https://user:pass@staging.myticket.gh/admin?x=mt_leak");
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (String(url).includes("oauth2.googleapis.com")) {
+        return new Response(JSON.stringify({ access_token: "ya29.test" }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ error: { code: 409 } }), { status: 409 });
+    });
+    const url = await googleSaveUrl({
+      token: Buffer.from(new Uint8Array(16).fill(7)).toString("base64url"),
+      holderName: "Ama Mensah",
+      privateKey: new Uint8Array(32).fill(8),
+      revocation: 0,
+      title: "Night",
+      venue: "Accra",
+      startsAt: "2027-04-04T16:00:00.000Z",
+      endsAt: "2027-04-04T18:00:00.000Z",
+      eventId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1",
+    });
+    const claims = decodeJwt(url!.slice("https://pay.google.com/gp/v/save/".length));
+    expect(claims.origins).toEqual(["https://tickets.example:8443"]);
+    expect(JSON.stringify(claims)).not.toContain("mt_leak");
+    expect(JSON.stringify(claims)).not.toContain("user:pass");
+  });
+
   it("does not say whether a contact has tickets, and refuses a huge body", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("APP_ENV", "local");

@@ -77,20 +77,34 @@ export function resetTicketPageSeen(): void {
 type AnalyticsCrumb = { category?: string; data?: Record<string, unknown> };
 
 type AnalyticsEvent = {
+  message?: unknown;
+  exception?: unknown;
+  tags?: unknown;
+  contexts?: unknown;
+  logentry?: unknown;
   request?: { url?: string; headers?: Record<string, string>; data?: unknown; query_string?: unknown };
   extra?: Record<string, unknown>;
   breadcrumbs?: AnalyticsCrumb[];
 };
 
-function scrubUnknown(value: unknown): unknown {
-  if (typeof value === "string") return sanitizeUrlForAnalytics(value);
-  if (Array.isArray(value)) return value.map(scrubUnknown);
-  if (value && typeof value === "object") {
-    const out: Record<string, unknown> = {};
-    for (const [key, item] of Object.entries(value)) out[key] = scrubUnknown(item);
-    return out;
-  }
-  return value;
+const WALK_NODES = 400;
+const WALK_DEPTH = 12;
+
+function scrubString(value: string): string {
+  if (/^https?:\/\//i.test(value) || value.startsWith("/")) return sanitizeUrlForAnalytics(value);
+  return value.replace(TICKET_VALUE, "[redacted]");
+}
+
+/** Redact ticket text in every string. Stop at a fixed size and replace the rest. */
+export function scrubAnalyticsTree(value: unknown, depth = 0, budget = { left: WALK_NODES }): unknown {
+  if (depth > WALK_DEPTH || budget.left <= 0) return "[redacted]";
+  budget.left -= 1;
+  if (typeof value === "string") return scrubString(value);
+  if (typeof value !== "object" || value === null) return value;
+  if (Array.isArray(value)) return value.map((item) => scrubAnalyticsTree(item, depth + 1, budget));
+  const out: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) out[key] = scrubAnalyticsTree(item, depth + 1, budget);
+  return out;
 }
 
 function isTicketApiFetch(crumb: AnalyticsCrumb): boolean {
@@ -109,38 +123,14 @@ function isTicketApiFetch(crumb: AnalyticsCrumb): boolean {
 /** Drop fetch breadcrumbs for ticket and checkout status calls. Scrub the rest. */
 export function scrubSentryBreadcrumb<T extends AnalyticsCrumb>(crumb: T): T | null {
   if (isTicketApiFetch(crumb)) return null;
-  const next = structuredClone(crumb);
-  if (next.data) {
-    for (const field of Object.keys(next.data)) {
-      const value = next.data[field];
-      if (typeof value === "string") next.data[field] = sanitizeUrlForAnalytics(value);
-    }
-  }
-  return next;
+  return scrubAnalyticsTree(structuredClone(crumb)) as T;
 }
 
-/** Redact ticket links in the request, extra data, and breadcrumb paths. */
+/** Redact ticket links in every string Sentry would send, then drop ticket API fetches. */
 export function scrubAnalyticsEvent<T extends AnalyticsEvent>(event: T): T {
   const next = structuredClone(event);
-  if (next.request?.url) next.request.url = sanitizeUrlForAnalytics(next.request.url);
-  if (next.request && "query_string" in next.request) {
-    next.request.query_string = scrubUnknown(next.request.query_string);
-  }
-  if (next.request && "data" in next.request) next.request.data = scrubUnknown(next.request.data);
-  const headers = next.request?.headers;
-  if (headers) {
-    for (const key of Object.keys(headers)) {
-      if (key.toLowerCase() === "referer") headers[key] = sanitizeUrlForAnalytics(headers[key] ?? "");
-    }
-  }
-  if (next.extra) next.extra = scrubUnknown(next.extra) as T["extra"];
   if (next.breadcrumbs) {
-    const kept: AnalyticsCrumb[] = [];
-    for (const crumb of next.breadcrumbs) {
-      const clean = scrubSentryBreadcrumb(crumb);
-      if (clean) kept.push(clean);
-    }
-    next.breadcrumbs = kept;
+    next.breadcrumbs = next.breadcrumbs.filter((crumb) => !isTicketApiFetch(crumb));
   }
-  return next;
+  return scrubAnalyticsTree(next) as T;
 }
