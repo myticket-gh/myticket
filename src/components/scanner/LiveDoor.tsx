@@ -36,6 +36,21 @@ async function vaultKey(): Promise<CryptoKey> {
   return key;
 }
 
+class SyncRefused extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SyncRefused";
+  }
+}
+
+function refusalMessage(error: string | undefined): string {
+  if (error === "expired") return "Sync refused: this door link has expired";
+  if (error === "unauthorized" || error === "wrong_device") return "Sync refused: this door link was not accepted";
+  if (error === "too_many") return "Sync refused: that batch is too large";
+  if (error) return `Sync refused: ${error}`;
+  return "Sync refused.";
+}
+
 function cue(kind: ScanVerdict["kind"]) {
   try {
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
@@ -62,6 +77,7 @@ export function LiveDoor({ token }: { token: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const sessionRef = useRef("");
   const deviceRef = useRef("");
+  const lastScanRef = useRef("");
 
   useEffect(() => {
     void holdScreenAwake();
@@ -98,7 +114,7 @@ export function LiveDoor({ token }: { token: string }) {
     })();
   }, [token]);
 
-  async function pushScans(): Promise<{ accepted: number; rejected: number; scans: Array<{ admitted?: boolean; reason?: string }> }> {
+  async function pushScans(): Promise<{ accepted: number; rejected: number; scans: Array<{ clientScanId?: string; admitted?: boolean; reason?: string }> }> {
     const rows = (await readGateSecret<StoredScan[]>("scans")) ?? [];
     const pending = rows.filter((row) => row.admitted && row.clientScanId && row.token);
     if (!sessionRef.current || pending.length === 0) return { accepted: 0, rejected: 0, scans: [] };
@@ -118,8 +134,11 @@ export function LiveDoor({ token }: { token: string }) {
         })),
       }),
     });
-    if (!response.ok) throw new Error("sync failed");
-    const body = (await response.json()) as { accepted?: number; rejected?: number; scans?: Array<{ admitted?: boolean; reason?: string }> };
+    if (!response.ok) {
+      const failed = (await response.json().catch(() => ({}))) as { error?: string };
+      throw new SyncRefused(refusalMessage(failed.error));
+    }
+    const body = (await response.json()) as { accepted?: number; rejected?: number; scans?: Array<{ clientScanId?: string; admitted?: boolean; reason?: string }> };
     return { accepted: body.accepted ?? 0, rejected: body.rejected ?? 0, scans: body.scans ?? [] };
   }
 
@@ -128,6 +147,7 @@ export function LiveDoor({ token }: { token: string }) {
     cue(next.kind);
     if (!next.admitted || !row.token) return;
     const stored: StoredScan = { ...row, scannedAt: row.scannedAt ?? new Date().toISOString(), admitted: true };
+    lastScanRef.current = stored.clientScanId ?? "";
     setScans((current) => [...current, stored]);
     await openBrowserScanLog().rememberScan(stored);
     await pushScans().catch(() => undefined);
@@ -215,6 +235,7 @@ export function LiveDoor({ token }: { token: string }) {
         {verdict
           ? `${verdict.reason}${verdict.holderName ? `. ${verdict.holderName}` : ""}${verdict.phoneLast4 ? `. Phone ending ${verdict.phoneLast4}` : ""}${verdict.firstScannedAt ? `. First scan ${verdict.firstScannedAt}` : ""}`
           : note || (pack ? "Point the camera, or look the guest up." : "The code was shown once to the organiser.")}
+        {verdict && note ? ` ${note}` : ""}
       </p>
       {!pack ? (
         <form onSubmit={(event) => void redeem(event)}>
@@ -299,11 +320,25 @@ export function LiveDoor({ token }: { token: string }) {
                     if (result.rejected > 0) {
                       const reasons = [...new Set(result.scans.filter((scan) => scan.admitted === false && scan.reason).map((scan) => scan.reason))];
                       setNote(`${result.accepted} accepted, ${result.rejected} rejected. ${reasons.join(", ")}`);
+                      const screen = result.scans.find((scan) => scan.clientScanId === lastScanRef.current);
+                      if (screen && screen.admitted === false) {
+                        setVerdict((current) => ({
+                          kind: "invalid",
+                          title: "REJECTED",
+                          reason: screen.reason || "Rejected",
+                          holderName: current?.holderName,
+                          phoneLast4: current?.phoneLast4,
+                          method: current?.method ?? "qr",
+                          countsAsQr: false,
+                          admitted: false,
+                        }));
+                        cue("invalid");
+                      }
                       return;
                     }
                     setNote("Synced.");
                   })
-                  .catch(() => setNote("Still offline."));
+                  .catch((error: unknown) => setNote(error instanceof SyncRefused ? error.message : "Still offline."));
               }}
             >
               Sync

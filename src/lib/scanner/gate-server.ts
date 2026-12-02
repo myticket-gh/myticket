@@ -139,6 +139,7 @@ export async function syncStaffScans(input: { sessionHash: string; deviceHash: s
   accepted: number;
   rejected: number;
   scans: StoredScanRow[];
+  error?: string;
 }> {
   const packed = await rpc<PackRow>(
     "gate_pack",
@@ -146,7 +147,7 @@ export async function syncStaffScans(input: { sessionHash: string; deviceHash: s
     `select public.gate_pack($1, $2) as result`,
     [input.sessionHash, input.deviceHash],
   );
-  if (!packed?.ok || !packed.eventId) return { ok: false, accepted: 0, rejected: 0, scans: [] };
+  if (!packed?.ok || !packed.eventId) return { ok: false, accepted: 0, rejected: 0, scans: [], error: packed?.error ?? "unauthorized" };
   const tickets = (packed.tickets ?? []).map((row) => toTicket(row, packed.eventId ?? ""));
   const serverNowMs = Date.now();
   const proofKey = gateProofKey();
@@ -179,7 +180,7 @@ export async function syncStaffScans(input: { sessionHash: string; deviceHash: s
       reason: scan.reason,
     })),
   };
-  const result = await rpc<{ ok?: boolean; scans?: StoredScanRow[] }>(
+  const result = await rpc<{ ok?: boolean; error?: string; scans?: StoredScanRow[] }>(
     "sync_gate_scans",
     { p_session_hash: input.sessionHash, p_body: body, p_proof_key: proofKey },
     `select public.sync_gate_scans($1, $2::jsonb, $3) as result`,
@@ -188,7 +189,8 @@ export async function syncStaffScans(input: { sessionHash: string; deviceHash: s
   const scans = result?.scans ?? [];
   const accepted = scans.filter((scan) => scan.verdict === "valid").length;
   const rejected = scans.filter((scan) => scan.verdict !== "valid").length;
-  return { ok: Boolean(result?.ok), accepted, rejected, scans };
+  if (!result?.ok) return { ok: false, accepted, rejected, scans, error: result?.error ?? "unauthorized" };
+  return { ok: true, accepted, rejected, scans };
 }
 
 export async function localGateView(eventId: string): Promise<{ title: string; checkedIn: number } | null> {
