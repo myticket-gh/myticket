@@ -74,7 +74,7 @@ A database error does not admit anyone.
 SPEC 7.6. While online, the second phone is told immediately. While both are offline, both may show green. On sync:
 
 - The earliest device time wins and is the admission.
-- If the times are equal, the smaller client scan id wins, so the result does not depend on which phone uploads first.
+- If the times are equal, the scan the server received first wins (`receive_seq`). A client scan id is not used to break the tie.
 - The later scan is flagged and is not a second admission.
 - Sending the same client scan id again returns the stored decision and does not add a row.
 - Invalid and wrong-event scans are stored and do not compete for admission.

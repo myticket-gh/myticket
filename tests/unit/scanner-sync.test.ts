@@ -32,13 +32,13 @@ describe("resolveAdmissions", () => {
     expect(result.flagged).toEqual(["aaa-later"]);
   });
 
-  it("breaks a tie with the smaller client id", () => {
+  it("does not use the client id to break a tie", () => {
     const result = resolveAdmissions([
       scan({ clientScanId: "b", scannedAt: "2026-12-02T18:00:01.000Z" }),
       scan({ clientScanId: "a", scannedAt: "2026-12-02T18:00:01.000Z" }),
     ]);
-    expect(result.winnerId).toBe("a");
-    expect(result.flagged).toEqual(["b"]);
+    expect(result.winnerId).toBe("b");
+    expect(result.flagged).toEqual(["a"]);
   });
 
   it("treats the same client id as one scan", () => {

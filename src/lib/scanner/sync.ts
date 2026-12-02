@@ -21,11 +21,7 @@ export function resolveAdmissions(scans: UploadedScan[]): {
   }
   const contenders = rows
     .filter((scan) => scan.admitted)
-    .sort((left, right) => {
-      const time = left.scannedAt.localeCompare(right.scannedAt);
-      if (time !== 0) return time;
-      return left.clientScanId < right.clientScanId ? -1 : left.clientScanId > right.clientScanId ? 1 : 0;
-    });
+    .sort((left, right) => left.scannedAt.localeCompare(right.scannedAt));
   const winner = contenders[0] ?? null;
   return {
     winnerId: winner?.clientScanId ?? null,
