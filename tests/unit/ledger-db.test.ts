@@ -327,8 +327,8 @@ describe.skipIf(!ready)("money ledger", () => {
           ('12121212-1212-1212-1212-121212121212', '66666666-6666-6666-6666-666666666666', 'General', 10000, 20)
       `;
       await sql`
-        insert into public.coupons (event_id, code, discount_pesewas, max_uses) values
-          ('66666666-6666-6666-6666-666666666666', 'ONCE', 0, 0)
+        insert into public.coupons (event_id, code, max_uses, active) values
+          ('66666666-6666-6666-6666-666666666666', 'ONCE', 0, true)
       `;
       const [held] = await sql<{ create_hold: { ok: boolean; order_id: string } }[]>`
         select public.create_hold(
