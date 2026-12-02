@@ -238,7 +238,7 @@ export function LiveDoor({ token }: { token: string }) {
       }),
     });
     if (!response.ok) {
-      if (response.status === 429 || response.status >= 500) throw new SyncRetry();
+      if (response.status === 408 || response.status === 429 || response.status >= 500) throw new SyncRetry();
       const failed = (await response.json().catch(() => ({}))) as { error?: string };
       throw new SyncRefused(refusalMessage(failed.error));
     }
