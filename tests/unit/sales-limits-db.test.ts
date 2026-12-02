@@ -111,11 +111,12 @@ async function seedPair(sql: postgres.Sql) {
 }
 
 async function asUser<T>(sql: postgres.Sql, userId: string, fn: (tx: postgres.TransactionSql) => Promise<T>): Promise<T> {
-  return sql.begin(async (tx) => {
+  const result = await sql.begin(async (tx) => {
     await tx.unsafe(`select set_config('request.jwt.claim.sub', '${userId}', true)`);
     await tx.unsafe(`set local role authenticated`);
     return fn(tx);
   });
+  return result as T;
 }
 
 function pgError(error: unknown): string {
@@ -142,18 +143,19 @@ async function hold(sql: postgres.Sql, eventId: string, tierId: string, key: str
 
 async function addEvent(
   sql: postgres.Sql,
-  input: { id: string; slug: string; price: number; quantity: number; status?: string; ends?: string | null; org?: string },
+  input: { id: string; slug: string; price: number; quantity: number; org?: string },
 ) {
+  // Sales are recorded while the event is still on sale. The closed-sale trigger
+  // refuses a paid order on an event that has already ended.
   await sql`
-    insert into public.events (id, organizer_id, title, slug, status, visibility, ends_at)
+    insert into public.events (id, organizer_id, title, slug, status, visibility)
     values (
       ${input.id}::uuid,
       ${input.org ?? ORG}::uuid,
       ${input.slug},
       ${input.slug},
-      ${input.status ?? "published"}::public.event_status,
-      'public',
-      ${input.ends ?? null}::timestamptz
+      'published'::public.event_status,
+      'public'
     )
   `;
   const tierId = crypto.randomUUID();
@@ -162,6 +164,14 @@ async function addEvent(
     values (${tierId}::uuid, ${input.id}::uuid, 'General', ${input.price}, ${input.quantity})
   `;
   return tierId;
+}
+
+async function closeEvent(sql: postgres.Sql, eventId: string, status: string, ends: string) {
+  await sql`
+    update public.events
+    set status = ${status}::public.event_status, ends_at = ${ends}::timestamptz
+    where id = ${eventId}::uuid
+  `;
 }
 
 async function payFace(sql: postgres.Sql, eventId: string, tierId: string, face: number, phone = "+233240000099") {
@@ -240,9 +250,10 @@ suite(() => {
       await resetAndMigrate(sql);
       await seedPair(sql);
       const past = new Date(Date.now() - 73 * 60 * 60 * 1000).toISOString();
-      const cleanTier = await addEvent(sql, { id: "11111111-1111-1111-1111-111111111111", slug: "clean-night", price: 50000, quantity: 5, status: "ended", ends: past });
+      const cleanTier = await addEvent(sql, { id: "11111111-1111-1111-1111-111111111111", slug: "clean-night", price: 50000, quantity: 5 });
       const orderId = await payFace(sql, "11111111-1111-1111-1111-111111111111", cleanTier, 50000);
       await admit(sql, orderId, 20, true, true);
+      await closeEvent(sql, "11111111-1111-1111-1111-111111111111", "ended", past);
       const live = "22222222-2222-2222-2222-222222222222";
       const tier = await addEvent(sql, { id: live, slug: "live-night", price: 20000, quantity: 60 });
       const results = await Promise.all(
@@ -296,9 +307,10 @@ suite(() => {
       await resetAndMigrate(sql);
       await seedPair(sql);
       const past = new Date(Date.now() - 73 * 60 * 60 * 1000).toISOString();
-      const cleanTier = await addEvent(sql, { id: "11111111-1111-1111-1111-111111111112", slug: "graduated", price: 280000, quantity: 2, status: "ended", ends: past });
+      const cleanTier = await addEvent(sql, { id: "11111111-1111-1111-1111-111111111112", slug: "graduated", price: 280000, quantity: 2 });
       const orderId = await payFace(sql, "11111111-1111-1111-1111-111111111112", cleanTier, 280000);
       await admit(sql, orderId, 20, true, true);
+      await closeEvent(sql, "11111111-1111-1111-1111-111111111112", "ended", past);
       const tier = await addEvent(sql, { id: "22222222-2222-2222-2222-222222222223", slug: "second-event", price: 30000, quantity: 5 });
       const next = await hold(sql, "22222222-2222-2222-2222-222222222223", tier, "cap-per-event-00001");
       expect(next.error ?? "ok").toBe("ok");
@@ -314,9 +326,10 @@ suite(() => {
       await resetAndMigrate(sql);
       await seedPair(sql);
       const past = new Date(Date.now() - 73 * 60 * 60 * 1000).toISOString();
-      const tier = await addEvent(sql, { id: "13131313-1313-1313-1313-131313131313", slug: "under-500", price: 49900, quantity: 2, status: "ended", ends: past });
+      const tier = await addEvent(sql, { id: "13131313-1313-1313-1313-131313131313", slug: "under-500", price: 49900, quantity: 2 });
       const orderId = await payFace(sql, "13131313-1313-1313-1313-131313131313", tier, 49900);
       await admit(sql, orderId, 20, true, true);
+      await closeEvent(sql, "13131313-1313-1313-1313-131313131313", "ended", past);
       expect(await blockReason(sql, "13131313-1313-1313-1313-131313131313")).toBe("under_500");
     } finally {
       await sql.end({ timeout: 2 });
@@ -329,9 +342,10 @@ suite(() => {
       await resetAndMigrate(sql);
       await seedPair(sql);
       const past = new Date(Date.now() - 73 * 60 * 60 * 1000).toISOString();
-      const tier = await addEvent(sql, { id: "14141414-1414-1414-1414-141414141414", slug: "under-qr", price: 50000, quantity: 2, status: "ended", ends: past });
+      const tier = await addEvent(sql, { id: "14141414-1414-1414-1414-141414141414", slug: "under-qr", price: 50000, quantity: 2 });
       const orderId = await payFace(sql, "14141414-1414-1414-1414-141414141414", tier, 50000);
       await admit(sql, orderId, 19, true, true);
+      await closeEvent(sql, "14141414-1414-1414-1414-141414141414", "ended", past);
       expect(await blockReason(sql, "14141414-1414-1414-1414-141414141414")).toBe("under_20_qr");
     } finally {
       await sql.end({ timeout: 2 });
@@ -344,9 +358,10 @@ suite(() => {
       await resetAndMigrate(sql);
       await seedPair(sql);
       const past = new Date(Date.now() - 73 * 60 * 60 * 1000).toISOString();
-      const tier = await addEvent(sql, { id: "15151515-1515-1515-1515-151515151515", slug: "cancelled-night", price: 50000, quantity: 2, status: "cancelled", ends: past });
+      const tier = await addEvent(sql, { id: "15151515-1515-1515-1515-151515151515", slug: "cancelled-night", price: 50000, quantity: 2 });
       const orderId = await payFace(sql, "15151515-1515-1515-1515-151515151515", tier, 50000);
       await admit(sql, orderId, 20, true, true);
+      await closeEvent(sql, "15151515-1515-1515-1515-151515151515", "cancelled", past);
       expect(await blockReason(sql, "15151515-1515-1515-1515-151515151515")).toBe("cancelled");
     } finally {
       await sql.end({ timeout: 2 });
@@ -359,9 +374,10 @@ suite(() => {
       await resetAndMigrate(sql);
       await seedPair(sql);
       const past = new Date(Date.now() - 73 * 60 * 60 * 1000).toISOString();
-      const tier = await addEvent(sql, { id: "16161616-1616-1616-1616-161616161616", slug: "open-refund", price: 50000, quantity: 2, status: "ended", ends: past });
+      const tier = await addEvent(sql, { id: "16161616-1616-1616-1616-161616161616", slug: "open-refund", price: 50000, quantity: 2 });
       const orderId = await payFace(sql, "16161616-1616-1616-1616-161616161616", tier, 50000);
       await admit(sql, orderId, 20, true, true);
+      await closeEvent(sql, "16161616-1616-1616-1616-161616161616", "ended", past);
       await sql`
         insert into public.refunds (order_id, amount_pesewas, reason, status)
         values (${orderId}::uuid, 50000, 'late', 'recorded')
@@ -378,9 +394,10 @@ suite(() => {
       await resetAndMigrate(sql);
       await seedPair(sql);
       const recent = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-      const tier = await addEvent(sql, { id: "17171717-1717-1717-1717-171717171717", slug: "too-soon", price: 50000, quantity: 2, status: "ended", ends: recent });
+      const tier = await addEvent(sql, { id: "17171717-1717-1717-1717-171717171717", slug: "too-soon", price: 50000, quantity: 2 });
       const orderId = await payFace(sql, "17171717-1717-1717-1717-171717171717", tier, 50000);
       await admit(sql, orderId, 20, true, true);
+      await closeEvent(sql, "17171717-1717-1717-1717-171717171717", "ended", recent);
       expect(await blockReason(sql, "17171717-1717-1717-1717-171717171717")).toBe("too_soon");
     } finally {
       await sql.end({ timeout: 2 });
@@ -393,9 +410,10 @@ suite(() => {
       await resetAndMigrate(sql);
       await seedPair(sql);
       const past = new Date(Date.now() - 73 * 60 * 60 * 1000).toISOString();
-      const cleanTier = await addEvent(sql, { id: "18181818-1818-1818-1818-181818181818", slug: "manual-scans", price: 280000, quantity: 2, status: "ended", ends: past });
+      const cleanTier = await addEvent(sql, { id: "18181818-1818-1818-1818-181818181818", slug: "manual-scans", price: 280000, quantity: 2 });
       const orderId = await payFace(sql, "18181818-1818-1818-1818-181818181818", cleanTier, 280000);
       await admit(sql, orderId, 20, true, false);
+      await closeEvent(sql, "18181818-1818-1818-1818-181818181818", "ended", past);
       const tier = await addEvent(sql, { id: "19191919-1919-1919-1919-191919191919", slug: "after-manual", price: 30000, quantity: 5 });
       const blocked = await hold(sql, "19191919-1919-1919-1919-191919191919", tier, "cap-manual-scans-001");
       expect(blocked.error).toBe("sales_cap");
@@ -424,9 +442,10 @@ suite(() => {
       expect(free.public_event.cap_blocked).toBe(false);
       expect(JSON.stringify(free.public_event)).not.toContain("300000");
       const past = new Date(Date.now() - 73 * 60 * 60 * 1000).toISOString();
-      const freeTier = await addEvent(sql, { id: "24242424-2424-2424-2424-242424242424", slug: "free-ended", price: 0, quantity: 30, status: "ended", ends: past });
+      const freeTier = await addEvent(sql, { id: "24242424-2424-2424-2424-242424242424", slug: "free-ended", price: 0, quantity: 30 });
       const orderId = await payFace(sql, "24242424-2424-2424-2424-242424242424", freeTier, 0);
       await admit(sql, orderId, 20, true, true);
+      await closeEvent(sql, "24242424-2424-2424-2424-242424242424", "ended", past);
       expect(await blockReason(sql, "24242424-2424-2424-2424-242424242424")).toBe("free");
     } finally {
       await sql.end({ timeout: 2 });
@@ -467,11 +486,12 @@ suite(() => {
         second = { ok: false, error: pgError(error) };
       }
       expect(second.error).toBe("already_pending");
+      const requestId = submitted.id ?? "00000000-0000-0000-0000-000000000000";
       let decided: { ok?: boolean; error?: string } = {};
       try {
         decided = await asUser(sql, USER_OWNER, async (tx) => {
           const [row] = await tx<{ result: { ok?: boolean; error?: string } }[]>`
-            select public.decide_limit_request(${submitted.id}::uuid, true) as result
+            select public.decide_limit_request(${requestId}::uuid, true) as result
           `;
           return row.result;
         });
@@ -597,9 +617,10 @@ suite(() => {
       `;
       const held = await hold(sql, "41414141-4141-4141-4141-414141414141", tier, "phone-cap-hold-0001");
       expect(held.ok, JSON.stringify(held)).toBe(true);
+      const heldOrderId = (held as { order_id?: string }).order_id ?? "00000000-0000-0000-0000-000000000000";
       const [attempt] = await sql<{ create_payment_attempt: { ok: boolean; error?: string } }[]>`
         select public.create_payment_attempt(
-          ${(held as { order_id?: string }).order_id}::uuid,
+          ${heldOrderId}::uuid,
           'phone-pay-00000001', 'momo', 'mtn', 'Ama Mensah', '+233241111111', 'ama@example.test'
         ) as create_payment_attempt
       `;
@@ -639,9 +660,10 @@ suite(() => {
       await resetAndMigrate(sql);
       await seedPair(sql);
       const past = new Date(Date.now() - 73 * 60 * 60 * 1000).toISOString();
-      const tier = await addEvent(sql, { id: "61616161-6161-6161-6161-616161616161", slug: "no-dispute-table", price: 50000, quantity: 2, status: "ended", ends: past });
+      const tier = await addEvent(sql, { id: "61616161-6161-6161-6161-616161616161", slug: "no-dispute-table", price: 50000, quantity: 2 });
       const orderId = await payFace(sql, "61616161-6161-6161-6161-616161616161", tier, 50000);
       await admit(sql, orderId, 20, true, true);
+      await closeEvent(sql, "61616161-6161-6161-6161-616161616161", "ended", past);
       expect(await blockReason(sql, "61616161-6161-6161-6161-616161616161")).toBe("ok");
     } finally {
       await sql.end({ timeout: 2 });
