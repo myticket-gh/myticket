@@ -80,6 +80,7 @@ export function LiveDoor({ token }: { token: string }) {
   const sessionRef = useRef("");
   const deviceRef = useRef("");
   const lastScanRef = useRef("");
+  const verdictByScan = useRef(new Map<string, ScanVerdict>());
 
   useEffect(() => {
     void holdScreenAwake();
@@ -168,23 +169,32 @@ export function LiveDoor({ token }: { token: string }) {
     cue("invalid");
   }
 
+  function verdictFor(id: string, rejection?: string): ScanVerdict | null {
+    const own = verdictByScan.current.get(id);
+    if (!own) return null;
+    if (!rejection) return own;
+    return {
+      kind: "invalid",
+      title: "REJECTED",
+      reason: rejection,
+      holderName: own.holderName,
+      phoneLast4: own.phoneLast4,
+      method: own.method,
+      countsAsQr: false,
+      admitted: false,
+    };
+  }
+
   async function showSyncResult(result: SyncBody) {
     await rememberSync(result);
+    const screenId = lastScanRef.current;
+    const screen = result.scans.find((scan) => scan.clientScanId === screenId);
     if (result.rejected > 0) {
       setSyncNote(`${result.accepted} accepted, ${result.rejected} rejected.`);
-      const screen = result.scans.find((scan) => scan.clientScanId === lastScanRef.current);
-      if (screen && screen.admitted === false) {
-        setVerdict((current) => ({
-          kind: "invalid",
-          title: "REJECTED",
-          reason: screen.reason || "Rejected",
-          holderName: current?.holderName,
-          phoneLast4: current?.phoneLast4,
-          method: current?.method ?? "qr",
-          countsAsQr: false,
-          admitted: false,
-        }));
-        cue("invalid");
+      const own = screen?.admitted === false ? verdictFor(screenId, screen.reason || "Rejected") : verdictFor(screenId);
+      if (own) {
+        setVerdict(own);
+        if (screen?.admitted === false) cue("invalid");
       }
       return;
     }
@@ -240,6 +250,7 @@ export function LiveDoor({ token }: { token: string }) {
     if (!queued) return;
     const stored: StoredScan = { ...row, scannedAt: row.scannedAt ?? new Date().toISOString(), admitted: true };
     lastScanRef.current = stored.clientScanId ?? "";
+    if (stored.clientScanId) verdictByScan.current.set(stored.clientScanId, next);
     setScans((current) => [...current, stored]);
     await openBrowserScanLog().rememberScan(stored);
     let showedLocal = !waitForServer;
