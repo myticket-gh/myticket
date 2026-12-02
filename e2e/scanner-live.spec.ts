@@ -833,6 +833,33 @@ test("a fast refusal names the guest", async ({ page, browserName }) => {
   await expect(page.locator("main [role='alert']")).toContainText("王伟");
 });
 
+test("a refusal names a non-Latin guest without a double stop", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await openDoor(page);
+  await page.evaluate(() => {
+    const original = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes("/api/gate/sync")) {
+        return Promise.resolve(new Response("{}", { status: 400, headers: { "content-type": "application/json" } }));
+      }
+      return original(input, init);
+    };
+  });
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  const alert = page.locator("main [role='alert']");
+  await expect(alert).toContainText("Sync refused. 王伟");
+  await expect(alert).toContainText("Phone ending 8891");
+  await expect(alert).not.toContainText("..");
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await axe(page);
+  }
+});
+
 test("the sync count is a polite status", async ({ page, browserName }) => {
   test.skip(browserName !== "webkit", "the phone check runs on WebKit");
   test.setTimeout(120_000);
