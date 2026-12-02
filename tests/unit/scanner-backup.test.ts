@@ -155,6 +155,31 @@ describe("backup codes", () => {
     }
   });
 
+  it("rejects a backup hash that has no prefix", async () => {
+    const token = "ticket-token-value";
+    const full = await backupCodeHash(token, "ABCD2345");
+    const bare = full.split("$").slice(0, 4).join("$");
+    let hashes = 0;
+    const original = crypto.subtle.deriveBits.bind(crypto.subtle);
+    crypto.subtle.deriveBits = (async (...args: Parameters<SubtleCrypto["deriveBits"]>) => {
+      hashes += 1;
+      return original(...args);
+    }) as SubtleCrypto["deriveBits"];
+    try {
+      const verdict = await judgeBackup({
+        code: "ABCD2345",
+        tickets: [{ token, holderName: "Ama", phoneLast4: "0142", backupCodeHash: bare, voided: false }],
+        lock: { wrong: 0, lockedUntil: null },
+        nowMs: now,
+        scans: [],
+      });
+      expect(verdict.kind).toBe("invalid");
+      expect(hashes).toBe(0);
+    } finally {
+      crypto.subtle.deriveBits = original;
+    }
+  });
+
   it("unlocks after five minutes", () => {
     const locked = noteWrongBackup({ wrong: 4, lockedUntil: null }, now).lock;
     const later = noteWrongBackup(locked, now + 5 * 60 * 1000);
