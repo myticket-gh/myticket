@@ -674,6 +674,44 @@ test("a request timeout keeps the scan queued and says it will retry", async ({ 
   await expect(page.getByRole("heading", { name: "REJECTED" })).toHaveCount(0);
 });
 
+test("a manual sync names a busy server when the phone is online", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await openDoor(page);
+  await stubSync(page, 503);
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await page.getByRole("button", { name: "Sync" }).click();
+  await expect(page.getByText("Still offline.")).toHaveCount(0);
+  await expect(page.getByText("The server is busy. This scan will retry.")).toBeVisible();
+  expect(await admittedCount(page)).toBe(1);
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await axe(page);
+  }
+});
+
+test("a manual sync says the phone is offline only when it is", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await openDoor(page);
+  await page.context().setOffline(true);
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await page.getByRole("button", { name: "Sync" }).click();
+  await expect(page.getByText("Still offline. This scan will retry.")).toBeVisible();
+  await expect(page.getByText("The server is busy")).toHaveCount(0);
+  expect(await admittedCount(page)).toBe(1);
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await axe(page);
+  }
+});
+
 test("a dropped network keeps the scan queued and says it will retry", async ({ page, browserName }) => {
   test.skip(browserName !== "webkit", "the phone check runs on WebKit");
   test.setTimeout(120_000);
