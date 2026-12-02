@@ -22,6 +22,7 @@ begin
   if exists (select 1 from pg_roles where rolname = 'publish_writer') then
     execute 'set local role publish_writer';
   end if;
+  perform set_config('myticket.allow_publish', 'on', true);
 
   update public.events
   set status = 'published', ends_at = now() + interval '30 days'
@@ -30,6 +31,7 @@ begin
   update public.events
   set status = 'published', visibility = 'public', is_example = true
   where id = '66666666-6666-6666-6666-666666666666';
+  perform set_config('myticket.allow_publish', 'off', true);
 
   if exists (select 1 from pg_roles where rolname = 'publish_writer') then
     execute 'reset role';
