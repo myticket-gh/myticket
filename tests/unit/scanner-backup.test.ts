@@ -131,6 +131,30 @@ describe("backup codes", () => {
     }
   });
 
+  it("does not hash a one character code", async () => {
+    const token = "ticket-token-value";
+    const hash = await backupCodeHash(token, "ABCD2345");
+    let hashes = 0;
+    const original = crypto.subtle.deriveBits.bind(crypto.subtle);
+    crypto.subtle.deriveBits = (async (...args: Parameters<SubtleCrypto["deriveBits"]>) => {
+      hashes += 1;
+      return original(...args);
+    }) as SubtleCrypto["deriveBits"];
+    try {
+      const verdict = await judgeBackup({
+        code: "A",
+        tickets: [{ token, holderName: "Ama", phoneLast4: "0142", backupCodeHash: hash, voided: false }],
+        lock: { wrong: 0, lockedUntil: null },
+        nowMs: now,
+        scans: [],
+      });
+      expect(hashes).toBe(0);
+      expect(verdict.admitted).toBe(false);
+    } finally {
+      crypto.subtle.deriveBits = original;
+    }
+  });
+
   it("unlocks after five minutes", () => {
     const locked = noteWrongBackup({ wrong: 4, lockedUntil: null }, now).lock;
     const later = noteWrongBackup(locked, now + 5 * 60 * 1000);
