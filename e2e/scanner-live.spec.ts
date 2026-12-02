@@ -779,6 +779,25 @@ test("a fast refusal names the guest", async ({ page, browserName }) => {
   await expect(page.locator("main [role='alert']")).toContainText("王伟");
 });
 
+test("the sync count is a polite status", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await openDoor(page);
+  await page.context().setOffline(true);
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await ageNewestScan(page);
+  await page.context().setOffline(false);
+  await page.getByRole("button", { name: "Sync" }).click();
+  await expect(page.locator("[role='status'][aria-live='polite']")).toContainText("1 rejected");
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await axe(page);
+  }
+});
+
 test("a door verdict does not combine status with assertive", async ({ page, browserName }) => {
   test.skip(browserName !== "webkit", "the phone check runs on WebKit");
   test.setTimeout(120_000);
