@@ -417,23 +417,34 @@ test("an online scan waits for the server before showing green", async ({ page, 
   await page.getByLabel("Door code").fill(doorCode);
   await page.getByRole("button", { name: "Open this door" }).click();
   await expect(page.getByRole("heading", { name: "Ready" })).toBeVisible();
-  let release = () => undefined;
-  const hold = new Promise<void>((resolve) => {
-    release = resolve;
+  await page.evaluate(() => {
+    const original = window.fetch.bind(window);
+    const delayed = window as Window & { __syncAnswered?: boolean };
+    delayed.__syncAnswered = false;
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes("/api/gate/sync")) {
+        return new Promise((resolve, reject) => {
+          window.setTimeout(() => {
+            delayed.__syncAnswered = true;
+            original(input, init).then(resolve, reject);
+          }, 5_000);
+        });
+      }
+      return original(input, init);
+    };
   });
-  await page.route("**/api/gate/sync", async (route) => {
-    await hold;
-    await route.continue();
-  });
-  try {
-    await page.getByLabel("Ticket code").fill(qr);
-    await page.getByRole("button", { name: "Check ticket" }).click();
-    await expect(page.getByRole("heading", { name: "Checking..." })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "VALID" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible({ timeout: 4_000 });
-  } finally {
-    release();
-  }
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  const started = Date.now();
+  await expect(page.getByRole("heading", { name: "Checking..." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "VALID" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible({ timeout: 4_000 });
+  expect(await page.evaluate(() => (window as Window & { __syncAnswered?: boolean }).__syncAnswered)).toBe(false);
+  const waited = Date.now() - started;
+  expect(waited).toBeGreaterThan(1_000);
+  expect(waited).toBeLessThan(2_500);
+  await expect.poll(() => page.evaluate(() => (window as Window & { __syncAnswered?: boolean }).__syncAnswered)).toBe(true);
 });
 
 test("an offline scan shows the local result without a checking pause", async ({ page, browserName }) => {

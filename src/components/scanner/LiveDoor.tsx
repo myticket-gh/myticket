@@ -73,6 +73,7 @@ export function LiveDoor({ token }: { token: string }) {
   const [lock, setLock] = useState<BackupLock>({ wrong: 0, lockedUntil: null });
   const [note, setNote] = useState("");
   const [syncNote, setSyncNote] = useState("");
+  const [checking, setChecking] = useState(false);
   const [ready, setReady] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -228,17 +229,50 @@ export function LiveDoor({ token }: { token: string }) {
   }
 
   async function persistScan(next: ScanVerdict, row: Omit<StoredScan, "admitted" | "scannedAt"> & { scannedAt?: string }) {
-    setVerdict(next);
-    cue(next.kind);
-    if (!next.admitted || !row.token) return;
+    const queued = next.admitted && Boolean(row.token);
+    const waitForServer = queued && navigator.onLine;
+    if (!waitForServer) {
+      setChecking(false);
+      setVerdict(next);
+      cue(next.kind);
+    } else {
+      setChecking(true);
+    }
+    if (!queued) return;
     const stored: StoredScan = { ...row, scannedAt: row.scannedAt ?? new Date().toISOString(), admitted: true };
     lastScanRef.current = stored.clientScanId ?? "";
     setScans((current) => [...current, stored]);
     await openBrowserScanLog().rememberScan(stored);
+    let showedLocal = !waitForServer;
+    let settled = !waitForServer;
+    const timer = waitForServer
+      ? window.setTimeout(() => {
+          if (settled) return;
+          showedLocal = true;
+          setChecking(false);
+          setVerdict(next);
+          cue(next.kind);
+        }, 1_500)
+      : 0;
     try {
-      await showSyncResult(await pushScans());
+      const result = await pushScans();
+      settled = true;
+      if (timer) window.clearTimeout(timer);
+      setChecking(false);
+      await showSyncResult(result);
+      if (waitForServer && result.rejected === 0) {
+        setVerdict(next);
+        if (!showedLocal) cue(next.kind);
+      }
     } catch (error) {
+      settled = true;
+      if (timer) window.clearTimeout(timer);
+      setChecking(false);
       await showSyncError(error, true);
+      if (!(error instanceof SyncRefused)) {
+        setVerdict(next);
+        if (!showedLocal) cue(next.kind);
+      }
     }
   }
 
@@ -318,13 +352,15 @@ export function LiveDoor({ token }: { token: string }) {
   }
 
   return (
-    <main className={`gate ${verdict ? `gate-${verdict.kind}` : ""}`}>
+    <main className={`gate ${checking || !verdict ? "" : `gate-${verdict.kind}`}`}>
       <p>{pack ? pack.title : "Staff door"}</p>
-      <h1>{verdict?.title ?? (pack ? "Ready" : "Enter the door code")}</h1>
+      <h1>{checking ? "Checking..." : (verdict?.title ?? (pack ? "Ready" : "Enter the door code"))}</h1>
       <p role="status" aria-live="assertive">
-        {verdict
-          ? `${verdict.reason}${verdict.holderName ? `. ${verdict.holderName}` : ""}${verdict.phoneLast4 ? `. Phone ending ${verdict.phoneLast4}` : ""}${verdict.firstScannedAt ? `. First scan ${verdict.firstScannedAt}` : ""}`
-          : note || (pack ? "Point the camera, or look the guest up." : "The code was shown once to the organiser.")}
+        {checking
+          ? "Checking this ticket"
+          : verdict
+            ? `${verdict.reason}${verdict.holderName ? `. ${verdict.holderName}` : ""}${verdict.phoneLast4 ? `. Phone ending ${verdict.phoneLast4}` : ""}${verdict.firstScannedAt ? `. First scan ${verdict.firstScannedAt}` : ""}`
+            : note || (pack ? "Point the camera, or look the guest up." : "The code was shown once to the organiser.")}
       </p>
       {syncNote ? <p aria-live="polite">{syncNote}</p> : null}
       {verdict && note ? <p aria-live="polite">{note}</p> : null}
