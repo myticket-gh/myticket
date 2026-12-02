@@ -29,13 +29,19 @@ export type WaDeps = {
   events: () => Promise<WaEvent[]>;
   eventByCode: (code: string) => Promise<WaEvent | null>;
   quote: (tierId: string, quantity: number) => { buyerTotalPesewas: number; free: boolean } | null;
-  hold: (tierId: string, quantity: number) => Promise<{ ok: boolean; orderId?: unknown; buyerTotalPesewas?: unknown; expiresAt?: unknown }>;
+  hold: (
+    tierId: string,
+    quantity: number,
+  ) => Promise<{ ok: boolean; error?: unknown; orderId?: unknown; buyerTotalPesewas?: unknown; expiresAt?: unknown }>;
   pay: (orderId: string, name: string, network?: string, momoPhone?: string) => Promise<{ ok: boolean; reference?: unknown }>;
   markLocal: (reference: string) => Promise<{ ok: boolean }>;
   claim?: (tierId: string, quantity: number, name: string) => Promise<{ ok: boolean; reference?: unknown }>;
   coupon?: (orderId: string, code: string) => Promise<{ ok: boolean; buyerTotalPesewas?: number }>;
   payLink?: (orderId: string) => Promise<{ ok: boolean; authorizationUrl?: string }>;
 };
+
+export const SALES_PAUSED_TEXT =
+  "Sales are paused right now. Tickets you already bought are safe. There is no waitlist in this chat.";
 
 export async function takeTurn(
   session: WaSession | null,
@@ -190,7 +196,12 @@ async function chooseName(session: WaSession, text: string, deps: WaDeps) {
   const orderId = typeof held.orderId === "string" ? held.orderId : "";
   const expiresAt = typeof held.expiresAt === "string" ? held.expiresAt : "";
   const stillHeld = expiresAt.length > 0 && new Date(expiresAt).getTime() > Date.now();
-  if (!held.ok || !orderId || !stillHeld) return finish(session, ["Those tickets are no longer held. Pick a ticket again."]);
+  if (!held.ok || !orderId || !stillHeld) {
+    if (held.error === "sales_cap") {
+      return finish(session, [{ text: SALES_PAUSED_TEXT, template: WHATSAPP_TEMPLATES.salesOff }]);
+    }
+    return finish(session, ["Those tickets are no longer held. Pick a ticket again."]);
+  }
   const total = typeof held.buyerTotalPesewas === "number" ? held.buyerTotalPesewas : (deps.quote(session.tierId, session.quantity)?.buyerTotalPesewas ?? 0);
   const quote = deps.quote(session.tierId, session.quantity);
   const next = { ...session, step: "review" as const, name: text.trim(), orderId, expiresAt };

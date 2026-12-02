@@ -11,7 +11,7 @@ export const CHECKOUT_COPY: Record<string, string> = {
   wrong: "That coupon isn't valid for this event.",
   expired: "That coupon has expired.",
   used_up: "That coupon has been used up.",
-  phone_limit: "This phone already has the maximum of 10 free tickets for this event.",
+  phone_limit: "This phone already has the maximum of 10 tickets for this event.",
   allowance: "Free tickets for this event are used up until the host adds a pack.",
   not_free: "This ticket isn't free. Use checkout to pay.",
   idempotency_conflict: "That checkout was already used for a different phone. Start again.",

@@ -102,6 +102,7 @@ export async function loadOrganiser() {
       name: store.organiser.name,
       payoutReady: store.organiser.payoutReady,
       recipientStatus: store.recipient?.status ?? null,
+      organizerId: store.organiser.id,
       events: store.listMine().map(fromMemory),
     };
   }

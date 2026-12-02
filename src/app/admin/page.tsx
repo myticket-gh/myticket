@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { listFailedRefunds } from "@/lib/payments/refund-retry";
 import { formatCedis } from "@/lib/fees/quote";
 
@@ -14,6 +16,9 @@ export default async function AdminHomePage() {
       </p>
       <p className="muted" style={{ fontSize: 14 }}>
         Email and WhatsApp codes never work for admin.
+      </p>
+      <p>
+        <Link href="/admin/limits">Limit requests</Link>
       </p>
       <h2>Paystack refunds to retry</h2>
       {failed.length === 0 ? (

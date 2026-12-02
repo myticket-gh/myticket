@@ -44,7 +44,7 @@ export function BuyBar({ event, siteKey }: { event: PublicEvent; siteKey?: strin
               setOpen(true);
             }}
           >
-            {ended ? "Sales ended" : event.tiers.some((tier) => tier.pricePesewas === 0 && tier.remaining > 0) && event.tiers.every((tier) => tier.pricePesewas === 0) ? "Claim a free ticket" : "Get tickets"}
+            {event.capBlocked ? "Sales paused" : ended ? "Sales ended" : event.tiers.some((tier) => tier.pricePesewas === 0 && tier.remaining > 0) && event.tiers.every((tier) => tier.pricePesewas === 0) ? "Claim a free ticket" : "Get tickets"}
           </button>
         </div>
       </div>

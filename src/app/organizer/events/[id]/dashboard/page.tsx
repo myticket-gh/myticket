@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 
 import { OrganiserChrome } from "@/components/organizer/Chrome";
 import { EventHeldCard, MoneyLoadError } from "@/components/organizer/MoneyPanels";
+import { LimitMeter } from "@/components/sales/LimitMeter";
 import { loadOrganiser } from "@/lib/organizer/actions";
 import { formatHeldRelease, loadEventMoney } from "@/lib/organizer/money";
+import { loadSalesLimit } from "@/lib/sales/limits";
 
 export default async function EventDashboardPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -29,6 +31,8 @@ export default async function EventDashboardPage({ params }: { params: Promise<{
 
   const capacity = event.tiers.reduce((sum, tier) => sum + tier.quantity, 0);
   const releaseLabel = formatHeldRelease(event.endsAt);
+  const organizerId = "organizerId" in data ? data.organizerId : undefined;
+  const limit = await loadSalesLimit(organizerId, event.id);
 
   return (
     <OrganiserChrome title={event.title} wide>
@@ -49,6 +53,13 @@ export default async function EventDashboardPage({ params }: { params: Promise<{
         capacity={capacity}
         releaseLabel={releaseLabel}
       />
+      {limit.status === "ok" ? (
+        <LimitMeter meter={limit.meter} eventId={event.id} />
+      ) : (
+        <p className="note note-warn" role="status">
+          We couldn&apos;t load the sales limit.
+        </p>
+      )}
       <div className="money-actions">
         <Link className="btn btn-quiet" href={`/organizer/events/${event.id}/gate`}>
           Gate staff
