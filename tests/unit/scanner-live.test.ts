@@ -198,6 +198,164 @@ describe.skipIf(!ready)("scanner database", () => {
     expect(flagged?.conflict).toBe(true);
   });
 
+  it("does not let a forged unsigned scan dated 2000-01-01 become the admission", async () => {
+    await asService(`
+      insert into public.tickets (id, order_id, event_id, public_token, public_key, holder_name, revocation, fixed_qr, backup_code_hash)
+      values (
+        '14141414-1414-4141-8141-141414141414',
+        '88888888-8888-8888-8888-888888888888',
+        'a1111111-1111-4111-8111-111111111111',
+        'forged-token-value',
+        'forged-public-key',
+        'Kojo Mensah',
+        0,
+        false,
+        'backup-hash'
+      );
+      insert into public.gate_links (id, event_id, label, expires_at)
+      values ('15151515-1515-4151-8151-151515151515', 'a1111111-1111-4111-8111-111111111111', 'Door forged', now() + interval '1 day');
+      insert into public.gate_link_secrets (gate_link_id, token_hash, session_hash, device_hash)
+      values ('15151515-1515-4151-8151-151515151515', 'token-hash-forged', 'session-hash-forged', 'device-hash-forged');
+    `);
+    const forged = {
+      deviceHash: "device-hash-forged",
+      scans: [
+        {
+          clientScanId: "forged-ancient",
+          token: "forged-token-value",
+          method: "qr",
+          verdict: "valid",
+          scannedAt: "2000-01-01T00:00:00.000Z",
+        },
+      ],
+    };
+    await asService(`select public.sync_gate_scans('session-hash-forged', $1::jsonb)`, [forged]);
+    const [row] = await sql<{ admitted: boolean | null }[]>`
+      select admitted from public.ticket_scans where client_scan_id = 'forged-ancient'
+    `;
+    expect(row?.admitted ?? false).toBe(false);
+    const [winner] = await sql<{ client_scan_id: string }[]>`
+      select client_scan_id from public.ticket_scans
+      where ticket_id = '14141414-1414-4141-8141-141414141414' and admitted
+    `;
+    expect(winner).toBeUndefined();
+  });
+
+  it("never admits a voided ticket", async () => {
+    await asService(`
+      insert into public.tickets (id, order_id, event_id, public_token, public_key, holder_name, revocation, fixed_qr, backup_code_hash, voided_at)
+      values (
+        '16161616-1616-4161-8161-161616161616',
+        '88888888-8888-8888-8888-888888888888',
+        'a1111111-1111-4111-8111-111111111111',
+        'voided-token-value',
+        'voided-public-key',
+        'Voided Guest',
+        0,
+        false,
+        'backup-hash',
+        now()
+      );
+      insert into public.gate_links (id, event_id, label, expires_at)
+      values ('17171717-1717-4171-8171-171717171717', 'a1111111-1111-4111-8111-111111111111', 'Door void', now() + interval '1 day');
+      insert into public.gate_link_secrets (gate_link_id, token_hash, session_hash, device_hash)
+      values ('17171717-1717-4171-8171-171717171717', 'token-hash-void', 'session-hash-void', 'device-hash-void');
+    `);
+    const claimed = {
+      deviceHash: "device-hash-void",
+      scans: [
+        {
+          clientScanId: "voided-claim",
+          token: "voided-token-value",
+          method: "qr",
+          verdict: "valid",
+          scannedAt: new Date().toISOString(),
+        },
+      ],
+    };
+    await asService(`select public.sync_gate_scans('session-hash-void', $1::jsonb)`, [claimed]);
+    const [row] = await sql<{ admitted: boolean | null }[]>`
+      select admitted from public.ticket_scans where client_scan_id = 'voided-claim'
+    `;
+    expect(row?.admitted ?? false).toBe(false);
+  });
+
+  it("does not count a qr scan without a valid signature toward counts_as_qr", async () => {
+    await asService(`
+      insert into public.tickets (id, order_id, event_id, public_token, public_key, holder_name, revocation, fixed_qr, backup_code_hash)
+      values (
+        '18181818-1818-4181-8181-181818181818',
+        '88888888-8888-8888-8888-888888888888',
+        'a1111111-1111-4111-8111-111111111111',
+        'unsigned-token-value',
+        'unsigned-public-key',
+        'Unsigned Guest',
+        0,
+        false,
+        'backup-hash'
+      );
+      insert into public.gate_links (id, event_id, label, expires_at)
+      values ('19191919-1919-4191-8191-191919191919', 'a1111111-1111-4111-8111-111111111111', 'Door unsigned', now() + interval '1 day');
+      insert into public.gate_link_secrets (gate_link_id, token_hash, session_hash, device_hash)
+      values ('19191919-1919-4191-8191-191919191919', 'token-hash-unsigned', 'session-hash-unsigned', 'device-hash-unsigned');
+    `);
+    const claimed = {
+      deviceHash: "device-hash-unsigned",
+      scans: [
+        {
+          clientScanId: "unsigned-qr",
+          token: "unsigned-token-value",
+          method: "qr",
+          verdict: "valid",
+          scannedAt: new Date().toISOString(),
+        },
+      ],
+    };
+    await asService(`select public.sync_gate_scans('session-hash-unsigned', $1::jsonb)`, [claimed]);
+    const [row] = await sql<{ counts_as_qr: boolean }[]>`
+      select counts_as_qr from public.ticket_scans where client_scan_id = 'unsigned-qr'
+    `;
+    expect(row?.counts_as_qr).toBe(false);
+  });
+
+  it("does not admit a backup scan the phone merely claims is valid", async () => {
+    await asService(`
+      insert into public.tickets (id, order_id, event_id, public_token, public_key, holder_name, revocation, fixed_qr, backup_code_hash)
+      values (
+        '1a1a1a1a-1a1a-41a1-81a1-1a1a1a1a1a1a',
+        '88888888-8888-8888-8888-888888888888',
+        'a1111111-1111-4111-8111-111111111111',
+        'backup-token-value',
+        'backup-public-key',
+        'Backup Guest',
+        0,
+        false,
+        'backup-hash'
+      );
+      insert into public.gate_links (id, event_id, label, expires_at)
+      values ('1b1b1b1b-1b1b-41b1-81b1-1b1b1b1b1b1b', 'a1111111-1111-4111-8111-111111111111', 'Door backup', now() + interval '1 day');
+      insert into public.gate_link_secrets (gate_link_id, token_hash, session_hash, device_hash)
+      values ('1b1b1b1b-1b1b-41b1-81b1-1b1b1b1b1b1b', 'token-hash-backup', 'session-hash-backup', 'device-hash-backup');
+    `);
+    const claimed = {
+      deviceHash: "device-hash-backup",
+      scans: [
+        {
+          clientScanId: "claimed-backup",
+          token: "backup-token-value",
+          method: "backup",
+          verdict: "valid",
+          scannedAt: new Date().toISOString(),
+        },
+      ],
+    };
+    await asService(`select public.sync_gate_scans('session-hash-backup', $1::jsonb)`, [claimed]);
+    const [row] = await sql<{ admitted: boolean | null }[]>`
+      select admitted from public.ticket_scans where client_scan_id = 'claimed-backup'
+    `;
+    expect(row?.admitted ?? false).toBe(false);
+  });
+
   it("refuses the pack after the link is revoked and hides secrets from anon", async () => {
     await asService(`
       select public.revoke_gate_link(
