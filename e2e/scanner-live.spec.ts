@@ -145,3 +145,38 @@ test("redeem, scan offline, reload amber, then sync the database count", async (
   await expect(page.getByText("Checked in:")).toBeVisible();
   await expect(page.locator("main").getByText("1", { exact: true })).toBeVisible();
 });
+
+test("shows a rejected scan instead of saying the sync worked", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await page.goto(`/gate/${doorToken}`);
+  await page.getByLabel("Door code").fill(doorCode);
+  await page.getByRole("button", { name: "Open this door" }).click();
+  await expect(page.getByRole("heading", { name: "Ready" })).toBeVisible();
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("myticket-gate");
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => resolve(open.result);
+    });
+    const scans = await new Promise<Array<{ scannedAt?: string }>>((resolve, reject) => {
+      const read = database.transaction("kv", "readonly").objectStore("kv").get("scans");
+      read.onerror = () => reject(read.error);
+      read.onsuccess = () => resolve(read.result ?? []);
+    });
+    const rewritten = scans.map((scan) => ({ ...scan, scannedAt: "2000-01-01T00:00:00.000Z" }));
+    await new Promise<void>((resolve, reject) => {
+      const write = database.transaction("kv", "readwrite").objectStore("kv").put(rewritten, "scans");
+      write.onerror = () => reject(write.error);
+      write.onsuccess = () => resolve();
+    });
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Sync" }).click();
+  await expect(page.getByText(/rejected/i)).toBeVisible();
+  await expect(page.getByText("Synced.")).toHaveCount(0);
+});

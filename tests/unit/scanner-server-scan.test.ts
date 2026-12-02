@@ -147,6 +147,91 @@ describe("server scan verification", () => {
     expect(checked.signatureOk).toBe(false);
   });
 
+  it("admits a rotating QR at the phone's 18:00 scan when the server receives it at 21:00", async () => {
+    const keys = newTicketKey();
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = bytesToBase64Url(tokenBytes);
+    const scannedAt = Date.UTC(2026, 11, 1, 18, 0, 0);
+    const serverNow = Date.UTC(2026, 11, 1, 21, 0, 0);
+    const qr = signWindow(keys.privateKey, tokenBytes, Math.floor(scannedAt / 30_000), 0);
+    const input = {
+      scan: { clientScanId: "evening", token, method: "qr" as const, scannedAt: new Date(scannedAt).toISOString(), qr },
+      ticket: ticket({ token, publicKey: bytesToBase64Url(keys.publicKey) }),
+      eventId,
+      serverNowMs: serverNow,
+      proofKey,
+      redeemedAtMs: Date.UTC(2026, 11, 1, 17, 0, 0),
+      eventStartsAtMs: Date.UTC(2026, 11, 1, 16, 0, 0),
+      eventEndsAtMs: Date.UTC(2026, 11, 1, 23, 0, 0),
+    };
+    const decision = await verifySyncScan(input);
+    expect(decision.admitted).toBe(true);
+    expect(decision.countsAsQr).toBe(true);
+    expect(decision.scannedAt).toBe(new Date(scannedAt).toISOString());
+  });
+
+  it("rejects a scan from before the phone opened the list", async () => {
+    const keys = newTicketKey();
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = bytesToBase64Url(tokenBytes);
+    const serverNow = Date.UTC(2026, 11, 1, 18, 0, 20);
+    const scannedAt = serverNow - 20_000;
+    const qr = signWindow(keys.privateKey, tokenBytes, Math.floor(scannedAt / 30_000), 0);
+    const decision = await verifySyncScan({
+      scan: { clientScanId: "early", token, method: "qr", scannedAt: new Date(scannedAt).toISOString(), qr },
+      ticket: ticket({ token, publicKey: bytesToBase64Url(keys.publicKey) }),
+      eventId,
+      serverNowMs: serverNow,
+      proofKey,
+      redeemedAtMs: serverNow,
+      eventStartsAtMs: Date.UTC(2026, 11, 1, 16, 0, 0),
+      eventEndsAtMs: Date.UTC(2026, 11, 1, 23, 0, 0),
+    });
+    expect(decision.admitted).toBe(false);
+    expect(decision.reason).toBe("Before this phone opened the list");
+  });
+
+  it("rejects a scan after the event has been over for 24 hours", async () => {
+    const keys = newTicketKey();
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = bytesToBase64Url(tokenBytes);
+    const serverNow = Date.UTC(2026, 11, 2, 21, 0, 0);
+    const qr = signWindow(keys.privateKey, tokenBytes, Math.floor(serverNow / 30_000), 0);
+    const decision = await verifySyncScan({
+      scan: { clientScanId: "late", token, method: "qr", scannedAt: new Date(serverNow).toISOString(), qr },
+      ticket: ticket({ token, publicKey: bytesToBase64Url(keys.publicKey) }),
+      eventId,
+      serverNowMs: serverNow,
+      proofKey,
+      redeemedAtMs: Date.UTC(2026, 11, 1, 12, 0, 0),
+      eventStartsAtMs: Date.UTC(2026, 11, 1, 16, 0, 0),
+      eventEndsAtMs: Date.UTC(2026, 11, 1, 18, 0, 0),
+    });
+    expect(decision.admitted).toBe(false);
+    expect(decision.reason).toBe("Outside the event");
+  });
+
+  it("rejects a scan dated after the server clock", async () => {
+    const keys = newTicketKey();
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = bytesToBase64Url(tokenBytes);
+    const serverNow = Date.UTC(2026, 11, 1, 18, 0, 0);
+    const scannedAt = serverNow + 10 * 60 * 1000;
+    const qr = signWindow(keys.privateKey, tokenBytes, Math.floor(scannedAt / 30_000), 0);
+    const decision = await verifySyncScan({
+      scan: { clientScanId: "future", token, method: "qr", scannedAt: new Date(scannedAt).toISOString(), qr },
+      ticket: ticket({ token, publicKey: bytesToBase64Url(keys.publicKey) }),
+      eventId,
+      serverNowMs: serverNow,
+      proofKey,
+      redeemedAtMs: Date.UTC(2026, 11, 1, 17, 0, 0),
+      eventStartsAtMs: Date.UTC(2026, 11, 1, 16, 0, 0),
+      eventEndsAtMs: Date.UTC(2026, 11, 1, 23, 0, 0),
+    });
+    expect(decision.admitted).toBe(false);
+    expect(decision.reason).toBe("After the server clock");
+  });
+
   it("refuses a ticket from another event", async () => {
     const keys = newTicketKey();
     const tokenBytes = crypto.getRandomValues(new Uint8Array(16));

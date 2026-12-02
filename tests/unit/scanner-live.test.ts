@@ -3,6 +3,7 @@ import path from "node:path";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { POST as syncPost } from "@/app/api/gate/sync/route";
 import { proofCanonical, scanProof, verifySyncScan, type VerifiedScan } from "@/lib/scanner/server-scan";
 import { bytesToBase64Url } from "@/lib/tickets/codec";
 import { newTicketKey, signWindow } from "@/lib/tickets/keys";
@@ -535,5 +536,206 @@ describe.skipIf(!ready)("scanner database", () => {
         return tx.unsafe("select * from public.gate_link_secrets");
       }),
     ).rejects.toThrow(/permission denied|42501/i);
+  });
+
+  it("keeps a rotating scan from 18:00 when the server receives it at 21:00", async () => {
+    const keys = newTicketKey();
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = bytesToBase64Url(tokenBytes);
+    const scannedAt = Date.UTC(2026, 11, 1, 18, 0, 0);
+    const serverNow = Date.UTC(2026, 11, 1, 21, 0, 0);
+    const qr = signWindow(keys.privateKey, tokenBytes, Math.floor(scannedAt / 30_000), 0);
+    await asService(
+      `insert into public.tickets (id, order_id, event_id, public_token, public_key, holder_name, revocation, fixed_qr)
+       values ('1e1e1e1e-1e1e-41e1-81e1-1e1e1e1e1e1e', '88888888-8888-8888-8888-888888888888', 'a1111111-1111-4111-8111-111111111111', $1, $2, 'Evening Guest', 0, false)`,
+      [token, bytesToBase64Url(keys.publicKey)],
+    );
+    await asService(`
+      insert into public.gate_links (id, event_id, label, expires_at)
+      values ('1f1f1f1f-1f1f-41f1-81f1-1f1f1f1f1f1f', 'a1111111-1111-4111-8111-111111111111', 'Evening door', now() + interval '2 days');
+      insert into public.gate_link_secrets (gate_link_id, token_hash, session_hash, device_hash)
+      values ('1f1f1f1f-1f1f-41f1-81f1-1f1f1f1f1f1f', 'token-hash-evening', 'session-hash-evening', 'device-hash-evening');
+    `);
+    const scan = await verifySyncScan({
+      scan: { clientScanId: "evening-scan", token, method: "qr", scannedAt: new Date(scannedAt).toISOString(), qr },
+      ticket: {
+        token,
+        publicKey: bytesToBase64Url(keys.publicKey),
+        revocation: 0,
+        fixedQr: false,
+        voided: false,
+        eventId: "a1111111-1111-4111-8111-111111111111",
+        backupCodeHash: "",
+      },
+      eventId: "a1111111-1111-4111-8111-111111111111",
+      serverNowMs: serverNow,
+      proofKey,
+      redeemedAtMs: Date.UTC(2026, 11, 1, 17, 0, 0),
+      eventStartsAtMs: Date.UTC(2026, 11, 1, 16, 0, 0),
+      eventEndsAtMs: Date.UTC(2026, 12, 4, 23, 0, 0),
+    });
+    await asService(
+      `select public.sync_gate_scans('session-hash-evening', $1::jsonb) as result`,
+      [await verifiedBody([scan], "device-hash-evening")],
+      true,
+    );
+    const [row] = await sql<{ admitted: boolean | null; scanned_at: Date | null }[]>`
+      select admitted, scanned_at from public.ticket_scans where client_scan_id = 'evening-scan'
+    `;
+    expect(row?.admitted).toBe(true);
+    expect(row?.scanned_at?.toISOString()).toBe(new Date(scannedAt).toISOString());
+  });
+
+  it("lets the earlier offline scan win even when the later phone syncs first and picks the smaller id", async () => {
+    const keys = newTicketKey();
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = bytesToBase64Url(tokenBytes);
+    const atSix = Date.UTC(2026, 11, 1, 18, 0, 0);
+    const atSixOhFive = Date.UTC(2026, 11, 1, 18, 5, 0);
+    const serverNow = Date.UTC(2026, 11, 1, 21, 0, 0);
+    const qr = signWindow(keys.privateKey, tokenBytes, Math.floor(atSix / 30_000), 0);
+    await asService(
+      `insert into public.tickets (id, order_id, event_id, public_token, public_key, holder_name, revocation, fixed_qr)
+       values ('2a2a2a2a-2a2a-42a2-82a2-2a2a2a2a2a2a', '88888888-8888-8888-8888-888888888888', 'a1111111-1111-4111-8111-111111111111', $1, $2, 'Two Phone Guest', 0, false)`,
+      [token, bytesToBase64Url(keys.publicKey)],
+    );
+    await asService(`
+      insert into public.gate_links (id, event_id, label, expires_at)
+      values ('2b2b2b2b-2b2b-42b2-82b2-2b2b2b2b2b2b', 'a1111111-1111-4111-8111-111111111111', 'Phone A', now() + interval '2 days');
+      insert into public.gate_link_secrets (gate_link_id, token_hash, session_hash, device_hash)
+      values ('2b2b2b2b-2b2b-42b2-82b2-2b2b2b2b2b2b', 'token-hash-phone-a', 'session-hash-phone-a', 'device-hash-phone-a');
+      insert into public.gate_links (id, event_id, label, expires_at)
+      values ('2c2c2c2c-2c2c-42c2-82c2-2c2c2c2c2c2c', 'a1111111-1111-4111-8111-111111111111', 'Phone B', now() + interval '2 days');
+      insert into public.gate_link_secrets (gate_link_id, token_hash, session_hash, device_hash)
+      values ('2c2c2c2c-2c2c-42c2-82c2-2c2c2c2c2c2c', 'token-hash-phone-b', 'session-hash-phone-b', 'device-hash-phone-b');
+    `);
+    const ticketRow = {
+      token,
+      publicKey: bytesToBase64Url(keys.publicKey),
+      revocation: 0,
+      fixedQr: false,
+      voided: false,
+      eventId: "a1111111-1111-4111-8111-111111111111",
+      backupCodeHash: "",
+    };
+    const bounds = {
+      eventId: ticketRow.eventId,
+      serverNowMs: serverNow,
+      proofKey,
+      redeemedAtMs: Date.UTC(2026, 11, 1, 17, 0, 0),
+      eventStartsAtMs: Date.UTC(2026, 11, 1, 16, 0, 0),
+      eventEndsAtMs: Date.UTC(2026, 12, 4, 23, 0, 0),
+    };
+    const phoneB = await verifySyncScan({
+      scan: { clientScanId: "aaa-later-phone", token, method: "qr", scannedAt: new Date(atSixOhFive).toISOString(), qr },
+      ticket: ticketRow,
+      ...bounds,
+    });
+    const phoneA = await verifySyncScan({
+      scan: { clientScanId: "zzz-earlier-phone", token, method: "qr", scannedAt: new Date(atSix).toISOString(), qr },
+      ticket: ticketRow,
+      ...bounds,
+    });
+    await asService(
+      `select public.sync_gate_scans('session-hash-phone-b', $1::jsonb)`,
+      [await verifiedBody([phoneB], "device-hash-phone-b")],
+      true,
+    );
+    await asService(
+      `select public.sync_gate_scans('session-hash-phone-a', $1::jsonb)`,
+      [await verifiedBody([phoneA], "device-hash-phone-a")],
+      true,
+    );
+    const [winner] = await sql<{ client_scan_id: string; scanned_at: Date | null }[]>`
+      select client_scan_id, scanned_at from public.ticket_scans where ticket_id = '2a2a2a2a-2a2a-42a2-82a2-2a2a2a2a2a2a' and admitted
+    `;
+    expect(winner?.client_scan_id).toBe("zzz-earlier-phone");
+    expect(winner?.scanned_at?.toISOString()).toBe(new Date(atSix).toISOString());
+  });
+
+  it("breaks a tied scan time by server receive order, not by the id the phone picked", async () => {
+    const keys = newTicketKey();
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = bytesToBase64Url(tokenBytes);
+    const now = Date.now();
+    const scannedAt = new Date(now - 10_000).toISOString();
+    const qr = signWindow(keys.privateKey, tokenBytes, Math.floor((now - 10_000) / 30_000), 0);
+    await asService(
+      `insert into public.tickets (id, order_id, event_id, public_token, public_key, holder_name, revocation, fixed_qr)
+       values ('2d2d2d2d-2d2d-42d2-82d2-2d2d2d2d2d2d', '88888888-8888-8888-8888-888888888888', 'a1111111-1111-4111-8111-111111111111', $1, $2, 'Tie Guest', 0, false)`,
+      [token, bytesToBase64Url(keys.publicKey)],
+    );
+    await asService(`
+      insert into public.gate_links (id, event_id, label, expires_at)
+      values ('2e2e2e2e-2e2e-42e2-82e2-2e2e2e2e2e2e', 'a1111111-1111-4111-8111-111111111111', 'Tie door', now() + interval '2 days');
+      insert into public.gate_link_secrets (gate_link_id, token_hash, session_hash, device_hash)
+      values ('2e2e2e2e-2e2e-42e2-82e2-2e2e2e2e2e2e', 'token-hash-tie', 'session-hash-tie', 'device-hash-tie');
+    `);
+    const ticketRow = {
+      token,
+      publicKey: bytesToBase64Url(keys.publicKey),
+      revocation: 0,
+      fixedQr: false,
+      voided: false,
+      eventId: "a1111111-1111-4111-8111-111111111111",
+      backupCodeHash: "",
+    };
+    const firstReceived = await verifySyncScan({
+      scan: { clientScanId: "zzz-first-received", token, method: "qr", scannedAt, qr },
+      ticket: ticketRow,
+      eventId: ticketRow.eventId,
+      serverNowMs: now,
+      proofKey,
+    });
+    const laterReceived = await verifySyncScan({
+      scan: { clientScanId: "aaa-later-received", token, method: "qr", scannedAt, qr },
+      ticket: ticketRow,
+      eventId: ticketRow.eventId,
+      serverNowMs: now,
+      proofKey,
+    });
+    await asService(
+      `select public.sync_gate_scans('session-hash-tie', $1::jsonb)`,
+      [await verifiedBody([firstReceived], "device-hash-tie")],
+      true,
+    );
+    await asService(
+      `select public.sync_gate_scans('session-hash-tie', $1::jsonb)`,
+      [await verifiedBody([laterReceived], "device-hash-tie")],
+      true,
+    );
+    const [winner] = await sql<{ client_scan_id: string }[]>`
+      select client_scan_id from public.ticket_scans where ticket_id = '2d2d2d2d-2d2d-42d2-82d2-2d2d2d2d2d2d' and admitted
+    `;
+    expect(winner?.client_scan_id).toBe("zzz-first-received");
+  });
+
+  it("tells the phone how many scans were rejected", async () => {
+    process.env.DATABASE_URL = databaseUrl;
+    process.env.ENVIRONMENT = "local";
+    process.env.GATE_SYNC_KEY = proofKey;
+    const response = await syncPost(
+      new Request("http://127.0.0.1/api/gate/sync", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          sessionHash: "session-hash-evening",
+          deviceHash: "device-hash-evening",
+          scans: [
+            {
+              clientScanId: "route-ancient",
+              token: "evening-missing",
+              method: "qr",
+              scannedAt: "2000-01-01T00:00:00.000Z",
+              qr: "not-a-real-code",
+            },
+          ],
+        }),
+      }),
+    );
+    const body = (await response.json()) as { rejected?: number; scans?: Array<{ reason?: string }> };
+    expect(response.status).toBe(200);
+    expect(body.rejected).toBe(1);
+    expect(body.scans?.[0]?.reason).toBeTruthy();
   });
 });
