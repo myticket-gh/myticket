@@ -143,6 +143,36 @@ describe("sanitizeUrlForAnalytics", () => {
     expect(dumped).not.toContain("pk_");
   });
 
+  it("scrubs ticket references, phones, and emails in object keys", () => {
+    const clean = scrubAnalyticsEvent({
+      extra: {
+        "mt_secretvalue": "kept",
+        "buyer@example.test": "kept",
+        "+233241110142": "kept",
+        token: "kept",
+        note: "ordinary",
+      },
+    });
+    const dumped = JSON.stringify(clean);
+    expect(dumped).not.toContain("mt_secretvalue");
+    expect(dumped).not.toContain("buyer@example.test");
+    expect(dumped).not.toContain("+233241110142");
+    expect(dumped).not.toContain('"token"');
+    expect(dumped).toContain("ordinary");
+    expect(dumped).toContain("kept");
+  });
+
+  it("still sends a scrubbed event when a value cannot be cloned", () => {
+    const clean = scrubAnalyticsEvent({
+      message: "failed mt_secretvalue",
+      extra: { note: "ordinary", leak: function secret() { return "mt_secretvalue"; } },
+    });
+    const dumped = JSON.stringify(clean);
+    expect(dumped).not.toContain("mt_secretvalue");
+    expect(dumped).toContain("ordinary");
+    expect(dumped).not.toContain("function secret");
+  });
+
   it("stops analytics for the rest of the session after a ticket page", () => {
     resetTicketPageSeen();
     noteTicketPage("/e/example-listening");
