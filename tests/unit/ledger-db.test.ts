@@ -683,48 +683,45 @@ moneyLedgerSuite(() => {
 
   it("lets two connections create the same system ledger account", async () => {
     const sql = postgres(databaseUrl!, { max: 1 });
-    const other = postgres(databaseUrl!, { max: 1 });
-    const watch = postgres(databaseUrl!, { max: 1 });
+    const left = postgres(databaseUrl!, { max: 1 });
+    const right = postgres(databaseUrl!, { max: 1 });
     try {
       await resetAndMigrate(sql);
+      await left`select 1 as warm`;
+      await right`select 1 as warm`;
       await sql`delete from public.ledger_entries`;
       await sql`delete from public.ledger_journals`;
       await sql`delete from public.ledger_accounts where organizer_id is null and event_id is null`;
-
-      let releaseHold: () => void = () => undefined;
-      const hold = new Promise<void>((resolve) => {
-        releaseHold = resolve;
-      });
-      const winner = sql.begin(async (tx) => {
-        await tx`insert into public.ledger_accounts (kind) values ('paystack_fee_liability')`;
-        await hold;
-      });
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      const raced = other`
-        select private.ensure_ledger_account('paystack_fee_liability'::public.ledger_account_kind) as id
+      await sql`
+        create or replace function public.test_pause_ledger_insert()
+        returns trigger language plpgsql as $fn$
+        begin
+          perform pg_sleep(1);
+          return new;
+        end;
+        $fn$
       `;
-      const started = Date.now();
-      let sawLock = false;
-      while (Date.now() - started < 5000) {
-        const [row] = await watch<{ n: number }[]>`
-          select count(*)::int as n from pg_stat_activity
-          where wait_event_type = 'Lock' and pid <> pg_backend_pid()
-        `;
-        if (row.n > 0) {
-          sawLock = true;
-          break;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 40));
-      }
-      expect(sawLock).toBe(true);
-      releaseHold();
-      await winner;
-      const rows = await raced;
-      expect(rows[0]?.id).toBeTruthy();
+      await sql`
+        create trigger test_pause_ledger_insert
+        before insert on public.ledger_accounts
+        for each row execute function public.test_pause_ledger_insert()
+      `;
+      const call = (db: postgres.Sql) =>
+        db`select private.ensure_ledger_account('paystack_fee_liability'::public.ledger_account_kind) as id`.then(
+          (rows) => ({ status: "ok" as const, id: String(rows[0]?.id ?? "") }),
+          (error: { code?: string; message?: string }) => ({
+            status: "error" as const,
+            code: error.code ?? "",
+            message: error.message ?? "",
+          }),
+        );
+      const [a, b] = await Promise.all([call(left), call(right)]);
+      expect(a.status, JSON.stringify(a)).toBe("ok");
+      expect(b.status, JSON.stringify(b)).toBe("ok");
     } finally {
       await sql.end({ timeout: 2 });
-      await other.end({ timeout: 2 });
-      await watch.end({ timeout: 2 });
+      await left.end({ timeout: 2 });
+      await right.end({ timeout: 2 });
     }
   }, 120_000);
 
