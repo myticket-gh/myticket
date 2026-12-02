@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { EVENT_CANCELLED_BUYER_MESSAGE } from "@/lib/payments/refund-copy";
 
-export function CancelEventScreen() {
+export default function CancelEventPage() {
   const [typed, setTyped] = useState("");
   const ready = typed === "CANCEL";
   return (
@@ -39,8 +39,4 @@ export function CancelEventScreen() {
       </form>
     </main>
   );
-}
-
-export default function CancelEventPage() {
-  return <CancelEventScreen />;
 }

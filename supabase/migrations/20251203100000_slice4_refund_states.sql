@@ -165,6 +165,39 @@ begin
 end;
 $$;
 
+-- The balance trigger used to run as the organiser. Row security then hid the
+-- system-account side of a balanced refund, so cancel looked unbalanced.
+create or replace function private.ledger_assert_journal_balanced()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_journal uuid;
+  v_debit int;
+  v_credit int;
+begin
+  if tg_op = 'INSERT' and new.journal_id is null then
+    raise exception 'ledger entry requires journal_id' using errcode = '23502';
+  end if;
+
+  v_journal := coalesce(new.journal_id, old.journal_id);
+  if v_journal is null then
+    return coalesce(new, old);
+  end if;
+
+  select coalesce(sum(debit_pesewas), 0), coalesce(sum(credit_pesewas), 0)
+  into v_debit, v_credit
+  from public.ledger_entries
+  where journal_id = v_journal;
+  if v_debit <> v_credit then
+    raise exception 'ledger journal % does not balance', v_journal using errcode = '23514';
+  end if;
+  return coalesce(new, old);
+end;
+$$;
+
 revoke all on function public.apply_refund_event(text, text, text, int) from public, anon, authenticated;
 grant execute on function public.apply_refund_event(text, text, text, int) to service_role;
 revoke all on function private.list_due_refunds() from public, anon, authenticated;
@@ -278,13 +311,26 @@ begin
     v_paystack := private.ensure_ledger_account('paystack_fee_liability');
     v_reserve_amt := least((v_order.ticket_pesewas + 99) / 100, v_order.booking_fee_pesewas);
     v_platform_booking := v_order.booking_fee_pesewas - v_reserve_amt;
+    -- A zero line breaks ledger_entries_one_side. Omit it; the totals still match.
     v_lines := jsonb_build_array(
       jsonb_build_object('account_id', v_clearing, 'debit_pesewas', v_payment.amount_pesewas, 'credit_pesewas', 0),
-      jsonb_build_object('account_id', v_refunds, 'debit_pesewas', 0, 'credit_pesewas', v_refund.amount_pesewas),
-      jsonb_build_object('account_id', v_reserve, 'debit_pesewas', 0, 'credit_pesewas', v_reserve_amt),
-      jsonb_build_object('account_id', v_platform, 'debit_pesewas', 0, 'credit_pesewas', v_platform_booking),
-      jsonb_build_object('account_id', v_paystack, 'debit_pesewas', 0, 'credit_pesewas', v_order.payment_fee_pesewas)
+      jsonb_build_object('account_id', v_refunds, 'debit_pesewas', 0, 'credit_pesewas', v_refund.amount_pesewas)
     );
+    if coalesce(v_reserve_amt, 0) > 0 then
+      v_lines := v_lines || jsonb_build_array(
+        jsonb_build_object('account_id', v_reserve, 'debit_pesewas', 0, 'credit_pesewas', v_reserve_amt)
+      );
+    end if;
+    if coalesce(v_platform_booking, 0) > 0 then
+      v_lines := v_lines || jsonb_build_array(
+        jsonb_build_object('account_id', v_platform, 'debit_pesewas', 0, 'credit_pesewas', v_platform_booking)
+      );
+    end if;
+    if coalesce(v_order.payment_fee_pesewas, 0) > 0 then
+      v_lines := v_lines || jsonb_build_array(
+        jsonb_build_object('account_id', v_paystack, 'debit_pesewas', 0, 'credit_pesewas', v_order.payment_fee_pesewas)
+      );
+    end if;
     perform private.post_ledger_journal(
       'refund:' || v_refund.id::text,
       'refund_late',
