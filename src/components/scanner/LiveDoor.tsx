@@ -43,6 +43,13 @@ class SyncRefused extends Error {
   }
 }
 
+class SyncRetry extends Error {
+  constructor() {
+    super("This scan will retry.");
+    this.name = "SyncRetry";
+  }
+}
+
 function refusalMessage(error: string | undefined): string {
   if (error === "expired") return "Sync refused: this door link has expired";
   if (error === "unauthorized" || error === "wrong_device") return "Sync refused: this door link was not accepted";
@@ -206,7 +213,7 @@ export function LiveDoor({ token }: { token: string }) {
       await showRefusedScan(error.message);
       return;
     }
-    if (!keepLocalAdmit) setSyncNote("Still offline.");
+    setSyncNote(keepLocalAdmit ? "This scan will retry." : "Still offline. This scan will retry.");
   }
 
   async function pushScans(): Promise<SyncBody> {
@@ -230,6 +237,7 @@ export function LiveDoor({ token }: { token: string }) {
       }),
     });
     if (!response.ok) {
+      if (response.status === 429 || response.status >= 500) throw new SyncRetry();
       const failed = (await response.json().catch(() => ({}))) as { error?: string };
       throw new SyncRefused(refusalMessage(failed.error));
     }
