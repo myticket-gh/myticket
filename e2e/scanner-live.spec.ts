@@ -322,9 +322,10 @@ test("the next scan is announced without the previous rejected sync", async ({ p
   await expect(page.getByText(/1 rejected/)).toBeVisible();
   await page.getByLabel("Ticket code").fill(qr);
   await page.getByRole("button", { name: "Check ticket" }).click();
-  await expect(page.getByRole("heading", { name: "ALREADY SCANNED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ALREADY SCANNED" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await expect(page.getByText("Synced.")).toBeVisible();
   await expect(page.getByRole("status")).not.toContainText(/rejected/i);
-  await expect(page.getByText(/1 rejected/)).toBeVisible();
   await axe(page);
 });
 
@@ -346,6 +347,7 @@ test("a refused scan stays refused after reload and does not count as admitted",
   await page.getByLabel("Ticket code").fill(qr);
   await page.getByRole("button", { name: "Check ticket" }).click();
   await expect(page.getByRole("heading", { name: "ALREADY SCANNED" })).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText("Sync refused: this door link has expired");
   expect(await admittedCount(page)).toBe(0);
 });
 
@@ -403,4 +405,6 @@ test("a rejected scan can be checked again instead of saying it was already admi
   await page.getByRole("button", { name: "Check ticket" }).click();
   await expect(page.getByRole("heading", { name: "ALREADY SCANNED" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await expect(page.getByText("Synced.")).toBeVisible();
+  expect(await admittedCount(page)).toBe(1);
 });
