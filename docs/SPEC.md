@@ -349,7 +349,8 @@ This is a sketch to agree on shape. The exact tables are designed in Slice 0.
 | `ticket_holds` | A buyer's 10-minute reservation of tickets (expires automatically) |
 | `orders`, `order_items` | A purchase: buyer details, fee breakdown, total, status |
 | `payments` | The Paystack reference, status, verified amount and currency |
-| `tickets` | One row per admission: status, zone, holder name ("Guest of {name}" for tickets 2..n until sent, S16), **per-ticket Ed25519 public key** and the encrypted private key (D-156), backup code, revocation counter |
+| `tickets` | One row per admission: status, zone, holder name ("Guest of {name}" for tickets 2..n until sent, S16), **per-ticket Ed25519 public key**, revocation counter. The encrypted private key and the backup code are in `ticket_secrets`, not on this table (D-156). |
+| `ticket_secrets` | Per ticket: encrypted private key, encrypted backup code, and the wrapping key id. Buyers do not read this table. Whoever holds the unguessable `/c` or `/pass` link receives the decrypted key for that ticket (D-156). |
 | `ticket_scans` | Every scan, with device, time, verdict, and whether it was a manual entry |
 | `gate_links` | Scanner links per event per person: expiry, revoked flag, one-time-code state and the device the pack is bound to (D-120; no PIN) |
 | `ledger_accounts`, `ledger_entries` | Double-entry money records |

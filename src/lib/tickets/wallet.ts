@@ -79,6 +79,22 @@ export function googleWalletConfigured(): boolean {
   return Boolean(process.env.GOOGLE_WALLET_ISSUER_ID?.trim() && googleServiceAccount());
 }
 
+function httpsOrigin(raw: string | undefined, fallback: string): string {
+  const value = raw?.trim() || fallback;
+  if (!value.startsWith("https://")) return fallback;
+  return value.replace(/\/$/, "");
+}
+
+function walletOrigins(): string[] {
+  const origins = [httpsOrigin(process.env.APP_ORIGIN, "https://myticket.gh")];
+  const staging = process.env.APP_STAGING_ORIGIN?.trim() ?? "";
+  if (staging.startsWith("https://")) {
+    const clean = staging.replace(/\/$/, "");
+    if (!origins.includes(clean)) origins.push(clean);
+  }
+  return origins;
+}
+
 function multiDay(startsAt: string | null, endsAt: string | null): boolean {
   if (!startsAt || !endsAt) return false;
   const start = new Date(startsAt).getTime();
@@ -101,6 +117,7 @@ export async function googleSaveUrl(ticket: WalletTicket): Promise<string | null
     const key = await importPKCS8(account.privateKey, "RS256");
     const jwt = await new SignJWT({
       typ: "savetowallet",
+      origins: walletOrigins(),
       payload: {
         eventTicketObjects: [
           {
@@ -120,6 +137,7 @@ export async function googleSaveUrl(ticket: WalletTicket): Promise<string | null
       .setIssuer(account.email)
       .setAudience("google")
       .setIssuedAt()
+      .setExpirationTime("24h")
       .sign(key);
     if (jwt.includes(secret)) return null;
     return `https://pay.google.com/gp/v/save/${jwt}`;

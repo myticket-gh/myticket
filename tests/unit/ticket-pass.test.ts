@@ -8,6 +8,7 @@ import { FIND_MESSAGE, requestTicketCode, resetRecoveryCodes } from "@/lib/ticke
 import { qrSvg } from "@/lib/tickets/qr";
 import { applePassDocument, applePassReady, googleSaveUrl, googleWalletConfigured } from "@/lib/tickets/wallet";
 import { generateKeyPairSync } from "node:crypto";
+import { decodeJwt } from "jose";
 import { POST as findPost } from "@/app/api/tickets/find/route";
 import { GET as appleGet } from "@/app/api/tickets/wallet/apple/route";
 
@@ -127,6 +128,42 @@ describe("ticket pass screen", () => {
     expect(calls.some((call) => call.includes("/walletobjects/v1/eventTicketClass"))).toBe(true);
     expect(url).not.toContain(Buffer.from(secret).toString("base64url"));
     expect(url).not.toContain(Buffer.from(secret).toString("base64"));
+  });
+
+  it("puts website origins and an expiry on the Google save JWT", async () => {
+    const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+    vi.stubEnv("GOOGLE_WALLET_ISSUER_ID", "3388000000012345678");
+    vi.stubEnv("GOOGLE_WALLET_SERVICE_ACCOUNT_JSON", JSON.stringify({
+      client_email: "wallet@example.iam.gserviceaccount.com",
+      private_key: pem,
+    }));
+    vi.stubEnv("APP_ORIGIN", "https://myticket.gh");
+    vi.stubEnv("APP_STAGING_ORIGIN", "https://staging.myticket.gh");
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (String(url).includes("oauth2.googleapis.com")) {
+        return new Response(JSON.stringify({ access_token: "ya29.test" }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ error: { code: 409 } }), { status: 409 });
+    });
+    const secret = new Uint8Array(32).fill(8);
+    const url = await googleSaveUrl({
+      token: Buffer.from(new Uint8Array(16).fill(4)).toString("base64url"),
+      holderName: "Ama Mensah",
+      privateKey: secret,
+      revocation: 0,
+      title: "Night",
+      venue: "Accra",
+      startsAt: "2027-04-04T16:00:00.000Z",
+      endsAt: "2027-04-04T18:00:00.000Z",
+      eventId: "88888888-8888-8888-8888-888888888888",
+    });
+    expect(url).toMatch(/^https:\/\/pay\.google\.com\/gp\/v\/save\//);
+    const claims = decodeJwt(url!.slice("https://pay.google.com/gp/v/save/".length));
+    expect(claims.origins).toEqual(["https://myticket.gh", "https://staging.myticket.gh"]);
+    expect(typeof claims.exp).toBe("number");
+    expect(Number(claims.exp)).toBeGreaterThan(Number(claims.iat));
+    expect(Number(claims.exp) - Number(claims.iat)).toBeLessThanOrEqual(60 * 60 * 24);
   });
 
   it("does not say whether a contact has tickets, and refuses a huge body", async () => {

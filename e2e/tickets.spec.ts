@@ -171,6 +171,32 @@ test.describe("ticket screens", () => {
     await page.context().setOffline(false);
   });
 
+  test("a paid ticket keeps its amount and QR after an offline reload", async ({ page, browserName }) => {
+    test.skip(browserName !== "webkit", "the paid offline reload runs on WebKit");
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/e/example-highlife");
+    await page.getByRole("button", { name: "Get tickets" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByLabel("Name on ticket").fill("Ama Mensah");
+    await page.getByLabel("Phone", { exact: true }).fill("0240000000");
+    await page.getByLabel("Email").fill("ama@example.test");
+    await page.getByRole("button", { name: /Pay GH¢/ }).click();
+    await page.getByRole("button", { name: "Mark test payment successful" }).click();
+    await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
+    await expect(page.getByText(/Paid GH¢\s*109\.64/)).toBeVisible();
+    await expect(page.locator(".qr-plate svg")).toBeVisible();
+    await page.waitForFunction(() => document.documentElement.dataset.passCached === "true");
+    const online = await readQrToken(page);
+    await page.context().setOffline(true);
+    await page.reload();
+    await expect(page.getByText("Free ticket")).toHaveCount(0);
+    await expect(page.getByText(/Paid GH¢\s*109\.64/)).toBeVisible();
+    await expect(page.locator(".qr-plate svg")).toBeVisible();
+    expect(await readQrToken(page)).toBe(online);
+    await page.context().setOffline(false);
+  });
+
   test("example pass still shows a QR with no network", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "service worker check runs on Chromium");
     await page.goto("/tickets/example");

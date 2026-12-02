@@ -124,7 +124,7 @@ The owner sets these. Values stay out of the repo.
 - `GOOGLE_WALLET_SERVICE_ACCOUNT_PRIVATE_KEY`
 - `GOOGLE_WALLET_SERVICE_ACCOUNT_JSON` (the whole service-account JSON key file; an alternative to the email and private-key pair)
 
-`APP_ORIGIN` is optional. Links otherwise use `https://myticket.gh`.
+`APP_ORIGIN` is optional. Links otherwise use `https://myticket.gh`. `APP_STAGING_ORIGIN` is optional. When it is an https origin, the Google save link lists it next to `APP_ORIGIN`.
 
 ## Uncertain
 

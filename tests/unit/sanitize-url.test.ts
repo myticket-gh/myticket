@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { isSecretTicketPath, sanitizeUrlForAnalytics, scrubAnalyticsEvent } from "@/lib/analytics/sanitize-url";
+import {
+  isSecretTicketPath,
+  noteTicketPage,
+  resetTicketPageSeen,
+  sanitizeUrlForAnalytics,
+  scrubAnalyticsEvent,
+  scrubSentryBreadcrumb,
+  ticketPageSeen,
+} from "@/lib/analytics/sanitize-url";
 
 describe("sanitizeUrlForAnalytics", () => {
   it("strips sensitive query params", () => {
@@ -58,5 +66,59 @@ describe("sanitizeUrlForAnalytics", () => {
     expect(isSecretTicketPath("/c/mt_secretvalue")).toBe(true);
     expect(isSecretTicketPath("/pass/abcdEFGHijklMNOP")).toBe(true);
     expect(isSecretTicketPath("/e/example-listening")).toBe(false);
+  });
+
+  it("redacts reference, ref, and pass, and ticket values anywhere in the URL", () => {
+    expect(sanitizeUrlForAnalytics("https://myticket.gh/e/night?reference=mt_secretvalue&keep=1")).toBe(
+      "https://myticket.gh/e/night?keep=1",
+    );
+    expect(sanitizeUrlForAnalytics("https://myticket.gh/e/night?ref=free_secretvalue&pass=pk_secretvalue")).toBe(
+      "https://myticket.gh/e/night",
+    );
+    expect(sanitizeUrlForAnalytics("https://myticket.gh/find?q=mt_secretvalue")).toBe(
+      "https://myticket.gh/find?q=[redacted]",
+    );
+    expect(sanitizeUrlForAnalytics("https://myticket.gh/e/night?note=see-free_secretvalue.end")).toBe(
+      "https://myticket.gh/e/night?note=see-[redacted].end",
+    );
+    expect(sanitizeUrlForAnalytics("https://myticket.gh/e/night?note=see-pk_secretvalue")).not.toContain("pk_");
+  });
+
+  it("scrubs request data and extra, and drops ticket API fetch breadcrumbs", () => {
+    const clean = scrubAnalyticsEvent({
+      request: {
+        url: "https://myticket.gh/e/night?reference=mt_secretvalue",
+        data: { reference: "mt_secretvalue", note: "https://myticket.gh/c/free_secretvalue" },
+        query_string: "reference=mt_secretvalue&keep=1",
+      },
+      extra: { link: "https://myticket.gh/pass/abcdEFGHijklMNOP?pass=pk_secretvalue" },
+      breadcrumbs: [
+        { category: "fetch", data: { url: "https://myticket.gh/api/tickets/pass?token=abcdEFGHijklMNOP" } },
+        { category: "fetch", data: { url: "https://myticket.gh/api/checkout/status?reference=mt_secretvalue" } },
+        { category: "navigation", data: { to: "/e/night?ref=free_secretvalue" } },
+      ],
+    });
+    const dumped = JSON.stringify(clean);
+    expect(dumped).not.toContain("mt_");
+    expect(dumped).not.toContain("free_");
+    expect(dumped).not.toContain("pk_");
+    expect(clean.breadcrumbs?.some((crumb) => String(crumb.data?.url ?? "").includes("/api/tickets/"))).toBe(false);
+    expect(clean.breadcrumbs?.some((crumb) => String(crumb.data?.url ?? "").includes("/api/checkout/status"))).toBe(false);
+    expect(clean.breadcrumbs?.some((crumb) => crumb.category === "navigation")).toBe(true);
+    expect(scrubSentryBreadcrumb({ category: "fetch", data: { url: "https://myticket.gh/api/tickets/pass?token=abc" } })).toBeNull();
+    expect(scrubSentryBreadcrumb({ category: "xhr", data: { url: "https://myticket.gh/api/checkout/status?reference=mt_secretvalue" } })).toBeNull();
+    expect(scrubSentryBreadcrumb({ category: "navigation", data: { to: "/e/night?pass=pk_secretvalue" } })?.data?.to).toBe("/e/night");
+    expect(String(clean.extra?.link ?? "")).toContain("[redacted]");
+    expect(String(clean.extra?.link ?? "")).not.toContain("abcdEFGHijklMNOP");
+  });
+
+  it("stops analytics for the rest of the session after a ticket page", () => {
+    resetTicketPageSeen();
+    noteTicketPage("/e/example-listening");
+    expect(ticketPageSeen()).toBe(false);
+    noteTicketPage("/c/mt_secretvalue");
+    expect(ticketPageSeen()).toBe(true);
+    noteTicketPage("/");
+    expect(ticketPageSeen()).toBe(true);
   });
 });

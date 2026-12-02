@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { TicketPass } from "@/components/ticket/TicketPass";
 import { DUPLICATE_REFUND, LATE_REFUND } from "@/lib/checkout/copy";
 import { formatCedis } from "@/lib/fees/quote";
+import { readTicketPayment, rememberTicketPayment } from "@/lib/tickets/stored-payment";
 
 type Status = {
   found: boolean;
@@ -40,12 +41,16 @@ export function Confirmation({ reference }: { reference: string }) {
     function showCachedPass(): boolean {
       const cached = storedPass(reference);
       if (!cached) return false;
+      const payment = readTicketPayment(reference);
       setStatus({
         found: true,
-        paymentStatus: "verified",
-        outcome: "free",
-        title: cached.title,
-        buyerName: cached.buyerName,
+        paymentStatus: payment?.paymentStatus ?? "verified",
+        outcome: payment?.outcome ?? undefined,
+        result: payment?.result ?? undefined,
+        buyerTotalPesewas: payment?.buyerTotalPesewas ?? undefined,
+        title: payment?.title ?? cached.title,
+        buyerName: payment?.buyerName ?? cached.buyerName,
+        slug: payment?.slug,
       });
       pending = false;
       return true;
@@ -61,8 +66,20 @@ export function Confirmation({ reference }: { reference: string }) {
           return;
         }
         const body = (await response.json()) as Status;
+        const waiting = body.paymentStatus === "pending" || body.orderStatus === "pending_payment";
+        if (body.found && !waiting) {
+          rememberTicketPayment(reference, {
+            outcome: body.outcome ?? null,
+            result: body.result ?? null,
+            buyerTotalPesewas: typeof body.buyerTotalPesewas === "number" ? body.buyerTotalPesewas : null,
+            paymentStatus: body.paymentStatus,
+            title: body.title,
+            buyerName: body.buyerName,
+            slug: body.slug,
+          });
+        }
         setStatus(body);
-        pending = body.paymentStatus === "pending" || body.orderStatus === "pending_payment";
+        pending = waiting;
       } catch {
         if (stop) return;
         if (showCachedPass()) return;

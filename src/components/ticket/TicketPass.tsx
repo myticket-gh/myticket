@@ -7,6 +7,7 @@ import { WORST_TICKET_NAMES } from "@/lib/tickets/examples";
 import { newTicketKey, signWindow } from "@/lib/tickets/keys";
 import type { PassPayload } from "@/lib/tickets/pass";
 import { qrSvg } from "@/lib/tickets/qr";
+import { readTicketPayment } from "@/lib/tickets/stored-payment";
 
 import { PassFrame, PassScreen } from "./PassScreen";
 
@@ -216,7 +217,9 @@ function readCache(key: string): Cached | null {
 }
 
 function writeCache(key: string, pass: Cached) {
-  localStorage.setItem(key, JSON.stringify(pass));
+  const reference = key.startsWith("myticket-pass:") ? key.slice("myticket-pass:".length) : "";
+  const payment = reference ? readTicketPayment(reference) : null;
+  localStorage.setItem(key, JSON.stringify(payment ? { ...pass, payment } : pass));
 }
 
 async function cacheShell(query?: string, pass?: PassPayload) {

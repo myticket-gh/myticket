@@ -1,4 +1,4 @@
-import { isSecretTicketPath, sanitizeUrlForAnalytics } from "./sanitize-url";
+import { isSecretTicketPath, sanitizeUrlForAnalytics, ticketPageSeen } from "./sanitize-url";
 import { shouldCaptureAnalytics, type ConsentState } from "./consent";
 
 let posthog: import("posthog-js").PostHog | null = null;
@@ -14,7 +14,7 @@ export function initPostHog(): void {
       autocapture: false,
       capture_pageview: false,
       before_send: (event) => {
-        if (!event) return event;
+        if (!event || ticketPageSeen()) return null;
         for (const name of ["$current_url", "$referrer", "$pathname"] as const) {
           const value = event.properties[name];
           if (typeof value === "string") event.properties[name] = sanitizeUrlForAnalytics(value);
@@ -34,8 +34,12 @@ export function initPostHog(): void {
   });
 }
 
+export function neutralizeAnalytics(): void {
+  posthog?.opt_out_capturing();
+}
+
 export function trackPageview(url: string, referrer = "", consent: ConsentState = "granted"): void {
-  if (!shouldCaptureAnalytics(consent)) return;
+  if (!shouldCaptureAnalytics(consent) || ticketPageSeen()) return;
   try {
     if (isSecretTicketPath(new URL(url, "https://myticket.gh").pathname)) return;
   } catch {

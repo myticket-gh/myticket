@@ -354,4 +354,93 @@ describe.skipIf(!ready)("ticket database", () => {
     });
     expect(rows).toEqual([]);
   });
+
+  it("returns the existing order when two free claims with one key race", async () => {
+    await sql`
+      insert into auth.users (id, email)
+      values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa3', 'example-organiser-c@example.test')
+    `;
+    const [profile] = await sql<{ id: string }[]>`
+      select id from public.profiles where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa3'
+    `;
+    await sql`
+      insert into public.organizers (id, owner_profile_id, slug, display_name)
+      values ('56565656-5656-5656-5656-565656565656', ${profile.id}, 'example-c', 'Example C')
+    `;
+    await sql`
+      insert into public.events (id, organizer_id, title, slug, status, visibility, is_example, starts_at, venue_name, fixed_qr)
+      values (
+        '78787878-7878-7878-7878-787878787878',
+        '56565656-5656-5656-5656-565656565656',
+        'Example Race Night',
+        'example-race-live',
+        'published',
+        'public',
+        true,
+        now(),
+        'Example Yard',
+        false
+      )
+    `;
+    await sql`
+      insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity, admits_count)
+      values ('14141414-1414-1414-1414-141414141414', '78787878-7878-7878-7878-787878787878', 'Free entry', 0, 100, 1)
+    `;
+
+    const race = async (key: string, phones: [string, string]) => {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let locked!: () => void;
+      const acquired = new Promise<void>((resolve) => {
+        locked = resolve;
+      });
+      const holding = sql.begin(async (tx) => {
+        await tx`select id from public.organizers where id = '56565656-5656-5656-5656-565656565656'::uuid for update`;
+        locked();
+        await gate;
+      });
+      await acquired;
+      const pending = Promise.allSettled(
+        phones.map(
+          (phone) => sql<{ free_claim: { ok: boolean; replay?: boolean; order_id?: string; error?: string } }[]>`
+            select public.free_claim(
+              '78787878-7878-7878-7878-787878787878'::uuid,
+              '14141414-1414-1414-1414-141414141414'::uuid,
+              1,
+              'Efua Mensah',
+              ${phone},
+              ${key}
+            ) as free_claim
+          `,
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      release();
+      const settled = await pending;
+      await holding;
+      return settled.map((item) => (item.status === "fulfilled" ? item.value[0]?.free_claim : { ok: false, error: String(item.reason) }));
+    };
+
+    const same = await race("free-live-race-same1", ["+233241110011", "+233241110011"]);
+    expect(same.every((row) => row.ok), JSON.stringify(same)).toBe(true);
+    expect(same[0]?.order_id).toBe(same[1]?.order_id);
+    expect(same.filter((row) => row.replay).length).toBe(1);
+    const [sameOrders] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.orders where idempotency_key = 'free-live-race-same1'
+    `;
+    expect(sameOrders.n).toBe(1);
+
+    const different = await race("free-live-race-diff1", ["+233241110021", "+233241110022"]);
+    const winner = different.find((row) => row.ok);
+    const loser = different.find((row) => !row.ok);
+    expect(winner?.order_id).toBeTruthy();
+    expect(loser?.error).toBe("idempotency_conflict");
+    expect(loser?.order_id).toBeUndefined();
+    const [diffOrders] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.orders where idempotency_key = 'free-live-race-diff1'
+    `;
+    expect(diffOrders.n).toBe(1);
+  });
 });
