@@ -15,6 +15,25 @@ describe("backup codes", () => {
     expect(BACKUP_ALPHABET).toHaveLength(32);
   });
 
+  it("uses a slow salted hash so a copied pack cannot be searched like a bare sha-256", async () => {
+    const token = "ticket-token-value";
+    const first = await backupCodeHash(token, "ABCD2345");
+    const second = await backupCodeHash(token, "ABCD2345");
+    const fast = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${token}\nABCD2345`)));
+    expect(first).not.toBe(bytesToBase64Url(fast));
+    expect(first).not.toBe(second);
+    expect(first.startsWith("pbkdf2-sha256$")).toBe(true);
+    const verdict = await judgeBackup({
+      code: "ABCD2345",
+      tickets: [{ token, holderName: "Ama Mensah", phoneLast4: "0142", backupCodeHash: first, voided: false }],
+      lock: { wrong: 0, lockedUntil: null },
+      nowMs: now,
+      scans: [],
+    });
+    expect(verdict.kind).toBe("valid");
+    expect(verdict.countsAsQr).toBe(false);
+  });
+
   it("matches a code offline from the hash and shows the last 4", async () => {
     const token = "ticket-token-value";
     const hash = await backupCodeHash(token, "ABCD2345");
