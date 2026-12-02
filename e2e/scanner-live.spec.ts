@@ -478,3 +478,23 @@ test("an offline scan shows the local result without a checking pause", async ({
   await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Checking..." })).toHaveCount(0);
 });
+
+test("a door verdict does not combine status with assertive", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const qr = await seed();
+  await page.goto(`/gate/${doorToken}`);
+  await page.getByLabel("Door code").fill(doorCode);
+  await page.getByRole("button", { name: "Open this door" }).click();
+  await expect(page.getByRole("heading", { name: "Ready" })).toBeVisible();
+  await page.context().setOffline(true);
+  await page.getByLabel("Ticket code").fill(qr);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await expect(page.locator("[role='status'][aria-live='assertive']")).toHaveCount(0);
+  await expect(page.getByRole("alert")).toContainText("Valid ticket");
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await axe(page);
+  }
+});
