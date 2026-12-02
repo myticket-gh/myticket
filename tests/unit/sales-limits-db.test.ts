@@ -550,6 +550,19 @@ suite(() => {
         staff = { ok: false, error: pgError(error) };
       }
       expect(staff.error, JSON.stringify(staff)).toBe("owner_only");
+      const [leftPending] = await sql<{ status: string }[]>`
+        select status from public.limit_requests
+        where id = ${submitted.id ?? "00000000-0000-0000-0000-000000000000"}::uuid
+      `;
+      expect(leftPending.status).toBe("pending");
+      const [staffAudit] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.audit_log where action = 'limit_request.decide'
+      `;
+      expect(staffAudit.n).toBe(0);
+      const [staffMail] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.outbox_messages where template_id = 'limit_decision'
+      `;
+      expect(staffMail.n).toBe(0);
       let owner: { ok?: boolean; error?: string } = {};
       try {
         owner = await asUser(sql, USER_OWNER, async (tx) => {

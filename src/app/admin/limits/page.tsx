@@ -16,20 +16,30 @@ async function loadQueue(): Promise<LimitRequestRow[]> {
     .eq("status", "pending")
     .order("created_at", { ascending: true });
   if (error || !data) return [];
-  return data.map((row) => {
-    const event = Array.isArray(row.events) ? row.events[0] : row.events;
-    const organiser = Array.isArray(row.organizers) ? row.organizers[0] : row.organizers;
-    const asked = Number(row.asked_pesewas);
-    return {
-      id: row.id as string,
-      organiser: (organiser?.display_name as string) || "Organiser",
-      event: (event?.title as string) || "Event",
-      askedPesewas: asked,
-      currentPesewas: Number(organiser?.sales_cap_pesewas ?? 300_000),
-      note: (row.note as string) || "",
-      ownerOnly: asked > 1_000_000,
-    };
-  });
+  return Promise.all(
+    data.map(async (row) => {
+      const event = Array.isArray(row.events) ? row.events[0] : row.events;
+      const organiser = Array.isArray(row.organizers) ? row.organizers[0] : row.organizers;
+      const asked = Number(row.asked_pesewas);
+      const { data: meter } = await supabase.rpc("organizer_limit_meter", {
+        p_organizer_id: row.organizer_id,
+        p_event_id: row.event_id,
+      });
+      const measured =
+        meter && typeof meter === "object" && "cap_pesewas" in meter
+          ? Number((meter as { cap_pesewas?: number }).cap_pesewas)
+          : Number.NaN;
+      return {
+        id: row.id as string,
+        organiser: (organiser?.display_name as string) || "Organiser",
+        event: (event?.title as string) || "Event",
+        askedPesewas: asked,
+        currentPesewas: Number.isFinite(measured) ? measured : Number(organiser?.sales_cap_pesewas ?? 300_000),
+        note: (row.note as string) || "",
+        ownerOnly: asked > 1_000_000,
+      };
+    }),
+  );
 }
 
 export default async function AdminLimitsPage({
@@ -47,9 +57,11 @@ export default async function AdminLimitsPage({
         ? "Declined. The organiser is told by email."
         : query.done === "owner_only"
           ? "Raises above GH¢ 10,000 need the owner."
-          : query.done === "failed"
-            ? "That decision did not save. Try again."
-            : null;
+          : query.done === "not_a_raise"
+            ? "That amount is not above the current limit, so nothing changed."
+            : query.done === "failed"
+              ? "That decision did not save. Try again."
+              : null;
   return (
     <main className="screen">
       <p className="admin-banner">

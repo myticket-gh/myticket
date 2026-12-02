@@ -21,6 +21,9 @@ export default async function LimitRequestPage({
   const organizerId = "organizerId" in data ? data.organizerId : undefined;
   const limit = await loadSalesLimit(organizerId, event.id);
   const meter = limit.status === "ok" ? limit.meter : null;
+  const cap = meter?.capPesewas ?? 0;
+  const offer5 = cap < 500_000;
+  const offer10 = cap < 1_000_000;
   return (
     <OrganiserChrome title="Request a higher limit">
       <p className="meta">{event.title}</p>
@@ -32,19 +35,24 @@ export default async function LimitRequestPage({
       ) : null}
       {query.error === "amount" ? <p className="note note-warn" role="status">Enter an amount above zero.</p> : null}
       {query.error === "pending" ? <p className="note note-warn" role="status">You already have a request waiting. We reply by email.</p> : null}
+      {query.error === "not_a_raise" ? <p className="note note-warn" role="status">That amount is not above the current limit.</p> : null}
       {query.error === "failed" ? <p className="note note-warn" role="status">We couldn’t send that request. Try again.</p> : null}
       <form className="limit-form" action="/api/organizer/limit-request" method="post">
         <input type="hidden" name="event_id" value={event.id} />
         <fieldset className="limit-choices">
           <legend>Limit you need for this event</legend>
+          {offer5 ? (
+            <label>
+              <input type="radio" name="asked_pesewas" value="500000" defaultChecked={!offer10} /> GH¢ 5,000
+            </label>
+          ) : null}
+          {offer10 ? (
+            <label>
+              <input type="radio" name="asked_pesewas" value="1000000" defaultChecked /> GH¢ 10,000
+            </label>
+          ) : null}
           <label>
-            <input type="radio" name="asked_pesewas" value="500000" /> GH¢ 5,000
-          </label>
-          <label>
-            <input type="radio" name="asked_pesewas" value="1000000" defaultChecked /> GH¢ 10,000
-          </label>
-          <label>
-            <input type="radio" name="asked_pesewas" value="other" /> Other
+            <input type="radio" name="asked_pesewas" value="other" defaultChecked={!offer5 && !offer10} /> Other
           </label>
         </fieldset>
         <label>

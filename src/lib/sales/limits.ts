@@ -114,7 +114,8 @@ export async function submitLimitRequest(form: FormData) {
   });
   const result = data as { ok?: boolean; error?: string } | null;
   if (error || result?.ok !== true) {
-    const code = result?.error === "already_pending" ? "pending" : "failed";
+    const code =
+      result?.error === "already_pending" ? "pending" : result?.error === "not_a_raise" ? "not_a_raise" : "failed";
     redirect(`/organizer/events/${eventId}/limit?error=${code}`);
   }
   redirect(`/organizer/events/${eventId}/limit/sent`);
