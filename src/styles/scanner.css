@@ -52,7 +52,7 @@
 .gate-invalid,
 .gate-wrong {
   background: #ff3b30;
-  color: #ffffff;
+  color: #000000;
 }
 
 .gate-already {
