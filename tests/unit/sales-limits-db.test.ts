@@ -257,7 +257,7 @@ suite(() => {
       const live = "22222222-2222-2222-2222-222222222222";
       const tier = await addEvent(sql, { id: live, slug: "live-night", price: 20000, quantity: 60 });
       const results = await Promise.all(
-        Array.from({ length: 50 }, (_, index) => hold(sql, live, tier, `cap-race-${String(index).padStart(4, "0")}`)),
+        Array.from({ length: 50 }, (_, index) => hold(sql, live, tier, `cap-race-${String(index).padStart(8, "0")}`)),
       );
       const oks = results.filter((row) => row.ok).length;
       const tally: Record<string, number> = {};
@@ -378,10 +378,12 @@ suite(() => {
       const orderId = await payFace(sql, "16161616-1616-1616-1616-161616161616", tier, 50000);
       await admit(sql, orderId, 20, true, true);
       await closeEvent(sql, "16161616-1616-1616-1616-161616161616", "ended", past);
+      await sql.unsafe(`alter table public.refunds disable trigger ledger_refund_recorded`);
       await sql`
         insert into public.refunds (order_id, amount_pesewas, reason, status)
         values (${orderId}::uuid, 50000, 'late', 'recorded')
       `;
+      await sql.unsafe(`alter table public.refunds enable trigger ledger_refund_recorded`);
       expect(await blockReason(sql, "16161616-1616-1616-1616-161616161616")).toBe("open_refund");
     } finally {
       await sql.end({ timeout: 2 });
