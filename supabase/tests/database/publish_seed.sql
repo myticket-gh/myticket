@@ -39,6 +39,7 @@ begin
   if exists (select 1 from pg_roles where rolname = 'publish_writer') then
     execute 'set local role publish_writer';
   end if;
+  perform set_config('myticket.allow_publish', 'on', true);
 
   insert into public.events (
     id, organizer_id, title, slug, status, starts_at, ends_at, venue_name, description,
@@ -66,6 +67,7 @@ begin
      'Only people with the private link should see the tickets.',
      '/posters/example-poster.svg', true, 'private', 'example-private-key', now())
   on conflict (id) do nothing;
+  perform set_config('myticket.allow_publish', 'off', true);
 
   if exists (select 1 from pg_roles where rolname = 'publish_writer') then
     execute 'reset role';

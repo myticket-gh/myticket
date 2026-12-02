@@ -72,6 +72,9 @@ values
 on conflict (id) do nothing;
 
 -- Published example events for the public page. Dates are after December 2026.
+-- One transaction: the publish guard allows this insert only while the flag is on.
+begin;
+select set_config('myticket.allow_publish', 'on', true);
 insert into public.events (
   id, organizer_id, title, slug, status, starts_at, ends_at, venue_name, description,
   poster_url, is_example, visibility, private_key, published_at
@@ -98,6 +101,8 @@ values
    'Only people with the private link should see the tickets.',
    '/posters/example-poster.svg', true, 'private', 'example-private-key', now())
 on conflict (id) do nothing;
+select set_config('myticket.allow_publish', 'off', true);
+commit;
 
 insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity, admits_count, sort_order)
 values
