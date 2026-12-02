@@ -41,7 +41,8 @@ async function expireDoor() {
   await sql.end({ timeout: 1 }).catch(() => undefined);
 }
 
-const doorToken = "e2eDoorToken0123456789abcdef";
+let doorToken = "e2eDoorToken0123456789abcdef";
+let doorsOpened = 0;
 const doorCode = "246810";
 const eventId = "c3333333-3333-4333-8333-333333333333";
 const databaseUrl = "postgresql://postgres@127.0.0.1:5432/myticket_e2e";
@@ -52,6 +53,8 @@ function preprocess(name: string, source: string): string {
 }
 
 async function seed(): Promise<string> {
+  doorsOpened += 1;
+  doorToken = `e2eDoorToken0123456789abc${String(doorsOpened).padStart(3, "0")}`;
   const admin = postgres("postgresql://postgres@127.0.0.1:5432/postgres", { max: 1, onnotice: () => undefined });
   await admin.unsafe("select pg_terminate_backend(pid) from pg_stat_activity where datname = 'myticket_e2e' and pid <> pg_backend_pid()").catch(() => undefined);
   await admin.unsafe("drop database if exists myticket_e2e").catch(() => undefined);
@@ -228,7 +231,7 @@ test("shows a rejected scan instead of saying the sync worked", async ({ page, b
   await page.getByRole("button", { name: "Sync" }).click();
   await expect(page.getByText(/1 rejected/)).toBeVisible();
   await expect(page.getByRole("status")).toContainText("Before this phone opened the list");
-  await expect(page.locator("[aria-live='polite']")).toContainText("Before this phone opened the list");
+  await expect(page.getByText("Before this phone opened the list")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "VALID" })).toHaveCount(0);
   await expect(page.getByText("Synced.")).toHaveCount(0);
 });
@@ -249,7 +252,7 @@ test("says the door link expired instead of saying the phone is offline", async 
   await page.context().setOffline(false);
   await page.getByRole("button", { name: "Sync" }).click();
   await expect(page.getByRole("status")).toContainText("Sync refused: this door link has expired");
-  await expect(page.locator("[aria-live='polite']")).toContainText("Sync refused: this door link has expired");
+  await expect(page.getByText("Sync refused: this door link has expired")).toHaveCount(1);
   await expect(page.getByText("Still offline.")).toHaveCount(0);
   await axe(page);
 });
@@ -266,7 +269,7 @@ test("an online scan shows a refused door instead of a green result", async ({ p
   await page.getByLabel("Ticket code").fill(qr);
   await page.getByRole("button", { name: "Check ticket" }).click();
   await expect(page.getByRole("status")).toContainText("Sync refused: this door link has expired");
-  await expect(page.locator("[aria-live='polite']")).toContainText("Sync refused: this door link has expired");
+  await expect(page.getByText("Sync refused: this door link has expired")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "VALID" })).toHaveCount(0);
   await expect(page.getByText("Still offline.")).toHaveCount(0);
   await axe(page);

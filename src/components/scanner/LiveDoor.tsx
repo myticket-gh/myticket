@@ -154,7 +154,7 @@ export function LiveDoor({ token }: { token: string }) {
 
   async function showRefusedScan(reason: string) {
     await rememberRefusal(reason);
-    setSyncNote(reason);
+    setSyncNote("");
     setVerdict((current) => ({
       kind: "invalid",
       title: "REJECTED",
@@ -171,8 +171,7 @@ export function LiveDoor({ token }: { token: string }) {
   async function showSyncResult(result: SyncBody) {
     await rememberSync(result);
     if (result.rejected > 0) {
-      const reasons = [...new Set(result.scans.filter((scan) => scan.admitted === false && scan.reason).map((scan) => scan.reason))];
-      setSyncNote(`${result.accepted} accepted, ${result.rejected} rejected. ${reasons.join(", ")}`);
+      setSyncNote(`${result.accepted} accepted, ${result.rejected} rejected.`);
       const screen = result.scans.find((scan) => scan.clientScanId === lastScanRef.current);
       if (screen && screen.admitted === false) {
         setVerdict((current) => ({
@@ -362,7 +361,7 @@ export function LiveDoor({ token }: { token: string }) {
             ? `${verdict.reason}${verdict.holderName ? `. ${verdict.holderName}` : ""}${verdict.phoneLast4 ? `. Phone ending ${verdict.phoneLast4}` : ""}${verdict.firstScannedAt ? `. First scan ${verdict.firstScannedAt}` : ""}`
             : note || (pack ? "Point the camera, or look the guest up." : "The code was shown once to the organiser.")}
       </p>
-      {syncNote ? <p aria-live="polite">{syncNote}</p> : null}
+      {syncNote ? <p aria-live={syncNote === "Synced." || syncNote === "Still offline." ? "polite" : undefined}>{syncNote}</p> : null}
       {verdict && note ? <p aria-live="polite">{note}</p> : null}
       {!pack ? (
         <form onSubmit={(event) => void redeem(event)}>
