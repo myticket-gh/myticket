@@ -43,6 +43,7 @@ async function expireDoor() {
 
 let doorToken = "e2eDoorToken0123456789abcdef";
 let doorsOpened = 0;
+let secondQr = "";
 const doorCode = "246810";
 const eventId = "c3333333-3333-4333-8333-333333333333";
 const databaseUrl = "postgresql://postgres@127.0.0.1:5432/myticket_e2e";
@@ -97,6 +98,10 @@ async function seed(): Promise<string> {
   const tokenBytes = crypto.getRandomValues(new Uint8Array(16));
   const publicToken = bytesToBase64Url(tokenBytes);
   const qr = signWindow(keys.privateKey, tokenBytes, FIXED_WINDOW, 0);
+  const otherKeys = newTicketKey();
+  const otherBytes = crypto.getRandomValues(new Uint8Array(16));
+  const otherToken = bytesToBase64Url(otherBytes);
+  secondQr = signWindow(otherKeys.privateKey, otherBytes, FIXED_WINDOW, 0);
   const tokenHash = await hashGateValue(doorToken);
   const codeHash = await hashGateValue(doorCode);
   await sql.unsafe(`
@@ -119,6 +124,11 @@ async function seed(): Promise<string> {
       `insert into public.tickets (id, order_id, event_id, public_token, public_key, holder_name, revocation, fixed_qr)
        values ('12121212-1212-4121-8121-121212121299', '88888888-8888-4888-8888-888888888888', $1::uuid, $2, $3, '王伟', 0, true)`,
       [eventId, publicToken, bytesToBase64Url(keys.publicKey)],
+    );
+    await tx.unsafe(
+      `insert into public.tickets (id, order_id, event_id, public_token, public_key, holder_name, revocation, fixed_qr)
+       values ('12121212-1212-4121-8121-121212121298', '88888888-8888-4888-8888-888888888888', $1::uuid, $2, $3, 'Ama Boateng', 0, true)`,
+      [eventId, otherToken, bytesToBase64Url(otherKeys.publicKey)],
     );
     await tx.unsafe(
       `select public.create_gate_link($1::uuid, $2::uuid, 'Door', $3, $4, now() + interval '15 minutes', null)`,
@@ -489,6 +499,121 @@ test("an offline scan shows the local result without a checking pause", async ({
   await page.getByRole("button", { name: "Check ticket" }).click();
   await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Checking..." })).toHaveCount(0);
+});
+
+async function openDoor(page: Page) {
+  await page.goto(`/gate/${doorToken}`);
+  await page.getByLabel("Door code").fill(doorCode);
+  await page.getByRole("button", { name: "Open this door" }).click();
+  await expect(page.getByRole("heading", { name: "Ready" })).toBeVisible();
+}
+
+async function ageNewestScan(page: Page) {
+  await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("myticket-gate");
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => resolve(open.result);
+    });
+    const scans = await new Promise<Array<Record<string, unknown>>>((resolve, reject) => {
+      const read = database.transaction("kv", "readonly").objectStore("kv").get("scans");
+      read.onerror = () => reject(read.error);
+      read.onsuccess = () => resolve(read.result ?? []);
+    });
+    const rewritten = scans.map((scan, index) => (index === scans.length - 1 ? { ...scan, scannedAt: "2000-01-01T00:00:00.000Z" } : scan));
+    await new Promise<void>((resolve, reject) => {
+      const tx = database.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(rewritten, "scans");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  });
+}
+
+test("a mixed batch keeps the new guest's name on the green result", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const queued = await seed();
+  const incoming = secondQr;
+  await openDoor(page);
+  await page.context().setOffline(true);
+  await page.getByLabel("Ticket code").fill(queued);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  await expect(page.locator("main [role='alert']")).toContainText("王伟");
+  await ageNewestScan(page);
+  await page.context().setOffline(false);
+  const started = Date.now();
+  await page.getByLabel("Ticket code").fill(incoming);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "VALID" })).toBeVisible();
+  const waited = Date.now() - started;
+  expect(waited).toBeLessThan(1_500);
+  await expect(page.locator("main [role='alert']")).toContainText("Ama Boateng");
+  await expect(page.locator("main [role='alert']")).not.toContainText("王伟");
+});
+
+test("a mixed batch keeps the new guest's name when that scan is the rejected one", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const incoming = await seed();
+  const queued = secondQr;
+  await openDoor(page);
+  await page.context().setOffline(true);
+  await page.getByLabel("Ticket code").fill(queued);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.locator("main [role='alert']")).toContainText("Ama Boateng");
+  await page.evaluate(() => {
+    const original = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes("/api/gate/sync") && init && typeof init.body === "string") {
+        const body = JSON.parse(init.body) as { scans: Array<Record<string, unknown>> };
+        const scans = body.scans.map((scan, index) => (index === body.scans.length - 1 ? { ...scan, scannedAt: "2000-01-01T00:00:00.000Z" } : scan));
+        return original(input, { ...init, body: JSON.stringify({ ...body, scans }) });
+      }
+      return original(input, init);
+    };
+  });
+  await page.context().setOffline(false);
+  await page.getByLabel("Ticket code").fill(incoming);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.getByRole("heading", { name: "REJECTED" })).toBeVisible();
+  await expect(page.locator("main [role='alert']")).toContainText("王伟");
+  await expect(page.locator("main [role='alert']")).not.toContainText("Ama Boateng");
+});
+
+test("an offline batch keeps the guest on screen when the server lists someone else last", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "the phone check runs on WebKit");
+  test.setTimeout(120_000);
+  const first = await seed();
+  const second = secondQr;
+  await openDoor(page);
+  await page.context().setOffline(true);
+  await page.getByLabel("Ticket code").fill(first);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.locator("main [role='alert']")).toContainText("王伟");
+  await page.getByLabel("Ticket code").fill(second);
+  await page.getByRole("button", { name: "Check ticket" }).click();
+  await expect(page.locator("main [role='alert']")).toContainText("Ama Boateng");
+  await ageNewestScan(page);
+  await page.evaluate(() => {
+    const original = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const response = await original(input, init);
+      if (!url.includes("/api/gate/sync")) return response;
+      const body = (await response.json()) as { scans?: unknown[] };
+      if (Array.isArray(body.scans)) body.scans.reverse();
+      return new Response(JSON.stringify(body), { status: response.status, headers: { "content-type": "application/json" } });
+    };
+  });
+  await page.context().setOffline(false);
+  await page.getByRole("button", { name: "Sync" }).click();
+  await expect(page.getByRole("heading", { name: "REJECTED" })).toBeVisible();
+  await expect(page.locator("main [role='alert']")).toContainText("Ama Boateng");
+  await expect(page.locator("main [role='alert']")).not.toContainText("王伟");
 });
 
 test("a door verdict does not combine status with assertive", async ({ page, browserName }) => {
