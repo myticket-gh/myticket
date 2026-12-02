@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { MONEY_SUMMARY_TEST_ERROR_HEADER } from "../src/lib/organizer/money";
+
 const artifactDir = "/opt/cursor/artifacts";
 
 async function expectAccessible(page: import("@playwright/test").Page) {
@@ -56,5 +58,25 @@ test.describe("organiser money screens (local preview)", () => {
         });
       }
     }
+  });
+
+  test("money load errors are distinct from empty totals", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("myticket_consent", "declined");
+    });
+    await page.setExtraHTTPHeaders({ [MONEY_SUMMARY_TEST_ERROR_HEADER]: "1" });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/organizer/payouts");
+    await expect(page.getByRole("alert")).toContainText("could not load your payout totals");
+    await expect(page.getByRole("group", { name: "Payout totals" })).toHaveCount(0);
+    await page.screenshot({ path: `${artifactDir}/me2-error-phone-light.png`, fullPage: true });
+
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.screenshot({ path: `${artifactDir}/me2-error-phone-dark.png`, fullPage: true });
+
+    await page.goto("/organizer/events/e-highlife/dashboard");
+    await expect(page.getByRole("alert")).toContainText("could not load money for this event");
+    await page.screenshot({ path: `${artifactDir}/s10-error-phone-dark.png`, fullPage: true });
   });
 });

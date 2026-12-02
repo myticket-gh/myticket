@@ -197,4 +197,163 @@ describe.skipIf(!ready)("money ledger", () => {
       await sql.end({ timeout: 2 });
     }
   }, 120_000);
+
+  it("does not double-post duplicate charge webhooks", async () => {
+    const sql = postgres(databaseUrl!, { max: 4 });
+    try {
+      await resetAndMigrate(sql);
+      await seedOrganiser(sql);
+      await sql`
+        insert into public.events (id, organizer_id, title, slug, status, visibility, is_example, ends_at) values
+          ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Example Night', 'example-replay', 'published', 'public', true, now() + interval '7 days')
+      `;
+      await sql`
+        insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity) values
+          ('12121212-1212-1212-1212-121212121212', '66666666-6666-6666-6666-666666666666', 'General', 10000, 20)
+      `;
+      const [held] = await sql<{ create_hold: { ok: boolean; order_id: string } }[]>`
+        select public.create_hold(
+          '66666666-6666-6666-6666-666666666666'::uuid,
+          '12121212-1212-1212-1212-121212121212'::uuid,
+          1, 'replay-hold-key-0000001'
+        ) as create_hold
+      `;
+      const [attempt] = await sql<{ create_payment_attempt: { reference: string } }[]>`
+        select public.create_payment_attempt(
+          ${held.create_hold.order_id}::uuid, 'replay-pay-key-00001', 'momo', 'mtn',
+          'Ama Mensah', '+233241234567', 'ama@example.test'
+        ) as create_payment_attempt
+      `;
+      await sql`select public.mark_order_paid(${attempt.create_payment_attempt.reference}, 10964, 'GHS')`;
+      await sql`
+        insert into public.payments (order_id, organizer_id, reference, status, amount_pesewas, currency)
+        values (${held.create_hold.order_id}, '44444444-4444-4444-4444-444444444444', 'mt_replay_dup', 'pending', 10964, 'GHS')
+      `;
+      const [first] = await sql<{ mark_order_paid: { result: string } }[]>`
+        select public.mark_order_paid('mt_replay_dup', 10964, 'GHS') as mark_order_paid
+      `;
+      expect(first.mark_order_paid.result).toBe("duplicate_refund");
+      const [second] = await sql<{ mark_order_paid: { result: string } }[]>`
+        select public.mark_order_paid('mt_replay_dup', 10964, 'GHS') as mark_order_paid
+      `;
+      expect(second.mark_order_paid.result).toBe("duplicate_noop");
+      const [refundCount] = await sql<{ count: string }[]>`
+        select count(*)::text as count from public.refunds where reason = 'duplicate'
+      `;
+      expect(refundCount.count).toBe("1");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("books refund reserve as ceiling of 1% of ticket face", async () => {
+    const sql = postgres(databaseUrl!, { max: 4 });
+    try {
+      await resetAndMigrate(sql);
+      await seedOrganiser(sql);
+      await sql`
+        insert into public.events (id, organizer_id, title, slug, status, visibility, is_example, ends_at) values
+          ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Example Night', 'example-reserve', 'published', 'public', true, now() + interval '7 days')
+      `;
+      await sql`
+        insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity) values
+          ('12121212-1212-1212-1212-121212121212', '66666666-6666-6666-6666-666666666666', 'General', 10000, 20)
+      `;
+      const [held] = await sql<{ create_hold: { ok: boolean; order_id: string } }[]>`
+        select public.create_hold(
+          '66666666-6666-6666-6666-666666666666'::uuid,
+          '12121212-1212-1212-1212-121212121212'::uuid,
+          1, 'reserve-hold-key-000001'
+        ) as create_hold
+      `;
+      const [attempt] = await sql<{ create_payment_attempt: { reference: string } }[]>`
+        select public.create_payment_attempt(
+          ${held.create_hold.order_id}::uuid, 'reserve-pay-key-0001', 'momo', 'mtn',
+          'Ama Mensah', '+233241234567', 'ama@example.test'
+        ) as create_payment_attempt
+      `;
+      await sql`select public.mark_order_paid(${attempt.create_payment_attempt.reference}, 10964, 'GHS')`;
+      const [reserveCredit] = await sql<{ credit: number }[]>`
+        select coalesce(sum(e.credit_pesewas), 0)::int as credit
+        from public.ledger_entries e
+        join public.ledger_accounts a on a.id = e.account_id
+        where a.kind = 'refund_reserve'
+      `;
+      expect(reserveCredit.credit).toBe(100);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("posts a journal for paystack_refund orphan rows", async () => {
+    const sql = postgres(databaseUrl!, { max: 4 });
+    try {
+      await resetAndMigrate(sql);
+      await seedOrganiser(sql);
+      await sql`
+        insert into public.events (id, organizer_id, title, slug, status, visibility, is_example, ends_at) values
+          ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Example Night', 'example-orphan', 'published', 'public', true, now() + interval '7 days')
+      `;
+      const [payment] = await sql<{ id: string }[]>`
+        insert into public.payments (organizer_id, reference, status, amount_pesewas, currency)
+        values ('44444444-4444-4444-4444-444444444444', 'mt_orphan_pay', 'verified', 5000, 'GHS')
+        returning id
+      `;
+      const [refund] = await sql<{ id: string }[]>`
+        insert into public.refunds (payment_id, amount_pesewas, includes_fees, reason, status)
+        values (${payment.id}::uuid, 5000, true, 'paystack_refund', 'sent')
+        returning id
+      `;
+      const [journals] = await sql<{ count: string }[]>`
+        select count(*)::text as count from public.ledger_journals where refund_id = ${refund.id}::uuid
+      `;
+      expect(journals.count).toBe("1");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("posts coupon_exhausted refunds like duplicate with fees included", async () => {
+    const sql = postgres(databaseUrl!, { max: 4 });
+    try {
+      await resetAndMigrate(sql);
+      await seedOrganiser(sql);
+      await sql`
+        insert into public.events (id, organizer_id, title, slug, status, visibility, is_example, ends_at) values
+          ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Example Night', 'example-coupon', 'published', 'public', true, now() + interval '7 days')
+      `;
+      await sql`
+        insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity) values
+          ('12121212-1212-1212-1212-121212121212', '66666666-6666-6666-6666-666666666666', 'General', 10000, 20)
+      `;
+      await sql`
+        insert into public.coupons (event_id, code, discount_pesewas, max_uses) values
+          ('66666666-6666-6666-6666-666666666666', 'ONCE', 0, 0)
+      `;
+      const [held] = await sql<{ create_hold: { ok: boolean; order_id: string } }[]>`
+        select public.create_hold(
+          '66666666-6666-6666-6666-666666666666'::uuid,
+          '12121212-1212-1212-1212-121212121212'::uuid,
+          1, 'coupon-hold-key-000001'
+        ) as create_hold
+      `;
+      await sql`select public.apply_coupon(${held.create_hold.order_id}::uuid, 'ONCE')`;
+      const [attempt] = await sql<{ create_payment_attempt: { reference: string } }[]>`
+        select public.create_payment_attempt(
+          ${held.create_hold.order_id}::uuid, 'coupon-pay-key-00001', 'momo', 'mtn',
+          'Ama Mensah', '+233241234567', 'ama@example.test'
+        ) as create_payment_attempt
+      `;
+      const [paid] = await sql<{ mark_order_paid: { result: string } }[]>`
+        select public.mark_order_paid(${attempt.create_payment_attempt.reference}, 10964, 'GHS') as mark_order_paid
+      `;
+      expect(paid.mark_order_paid.result).toBe("coupon_exhausted");
+      const [refundsPayable] = await sql<{ balance: number }[]>`
+        select private.ledger_system_balance_pesewas('refunds_payable'::public.ledger_account_kind) as balance
+      `;
+      expect(refundsPayable.balance).toBe(10964);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
 });
