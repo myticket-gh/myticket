@@ -156,6 +156,19 @@
 .money-stat-value {
   margin: 4px 0 0;
   font-size: 18px;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+@media (max-width: 420px) {
+  .money-summary {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .money-stat-value {
+    font-size: clamp(17px, 5vw, 20px);
+  }
 }
 
 .money-recipient {

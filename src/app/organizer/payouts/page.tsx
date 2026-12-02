@@ -1,14 +1,19 @@
 import Link from "next/link";
 
 import { OrganiserChrome } from "@/components/organizer/Chrome";
-import { PayoutHistoryList, PayoutRecipientLine, PayoutSummaryStrip } from "@/components/organizer/MoneyPanels";
+import {
+  MoneyLoadError,
+  PayoutHistoryList,
+  PayoutRecipientLine,
+  PayoutSummaryStrip,
+} from "@/components/organizer/MoneyPanels";
 import { loadOrganiser } from "@/lib/organizer/actions";
 import { loadPayoutHistory, loadPayoutSummary } from "@/lib/organizer/money";
 
 export default async function PayoutsPage() {
   const data = await loadOrganiser();
   const organizerId = "organizerId" in data ? data.organizerId : undefined;
-  const summary = await loadPayoutSummary(organizerId);
+  const payoutLoad = await loadPayoutSummary(organizerId);
   const history = await loadPayoutHistory(
     organizerId,
     data.events.map((event) => ({
@@ -29,8 +34,14 @@ export default async function PayoutsPage() {
       ) : (
         <>
           <p className="meta">History and statement. Payout releases are read-only in this step.</p>
-          <PayoutSummaryStrip summary={summary} />
-          <PayoutRecipientLine summary={summary} />
+          {payoutLoad.status === "error" ? (
+            <MoneyLoadError screen="payouts" />
+          ) : (
+            <>
+              <PayoutSummaryStrip summary={payoutLoad.summary} />
+              <PayoutRecipientLine summary={payoutLoad.summary} />
+            </>
+          )}
           <h2>By event</h2>
           <PayoutHistoryList rows={history} />
           <p className="meta">

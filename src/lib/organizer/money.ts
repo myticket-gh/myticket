@@ -1,6 +1,10 @@
+import { headers } from "next/headers";
+
 import { isLocalPreview } from "@/lib/checkout/memory";
 import { formatCedis } from "@/lib/fees/quote";
 import { createClient } from "@/lib/supabase/server";
+
+export const MONEY_SUMMARY_TEST_ERROR_HEADER = "x-myticket-test-money-error";
 
 export type PayoutRecipient = {
   label: string;
@@ -13,6 +17,10 @@ export type PayoutSummary = {
   inReviewPesewas: number;
   recipient: PayoutRecipient | null;
 };
+
+export type PayoutSummaryLoad =
+  | { status: "ok"; summary: PayoutSummary }
+  | { status: "error"; summary: null };
 
 export type EventMoneyRow = {
   eventId: string;
@@ -39,25 +47,48 @@ export function maskMomo(accountNumber: string | null | undefined): string {
   return `••• ${digits.slice(-4)}`;
 }
 
-export async function loadPayoutSummary(organizerId: string | undefined): Promise<PayoutSummary> {
-  if (isLocalPreview() || !organizerId) {
+export async function loadPayoutSummary(organizerId: string | undefined): Promise<PayoutSummaryLoad> {
+  if (isLocalPreview()) {
+    const h = await headers();
+    if (h.get(MONEY_SUMMARY_TEST_ERROR_HEADER) === "1") {
+      return { status: "error", summary: null };
+    }
+    if (!organizerId) {
+      return {
+        status: "ok",
+        summary: {
+          heldPesewas: 275_000,
+          paidOutPesewas: 0,
+          inReviewPesewas: 0,
+          recipient: { label: "MTN MoMo 024 ••• 0142 · Kwesi Asante", network: "mtn" },
+        },
+      };
+    }
+  }
+  if (!organizerId) {
     return {
-      heldPesewas: 275_000,
-      paidOutPesewas: 0,
-      inReviewPesewas: 0,
-      recipient: { label: "MTN MoMo 024 ••• 0142 · Kwesi Asante", network: "mtn" },
+      status: "ok",
+      summary: { heldPesewas: 0, paidOutPesewas: 0, inReviewPesewas: 0, recipient: null },
     };
   }
   try {
     const supabase = await createClient();
-    const { data: summary } = await supabase.rpc("organizer_money_summary", { p_organizer_id: organizerId });
-    const row = summary as { held_pesewas: number; paid_out_pesewas: number; in_review_pesewas: number } | null;
-    const { data: accounts } = await supabase
+    const { data: summary, error: summaryError } = await supabase.rpc("organizer_money_summary", {
+      p_organizer_id: organizerId,
+    });
+    if (summaryError || summary == null) {
+      return { status: "error", summary: null };
+    }
+    const row = summary as { held_pesewas: number; paid_out_pesewas: number; in_review_pesewas: number };
+    const { data: accounts, error: accountError } = await supabase
       .from("payout_accounts")
       .select("account_name, account_number, network, status")
       .eq("organizer_id", organizerId)
       .eq("status", "verified")
       .limit(1);
+    if (accountError) {
+      return { status: "error", summary: null };
+    }
     const account = accounts?.[0];
     const network =
       account?.network === "telecel" ? "Telecel Cash" : account?.network === "at" ? "AT Money" : "MTN MoMo";
@@ -69,13 +100,16 @@ export async function loadPayoutSummary(organizerId: string | undefined): Promis
           }
         : null;
     return {
-      heldPesewas: row?.held_pesewas ?? 0,
-      paidOutPesewas: row?.paid_out_pesewas ?? 0,
-      inReviewPesewas: row?.in_review_pesewas ?? 0,
-      recipient,
+      status: "ok",
+      summary: {
+        heldPesewas: row.held_pesewas ?? 0,
+        paidOutPesewas: row.paid_out_pesewas ?? 0,
+        inReviewPesewas: row.in_review_pesewas ?? 0,
+        recipient,
+      },
     };
   } catch {
-    return { heldPesewas: 0, paidOutPesewas: 0, inReviewPesewas: 0, recipient: null };
+    return { status: "error", summary: null };
   }
 }
 
@@ -136,6 +170,10 @@ export async function loadPayoutHistory(
 
 export async function loadEventMoney(eventId: string) {
   if (isLocalPreview()) {
+    const h = await headers();
+    if (h.get(MONEY_SUMMARY_TEST_ERROR_HEADER) === "1") {
+      return { ok: false as const, error: true as const };
+    }
     return {
       ok: true as const,
       heldPesewas: 275_000,
@@ -148,8 +186,11 @@ export async function loadEventMoney(eventId: string) {
   }
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("organizer_event_money", { p_event_id: eventId });
-  if (error || !data) {
-    return { ok: false as const };
+  if (error) {
+    return { ok: false as const, error: true as const };
+  }
+  if (!data) {
+    return { ok: false as const, error: true as const };
   }
   const row = data as {
     ok: boolean;
@@ -158,8 +199,12 @@ export async function loadEventMoney(eventId: string) {
     face_sold_pesewas: number;
     expected_held_pesewas: number;
     reconcile_mismatch: boolean;
+    error?: string;
   };
-  if (!row.ok) return { ok: false as const };
+  if (!row.ok) {
+    if (row.error === "not_found") return { ok: false as const };
+    return { ok: false as const, error: true as const };
+  }
   return {
     ok: true as const,
     heldPesewas: row.held_pesewas,

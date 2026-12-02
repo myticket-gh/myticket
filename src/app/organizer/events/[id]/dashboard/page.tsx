@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { OrganiserChrome } from "@/components/organizer/Chrome";
-import { EventHeldCard } from "@/components/organizer/MoneyPanels";
+import { EventHeldCard, MoneyLoadError } from "@/components/organizer/MoneyPanels";
 import { loadOrganiser } from "@/lib/organizer/actions";
 import { formatHeldRelease, loadEventMoney } from "@/lib/organizer/money";
 
@@ -12,7 +12,20 @@ export default async function EventDashboardPage({ params }: { params: Promise<{
   const event = data.events.find((item) => item.id === id);
   if (!event) notFound();
   const money = await loadEventMoney(id);
-  if (!money.ok) notFound();
+  if (!money.ok) {
+    if ("error" in money && money.error) {
+      return (
+        <OrganiserChrome title={event.title} wide>
+          {event.isExample ? <p className="badge">Example</p> : null}
+          <MoneyLoadError screen="event" />
+          <p>
+            <Link href={`/organizer/events/${event.id}`}>Back to manage event</Link>
+          </p>
+        </OrganiserChrome>
+      );
+    }
+    notFound();
+  }
 
   const capacity = event.tiers.reduce((sum, tier) => sum + tier.quantity, 0);
   const releaseLabel = formatHeldRelease(event.endsAt);

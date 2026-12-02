@@ -68,7 +68,7 @@ test.describe("organiser money screens (local preview)", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/organizer/payouts");
-    await expect(page.getByRole("alert")).toContainText("could not load your payout totals");
+    await expect(page.locator("main [role='alert']")).toContainText("could not load your payout totals");
     await expect(page.getByRole("group", { name: "Payout totals" })).toHaveCount(0);
     await page.screenshot({ path: `${artifactDir}/me2-error-phone-light.png`, fullPage: true });
 
@@ -76,7 +76,7 @@ test.describe("organiser money screens (local preview)", () => {
     await page.screenshot({ path: `${artifactDir}/me2-error-phone-dark.png`, fullPage: true });
 
     await page.goto("/organizer/events/e-highlife/dashboard");
-    await expect(page.getByRole("alert")).toContainText("could not load money for this event");
+    await expect(page.locator("main [role='alert']")).toContainText("could not load money for this event");
     await page.screenshot({ path: `${artifactDir}/s10-error-phone-dark.png`, fullPage: true });
   });
 });

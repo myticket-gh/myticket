@@ -4,6 +4,18 @@ import { formatCedis } from "@/lib/fees/quote";
 import type { EventMoneyRow, PayoutSummary } from "@/lib/organizer/money";
 import { formatHeldRelease, heldHeadline } from "@/lib/organizer/money";
 
+export function MoneyLoadError({ screen }: { screen: "payouts" | "event" }) {
+  const label =
+    screen === "payouts"
+      ? "We could not load your payout totals right now."
+      : "We could not load money for this event right now.";
+  return (
+    <p className="note note-warn" role="alert">
+      {label} Try again in a moment. Your sales are still recorded.
+    </p>
+  );
+}
+
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="money-stat" aria-label={`${label}: ${value}`}>
