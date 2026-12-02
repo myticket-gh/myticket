@@ -2,6 +2,8 @@ begin;
 select plan(8);
 
 -- A paid row is refused unless the event is on sale. Publish for the insert, then put the draft back.
+-- The publish guard allows these two status updates only for this transaction.
+do $$ begin perform set_config('myticket.allow_publish', 'on', true); end $$;
 update public.events
 set status = 'published', ends_at = now() + interval '30 days'
 where id = '77777777-7777-7777-7777-777777777777';
@@ -37,6 +39,7 @@ where id = '77777777-7777-7777-7777-777777777777';
 update public.events
 set status = 'published', visibility = 'public', is_example = true
 where id = '66666666-6666-6666-6666-666666666666';
+do $$ begin perform set_config('myticket.allow_publish', 'off', true); end $$;
 
 create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
 begin

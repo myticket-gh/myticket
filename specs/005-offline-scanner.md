@@ -146,7 +146,7 @@ New migration only. Applied migrations are not edited.
 
 The handover is context. The brief, SPEC, and DECISIONS win.
 
-- The failed `db-drift` and `db-rls` jobs died while seeding, on `not_on_sale`, after migrations had applied. They did not fail because the drift script omits `ticket_secrets`. The sample order was inserted with the default status `held` and no event, and the sale trigger rejects that. The sales RLS fixture inserted a paid order on a draft event, which the same trigger rejects. Both are fixed without editing an applied migration.
+- The failed `db-drift` and `db-rls` jobs died while seeding, on `not_on_sale`, after migrations had applied. They did not fail because the drift script omits `ticket_secrets`. The sample order was inserted with the default status `held` and no event, and the sale trigger rejects that. The sales RLS fixture inserted a paid order on a draft event, which the same trigger rejects. Both are fixed without editing an applied migration. Seeding then stopped on `publish only through publish_event`, because the example events are inserted as published and the sales fixture publishes with a direct status update.
 - The handover says to decrypt `ticket_secrets` on the server to show a backup code. SPEC 4.3 requires the backup code to work offline, and the same handover says never select `ticket_secrets` into a pack. The pack uses a hash written at issue time. Server decrypt stays on the buyer pass route only.
 - The handover's key id lives only on `ticket_secrets`. It is not copied into the pack.
 - Stay on OpenNext and the free Workers plan. The scanner is a SQL read and a POST. It does not need Redis, Queues, or Durable Objects.
