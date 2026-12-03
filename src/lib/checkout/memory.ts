@@ -227,6 +227,7 @@ class MemoryStore {
     tries: number;
     nextTryAt: number;
     probed?: boolean;
+    refundReference?: string;
   }[] = [];
 
   private lock<T>(key: string, fn: () => T): Promise<T> {

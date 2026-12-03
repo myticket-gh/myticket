@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
 import { markPaidFromVerify } from "@/lib/checkout/server";
 import { handlePaystackWebhook } from "@/lib/payments/webhook";
-import { refundTestCharge, verifyTransaction } from "@/lib/payments/paystack";
+import { verifyTransaction } from "@/lib/payments/paystack";
+import { chargeRefund, settleRefund } from "@/lib/payments/refund-retry";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -36,18 +37,12 @@ export async function POST(request: Request) {
     verify: (reference) => verifyTransaction(reference, process.env.PAYSTACK_SECRET_KEY ?? ""),
     markPaid: (reference, amount, currency) => markPaidFromVerify(reference, amount, currency),
     refund: async (reference, amountPesewas) => {
-      const secret = process.env.PAYSTACK_SECRET_KEY;
-      if (!secret) return;
-      let ok = false;
-      try {
-        const result = await refundTestCharge({ reference, amountPesewas }, secret);
-        ok = result.ok;
-      } catch {
-        ok = false;
+      if (!process.env.PAYSTACK_SECRET_KEY) return;
+      if (isLocalPreview()) {
+        await chargeRefund({ reference, amountPesewas });
+        return;
       }
-      const supabase = createServiceClient();
-      if (!supabase || isLocalPreview()) return;
-      await supabase.rpc("note_refund_result", { p_reference: reference, p_amount: amountPesewas ?? null, p_ok: ok });
+      await settleRefund({ reference, amountPesewas, reason: "webhook" });
     },
     applyRefund: async (event) => {
       const supabase = createServiceClient();

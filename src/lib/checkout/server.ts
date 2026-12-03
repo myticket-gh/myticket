@@ -1,7 +1,7 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { quoteOrder } from "@/lib/fees/quote";
-import { verifyTransaction, chargeTestMobileMoney, initializeTestTransaction, refundTestCharge, networkToProvider, assertPaystackTestSecret, allowedPaystackUrl } from "@/lib/payments/paystack";
-import { recordRefundFailure } from "@/lib/payments/refund-retry";
+import { verifyTransaction, chargeTestMobileMoney, initializeTestTransaction, networkToProvider, assertPaystackTestSecret, allowedPaystackUrl } from "@/lib/payments/paystack";
+import { settleRefund } from "@/lib/payments/refund-retry";
 import { quotePack } from "@/lib/checkout/packs";
 import { appEnvironment } from "@/lib/runtime-env";
 import { turnstileOk } from "@/lib/turnstile/verify";
@@ -507,35 +507,11 @@ async function refundRecordedCharge(reference: string, marked: Marked) {
     marked.result === "coupon_exhausted" ||
     (marked.result === "amount_mismatch" && typeof marked.refund_pesewas === "number");
   if (!refundable) return;
-  const amount = typeof marked.refund_pesewas === "number" ? marked.refund_pesewas : 0;
-  try {
-    const result = await refundTestCharge({ reference, amountPesewas: marked.refund_pesewas }, secret);
-    if (result.ok) await rememberRefundResult(reference, amount, true);
-    else await rememberRefundFailure(reference, amount, marked.result);
-  } catch {
-    await rememberRefundFailure(reference, amount, marked.result);
-  }
-}
-
-async function rememberRefundResult(reference: string, amount: number, ok: boolean) {
-  if (isLocalPreview()) return;
-  try {
-    await rpc("note_refund_result", { p_reference: reference, p_amount: amount, p_ok: ok });
-  } catch {
-    return;
-  }
-}
-
-async function rememberRefundFailure(reference: string, amount: number, reason: string) {
-  if (isLocalPreview()) {
-    recordRefundFailure(reference, amount, reason);
-    return;
-  }
-  try {
-    await rpc("note_refund_result", { p_reference: reference, p_amount: amount, p_ok: false });
-  } catch {
-    return;
-  }
+  await settleRefund({
+    reference,
+    amountPesewas: marked.refund_pesewas,
+    reason: marked.result,
+  });
 }
 
 export async function verifyAndMark(reference: string) {
