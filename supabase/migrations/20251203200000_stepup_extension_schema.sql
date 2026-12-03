@@ -3,6 +3,22 @@
 create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
 
+-- IF NOT EXISTS does not move pgcrypto that an earlier migration already installed elsewhere.
+do $$
+declare
+  installed_schema name;
+begin
+  select n.nspname
+    into installed_schema
+    from pg_extension as e
+    join pg_namespace as n on n.oid = e.extnamespace
+   where e.extname = 'pgcrypto';
+  if installed_schema is distinct from 'extensions' then
+    raise exception 'pgcrypto must be installed in schema extensions (found %)', coalesce(installed_schema, 'none');
+  end if;
+end
+$$;
+
 create or replace function public.request_date_change_code(p_event_id uuid)
 returns jsonb
 language plpgsql
