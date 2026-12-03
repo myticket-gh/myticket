@@ -4,3 +4,6 @@ export const MOMO_REFUND_APPROVED_MESSAGE =
 
 export const MOMO_REFUND_IN_PROGRESS_MESSAGE =
   "Within 14 working days after your refund is approved.";
+
+export const EVENT_CANCELLED_BUYER_MESSAGE =
+  "This event was cancelled. Your ticket price is going back to the Mobile Money wallet you paid with, within 14 working days. Fees are non-refundable.";

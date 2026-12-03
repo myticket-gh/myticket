@@ -56,7 +56,12 @@ export function EventView({ event }: { event: PublicEvent }) {
         </div>
       )}
       <p>{event.description}</p>
-      {ended ? (
+      {event.status === "cancelled" ? (
+        <section className="note" role="status">
+          <h2>This event was cancelled</h2>
+          <p>Your ticket price goes back to the Mobile Money wallet you paid with, within 14 working days. Fees are non-refundable.</p>
+        </section>
+      ) : ended ? (
         <p className="note" role="status">
           Sales have ended for this event.
         </p>

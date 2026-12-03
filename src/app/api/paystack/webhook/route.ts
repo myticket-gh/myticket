@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
 import { markPaidFromVerify } from "@/lib/checkout/server";
 import { handlePaystackWebhook } from "@/lib/payments/webhook";
-import { refundTestCharge, verifyTransaction } from "@/lib/payments/paystack";
+import { verifyTransaction } from "@/lib/payments/paystack";
+import { chargeRefund, settleRefund } from "@/lib/payments/refund-retry";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -36,9 +37,22 @@ export async function POST(request: Request) {
     verify: (reference) => verifyTransaction(reference, process.env.PAYSTACK_SECRET_KEY ?? ""),
     markPaid: (reference, amount, currency) => markPaidFromVerify(reference, amount, currency),
     refund: async (reference, amountPesewas) => {
-      const secret = process.env.PAYSTACK_SECRET_KEY;
-      if (!secret) return;
-      await refundTestCharge({ reference, amountPesewas }, secret);
+      if (!process.env.PAYSTACK_SECRET_KEY) return;
+      if (isLocalPreview()) {
+        await chargeRefund({ reference, amountPesewas });
+        return;
+      }
+      await settleRefund({ reference, amountPesewas, reason: "webhook" });
+    },
+    applyRefund: async (event) => {
+      const supabase = createServiceClient();
+      if (!supabase || isLocalPreview()) return;
+      await supabase.rpc("apply_refund_event", {
+        p_reference: event.reference,
+        p_provider_refund_id: event.providerRefundId,
+        p_provider_status: event.status,
+        p_amount: event.amount,
+      });
     },
   });
 

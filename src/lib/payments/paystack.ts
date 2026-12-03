@@ -146,21 +146,25 @@ export async function initializeTestTransaction(
 
 /** Refunds a test charge. Refuses a live secret and never starts a transfer. */
 export async function refundTestCharge(
-  input: { reference: string; amountPesewas?: number },
+  input: { reference: string; amountPesewas?: number; refundReference?: string },
   secret: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<{ ok: true } | { ok: false }> {
+): Promise<{ ok: true } | { ok: false; existing?: boolean }> {
   const key = assertPaystackTestSecret(secret);
   const response = await fetchImpl("https://api.paystack.co/refund", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       transaction: input.reference,
+      ...(input.refundReference ? { reference: input.refundReference } : {}),
       ...(typeof input.amountPesewas === "number" ? { amount: input.amountPesewas } : {}),
     }),
     signal: AbortSignal.timeout(10_000),
   });
-  return response.ok ? { ok: true } : { ok: false };
+  if (response.ok) return { ok: true };
+  // 409 means this refund reference was already used. It is the same refund, not a new failure.
+  if (response.status === 409) return { ok: false, existing: true };
+  return { ok: false };
 }
 
 export function networkToProvider(network: string): "mtn" | "atl" | "vod" | null {

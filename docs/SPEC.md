@@ -291,7 +291,7 @@ A safe, empty, well-mapped project.
 3. **Money always adds up:** every sale, fee, refund and payout is recorded as balanced entries (debits equal credits) in whole pesewas. A reconciliation report shows 0 difference.
 4. Cancelling an event stops payouts, voids all tickets, and starts a refund of **ticket price** for every buyer (**fees non-refundable**, D-41). Pressing cancel three times creates exactly one batch of refunds.
 5. Refunds go back to the buyer's original payment method for the **ticket price** (not fees, D-41).
-6. A failed refund is flagged "needs attention" and the buyer gets a **single-use myticket.gh link** (sent to the original email or WhatsApp number) to enter new details; the owner approves each one (D-167/S4). It is never lost silently.
+6. A failed refund is flagged "needs attention" and is never lost silently (D-176). The **single-use myticket.gh link** and owner approval (D-167/S4) are slice 014. Slice 011 queues a notice with no link (D-179).
 7. **Date change (D-42):** each buyer chooses keep or refund (ticket price) within **14 days** of notice; default **keep**.
 8. An event whose **QR check-ins are under 30% of tickets sold** (only QR scans count, not manual or backup-code entries) is **held for owner review** before any payout (D-158).
 9. Admin can freeze an organizer or event and every payout stops.
@@ -542,8 +542,9 @@ Rules:
 - One refund batch per cancelled event, with a **unique key per payment**, so pressing Cancel twice does nothing extra.
 - Refunds go through **Paystack's refund API** on the original payment, from My Ticket's main balance (the held money), back to the same MoMo wallet or card (D-168). Where Paystack cannot refund (for example an old card or closed wallet), the buyer gets a **single-use myticket.gh link**, sent to the original email or WhatsApp number on the order, to enter new MoMo or bank details. The MoMo name must match the order's name where name lookup exists, and the network must be a Ghana network; the amount is capped at the ticket price; **the owner approves each one** and it is logged (S4, D-61). Details are never taken in a chat. **Open:** card refund timing; MoMo network coverage for **Resolve Account Number** (D-168).
 - Each refund is booked against the organiser's held balance for that event; after release it opens an organiser debt (D-147).
-- If a refund fails ("needs attention"), the buyer is sent the same single-use myticket.gh link for new details (never asked for them in a chat), and it is retried after the owner approves.
+- If a refund fails ("needs attention"), it stays open and is retried. The single-use link for new refund details is deferred to slice 014 (D-179). Details are never taken in a chat.
 - Every buyer gets a refund reference to show their network or bank.
+- **Slice 011 (D-179):** only the event owner can cancel, after an email code that lasts 10 minutes. The refund is the ticket price from held money. A `failed` refund stays open (D-176). The details link is not built yet. On the Cloudflare free plan a large event cannot start every Paystack refund within 5 minutes; the buyer promise stays 14 working days (D-169).
 - The ledger books the reversal in balanced entries.
 
 **Dormant split mode (D-149, off at launch):** if next-day split is ever switched on, the organiser's share settles to their subaccount the next working day, so a refund after settlement comes from My Ticket's balance and becomes organiser debt, recovered through `transaction_charge` on their later sales (rules in `reviews/no-holds-impact-t161.md`). These states stay hidden until the switch is on.
