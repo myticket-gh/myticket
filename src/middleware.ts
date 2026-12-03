@@ -63,14 +63,6 @@ export async function middleware(request: NextRequest) {
   }
 
   if (request.nextUrl.pathname.startsWith("/admin")) {
-    const localPreview = process.env.ENVIRONMENT === "local" && !process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (
-      localPreview &&
-      (request.nextUrl.pathname === "/admin" || request.nextUrl.pathname === "/admin/limits")
-    ) {
-      return NextResponse.next();
-    }
-
     const cfConfig = readCfAccessConfigFromEnv();
     if (cfConfig) {
       const jwt = request.headers.get("Cf-Access-Jwt-Assertion");
