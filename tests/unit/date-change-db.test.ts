@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
+import { installHostedPgcrypto } from "../helpers/hosted-pgcrypto";
 import { afterAll, describe, expect, it } from "vitest";
 
 /**
@@ -74,6 +75,7 @@ async function resetAndMigrate(sql: postgres.Sql) {
     end $$;
     grant anon, authenticated, service_role to postgres;
   `);
+  await installHostedPgcrypto(sql);
   const dir = path.join(process.cwd(), "supabase/migrations");
   for (const name of readdirSync(dir).filter((file) => file.endsWith(".sql")).sort()) {
     await sql.unsafe(preprocess(name, readFileSync(path.join(dir, name), "utf8")));
@@ -254,7 +256,7 @@ async function issueCode(sql: postgres.Sql, eventId: string, userId = USER_A) {
   await sql`
     insert into public.stepup_tokens (profile_id, code_hash, code_salt, action, event_id, expires_at, attempts)
     select p.id,
-      encode(public.digest(pg_catalog.convert_to('unit-salt:654321', 'utf8'), 'sha256'), 'hex'),
+      encode(extensions.digest(pg_catalog.convert_to('unit-salt:654321', 'utf8'), 'sha256'), 'hex'),
       'unit-salt',
       'change_date',
       ${eventId}::uuid,
@@ -350,7 +352,7 @@ suite(() => {
     expect(buyer).toMatchObject({ ok: false, error: "forbidden" });
     expect(anon).toMatchObject({ ok: false, error: "forbidden" });
     const owner = await requestCode(sql, USER_A, eventId);
-    expect(owner.ok).toBe(true);
+    expect(owner.ok, JSON.stringify(owner)).toBe(true);
     expect(JSON.stringify(owner)).not.toMatch(/\d{6}/);
     const [mail] = await sql<{ text: string }[]>`
       select coalesce(payload->>'text', '') as text
@@ -1183,6 +1185,25 @@ suite(() => {
     expect(row.change).toBe(true);
     expect(row.flag).toBe(true);
     expect(row.cancel).toBe(true);
+  });
+
+  it("moves the date with the code from the owner email", async () => {
+    await prepare(sql);
+    const eventId = "3c3c3c3c-3c3c-43c3-83c3-3c3c3c3c3c3c";
+    await addEvent(sql, eventId, "date-emailed-code", 1500);
+    const requested = await requestCode(sql, USER_A, eventId);
+    expect(requested.ok, JSON.stringify(requested)).toBe(true);
+    const [mail] = await sql<{ text: string }[]>`
+      select coalesce(payload->>'text', '') as text
+      from public.outbox_messages
+      where template_id = 'change_date_code' and payload->>'event_id' = ${eventId}
+    `;
+    const code = mail?.text?.match(/\b(\d{6})\b/)?.[1] ?? "";
+    expect(code).toMatch(/^\d{6}$/);
+    const start = future(21);
+    const end = new Date(start.getTime() + 3_600_000);
+    const moved = await changeDate(sql, USER_A, eventId, code, start, end);
+    expect(moved, JSON.stringify(moved)).toMatchObject({ ok: true });
   });
 
   it("draws the date-change email code from gen_random_bytes", async () => {

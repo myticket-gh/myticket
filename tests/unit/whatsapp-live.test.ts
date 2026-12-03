@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
+import { installHostedPgcrypto } from "../helpers/hosted-pgcrypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetRateLimits } from "@/lib/rate-limit/memory";
@@ -333,6 +334,7 @@ async function resetAndMigrate(sql: postgres.Sql) {
     end $$;
     grant anon, authenticated, service_role to postgres;
   `);
+  await installHostedPgcrypto(sql);
   const dir = path.join(process.cwd(), "supabase/migrations");
   const files = readdirSync(dir).filter((name) => name.endsWith(".sql")).sort();
   for (const name of files) {

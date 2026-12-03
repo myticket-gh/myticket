@@ -4,6 +4,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
+import { installHostedPgcrypto } from "../tests/helpers/hosted-pgcrypto";
 
 import { hashGateValue } from "@/lib/scanner/gate-server";
 import { FIXED_WINDOW, bytesToBase64Url } from "@/lib/tickets/codec";
@@ -89,6 +90,7 @@ async function seed(): Promise<string> {
     end $$;
     grant anon, authenticated, service_role to postgres;
   `);
+  await installHostedPgcrypto(sql);
   const dir = path.join(process.cwd(), "supabase/migrations");
   for (const name of readdirSync(dir).filter((file) => file.endsWith(".sql")).sort()) {
     await sql.unsafe(preprocess(name, readFileSync(path.join(dir, name), "utf8")));
