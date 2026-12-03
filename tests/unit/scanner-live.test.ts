@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
+import { installHostedPgcrypto } from "../helpers/hosted-pgcrypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { POST as syncPost } from "@/app/api/gate/sync/route";
@@ -50,6 +51,7 @@ async function resetAndMigrate(sql: postgres.Sql) {
     end $$;
     grant anon, authenticated, service_role to postgres;
   `);
+  await installHostedPgcrypto(sql);
   const dir = path.join(process.cwd(), "supabase/migrations");
   const files = readdirSync(dir).filter((name) => name.endsWith(".sql")).sort();
   for (const name of files) {
@@ -733,6 +735,87 @@ describe.skipIf(!ready)("scanner database", () => {
       true,
     );
     expect(row?.result.ok).toBe(false);
+  });
+
+  it("accepts a valid scan proof and rejects a bad one", async () => {
+    await sql.unsafe(`
+      insert into auth.users (id) values ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee9');
+      delete from public.profiles where user_id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee9';
+      insert into public.profiles (id, user_id, display_name, role)
+      values ('e5555555-5555-4555-8555-555555555555', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee9', 'Proof owner', 'organiser');
+      insert into public.organizers (id, owner_profile_id, slug, display_name)
+      values ('e6666666-6666-4666-8666-666666666666', 'e5555555-5555-4555-8555-555555555555', 'proof-org', 'Proof');
+      insert into public.events (id, organizer_id, title, slug, status, ends_at)
+      values ('e1111111-1111-4111-8111-111111111111', 'e6666666-6666-4666-8666-666666666666', 'Proof night', 'proof-night', 'published', now() + interval '2 days');
+      insert into public.orders (id, organizer_id, event_id, status, buyer_phone, buyer_name)
+      values ('e2222222-2222-4222-8222-222222222222', 'e6666666-6666-4666-8666-666666666666', 'e1111111-1111-4111-8111-111111111111', 'paid', '+233240000099', 'Kojo Proof');
+      insert into public.tickets (id, order_id, event_id, public_token, public_key, holder_name, revocation, fixed_qr, backup_code_hash)
+      values (
+        'e3333333-3333-4333-8333-333333333333',
+        'e2222222-2222-4222-8222-222222222222',
+        'e1111111-1111-4111-8111-111111111111',
+        'proof-token-value1',
+        'proof-public-key',
+        'Kojo Proof',
+        0,
+        false,
+        'backup-hash'
+      );
+      insert into public.gate_links (id, event_id, label, expires_at)
+      values ('e4444444-4444-4444-8444-444444444444', 'e1111111-1111-4111-8111-111111111111', 'Proof door', now() + interval '2 days');
+      insert into public.gate_link_secrets (gate_link_id, token_hash, session_hash, device_hash, redeemed_at)
+      values (
+        'e4444444-4444-4444-8444-444444444444',
+        'token-hash-proof',
+        'session-hash-proof',
+        'device-hash-proof',
+        now() - interval '1 hour'
+      );
+    `);
+    const scannedAt = new Date().toISOString();
+    const good = proofCanonical({
+      clientScanId: "proof-good",
+      token: "proof-token-value1",
+      method: "name",
+      signatureOk: false,
+      scannedAt,
+      countsAsQr: false,
+    });
+    const [row] = await asService<
+      Array<{ result: { ok?: boolean; error?: string; scans?: Array<{ clientScanId: string; admitted: boolean; verdict: string }> } }>
+    >(
+      `select public.sync_gate_scans('session-hash-proof', $1::jsonb, $2) as result`,
+      [
+        {
+          deviceHash: "device-hash-proof",
+          scans: [
+            {
+              clientScanId: "proof-good",
+              token: "proof-token-value1",
+              method: "name",
+              scannedAt,
+              signatureOk: false,
+              countsAsQr: false,
+              proof: scanProof(proofKey, good),
+            },
+            {
+              clientScanId: "proof-bad",
+              token: "proof-token-value1",
+              method: "name",
+              scannedAt,
+              signatureOk: false,
+              countsAsQr: false,
+              proof: "00".repeat(32),
+            },
+          ],
+        },
+        proofKey,
+      ],
+    );
+    expect(row?.result.ok, JSON.stringify(row?.result)).toBe(true);
+    const scans = row?.result.scans ?? [];
+    expect(scans.find((scan) => scan.clientScanId === "proof-good")).toMatchObject({ admitted: true, verdict: "valid" });
+    expect(scans.find((scan) => scan.clientScanId === "proof-bad")).toMatchObject({ admitted: false, verdict: "invalid" });
   });
 
   it("tells the phone how many scans were rejected", async () => {

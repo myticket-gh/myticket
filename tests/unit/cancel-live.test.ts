@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
+import { installHostedPgcrypto } from "../helpers/hosted-pgcrypto";
 import { describe, expect, it } from "vitest";
 
 const adminUrl = process.env.DATABASE_URL ?? "postgresql://postgres@127.0.0.1:5432/postgres";
@@ -69,6 +70,7 @@ async function resetAndMigrate(sql: postgres.Sql) {
     end $$;
     grant anon, authenticated, service_role to postgres;
   `);
+  await installHostedPgcrypto(sql);
   const dir = path.join(process.cwd(), "supabase/migrations");
   for (const name of readdirSync(dir).filter((file) => file.endsWith(".sql")).sort()) {
     await sql.unsafe(preprocess(name, readFileSync(path.join(dir, name), "utf8")));
@@ -352,6 +354,21 @@ describe.skipIf(!ready && process.env.CI !== "true")("a real cancel", () => {
       `;
       expect(cancelPriv.allowed).toBe(false);
       expect(codePriv.allowed).toBe(false);
+    } finally {
+      await sql?.end({ timeout: 2 });
+    }
+  });
+
+  it("draws the cancel email code from gen_random_bytes", async () => {
+    const sql = await openDatabase();
+    expect(sql).toBeTruthy();
+    try {
+      await resetAndMigrate(sql!);
+      const [row] = await sql!<{ def: string }[]>`
+        select pg_get_functiondef('public.request_cancel_code(uuid)'::regprocedure) as def
+      `;
+      expect(row.def).toContain("gen_random_bytes");
+      expect(row.def).not.toMatch(/pg_catalog\.random\s*\(|[^a-z_]random\s*\(/);
     } finally {
       await sql?.end({ timeout: 2 });
     }

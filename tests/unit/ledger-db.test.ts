@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
+import { installHostedPgcrypto } from "../helpers/hosted-pgcrypto";
 import { describe, expect, it } from "vitest";
 
 const url = process.env.DATABASE_URL ?? "postgresql://postgres@127.0.0.1:5432/myticket_slice1";
@@ -61,6 +62,7 @@ async function resetAndMigrate(sql: postgres.Sql) {
     end $$;
     grant anon, authenticated, service_role to postgres;
   `);
+  await installHostedPgcrypto(sql);
 
   const dir = path.join(process.cwd(), "supabase/migrations");
   const files = readdirSync(dir)
