@@ -90,7 +90,18 @@ export async function loadPublicEvent(slug: string, key?: string): Promise<Publi
       }),
     ]);
     if (error || !data) return null;
-    return mapRemote(data as RemoteEvent);
+    const mapped = mapRemote(data as RemoteEvent);
+    if (!mapped || mapped.privateLocked || !mapped.id) return mapped;
+    try {
+      const flag = await Promise.race([
+        supabase.rpc("event_has_date_change", { p_event_id: mapped.id }),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+      ]);
+      if (flag && typeof flag === "object" && "data" in flag && flag.data === true) mapped.postponed = true;
+    } catch {
+      return mapped;
+    }
+    return mapped;
   } catch {
     return null;
   }

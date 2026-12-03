@@ -45,6 +45,7 @@ export async function POST(request: Request) {
       if (!reference || !process.env.PAYSTACK_SECRET_KEY) continue;
       await verifyAndMark(reference);
     }
+    await supabase.rpc("close_expired_date_change_windows");
     await retryFailedRefunds();
     await queueHoldWarnings();
     await queueDayOfNudges();

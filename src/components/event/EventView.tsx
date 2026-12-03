@@ -6,6 +6,8 @@ import type { PublicEvent } from "@/lib/events/types";
 
 import { whatsappEventLink } from "@/lib/whatsapp/link";
 
+import { CalendarLinks } from "@/components/date-change/CalendarLinks";
+
 import { BuyBar } from "./BuyBar";
 
 function when(iso: string): string {
@@ -40,6 +42,13 @@ export function EventView({ event }: { event: PublicEvent }) {
         {event.venue ? ` · ${event.venue}` : ""}
       </p>
       <p className="meta">{when(event.startsAt)} Ghana time</p>
+      {event.postponed && event.status !== "cancelled" ? (
+        <section className="note" role="status">
+          <h2>Postponed</h2>
+          <p>This event has a new date. If you already hold a ticket, you can keep it or get the ticket price back. People buying now are buying this date.</p>
+          <CalendarLinks title={event.title} startsAt={event.startsAt} endsAt={event.endsAt} venue={event.venue} />
+        </section>
+      ) : null}
       {leadPrice ? <p className="price">{leadPrice}</p> : null}
       {event.whatsappSales ? (
         <p>
