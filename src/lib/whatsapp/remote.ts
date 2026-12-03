@@ -227,8 +227,14 @@ export async function deliverRemoteWhatsappOutbox(
     const to = typeof payload?.to === "string" ? payload.to : "";
     const body = typeof payload?.body === "string" ? payload.body : "";
     const message = asRecord(payload?.message) as WaOutbound | null;
+    const template = typeof record?.template_id === "string" && record.template_id
+      ? record.template_id
+      : typeof message?.template === "string"
+        ? message.template
+        : "";
+    const allowed = new Set<string>(Object.values(WHATSAPP_TEMPLATES));
     let ok = false;
-    if (id && to && body) {
+    if (id && to && body && allowed.has(template)) {
       try {
         ok = await send(to, body, message ?? undefined);
       } catch {

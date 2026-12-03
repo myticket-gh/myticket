@@ -86,8 +86,8 @@ export function DateChangeScreen() {
           void moveEventDate({
             eventId,
             code: code.trim(),
-            startsAt: startDate.toISOString(),
-            endsAt: endDate.toISOString(),
+            startsAt: start,
+            endsAt: end,
           }).then((result) => {
             if (result.error === "contact_support") {
               setBlocked(true);

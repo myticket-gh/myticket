@@ -4,6 +4,10 @@ function stamp(iso: string): string {
   return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
 
+function icsText(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/\r?\n/g, " ").replace(/[,;]/g, (char) => `\\${char}`);
+}
+
 function ics(title: string, startsAt: string, endsAt: string, venue: string): string {
   const body = [
     "BEGIN:VCALENDAR",
@@ -12,8 +16,8 @@ function ics(title: string, startsAt: string, endsAt: string, venue: string): st
     "BEGIN:VEVENT",
     `DTSTART:${stamp(startsAt)}`,
     `DTEND:${stamp(endsAt)}`,
-    `SUMMARY:${title.replace(/\n/g, " ")}`,
-    venue ? `LOCATION:${venue.replace(/\n/g, " ")}` : "",
+    `SUMMARY:${icsText(title)}`,
+    venue ? `LOCATION:${icsText(venue)}` : "",
     "BEGIN:VALARM",
     "TRIGGER:-PT3H",
     "ACTION:DISPLAY",

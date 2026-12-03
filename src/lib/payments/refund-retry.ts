@@ -75,8 +75,9 @@ export async function settleRefund(input: {
   const supabase = createServiceClient();
   if (!supabase) return;
   try {
+    const notedReference = charged.refundReference?.startsWith("rf-") ? charged.refundReference : input.reference;
     await supabase.rpc("note_refund_result", {
-      p_reference: input.reference,
+      p_reference: notedReference,
       p_amount: input.amountPesewas ?? null,
       p_ok: succeeded,
     });

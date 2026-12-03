@@ -21,6 +21,7 @@ export function DateChoice({
 }) {
   const [confirming, setConfirming] = useState(false);
   const [done, setDone] = useState<"keep" | "refund" | null>(null);
+  const [recorded, setRecorded] = useState(false);
   const [notice, setNotice] = useState("");
 
   async function choose(choice: "keep" | "refund") {
@@ -30,9 +31,10 @@ export function DateChoice({
     }
     const result = await chooseDateChange(ticketIds, choice);
     if (!result.ok) {
-      setNotice(result.error === "nothing_to_refund" ? "There is nothing to refund on this ticket." : "That choice could not be saved.");
+      setNotice(result.error === "nothing_to_refund" ? "There is nothing to refund on this ticket." : result.error === "choice_closed" ? "That choice is closed." : "That choice could not be saved.");
       return;
     }
+    setRecorded(Boolean(result.recorded));
     setDone(choice);
   }
 
@@ -50,7 +52,7 @@ export function DateChoice({
     return (
       <main className="screen">
         <h1>Refund requested</h1>
-        <p>{DATE_CHANGE_BUYER_MESSAGE}</p>
+        {recorded ? <p>{DATE_CHANGE_BUYER_MESSAGE}</p> : null}
       </main>
     );
   }
@@ -58,8 +60,16 @@ export function DateChoice({
   return (
     <main className="screen">
       <h1>Keep your ticket or get the ticket price back</h1>
-      <p>{DATE_CHANGE_BUYER_MESSAGE}</p>
-      <p>Do nothing and your ticket works on the new date. Fees are non-refundable.</p>
+      <p>You have 14 days to keep your ticket or ask for the ticket price back. Do nothing and your ticket works on the new date. Fees are non-refundable.</p>
+      {ticketIds.length > 0 ? (
+        <ul>
+          {ticketIds.map((id) => (
+            <li key={id} data-ticket-id={id}>
+              Your ticket
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {notice ? (
         <p role="status">{notice}</p>
       ) : null}

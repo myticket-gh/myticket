@@ -4,6 +4,12 @@ import { deliverTicketEmail } from "@/lib/tickets/mail";
 import { settleRefund } from "@/lib/payments/refund-retry";
 import { createClient } from "@/lib/supabase/server";
 
+type RefundSettle = {
+  refund_reference?: string;
+  payment_reference?: string;
+  amount_pesewas?: number;
+};
+
 type RpcResult = {
   ok?: boolean;
   error?: string;
@@ -13,7 +19,16 @@ type RpcResult = {
   refund_reference?: string;
   payment_reference?: string;
   amount_pesewas?: number;
+  refunds?: RefundSettle[];
 };
+
+/** A datetime-local value is the wall clock in Accra, which does not use daylight saving. */
+function asAccraTimestamp(value: string): string {
+  if (/[zZ]$|[+-]\d{2}:\d{2}$/.test(value)) return value;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return `${value}:00+00:00`;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(value)) return `${value}+00:00`;
+  return value;
+}
 
 export type DateChangeSummary = {
   ok: boolean;
@@ -71,8 +86,8 @@ export async function moveEventDate(input: {
     const { data, error } = await supabase.rpc("change_event_date", {
       p_event_id: input.eventId,
       p_code: input.code,
-      p_starts_at: input.startsAt,
-      p_ends_at: input.endsAt,
+      p_starts_at: asAccraTimestamp(input.startsAt),
+      p_ends_at: asAccraTimestamp(input.endsAt),
     });
     if (error) return { ok: false, error: "unavailable" };
     const result = readResult(data);
@@ -86,7 +101,7 @@ export async function moveEventDate(input: {
 export async function chooseDateChange(
   ticketIds: string[],
   choice: "keep" | "refund",
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; recorded?: boolean }> {
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("choose_date_change", {
@@ -95,15 +110,21 @@ export async function chooseDateChange(
     });
     if (error) return { ok: false, error: "unavailable" };
     const result = readResult(data);
-    if (result.ok && result.refund_reference?.startsWith("rf-") && result.payment_reference) {
+    const rows = Array.isArray(result.refunds)
+      ? result.refunds
+      : result.refund_reference
+        ? [result]
+        : [];
+    for (const row of rows) {
+      if (!row.refund_reference?.startsWith("rf-") || !row.payment_reference) continue;
       await settleRefund({
-        reference: result.payment_reference,
-        amountPesewas: result.amount_pesewas,
-        refundReference: result.refund_reference,
+        reference: row.payment_reference,
+        amountPesewas: row.amount_pesewas,
+        refundReference: row.refund_reference,
         reason: "date_change",
       });
     }
-    return { ok: Boolean(result.ok), error: result.error };
+    return { ok: Boolean(result.ok), error: result.error, recorded: rows.length > 0 };
   } catch {
     return { ok: false, error: "unavailable" };
   }
