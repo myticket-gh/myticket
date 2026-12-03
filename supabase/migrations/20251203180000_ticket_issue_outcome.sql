@@ -166,15 +166,16 @@ begin
     if v_id !~ '^[0-9a-fA-F-]{36}$' then
       return pg_catalog.jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
-    select * into v_order from public.orders where id = v_id::uuid;
+    select * into v_order from public.orders where id = v_id::uuid for update;
   elsif p_reference ~ '^[0-9a-fA-F-]{36}$' then
-    select * into v_order from public.orders where id = p_reference::uuid;
+    select * into v_order from public.orders where id = p_reference::uuid for update;
   else
     select o.* into v_order
       from public.payments as payment
       join public.orders as o on o.id = payment.order_id
      where payment.reference = p_reference
-     limit 1;
+     limit 1
+     for update of o;
   end if;
 
   if v_order.id is null or v_order.status is distinct from 'paid' then
@@ -198,7 +199,14 @@ begin
     return pg_catalog.jsonb_build_object('ok', true, 'outcome', v_order.outcome);
   end if;
 
-  update public.orders set outcome = 'issued' where id = v_order.id;
+  update public.orders
+     set outcome = 'issued'
+   where id = v_order.id
+     and status = 'paid'
+     and outcome in ('paid', 'issued');
+  if not found then
+    return pg_catalog.jsonb_build_object('ok', false, 'error', 'not_paid');
+  end if;
   return pg_catalog.jsonb_build_object('ok', true, 'outcome', 'issued');
 end;
 $$;

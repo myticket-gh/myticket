@@ -260,4 +260,83 @@ describe.skipIf(!ready)("ticket issue outcome database", () => {
     `;
     expect(after.outcome).toBe("issued");
   });
+
+  it("issues a full set when the order was already marked issued with zero tickets", async () => {
+    const { issueTickets } = await import("@/lib/tickets/issue");
+    const { reference, orderId } = await payOne("issue-db-already-issued-01");
+    await sql`update public.orders set status = 'paid', outcome = 'issued' where id = ${orderId}::uuid`;
+    const [before] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.tickets where order_id = ${orderId}::uuid
+    `;
+    expect(before.n).toBe(0);
+    const issued = await issueTickets(reference);
+    expect(issued.tickets).toHaveLength(1);
+    const [order] = await sql<{ outcome: string; n: number }[]>`
+      select o.outcome, (select count(*)::int from public.tickets t where t.order_id = o.id) as n
+      from public.orders o where o.id = ${orderId}::uuid
+    `;
+    expect(order.n).toBe(issued.tickets.length);
+    expect(order.outcome).toBe("issued");
+  });
+
+  it("does not set issued when a refund commits while the note is waiting on the order", async () => {
+    const { issueTickets } = await import("@/lib/tickets/issue");
+    const { reference, orderId } = await payOne("issue-db-refund-race-01");
+    const issued = await issueTickets(reference);
+    expect(issued.tickets).toHaveLength(1);
+
+    let releaseLock = () => undefined as void;
+    const locked = new Promise<void>((resolve) => {
+      releaseLock = resolve;
+    });
+    let commitRefund = () => undefined as void;
+    const refundReady = new Promise<void>((resolve) => {
+      commitRefund = resolve;
+    });
+    const refunded = sql.begin(async (tx) => {
+      await tx`select id from public.orders where id = ${orderId}::uuid for update`;
+      await tx`
+        update public.orders
+           set status = 'refunded', outcome = 'late_refund'
+         where id = ${orderId}::uuid
+      `;
+      releaseLock();
+      await refundReady;
+    });
+    await locked;
+
+    const noting = sql.begin(async (tx) => {
+      await tx.unsafe("set local role service_role");
+      return tx<{ result: { ok?: boolean; outcome?: string } }[]>`
+        select public.note_tickets_issued(${reference}) as result
+      `;
+    });
+    const deadline = Date.now() + 4_000;
+    let waiting = false;
+    while (Date.now() < deadline) {
+      const waits = await sql<{ n: number }[]>`
+        select count(*)::int as n
+        from pg_stat_activity
+        where wait_event_type = 'Lock'
+          and query like '%note_tickets_issued%'
+          and pid <> pg_backend_pid()
+      `;
+      if (waits[0]?.n) {
+        waiting = true;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    expect(waiting).toBe(true);
+    commitRefund();
+    await noting;
+    await refunded;
+
+    const [order] = await sql<{ status: string; outcome: string }[]>`
+      select status, outcome from public.orders where id = ${orderId}::uuid
+    `;
+    expect(order.status).toBe("refunded");
+    expect(order.outcome).not.toBe("issued");
+    expect(order.outcome).toBe("late_refund");
+  }, 20_000);
 });

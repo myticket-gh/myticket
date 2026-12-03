@@ -17,25 +17,67 @@ function sourceFiles(dir: string): string[] {
   return found;
 }
 
+function sliceBalanced(text: string, openIndex: number, open: string, close: string): string {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = openIndex; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === "\\") {
+        i += 1;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === "`") {
+      quote = ch;
+      continue;
+    }
+    if (ch === open) depth += 1;
+    else if (ch === close) {
+      depth -= 1;
+      if (depth === 0) return text.slice(openIndex + 1, i);
+    }
+  }
+  return text.slice(openIndex + 1);
+}
+
+/** The iterations value passed to each deriveBits call, or null when it is not `iterations: <expr>`. */
+function deriveBitsIterations(text: string): Array<string | null> {
+  const found: Array<string | null> = [];
+  const needle = "deriveBits(";
+  let from = 0;
+  while (from < text.length) {
+    const start = text.indexOf(needle, from);
+    if (start < 0) break;
+    const open = start + needle.length - 1;
+    const call = sliceBalanced(text, open, "(", ")");
+    const first = call.trimStart();
+    const body = first.startsWith("{") ? sliceBalanced(first, 0, "{", "}") : first.split(",")[0];
+    const match = body.match(/iterations\s*:\s*([^,}\n]+)/);
+    found.push(match ? match[1].trim() : null);
+    from = open + call.length + 1;
+  }
+  return found;
+}
+
 describe("backup hash on Workers", () => {
   it("keeps every PBKDF2 iteration count at or below 100000", () => {
     expect(BACKUP_KDF_ITERATIONS).toBeLessThanOrEqual(WORKERS_PBKDF2_CAP);
     const offenders: string[] = [];
     for (const file of sourceFiles(path.join(process.cwd(), "src"))) {
       const text = readFileSync(file, "utf8");
-      if (!text.includes("PBKDF2") && !text.includes("BACKUP_KDF_ITERATIONS")) continue;
-      for (const match of text.matchAll(/BACKUP_KDF_ITERATIONS\s*=\s*([0-9_]+)/g)) {
-        const value = Number(match[1].replaceAll("_", ""));
-        if (value > WORKERS_PBKDF2_CAP) offenders.push(`${file}: ${match[0]}`);
+      for (const match of text.matchAll(/BACKUP_KDF_ITERATIONS\s*=\s*([^;\n]+)/g)) {
+        const raw = match[1].trim();
+        const literal = /^[0-9][0-9_]*$/.test(raw) ? Number(raw.replaceAll("_", "")) : Number.NaN;
+        if (literal > WORKERS_PBKDF2_CAP || Number.isNaN(literal)) offenders.push(`${file}: ${match[0]}`);
       }
-      for (const match of text.matchAll(/iterations\s*[:=]\s*([0-9_]+)/g)) {
-        const value = Number(match[1].replaceAll("_", ""));
-        if (value > WORKERS_PBKDF2_CAP) offenders.push(`${file}: ${match[0]}`);
-      }
-      for (const match of text.matchAll(/\b([0-9][0-9_]{5,})\b/g)) {
-        const value = Number(match[1].replaceAll("_", ""));
-        if (value > WORKERS_PBKDF2_CAP) offenders.push(`${file}: ${match[1]}`);
-      }
+      deriveBitsIterations(text).forEach((iterations, index) => {
+        if (iterations !== "BACKUP_KDF_ITERATIONS") {
+          offenders.push(`${file}: deriveBits #${index + 1} iterations is ${iterations ?? "not the identifier"}`);
+        }
+      });
     }
     expect(offenders).toEqual([]);
   });
