@@ -62,6 +62,7 @@ const RPC_ARGS: Record<string, Array<[string, string]>> = {
     ["p_id", "uuid"],
     ["p_ok", "boolean"],
     ["p_owner", "text"],
+    ["p_error", "text"],
   ],
   queue_whatsapp_hold_warnings: [["p_now", "timestamptz"]],
   note_whatsapp_rate_limit: [["p_phone", "text"]],

@@ -212,7 +212,7 @@ export async function persistWhatsappOutbox(item: { reference: string; to: strin
 }
 
 export async function deliverRemoteWhatsappOutbox(
-  send: (to: string, body: string, message?: WaOutbound) => Promise<boolean>,
+  send: (to: string, body: string, message?: WaOutbound) => Promise<boolean | { ok: boolean; error?: string | null }>,
 ) {
   const supabase = service();
   if (!supabase) return;
@@ -234,15 +234,31 @@ export async function deliverRemoteWhatsappOutbox(
         : "";
     const allowed = new Set<string>(Object.values(WHATSAPP_TEMPLATES));
     let ok = false;
+    let error: string | null = null;
     if (id && to && body && allowed.has(template)) {
       try {
-        ok = await send(to, body, message ?? undefined);
-      } catch {
+        const result = await send(to, body, message ?? undefined);
+        if (typeof result === "boolean") {
+          ok = result;
+        } else {
+          ok = result.ok;
+          error = result.error ?? null;
+        }
+      } catch (caught) {
         ok = false;
+        const name = caught instanceof Error ? caught.name : "Error";
+        error = `send_exception ${name}`.slice(0, 200);
       }
+    } else if (id) {
+      error = "malformed_payload";
     }
     if (!id) continue;
-    const finished = await supabase.rpc("finish_whatsapp_outbox", { p_id: id, p_ok: ok, p_owner: owner });
+    const finished = await supabase.rpc("finish_whatsapp_outbox", {
+      p_id: id,
+      p_ok: ok,
+      p_owner: owner,
+      p_error: error,
+    });
     if (finished.error) throw new Error("whatsapp_outbox_finish_failed");
   }
 }

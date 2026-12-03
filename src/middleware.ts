@@ -64,7 +64,10 @@ export async function middleware(request: NextRequest) {
 
   if (request.nextUrl.pathname.startsWith("/admin")) {
     const localPreview = process.env.ENVIRONMENT === "local" && !process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (localPreview && request.nextUrl.pathname === "/admin/limits") {
+    if (
+      localPreview &&
+      (request.nextUrl.pathname === "/admin" || request.nextUrl.pathname === "/admin/limits")
+    ) {
       return NextResponse.next();
     }
 
