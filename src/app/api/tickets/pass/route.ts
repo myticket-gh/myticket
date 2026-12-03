@@ -26,6 +26,7 @@ export async function GET(request: Request) {
     if (message === "ticket_order_missing" || message === "ticket_not_paid") {
       return NextResponse.json({ found: false }, { status: 404 });
     }
+    console.error("ticket pass failed", err instanceof Error ? err.name : "Error");
     return NextResponse.json({ found: false }, { status: 503 });
   }
 }

@@ -217,7 +217,7 @@ describe.skipIf(!ready)("checkout database", () => {
       const [paid] = await sql<{ mark_order_paid: { result: string } }[]>`
         select public.mark_order_paid(${attempt.create_payment_attempt.reference}, 10964, 'GHS') as mark_order_paid
       `;
-      expect(paid.mark_order_paid.result).toBe("issued");
+      expect(paid.mark_order_paid.result).toBe("paid");
       const [replay] = await sql<{ mark_order_paid: { result: string } }[]>`
         select public.mark_order_paid(${attempt.create_payment_attempt.reference}, 10964, 'GHS') as mark_order_paid
       `;
@@ -308,7 +308,7 @@ describe.skipIf(!ready)("checkout database", () => {
           'GHS'
         ) as mark_order_paid
       `;
-      expect(paid[0].mark_order_paid.result).toBe("issued");
+      expect(paid[0].mark_order_paid.result).toBe("paid");
       const [uses] = await sql<{ uses: number }[]>`select uses from public.coupons where code = 'ONCE'`;
       expect(uses.uses).toBe(1);
     } finally {

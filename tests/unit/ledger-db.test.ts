@@ -140,7 +140,7 @@ moneyLedgerSuite(() => {
       const [paid] = await sql<{ mark_order_paid: { result: string } }[]>`
         select public.mark_order_paid(${attempt.create_payment_attempt.reference}, 10964, 'GHS') as mark_order_paid
       `;
-      expect(paid.mark_order_paid.result).toBe("issued");
+      expect(paid.mark_order_paid.result).toBe("paid");
 
       const [heldBalance] = await sql<{ held_pesewas: number }[]>`
         select private.event_held_balance_pesewas('66666666-6666-6666-6666-666666666666'::uuid) as held_pesewas

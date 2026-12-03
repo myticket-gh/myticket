@@ -14,14 +14,14 @@ export type BackupTicket = {
 
 const LOCK_MS = 5 * 60 * 1000;
 
-/** PBKDF2-SHA256. One guess measured about 75–100ms on this machine at 600,000 rounds. */
-export const BACKUP_KDF_ITERATIONS = 600_000;
+/** PBKDF2-SHA256. Hosted Workers reject more than 100,000 iterations. */
+export const BACKUP_KDF_ITERATIONS = 100_000;
 
 function raw(bytes: Uint8Array): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
 
-async function deriveBackup(token: string, code: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
+async function deriveBackup(token: string, code: string, salt: Uint8Array): Promise<Uint8Array> {
   const material = await crypto.subtle.importKey(
     "raw",
     raw(new TextEncoder().encode(`${token}\n${code.trim().toUpperCase()}`)),
@@ -29,12 +29,16 @@ async function deriveBackup(token: string, code: string, salt: Uint8Array, itera
     false,
     ["deriveBits"],
   );
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: raw(salt), iterations }, material, 256);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: raw(salt), iterations: BACKUP_KDF_ITERATIONS },
+    material,
+    256,
+  );
   return new Uint8Array(bits);
 }
 
 export async function backupCodeHash(token: string, code: string, salt = crypto.getRandomValues(new Uint8Array(16))): Promise<string> {
-  const digest = await deriveBackup(token, code, salt, BACKUP_KDF_ITERATIONS);
+  const digest = await deriveBackup(token, code, salt);
   const prefix = code.trim().toUpperCase().slice(0, 2);
   return `pbkdf2-sha256$${BACKUP_KDF_ITERATIONS}$${bytesToBase64Url(salt)}$${bytesToBase64Url(digest)}$${prefix}`;
 }
@@ -45,7 +49,7 @@ export async function backupMatches(stored: string, token: string, code: string)
   if (parts.length < 5) return false;
   const [name, rounds, saltText, digest, storedPrefix] = parts;
   if (name !== "pbkdf2-sha256" || Number(rounds) !== BACKUP_KDF_ITERATIONS || !saltText || !digest || !storedPrefix) return false;
-  const actual = bytesToBase64Url(await deriveBackup(token, code, base64UrlToBytes(saltText), BACKUP_KDF_ITERATIONS));
+  const actual = bytesToBase64Url(await deriveBackup(token, code, base64UrlToBytes(saltText)));
   return sameHash(actual, digest);
 }
 
