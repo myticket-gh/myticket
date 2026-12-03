@@ -58,6 +58,39 @@ async function resetAndMigrate(sql: postgres.Sql) {
   }
 }
 
+/** Same drop, roles, and auth stubs as resetAndMigrate, without installHostedPgcrypto. */
+async function resetWithoutHostedPgcrypto(sql: postgres.Sql) {
+  await sql.unsafe(`
+    drop schema if exists public cascade;
+    drop schema if exists private cascade;
+    drop schema if exists auth cascade;
+    drop schema if exists extensions cascade;
+    create schema public;
+    create schema auth;
+    grant all on schema public to postgres;
+    create table auth.users (
+      id uuid primary key,
+      email text,
+      raw_user_meta_data jsonb default '{}'::jsonb,
+      raw_app_meta_data jsonb default '{}'::jsonb
+    );
+    create or replace function auth.uid() returns uuid language sql stable as $fn$
+      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+    $fn$;
+    create or replace function auth.jwt() returns jsonb language sql stable as $jwt$
+      select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb;
+    $jwt$;
+  `);
+  await sql.unsafe(`
+    do $$ begin
+      if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+      if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+      if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
+    end $$;
+    grant anon, authenticated, service_role to postgres;
+  `);
+}
+
 function unqualifiedPgcryptoCalls(body: string): string[] {
   const code = body.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
   const hits: string[] = [];
@@ -164,5 +197,26 @@ suite(() => {
     const uuidUsers = rows.filter((row) => /\bgen_random_uuid\s*\(/.test(row.body)).map((row) => row.signature);
     expect(uuidUsers.length).toBeGreaterThan(0);
     expect(offenders.join("\n")).not.toContain("gen_random_uuid");
+  });
+
+  it("raises P0001 when the step-up migration finds pgcrypto outside extensions", async () => {
+    const guardFile = "20251203200000_stepup_extension_schema.sql";
+    await resetWithoutHostedPgcrypto(sql);
+    const dir = path.join(process.cwd(), "supabase/migrations");
+    const names = readdirSync(dir)
+      .filter((file) => file.endsWith(".sql"))
+      .sort();
+    expect(names).toContain(guardFile);
+    for (const name of names) {
+      const source = preprocess(name, readFileSync(path.join(dir, name), "utf8"));
+      if (name === guardFile) {
+        await expect(sql.unsafe(source)).rejects.toMatchObject({
+          code: "P0001",
+          message: expect.stringContaining("pgcrypto must be installed in schema extensions"),
+        });
+        return;
+      }
+      await sql.unsafe(source);
+    }
   });
 });
