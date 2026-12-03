@@ -32,16 +32,28 @@ export async function retryFailedRefunds(now = Date.now()) {
   if (isLocalPreview()) {
     let retried = 0;
     for (const job of memoryStore().refundRetries) {
-      if (job.status !== "failed" || job.nextTryAt > now) continue;
+      if (job.status !== "failed") continue;
+      const due = job.nextTryAt <= now;
+      // One look before the backoff, so an already-used reference is not left failed.
+      if (!due && job.probed) continue;
       retried += 1;
       try {
         const result = await refundTestCharge({ reference: job.reference, amountPesewas: job.amountPesewas }, secret);
+        if ("existing" in result && result.existing) {
+          job.status = "recorded";
+          job.nextTryAt = now;
+          continue;
+        }
         if (result.ok) {
           job.status = "sent";
           continue;
         }
       } catch {
         // The next attempt waits longer.
+      }
+      if (!due) {
+        job.probed = true;
+        continue;
       }
       job.tries += 1;
       job.nextTryAt = nextRefundTryAt(job.tries, now);
@@ -63,6 +75,10 @@ export async function retryFailedRefunds(now = Date.now()) {
     let ok = false;
     try {
       const result = await refundTestCharge({ reference, amountPesewas: amount, refundReference }, secret);
+      if ("existing" in result && result.existing) {
+        await supabase.rpc("note_refund_result", { p_reference: reference, p_amount: amount ?? null, p_ok: true });
+        continue;
+      }
       ok = result.ok;
     } catch {
       ok = false;

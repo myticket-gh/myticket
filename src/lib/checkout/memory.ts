@@ -223,9 +223,10 @@ class MemoryStore {
     reference: string;
     amountPesewas: number;
     reason: string;
-    status: "failed" | "sent";
+    status: "failed" | "sent" | "recorded";
     tries: number;
     nextTryAt: number;
+    probed?: boolean;
   }[] = [];
 
   private lock<T>(key: string, fn: () => T): Promise<T> {
