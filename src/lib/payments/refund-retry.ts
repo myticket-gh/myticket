@@ -13,22 +13,28 @@ export function refundChargeSucceeded(result: { ok: boolean; existing?: boolean 
   return result.ok || result.existing === true;
 }
 
-export async function stableRefundReference(paymentReference: string, explicit?: string | null): Promise<string> {
+export async function stableRefundReference(paymentReference: string, explicit?: string | null): Promise<string | null> {
   if (explicit?.startsWith("rf-")) return explicit;
   if (!isLocalPreview()) {
     const supabase = createServiceClient();
-    const looked = supabase ? await supabase.rpc("refund_reference_for_payment", { p_reference: paymentReference }) : null;
-    if (typeof looked?.data === "string" && looked.data.startsWith("rf-")) return looked.data;
+    if (!supabase) return null;
+    try {
+      const looked = await supabase.rpc("refund_reference_for_payment", { p_reference: paymentReference });
+      if (typeof looked?.data === "string" && looked.data.startsWith("rf-")) return looked.data;
+    } catch {
+      return null;
+    }
   }
-  return `rf-${paymentReference}`;
+  return null;
 }
 
 export async function chargeRefund(input: {
   reference: string;
   amountPesewas?: number;
   refundReference?: string | null;
-}): Promise<{ ok: boolean; existing: boolean; refundReference: string }> {
+}): Promise<{ ok: boolean; existing: boolean; refundReference: string | null }> {
   const refundReference = await stableRefundReference(input.reference, input.refundReference);
+  if (!refundReference) return { ok: false, existing: false, refundReference: null };
   const secret = process.env.PAYSTACK_SECRET_KEY;
   if (!secret) return { ok: false, existing: false, refundReference };
   try {
@@ -50,6 +56,10 @@ export async function settleRefund(input: {
 }): Promise<void> {
   if (!process.env.PAYSTACK_SECRET_KEY) return;
   const charged = await chargeRefund(input);
+  if (!charged.refundReference) {
+    await noteMissingRefundReference(input);
+    return;
+  }
   const succeeded = refundChargeSucceeded(charged);
   if (isLocalPreview()) {
     const job = memoryStore().refundRetries.find((item) => item.reference === input.reference && item.status === "failed");
@@ -65,10 +75,44 @@ export async function settleRefund(input: {
   const supabase = createServiceClient();
   if (!supabase) return;
   try {
+    const notedReference = charged.refundReference?.startsWith("rf-") ? charged.refundReference : input.reference;
+    await supabase.rpc("note_refund_result", {
+      p_reference: notedReference,
+      p_amount: input.amountPesewas ?? null,
+      p_ok: succeeded,
+    });
+  } catch {
+    return;
+  }
+}
+
+async function noteMissingRefundReference(input: { reference: string; amountPesewas?: number; reason?: string }) {
+  if (isLocalPreview()) {
+    const existing = memoryStore().refundRetries.find((job) => job.reference === input.reference);
+    if (existing) {
+      existing.status = "needs_attention";
+      existing.lastError = "missing_refund_reference";
+      return;
+    }
+    memoryStore().refundRetries.push({
+      reference: input.reference,
+      amountPesewas: input.amountPesewas ?? 0,
+      reason: input.reason ?? "refund",
+      status: "needs_attention",
+      tries: 0,
+      nextTryAt: Number.MAX_SAFE_INTEGER,
+      lastError: "missing_refund_reference",
+    });
+    return;
+  }
+  const supabase = createServiceClient();
+  if (!supabase) return;
+  try {
     await supabase.rpc("note_refund_result", {
       p_reference: input.reference,
       p_amount: input.amountPesewas ?? null,
-      p_ok: succeeded,
+      p_ok: false,
+      p_error: "missing_refund_reference",
     });
   } catch {
     return;

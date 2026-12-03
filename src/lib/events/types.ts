@@ -22,6 +22,8 @@ export type PublicEvent = {
   capBlocked: boolean;
   /** D-60. On unless the organiser turned WhatsApp sales off. */
   whatsappSales: boolean;
+  /** True after the owner has moved the date at least once. */
+  postponed?: boolean;
   tiers: PublicTier[];
 };
 

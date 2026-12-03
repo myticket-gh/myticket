@@ -176,49 +176,31 @@ describe("review round 2", () => {
     expect(init?.body.amount).not.toBe(1);
     const marked = await verifyAndMark(started.reference);
     expect(marked && "marked" in marked && marked.marked.result).toBe("amount_mismatch");
-    expect(calls.some((call) => call.url.includes("/refund"))).toBe(true);
+    expect(calls.some((call) => call.url.includes("/refund"))).toBe(false);
+    expect(memoryStore().refundRetries.find((job) => job.reference === started.reference)?.status).toBe("needs_attention");
   });
 
   it("records a failed Paystack refund and retries it later", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
-    vi.stubEnv("NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY", "pk_test_unit");
-    const held = await placeHold({
-      eventId: "e-highlife",
-      tierId: "t-100",
-      quantity: 1,
-      idempotencyKey: "refund-hold-key-001",
-      turnstileToken: "local-turnstile-ok",
-      remoteIp: null,
-    });
-    expect(held.ok).toBe(true);
-    if (!held.ok || typeof held.orderId !== "string") return;
-    paystackFetch(1, "https://checkout.paystack.com/refund-test");
-    const started = await startPayment({
-      orderId: held.orderId,
-      idempotencyKey: "refund-pay-key-0001",
-      channel: "card",
-      network: null,
-      name: "Ama Mensah",
-      phone: "0244123456",
-      email: "ama@example.test",
-      turnstileToken: "local-turnstile-ok",
-      remoteIp: null,
-    });
-    expect(started.ok).toBe(true);
-    if (!started.ok) return;
-    await verifyAndMark(started.reference);
-    const failed = memoryStore().refundRetries.filter((job) => job.reference === started.reference && job.status === "failed");
-    expect(failed).toHaveLength(1);
-    expect(failed[0].nextTryAt).toBeGreaterThan(Date.now());
-    const { retryFailedRefunds } = await import("@/lib/payments/refund-retry");
     vi.stubGlobal("fetch", async (url: string) => {
-      if (String(url).includes("/refund")) return new Response("{}", { status: 200 });
+      if (String(url).includes("/refund")) return new Response("{}", { status: 500 });
       return new Response("{}", { status: 200 });
     });
+    const { retryFailedRefunds, settleRefund } = await import("@/lib/payments/refund-retry");
+    await settleRefund({
+      reference: "mt_round2_retry",
+      amountPesewas: 2500,
+      refundReference: "rf-round2-retry",
+      reason: "amount_mismatch",
+    });
+    const failed = memoryStore().refundRetries.filter((job) => job.reference === "mt_round2_retry" && job.status === "failed");
+    expect(failed).toHaveLength(1);
+    expect(failed[0].nextTryAt).toBeGreaterThan(Date.now());
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 200 }));
     await retryFailedRefunds(failed[0].nextTryAt);
-    expect(memoryStore().refundRetries.find((job) => job.reference === started.reference)?.status).toBe("sent");
+    expect(memoryStore().refundRetries.find((job) => job.reference === "mt_round2_retry")?.status).toBe("sent");
   });
 
   it("documents the D-170 pack prices and the empty search_path helpers stay a forward migration", () => {

@@ -223,11 +223,12 @@ class MemoryStore {
     reference: string;
     amountPesewas: number;
     reason: string;
-    status: "failed" | "sent" | "recorded";
+    status: "failed" | "sent" | "recorded" | "needs_attention";
     tries: number;
     nextTryAt: number;
     probed?: boolean;
     refundReference?: string;
+    lastError?: string;
   }[] = [];
 
   private lock<T>(key: string, fn: () => T): Promise<T> {

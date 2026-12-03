@@ -41,7 +41,27 @@ describe("refund copy (D-169)", () => {
       }
     };
     walk(root);
-    const hits = files.filter((file) => readFileSync(file, "utf8").includes("1-5 working days"));
+    const banned = ["1-5 working days", "1–5 working days", "Refunds come out of your payouts"];
+    const hits = files.filter((file) => {
+      const source = readFileSync(file, "utf8");
+      return banned.some((phrase) => source.includes(phrase));
+    });
     expect(hits).toEqual([]);
+  });
+
+  it("promises 14 working days for a date-change refund and never a payout or card date", () => {
+    const text = (refundCopy as Record<string, string>).DATE_CHANGE_BUYER_MESSAGE ?? "";
+    expect(text).toContain("within 14 working days");
+    expect(text).toContain("Fees are non-refundable");
+    expect(text).not.toMatch(/1-5|1–5/);
+    expect(text.toLowerCase()).not.toContain("card");
+    expect(text.toLowerCase()).not.toContain("payout");
+  });
+
+  it("describes a date change as one refund for the shares chosen together", () => {
+    const spec = readFileSync(path.join(process.cwd(), "docs/SPEC.md"), "utf8");
+    const row = spec.split("\n").find((line) => line.includes("**Event date changes**")) ?? "";
+    expect(row).not.toContain("One refund per ticket");
+    expect(row).toContain("sum of their shares");
   });
 });

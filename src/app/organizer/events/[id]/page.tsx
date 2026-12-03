@@ -46,6 +46,8 @@ export default async function EventEditor({
         </section>
       ) : event.status === "published" ? (
         <p>
+          <Link href={`/organizer/events/${event.id}/date`}>Move to a new date</Link>
+          {" · "}
           <Link href={`/organizer/events/${event.id}/cancel`}>Cancel event</Link>
         </p>
       ) : null}
