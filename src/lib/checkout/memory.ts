@@ -572,7 +572,7 @@ class MemoryStore {
     if (heldByOthers + paid + order.quantity <= tier.quantity) {
       const late = !(hold && hold.status === "active" && hold.expiresAt > Date.now());
       order.status = "paid";
-      order.outcome = late ? "late_paid" : "issued";
+      order.outcome = late ? "late_paid" : "paid";
       payment.status = "verified";
       if (hold && hold.status === "active") hold.status = "converted";
       payment.result = order.outcome;

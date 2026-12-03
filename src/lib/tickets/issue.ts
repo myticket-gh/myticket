@@ -40,7 +40,20 @@ export async function issueTickets(reference: string): Promise<{ replay: boolean
   if (stored.length < people) throw new Error("ticket_issue_incomplete");
   const tickets = await Promise.all(stored.slice(0, people).map((row) => reveal(order, row)));
   await enqueueTicketEmail(order, tickets);
+  await noteTicketsIssued(order, stored.length);
   return { replay, tickets, order };
+}
+
+async function noteTicketsIssued(order: OrderSnap, count: number): Promise<void> {
+  if (count !== order.quantity * order.admitsCount) return;
+  if (isLocalPreview()) {
+    const row = memoryStore().orders.find((item) => item.id === order.orderId);
+    if (!row || row.status !== "paid") return;
+    if (row.outcome === "paid" || row.outcome === "issued") row.outcome = "issued";
+    return;
+  }
+  const noted = await ticketRpc<{ ok?: boolean }>("note_tickets_issued", { p_reference: order.reference });
+  if (noted?.ok !== true) throw new Error("ticket_issue_incomplete");
 }
 
 async function fillTickets(order: OrderSnap, existing: StoredTicket[], people: number): Promise<StoredTicket[]> {

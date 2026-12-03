@@ -243,10 +243,7 @@ export async function simulateLocalPayment(reference: string) {
   const current = memoryStore().status(reference);
   if (!current?.payment) return { ok: false as const, error: "not_found" };
   const marked = memoryStore().markPaid(reference, current.payment.amountPesewas, "GHS");
-  if (marked.ok && (marked.result === "issued" || marked.result === "late_paid" || marked.result === "duplicate_noop")) {
-    await issueTickets(reference);
-    await queueWhatsappTicket(reference);
-  }
+  if (await issueIfPaid(reference, marked)) await queueWhatsappTicket(reference);
   return marked;
 }
 
@@ -377,28 +374,36 @@ export async function paymentStatus(reference: string, alreadyVerified = false):
   };
 }
 
-type Marked = { ok: boolean; result: string; refund_pesewas?: number };
+type Marked = { ok: boolean; result: string; refund_pesewas?: number; ticketsIssued?: boolean };
 
 export async function markPaidFromVerify(reference: string, amount: number, currency: string): Promise<Marked> {
   if (isLocalPreview()) {
     const pack = memoryStore().markPackPaid(reference, amount, currency);
     if (pack) return pack;
     const marked = memoryStore().markPaid(reference, amount, currency) as Marked;
-    await issueIfPaid(reference, marked);
+    marked.ticketsIssued = await issueIfPaid(reference, marked);
     return marked;
   }
   if (reference.startsWith("pk_")) {
     return row(await rpc("mark_pack_paid", { p_reference: reference, p_amount: amount, p_currency: currency })) as Marked;
   }
   const marked = row(await rpc("mark_order_paid", { p_reference: reference, p_amount: amount, p_currency: currency })) as Marked;
-  await issueIfPaid(reference, marked);
+  marked.ticketsIssued = await issueIfPaid(reference, marked);
   return marked;
 }
 
-async function issueIfPaid(reference: string, marked: Marked) {
-  if (!marked.ok) return;
-  if (marked.result !== "issued" && marked.result !== "late_paid" && marked.result !== "duplicate_noop") return;
-  await issueTickets(reference);
+async function issueIfPaid(reference: string, marked: Marked): Promise<boolean> {
+  if (!marked.ok) return false;
+  if (marked.result !== "paid" && marked.result !== "issued" && marked.result !== "late_paid" && marked.result !== "duplicate_noop") {
+    return false;
+  }
+  try {
+    await issueTickets(reference);
+    return true;
+  } catch (err) {
+    console.error("ticket issue failed", err instanceof Error ? err.name : "Error");
+    return false;
+  }
 }
 
 export async function startPackPurchase(input: {
@@ -526,9 +531,7 @@ export async function verifyAndMark(reference: string) {
   if (!verified.ok) return verified;
   const marked = await markPaidFromVerify(verified.reference, verified.amountPesewas, verified.currency);
   await refundRecordedCharge(verified.reference, marked);
-  if (marked.ok && (marked.result === "issued" || marked.result === "late_paid" || marked.result === "duplicate_noop")) {
-    await queueWhatsappTicket(verified.reference);
-  }
+  if (marked.ticketsIssued) await queueWhatsappTicket(verified.reference);
   return { verified, marked };
 }
 

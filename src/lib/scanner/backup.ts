@@ -14,8 +14,8 @@ export type BackupTicket = {
 
 const LOCK_MS = 5 * 60 * 1000;
 
-/** PBKDF2-SHA256. One guess measured about 75–100ms on this machine at 600,000 rounds. */
-export const BACKUP_KDF_ITERATIONS = 600_000;
+/** PBKDF2-SHA256. Hosted Workers reject more than 100,000 iterations. */
+export const BACKUP_KDF_ITERATIONS = 100_000;
 
 function raw(bytes: Uint8Array): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;

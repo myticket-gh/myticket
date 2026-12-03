@@ -35,6 +35,7 @@ const RPC: Record<string, Array<[string, string]>> = {
     ["p_token", "text"],
     ["p_hash", "text"],
   ],
+  note_tickets_issued: [["p_reference", "text"]],
 };
 
 async function callRpc(name: string, args: Record<string, unknown>) {
@@ -195,7 +196,7 @@ describe.skipIf(!ready)("ticket database", () => {
     const [paid] = await sql<{ mark_order_paid: { result: string } }[]>`
       select public.mark_order_paid(${attempt.create_payment_attempt.reference}, ${quoted.buyer}, 'GHS') as mark_order_paid
     `;
-    expect(paid.mark_order_paid.result).toBe("issued");
+    expect(paid.mark_order_paid.result).toBe("paid");
 
     const reference = attempt.create_payment_attempt.reference;
     const first = await issueTickets(reference);

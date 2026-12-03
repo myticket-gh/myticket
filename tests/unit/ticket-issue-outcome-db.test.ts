@@ -34,6 +34,7 @@ const RPC: Record<string, Array<[string, string]>> = {
     ["p_token", "text"],
     ["p_hash", "text"],
   ],
+  note_tickets_issued: [["p_reference", "text"]],
 };
 
 async function callRpc(name: string, args: Record<string, unknown>) {
