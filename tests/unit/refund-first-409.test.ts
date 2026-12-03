@@ -4,7 +4,7 @@ import { POST } from "@/app/api/paystack/webhook/route";
 import { memoryStore } from "@/lib/checkout/memory";
 import { placeHold, startPayment, verifyAndMark } from "@/lib/checkout/server";
 import { paystackSignature } from "@/lib/payments/paystack";
-import { listFailedRefunds, retryFailedRefunds } from "@/lib/payments/refund-retry";
+import { listFailedRefunds, retryFailedRefunds, settleRefund } from "@/lib/payments/refund-retry";
 
 const secret = "sk_test_unit_placeholder";
 const rpc = vi.hoisted(() => vi.fn());
@@ -79,7 +79,7 @@ describe("the first refund call", () => {
     expect(noted.some((call) => call[1]?.p_ok === true)).toBe(true);
   });
 
-  it("does not store a Paystack 409 on the checkout server's first refund as failed", async () => {
+  it("does not invent a Paystack refund when the checkout server has no rf- reference", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
@@ -109,45 +109,27 @@ describe("the first refund call", () => {
     expect(started.ok).toBe(true);
     if (!started.ok) return;
     await verifyAndMark(started.reference);
-    expect(bodies[0]?.reference).toBe(`rf-${started.reference}`);
+    expect(bodies).toEqual([]);
     const failed = await listFailedRefunds();
     expect(failed.some((job) => job.reference === started.reference)).toBe(false);
+    expect(memoryStore().refundRetries.find((job) => job.reference === started.reference)?.status).toBe("needs_attention");
   });
 
   it("sends the same rf- reference on the first call that a later retry sends", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
-    vi.stubEnv("NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY", "pk_test_unit");
-    const held = await placeHold({
-      eventId: "e-highlife",
-      tierId: "t-100",
-      quantity: 1,
-      idempotencyKey: "first-ref-hold-0001",
-      turnstileToken: "local-turnstile-ok",
-      remoteIp: null,
-    });
-    expect(held.ok).toBe(true);
-    if (!held.ok || typeof held.orderId !== "string") return;
     const bodies = refundBodies(500);
-    const started = await startPayment({
-      orderId: held.orderId,
-      idempotencyKey: "first-ref-pay-00001",
-      channel: "card",
-      network: null,
-      name: "Ama Mensah",
-      phone: "0244123456",
-      email: "ama@example.test",
-      turnstileToken: "local-turnstile-ok",
-      remoteIp: null,
+    await settleRefund({
+      reference: "mt_stable_retry",
+      amountPesewas: 2500,
+      refundReference: "rf-stable-row",
+      reason: "late_refund",
     });
-    expect(started.ok).toBe(true);
-    if (!started.ok) return;
-    await verifyAndMark(started.reference);
-    const job = memoryStore().refundRetries.find((item) => item.reference === started.reference && item.status === "failed");
-    expect(job).toBeTruthy();
+    const job = memoryStore().refundRetries.find((item) => item.reference === "mt_stable_retry" && item.status === "failed");
+    expect(job?.refundReference).toBe("rf-stable-row");
     await retryFailedRefunds(job?.nextTryAt);
-    expect(bodies[0]?.reference).toMatch(/^rf-/);
+    expect(bodies[0]?.reference).toBe("rf-stable-row");
     expect(bodies[1]?.reference).toBe(bodies[0]?.reference);
   });
 });

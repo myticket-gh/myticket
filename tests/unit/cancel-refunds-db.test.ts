@@ -520,6 +520,18 @@ suite(() => {
       expect(failed.note_refund_result.status).toBe("failed");
       const [stored] = await sql<{ status: string }[]>`select status from public.refunds where id = ${refund.id}::uuid`;
       expect(stored.status).toBe("failed");
+      const [attention] = await sql<{ note_refund_result: { status?: string } }[]>`
+        select public.note_refund_result(${paid.reference}, 1000, false, 'missing_refund_reference') as note_refund_result
+      `;
+      expect(attention.note_refund_result.status).toBe("needs_attention");
+      const [storedAttention] = await sql<{ status: string; last_error: string | null; next_try_at: Date | null }[]>`
+        select status, last_error, next_try_at from public.refunds where id = ${refund.id}::uuid
+      `;
+      expect(storedAttention.status).toBe("needs_attention");
+      expect(storedAttention.last_error).toBe("missing_refund_reference");
+      expect(storedAttention.next_try_at).toBeNull();
+      const dueAttention = await sql<{ reference: string }[]>`select reference from public.list_due_refunds()`;
+      expect(dueAttention.map((row) => row.reference)).not.toContain(paid.reference);
     } finally {
       await sql.end({ timeout: 2 });
     }

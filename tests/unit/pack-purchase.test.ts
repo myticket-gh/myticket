@@ -91,7 +91,8 @@ describe("pack purchase", () => {
     const mismatch = await verifyAndMark(started.reference);
     expect(mismatch && "marked" in mismatch && mismatch.marked.result).toBe("amount_mismatch");
     expect(packTickets("e-highlife")).toBe(0);
-    expect(bodies.some((call) => call.url.includes("/refund"))).toBe(true);
+    expect(bodies.some((call) => call.url.includes("/refund"))).toBe(false);
+    expect(memoryStore().refundRetries.find((job) => job.reference === started.reference)?.status).toBe("needs_attention");
 
     vi.stubGlobal("fetch", async (url: string) => {
       if (String(url).includes("/refund")) return new Response("{}", { status: 200 });

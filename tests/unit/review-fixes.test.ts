@@ -55,7 +55,7 @@ describe("review fixes", () => {
     );
   });
 
-  it("refunds when the verified card amount is not the stored hold", async () => {
+  it("does not send Paystack when a mismatched local charge has no rf- reference", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
@@ -90,8 +90,9 @@ describe("review fixes", () => {
     );
     const marked = await verifyAndMark(payment.reference);
     expect(marked && "marked" in marked && marked.marked.result).toBe("amount_mismatch");
-    expect(urls.some((url) => url.includes("/refund"))).toBe(true);
+    expect(urls.some((url) => url.includes("/refund"))).toBe(false);
     expect(urls.some((url) => url.includes(payment.reference))).toBe(true);
+    expect(memoryStore().refundRetries.find((job) => job.reference === payment.reference)?.status).toBe("needs_attention");
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });

@@ -22,12 +22,17 @@ describe("an already-used refund reference", () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    recordRefundFailure("mt_409_once", 2500, "event_cancelled");
+    recordRefundFailure("mt_409_once", 2500, "event_cancelled", Date.now(), "rf-already-used");
+    const bodies: Record<string, unknown>[] = [];
     vi.stubGlobal(
       "fetch",
-      (async () => new Response(JSON.stringify({ message: "Duplicate reference" }), { status: 409 })) as typeof fetch,
+      (async (_url: string, init?: RequestInit) => {
+        bodies.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+        return new Response(JSON.stringify({ message: "Duplicate reference" }), { status: 409 });
+      }) as typeof fetch,
     );
     await retryFailedRefunds();
+    expect(bodies[0]).toMatchObject({ reference: "rf-already-used" });
     const failed = await listFailedRefunds();
     expect(failed.some((job) => job.reference === "mt_409_once")).toBe(false);
   });
