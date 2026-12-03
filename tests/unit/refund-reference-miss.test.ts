@@ -115,7 +115,7 @@ describe("a missing refund reference", () => {
       reason: "late_refund",
     });
     expect(bodies[0]).toMatchObject({ transaction: "mt_explicit", reference: "rf-explicit-1" });
-    expect(notedResults()).toEqual([expect.objectContaining({ p_reference: "mt_explicit", p_ok: true })]);
+    expect(notedResults()).toEqual([expect.objectContaining({ p_reference: "rf-explicit-1", p_ok: true })]);
     expect(notedResults().some((row) => row?.p_ok === false)).toBe(false);
   });
 
@@ -128,7 +128,7 @@ describe("a missing refund reference", () => {
     const bodies = captureRefunds(409);
     await settleRefund({ reference: "mt_looked", amountPesewas: 2500, reason: "duplicate_refund" });
     expect(bodies[0]).toMatchObject({ transaction: "mt_looked", reference: "rf-looked-up-1" });
-    expect(notedResults().some((row) => row?.p_ok === true)).toBe(true);
+    expect(notedResults()).toEqual([expect.objectContaining({ p_reference: "rf-looked-up-1", p_ok: true })]);
     expect(notedResults().some((row) => row?.p_ok === false)).toBe(false);
   });
 

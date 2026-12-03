@@ -57,4 +57,11 @@ describe("refund copy (D-169)", () => {
     expect(text.toLowerCase()).not.toContain("card");
     expect(text.toLowerCase()).not.toContain("payout");
   });
+
+  it("describes a date change as one refund for the shares chosen together", () => {
+    const spec = readFileSync(path.join(process.cwd(), "docs/SPEC.md"), "utf8");
+    const row = spec.split("\n").find((line) => line.includes("**Event date changes**")) ?? "";
+    expect(row).not.toContain("One refund per ticket");
+    expect(row).toContain("sum of their shares");
+  });
 });

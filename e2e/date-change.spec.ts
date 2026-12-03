@@ -21,7 +21,12 @@ test.describe("date change screens", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/preview/date-change?left=0");
     await expect(page.getByRole("heading", { level: 1, name: "No date changes left" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Cancel event" })).toBeVisible();
+    const cancel = page.getByRole("link", { name: "Cancel event" });
+    const back = page.getByRole("link", { name: "Back" });
+    await expect(cancel).toBeVisible();
+    await expect(back).toBeVisible();
+    expect((await cancel.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect((await back.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     await expect(page.getByText("out of your payouts")).toHaveCount(0);
   });
 
@@ -32,7 +37,8 @@ test.describe("date change screens", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Keep your ticket or get the ticket price back" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Keep my ticket" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Refund this ticket" })).toBeVisible();
-    await expect(page.getByText(/within 14 working days/)).toBeVisible();
+    await expect(page.getByText(/within 14 working days/)).toHaveCount(0);
+    await expect(page.getByText(/14 days/)).toBeVisible();
     await expect(page.getByText("1-5 working days")).toHaveCount(0);
     await expect(page.getByText(/card/i)).toHaveCount(0);
   });

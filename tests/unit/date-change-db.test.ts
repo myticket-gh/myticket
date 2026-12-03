@@ -33,6 +33,8 @@ type JsonResult = {
   refund_id?: string;
   refund_reference?: string;
   already?: boolean;
+  ticket_ids?: string[];
+  refunds?: Array<{ refund_reference?: string; payment_reference?: string; amount_pesewas?: number }>;
 };
 
 function preprocess(name: string, source: string): string {
@@ -443,9 +445,10 @@ suite(() => {
       where template_id = 'event_date_changed_organiser'
     `;
     expect(buyerMail.n).toBe(1);
-    expect(whatsapp.n).toBe(1);
+    expect(whatsapp.n).toBe(0);
     expect(organiser.n).toBe(1);
-    expect(buyerMail.text).toContain("within 14 working days");
+    expect(buyerMail.text).toContain("14 days");
+    expect(buyerMail.text).not.toContain("working days");
     expect(buyerMail.text).toContain("Fees are non-refundable");
     expect(buyerMail.text).not.toMatch(/1-5 working days|1–5 working days/);
     expect(buyerMail.text.toLowerCase()).not.toContain("card");
@@ -950,5 +953,194 @@ suite(() => {
     });
     expect(inserted.ok).toBe(false);
     expect(await choiceStatus(sql, paid.tickets[0].id)).toBe("pending");
+  });
+
+  it("does not refund after the window closes", async () => {
+    await prepare(sql);
+    const eventId = "29292929-2929-4292-8292-292929292929";
+    const tier = await addEvent(sql, eventId, "date-window-closed", 1000);
+    const paid = await paidTickets(sql, eventId, tier, 1000, 1, "+233240000029");
+    await issueCode(sql, eventId);
+    const start = future(20);
+    expect(await changeDate(sql, USER_A, eventId, CODE, start, new Date(start.getTime() + 3_600_000))).toMatchObject({ ok: true });
+    await sql`update public.date_changes set window_closes_at = now() - interval '1 minute' where event_id = ${eventId}::uuid`;
+    await closeWindows(sql);
+    const refunded = await choose(sql, USER_BUYER, [paid.tickets[0].id], "refund");
+    expect(refunded).toMatchObject({ ok: false, error: "choice_closed" });
+    const [ticket] = await sql<{ voided_at: Date | null }[]>`
+      select voided_at from public.tickets where id = ${paid.tickets[0].id}::uuid
+    `;
+    const [refunds] = await sql<{ n: number }[]>`select count(*)::int as n from public.refunds`;
+    expect(ticket.voided_at).toBeNull();
+    expect(refunds.n).toBe(0);
+  });
+
+  it("does not refund a ticket the buyer already kept while the window is open", async () => {
+    await prepare(sql);
+    const eventId = "2a2a2a2a-2a2a-42a2-82a2-2a2a2a2a2a2a";
+    const tier = await addEvent(sql, eventId, "date-kept-refund", 1000);
+    const paid = await paidTickets(sql, eventId, tier, 1000, 1, "+23324000002b");
+    await issueCode(sql, eventId);
+    const start = future(20);
+    expect(await changeDate(sql, USER_A, eventId, CODE, start, new Date(start.getTime() + 3_600_000))).toMatchObject({ ok: true });
+    expect(await choose(sql, USER_BUYER, [paid.tickets[0].id], "keep")).toMatchObject({ ok: true });
+    const refunded = await choose(sql, USER_BUYER, [paid.tickets[0].id], "refund");
+    expect(refunded).toMatchObject({ ok: false, error: "choice_closed" });
+    const [ticket] = await sql<{ voided_at: Date | null }[]>`
+      select voided_at from public.tickets where id = ${paid.tickets[0].id}::uuid
+    `;
+    const [refunds] = await sql<{ n: number }[]>`select count(*)::int as n from public.refunds`;
+    expect(ticket.voided_at).toBeNull();
+    expect(refunds.n).toBe(0);
+  });
+
+  it("puts the new Accra time and the choice link in the buyer email", async () => {
+    await prepare(sql);
+    const eventId = "2b2b2b2b-2b2b-42b2-82b2-2b2b2b2b2b2b";
+    const tier = await addEvent(sql, eventId, "date-mail-link", 1000);
+    const paid = await paidTickets(sql, eventId, tier, 1000, 1, "+23324000002c");
+    await issueCode(sql, eventId);
+    const start = future(21);
+    const end = new Date(start.getTime() + 3_600_000);
+    expect(await changeDate(sql, USER_A, eventId, CODE, start, end)).toMatchObject({ ok: true });
+    const [label] = await sql<{ label: string }[]>`
+      select to_char(${start}::timestamptz at time zone 'Africa/Accra', 'YYYY-MM-DD HH24:MI') as label
+    `;
+    const [mail] = await sql<{ text: string }[]>`
+      select coalesce(payload->>'text', '') as text
+      from public.outbox_messages
+      where template_id = 'event_date_changed' and channel = 'email'
+    `;
+    expect(mail.text).toContain(label.label);
+    expect(mail.text).toContain("Africa/Accra");
+    expect(mail.text).toContain(`/c/${paid.reference}/date-change`);
+    expect(mail.text).not.toContain("working days");
+  });
+
+  it("returns the signed-in buyer's live pending tickets for that payment", async () => {
+    await prepare(sql);
+    const eventId = "2c2c2c2c-2c2c-42c2-82c2-2c2c2c2c2c2c";
+    const tier = await addEvent(sql, eventId, "date-buyer-page", 1000);
+    const paid = await paidTickets(sql, eventId, tier, 1000, 1, "+23324000002d");
+    await issueCode(sql, eventId);
+    const start = future(22);
+    expect(await changeDate(sql, USER_A, eventId, CODE, start, new Date(start.getTime() + 3_600_000))).toMatchObject({ ok: true });
+    const loaded = await callJson(sql, USER_BUYER, "authenticated", async (tx) => {
+      const [row] = await tx<{ result: JsonResult }[]>`
+        select public.buyer_date_change_tickets(${paid.reference}) as result
+      `;
+      return row?.result ?? { ok: false, error: "empty" };
+    });
+    expect(loaded.ok).toBe(true);
+    expect(loaded.ticket_ids ?? []).toContain(paid.tickets[0].id);
+    const other = await callJson(sql, USER_B, "authenticated", async (tx) => {
+      const [row] = await tx<{ result: JsonResult }[]>`
+        select public.buyer_date_change_tickets(${paid.reference}) as result
+      `;
+      return row?.result ?? { ok: false, error: "empty" };
+    });
+    expect(other.ticket_ids ?? []).not.toContain(paid.tickets[0].id);
+  });
+
+  it("updates only the refund whose rf- reference was noted", async () => {
+    await prepare(sql);
+    const eventId = "2d2d2d2d-2d2d-42d2-82d2-2d2d2d2d2d2d";
+    const tier = await addEvent(sql, eventId, "date-note-target", 1000);
+    const paid = await paidTickets(sql, eventId, tier, 1000, 1, "+23324000002e");
+    const [payment] = await sql<{ id: string }[]>`select id from public.payments where reference = ${paid.reference}`;
+    const [older] = await sql<{ id: string; refund_reference: string }[]>`
+      insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status, created_at)
+      values (${paid.orderId}::uuid, ${payment.id}::uuid, 400, false, 'date_change', 'recorded', now() - interval '2 minutes')
+      returning id, refund_reference
+    `;
+    const [newer] = await sql<{ id: string; refund_reference: string }[]>`
+      insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status, created_at)
+      values (${paid.orderId}::uuid, ${payment.id}::uuid, 400, false, 'date_change', 'recorded', now())
+      returning id, refund_reference
+    `;
+    await callJson(sql, null, "service_role", async (tx) => {
+      const [row] = await tx<{ result: JsonResult }[]>`
+        select public.note_refund_result(${older.refund_reference}, 400, true) as result
+      `;
+      return row?.result ?? { ok: false };
+    });
+    const rows = await sql<{ id: string; status: string }[]>`
+      select id, status from public.refunds where id in (${older.id}::uuid, ${newer.id}::uuid)
+    `;
+    expect(rows.find((row) => row.id === older.id)?.status).toBe("sent");
+    expect(rows.find((row) => row.id === newer.id)?.status).toBe("recorded");
+  });
+
+  it("does not treat an earlier date as a replay of the current date", async () => {
+    await prepare(sql);
+    const eventId = "2e2e2e2e-2e2e-42e2-82e2-2e2e2e2e2e2e";
+    await addEvent(sql, eventId, "date-replay-old", 1000);
+    const first = future(18);
+    const second = future(36);
+    await issueCode(sql, eventId);
+    expect(await changeDate(sql, USER_A, eventId, CODE, first, new Date(first.getTime() + 3_600_000))).toMatchObject({ ok: true });
+    await issueCode(sql, eventId);
+    expect(await changeDate(sql, USER_A, eventId, CODE, second, new Date(second.getTime() + 3_600_000))).toMatchObject({ ok: true });
+    const replay = await changeDate(sql, USER_A, eventId, "", first, new Date(first.getTime() + 3_600_000));
+    expect(replay.ok).toBe(false);
+    expect(["no_changes_left", "bad_code"]).toContain(replay.error);
+    expect(await changeCount(sql, eventId)).toBe(2);
+    const [event] = await sql<{ starts_at: Date }[]>`select starts_at from public.events where id = ${eventId}::uuid`;
+    expect(Math.abs(new Date(event.starts_at).getTime() - second.getTime())).toBeLessThan(2000);
+  });
+
+  it("returns both refunds when two orders are chosen together", async () => {
+    await prepare(sql);
+    const eventId = "2f2f2f2f-2f2f-42f2-82f2-2f2f2f2f2f2f";
+    const tier = await addEvent(sql, eventId, "date-two-orders", 1000);
+    const first = await paidTickets(sql, eventId, tier, 1000, 1, "+23324000002f");
+    const second = await paidTickets(sql, eventId, tier, 1000, 1, "+233240000030");
+    await issueCode(sql, eventId);
+    const start = future(19);
+    expect(await changeDate(sql, USER_A, eventId, CODE, start, new Date(start.getTime() + 3_600_000))).toMatchObject({ ok: true });
+    const chosen = await choose(sql, USER_BUYER, [first.tickets[0].id, second.tickets[0].id], "refund");
+    expect(chosen.ok).toBe(true);
+    const refs = (chosen.refunds ?? []).map((row) => row.refund_reference);
+    expect(refs).toHaveLength(2);
+    expect(new Set(refs).size).toBe(2);
+    expect(refs.every((ref) => ref?.startsWith("rf-"))).toBe(true);
+  });
+
+  it("keeps anon off the new choice functions and the refund cap", async () => {
+    await prepare(sql);
+    const [row] = await sql<{
+      choose: boolean;
+      summary: boolean;
+      cap: boolean;
+      request_code: boolean;
+      change: boolean;
+      flag: boolean;
+      cancel: boolean;
+    }[]>`
+      select
+        has_function_privilege('anon', 'public.choose_date_change(uuid[], text)', 'execute') as choose,
+        has_function_privilege('anon', 'public.date_change_summary(uuid)', 'execute') as summary,
+        has_function_privilege('anon', 'private.guard_ticket_refund_cap()', 'execute') as cap,
+        has_function_privilege('anon', 'public.request_date_change_code(uuid)', 'execute') as request_code,
+        has_function_privilege('anon', 'public.change_event_date(uuid, text, timestamptz, timestamptz)', 'execute') as change,
+        has_function_privilege('anon', 'public.event_has_date_change(uuid)', 'execute') as flag,
+        has_function_privilege('anon', 'public.cancel_event(uuid)', 'execute') as cancel
+    `;
+    expect(row.choose).toBe(false);
+    expect(row.summary).toBe(false);
+    expect(row.cap).toBe(false);
+    expect(row.request_code).toBe(true);
+    expect(row.change).toBe(true);
+    expect(row.flag).toBe(true);
+    expect(row.cancel).toBe(true);
+  });
+
+  it("draws the date-change email code from gen_random_bytes", async () => {
+    await prepare(sql);
+    const [row] = await sql<{ def: string }[]>`
+      select pg_get_functiondef('public.request_date_change_code(uuid)'::regprocedure) as def
+    `;
+    expect(row.def).toContain("gen_random_bytes");
+    expect(row.def).not.toMatch(/pg_catalog\.random\s*\(|[^a-z_]random\s*\(/);
   });
 });
