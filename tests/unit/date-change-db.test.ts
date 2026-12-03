@@ -964,9 +964,10 @@ suite(() => {
     const start = future(20);
     expect(await changeDate(sql, USER_A, eventId, CODE, start, new Date(start.getTime() + 3_600_000))).toMatchObject({ ok: true });
     await sql`update public.date_changes set window_closes_at = now() - interval '1 minute' where event_id = ${eventId}::uuid`;
-    await closeWindows(sql);
+    expect(await choiceStatus(sql, paid.tickets[0].id)).toBe("pending");
     const refunded = await choose(sql, USER_BUYER, [paid.tickets[0].id], "refund");
     expect(refunded).toMatchObject({ ok: false, error: "choice_closed" });
+    expect(await choiceStatus(sql, paid.tickets[0].id)).toBe("pending");
     const [ticket] = await sql<{ voided_at: Date | null }[]>`
       select voided_at from public.tickets where id = ${paid.tickets[0].id}::uuid
     `;
@@ -1042,6 +1043,28 @@ suite(() => {
     expect(other.ticket_ids ?? []).not.toContain(paid.tickets[0].id);
   });
 
+  it("lists a ticket once after a second date change when the buyer has not chosen", async () => {
+    await prepare(sql);
+    const eventId = "32323232-3232-4323-8323-323232323232";
+    const tier = await addEvent(sql, eventId, "date-buyer-once", 1000);
+    const paid = await paidTickets(sql, eventId, tier, 1000, 1, "+233240000032");
+    await issueCode(sql, eventId);
+    const first = future(23);
+    expect(await changeDate(sql, USER_A, eventId, CODE, first, new Date(first.getTime() + 3_600_000))).toMatchObject({ ok: true });
+    expect(await choiceStatus(sql, paid.tickets[0].id)).toBe("pending");
+    await issueCode(sql, eventId);
+    const second = future(40);
+    expect(await changeDate(sql, USER_A, eventId, CODE, second, new Date(second.getTime() + 3_600_000))).toMatchObject({ ok: true });
+    const loaded = await callJson(sql, USER_BUYER, "authenticated", async (tx) => {
+      const [row] = await tx<{ result: JsonResult }[]>`
+        select public.buyer_date_change_tickets(${paid.reference}) as result
+      `;
+      return row?.result ?? { ok: false, error: "empty" };
+    });
+    const ids = (loaded.ticket_ids ?? []).filter((id) => id === paid.tickets[0].id);
+    expect(ids).toHaveLength(1);
+  });
+
   it("updates only the refund whose rf- reference was noted", async () => {
     await prepare(sql);
     const eventId = "2d2d2d2d-2d2d-42d2-82d2-2d2d2d2d2d2d";
@@ -1069,6 +1092,33 @@ suite(() => {
     `;
     expect(rows.find((row) => row.id === older.id)?.status).toBe("sent");
     expect(rows.find((row) => row.id === newer.id)?.status).toBe("recorded");
+  });
+
+  it("does not update any refund when a payment reference matches more than one", async () => {
+    await prepare(sql);
+    const eventId = "31313131-3131-4313-8313-313131313131";
+    const tier = await addEvent(sql, eventId, "date-note-ambiguous", 1000);
+    const paid = await paidTickets(sql, eventId, tier, 1000, 1, "+233240000031");
+    const [payment] = await sql<{ id: string }[]>`select id from public.payments where reference = ${paid.reference}`;
+    const inserted = await sql<{ id: string }[]>`
+      insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status, created_at)
+      values
+        (${paid.orderId}::uuid, ${payment.id}::uuid, 400, false, 'date_change', 'recorded', now() - interval '2 minutes'),
+        (${paid.orderId}::uuid, ${payment.id}::uuid, 400, false, 'date_change', 'recorded', now())
+      returning id
+    `;
+    const noted = await callJson(sql, null, "service_role", async (tx) => {
+      const [row] = await tx<{ result: JsonResult }[]>`
+        select public.note_refund_result(${paid.reference}, 400, true) as result
+      `;
+      return row?.result ?? { ok: false };
+    });
+    expect(noted.ok).toBe(false);
+    expect(noted.error).toBe("ambiguous_refund");
+    const rows = await sql<{ id: string; status: string }[]>`
+      select id, status from public.refunds where id in (${inserted[0].id}::uuid, ${inserted[1].id}::uuid)
+    `;
+    expect(rows.every((row) => row.status === "recorded")).toBe(true);
   });
 
   it("does not treat an earlier date as a replay of the current date", async () => {
