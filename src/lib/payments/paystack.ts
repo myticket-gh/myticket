@@ -144,12 +144,85 @@ export async function initializeTestTransaction(
   return { ok: true, authorizationUrl };
 }
 
+export type RefundProviderOutcome = "in_flight" | "succeeded" | "provider_failed" | "unknown" | "transport_failed";
+
+export type RefundChargeResult = {
+  ok: boolean;
+  existing?: boolean;
+  outcome: RefundProviderOutcome;
+  providerStatus: string | null;
+  providerRefundId: string | null;
+  lastError: string | null;
+};
+
+type PaystackRefundRow = { status?: string; id?: number | string };
+
+function readRefundPayload(json: unknown): PaystackRefundRow | null {
+  if (!json || typeof json !== "object") return null;
+  const data = (json as { data?: PaystackRefundRow | PaystackRefundRow[] }).data;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || typeof row !== "object") return null;
+  return row;
+}
+
+function mapProviderStatus(status: string | undefined): RefundProviderOutcome {
+  if (status === "pending" || status === "processing") return "in_flight";
+  if (status === "processed") return "succeeded";
+  if (status === "failed" || status === "needs-attention") return "provider_failed";
+  return "unknown";
+}
+
+function resultFrom(status: string | undefined, id: string | null, existing = false): RefundChargeResult {
+  const outcome = mapProviderStatus(status);
+  if (outcome === "unknown") {
+    return {
+      ok: false,
+      existing,
+      outcome,
+      providerStatus: status ?? null,
+      providerRefundId: id,
+      lastError: "unknown_provider_status",
+    };
+  }
+  return {
+    ok: outcome === "in_flight" || outcome === "succeeded",
+    existing,
+    outcome,
+    providerStatus: status ?? null,
+    providerRefundId: id,
+    lastError: outcome === "provider_failed" ? "provider_refund_failed" : null,
+  };
+}
+
+async function lookupPaystackRefund(
+  reference: string | undefined,
+  providerRefundId: string | undefined,
+  key: string,
+  fetchImpl: typeof fetch,
+): Promise<PaystackRefundRow | null> {
+  const url = providerRefundId
+    ? `https://api.paystack.co/refund/${encodeURIComponent(providerRefundId)}`
+    : `https://api.paystack.co/refund?reference=${encodeURIComponent(reference ?? "")}`;
+  if (!providerRefundId && !reference) return null;
+  try {
+    const response = await fetchImpl(url, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) return null;
+    return readRefundPayload(await response.json());
+  } catch {
+    return null;
+  }
+}
+
 /** Refunds a test charge. Refuses a live secret and never starts a transfer. */
 export async function refundTestCharge(
-  input: { reference: string; amountPesewas?: number; refundReference?: string },
+  input: { reference: string; amountPesewas?: number; refundReference?: string; providerRefundId?: string },
   secret: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<{ ok: true } | { ok: false; existing?: boolean }> {
+): Promise<RefundChargeResult> {
   const key = assertPaystackTestSecret(secret);
   const response = await fetchImpl("https://api.paystack.co/refund", {
     method: "POST",
@@ -161,10 +234,40 @@ export async function refundTestCharge(
     }),
     signal: AbortSignal.timeout(10_000),
   });
-  if (response.ok) return { ok: true };
-  // 409 means this refund reference was already used. It is the same refund, not a new failure.
-  if (response.status === 409) return { ok: false, existing: true };
-  return { ok: false };
+  if (response.ok) {
+    let row: PaystackRefundRow | null = null;
+    try {
+      row = readRefundPayload(await response.json());
+    } catch {
+      row = null;
+    }
+    return resultFrom(row?.status, row?.id != null ? String(row.id) : null);
+  }
+  // 409 means this reference was already used. Read Paystack's status; it is not success by itself.
+  if (response.status === 409) {
+    const looked = await lookupPaystackRefund(input.refundReference, input.providerRefundId, key, fetchImpl);
+    if (!looked?.status) {
+      return {
+        ok: false,
+        existing: true,
+        outcome: "unknown",
+        providerStatus: null,
+        providerRefundId: null,
+        lastError: "unknown_provider_status",
+      };
+    }
+    return resultFrom(looked.status, looked.id != null ? String(looked.id) : null, true);
+  }
+  if (response.status >= 500) {
+    return { ok: false, outcome: "transport_failed", providerStatus: null, providerRefundId: null, lastError: null };
+  }
+  return {
+    ok: false,
+    outcome: "unknown",
+    providerStatus: null,
+    providerRefundId: null,
+    lastError: `http_${response.status}`,
+  };
 }
 
 export function networkToProvider(network: string): "mtn" | "atl" | "vod" | null {

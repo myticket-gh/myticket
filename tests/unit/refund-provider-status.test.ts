@@ -80,6 +80,13 @@ describe("Paystack refund status", () => {
     });
   });
 
+  it("maps needs-attention the same way as failed", async () => {
+    const { fetchImpl } = scripted([{ status: 200, json: { data: { id: 15, status: "needs-attention" } } }]);
+    const result = await refundTestCharge(input, secret, fetchImpl);
+    expect(result.ok).toBe(false);
+    expect(result).toMatchObject({ outcome: "provider_failed", providerStatus: "needs-attention" });
+  });
+
   it("does not treat a 2xx body with status failed as success", async () => {
     const { fetchImpl } = scripted([{ status: 200, json: { data: { id: 15, status: "failed" } } }]);
     const result = await refundTestCharge(input, secret, fetchImpl);

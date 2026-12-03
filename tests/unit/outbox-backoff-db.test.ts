@@ -223,6 +223,23 @@ suite(() => {
     }
   }, 120_000);
 
+  it("retries a 429 instead of marking it dead", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      const id = await insertPending(sql);
+      await claim(sql);
+      await finish(sql, id, false, "429 rate_limit");
+      const [row] = await sql<{ status: string; tries: number }[]>`
+        select status, tries from public.outbox_messages where id = ${id}::uuid
+      `;
+      expect(row.status).toBe("pending");
+      expect(row.tries).toBe(1);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
   it("still marks a successful send sent and clears the lease", async () => {
     const sql = postgres(databaseUrl!, { max: 1 });
     try {
@@ -235,6 +252,13 @@ suite(() => {
       `;
       expect(row.status).toBe("sent");
       expect(row.lease_owner).toBeNull();
+      const [grant] = await sql<{ anon_finish: boolean; service_finish: boolean }[]>`
+        select
+          has_function_privilege('anon', 'public.finish_email_outbox(uuid,boolean,text,text)', 'execute') as anon_finish,
+          has_function_privilege('service_role', 'public.finish_email_outbox(uuid,boolean,text,text)', 'execute') as service_finish
+      `;
+      expect(grant.anon_finish).toBe(false);
+      expect(grant.service_finish).toBe(true);
     } finally {
       await sql.end({ timeout: 2 });
     }
