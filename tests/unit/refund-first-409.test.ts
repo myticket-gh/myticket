@@ -45,7 +45,7 @@ function refundBodies(status: number) {
 }
 
 describe("the first refund call", () => {
-  it("does not store a Paystack 409 on the webhook's first refund as failed", async () => {
+  it("reads a failed duplicate on the webhook refund and does not mark it sent", async () => {
     vi.stubEnv("ENVIRONMENT", "production");
     vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test");
@@ -60,7 +60,23 @@ describe("the first refund call", () => {
       }
       return { data: null, error: null };
     });
-    const bodies = refundBodies(409);
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal("fetch", (async (url: string, init?: RequestInit) => {
+      const target = String(url);
+      const method = (init?.method ?? "GET").toUpperCase();
+      if (target.includes("/refund") && method === "GET") {
+        return new Response(JSON.stringify({ data: [{ id: 15, status: "failed" }] }), { status: 200 });
+      }
+      if (target.includes("/refund")) {
+        bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        return new Response(JSON.stringify({ message: "Duplicate reference" }), { status: 409 });
+      }
+      if (target.includes("/transaction/initialize")) {
+        return new Response(JSON.stringify({ data: { authorization_url: "https://checkout.paystack.com/first-refund" } }), { status: 200 });
+      }
+      const reference = target.split("/").pop();
+      return new Response(JSON.stringify({ data: { status: "success", amount: 1, currency: "GHS", reference } }), { status: 200 });
+    }) as typeof fetch);
     const rawBody = JSON.stringify({
       event: "charge.success",
       data: { id: 4091, reference: "mt_webhook_409", status: "success", amount: 2500 },
@@ -76,7 +92,11 @@ describe("the first refund call", () => {
     expect(bodies[0]?.reference).toBe(stable);
     const noted = rpc.mock.calls.filter((call) => call[0] === "note_refund_result");
     expect(noted.some((call) => call[1]?.p_ok === false)).toBe(false);
-    expect(noted.some((call) => call[1]?.p_ok === true)).toBe(true);
+    expect(noted.some((call) => call[1]?.p_ok === true)).toBe(false);
+    const applied = rpc.mock.calls.filter((call) => call[0] === "apply_refund_event");
+    expect(applied).toEqual([
+      ["apply_refund_event", expect.objectContaining({ p_reference: stable, p_provider_status: "failed" })],
+    ]);
   });
 
   it("does not invent a Paystack refund when the checkout server has no rf- reference", async () => {

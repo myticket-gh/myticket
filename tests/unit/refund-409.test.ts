@@ -11,13 +11,22 @@ afterEach(() => {
 });
 
 describe("an already-used refund reference", () => {
-  it("does not treat a Paystack 409 as a failed refund", async () => {
+  it("reads the real Paystack status of a duplicate reference and does not treat failure as success", async () => {
+    const posts: Record<string, unknown>[] = [];
     const result = await refundTestCharge(
       { reference: "mt_original", amountPesewas: 2500, refundReference: "rf-already-used" },
       secret,
-      (async () => new Response(JSON.stringify({ message: "Duplicate reference" }), { status: 409 })) as typeof fetch,
+      (async (_url: string, init?: RequestInit) => {
+        if ((init?.method ?? "GET").toUpperCase() === "GET") {
+          return new Response(JSON.stringify({ data: [{ id: 15, status: "failed" }] }), { status: 200 });
+        }
+        posts.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+        return new Response(JSON.stringify({ message: "Duplicate reference" }), { status: 409 });
+      }) as typeof fetch,
     );
-    expect(result).toMatchObject({ ok: false, existing: true });
+    expect(posts[0]?.reference).toBe("rf-already-used");
+    expect(result.ok).toBe(false);
+    expect(result).toMatchObject({ outcome: "provider_failed", providerStatus: "failed" });
 
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
@@ -27,6 +36,9 @@ describe("an already-used refund reference", () => {
     vi.stubGlobal(
       "fetch",
       (async (_url: string, init?: RequestInit) => {
+        if ((init?.method ?? "GET").toUpperCase() === "GET") {
+          return new Response(JSON.stringify({ data: [{ id: 15, status: "pending" }] }), { status: 200 });
+        }
         bodies.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
         return new Response(JSON.stringify({ message: "Duplicate reference" }), { status: 409 });
       }) as typeof fetch,
