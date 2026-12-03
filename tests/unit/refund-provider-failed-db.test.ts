@@ -295,4 +295,103 @@ suite(() => {
       await sql.end({ timeout: 2 });
     }
   }, 120_000);
+
+  async function insertRefund(
+    sql: postgres.Sql,
+    paid: { order_id: string; payment_id: string },
+    amount: number,
+    status: string,
+    providerStatus: string | null,
+  ) {
+    const [row] = await sql<{ id: string }[]>`
+      insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status)
+      values (${paid.order_id}::uuid, ${paid.payment_id}::uuid, ${amount}, false, 'date_change', 'recorded')
+      returning id
+    `;
+    await sql`
+      update public.refunds
+      set status = ${status}, provider_status = ${providerStatus}
+      where id = ${row.id}::uuid
+    `;
+    return row.id;
+  }
+
+  it("lets a provider-failed refund be reissued and still blocks an over-refund", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      const paid = await seedPaid(sql, "provfail-hold-key-0003", "provfail-pay-key-00003");
+      await insertRefund(sql, paid, 1000, "needs_attention", "failed");
+      await sql`
+        insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status)
+        values (${paid.order_id}::uuid, ${paid.payment_id}::uuid, 1000, false, 'manual_reissue', 'recorded')
+      `;
+      const [count] = await sql<{ n: number }[]>`select count(*)::int as n from public.refunds`;
+      expect(count.n).toBe(2);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("still blocks a second refund when the first send has not been rejected by Paystack", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      const paid = await seedPaid(sql, "provfail-hold-key-0004", "provfail-pay-key-00004");
+      await insertRefund(sql, paid, 1000, "failed", null);
+      await expect(sql`
+        insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status)
+        values (${paid.order_id}::uuid, ${paid.payment_id}::uuid, 1000, false, 'manual_reissue', 'recorded')
+      `).rejects.toThrow(/refund cap exceeded/);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("still ignores a cancelled refund when checking the ticket-price cap", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      const paid = await seedPaid(sql, "provfail-hold-key-0005", "provfail-pay-key-00005");
+      await insertRefund(sql, paid, 1000, "cancelled", null);
+      await sql`
+        insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status)
+        values (${paid.order_id}::uuid, ${paid.payment_id}::uuid, 1000, false, 'manual_reissue', 'recorded')
+      `;
+      const [count] = await sql<{ n: number }[]>`select count(*)::int as n from public.refunds`;
+      expect(count.n).toBe(2);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("still blocks an over-refund and a needs_attention row Paystack has not failed", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      const partial = await seedPaid(sql, "provfail-hold-key-0006", "provfail-pay-key-00006");
+      await insertRefund(sql, partial, 600, "recorded", null);
+      await expect(sql`
+        insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status)
+        values (${partial.order_id}::uuid, ${partial.payment_id}::uuid, 500, false, 'manual_reissue', 'recorded')
+      `).rejects.toThrow(/refund cap exceeded/);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("still counts needs_attention when Paystack has not reported a failure", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      const paid = await seedPaid(sql, "provfail-hold-key-0007", "provfail-pay-key-00007");
+      await insertRefund(sql, paid, 1000, "needs_attention", null);
+      await expect(sql`
+        insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status)
+        values (${paid.order_id}::uuid, ${paid.payment_id}::uuid, 1000, false, 'manual_reissue', 'recorded')
+      `).rejects.toThrow(/refund cap exceeded/);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
 });

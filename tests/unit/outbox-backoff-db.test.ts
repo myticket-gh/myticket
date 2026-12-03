@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
 import { installHostedPgcrypto } from "../helpers/hosted-pgcrypto";
@@ -259,6 +259,140 @@ suite(() => {
       `;
       expect(grant.anon_finish).toBe(false);
       expect(grant.service_finish).toBe(true);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+});
+
+const WA_OWNER = "wa-owner-01";
+const STUCK_MIGRATION = "20251203230000_legacy_stuck_email.sql";
+
+async function insertWhatsapp(sql: postgres.Sql) {
+  const [row] = await sql<{ id: string }[]>`
+    insert into public.outbox_messages (channel, template_id, payload, status)
+    values ('whatsapp', 'wa_review', ${sql.json({ to: "233200000099", body: "Which ticket?" })}, 'pending')
+    returning id
+  `;
+  return row.id;
+}
+
+async function claimWhatsapp(sql: postgres.Sql) {
+  const [row] = await sql<{ result: { id?: string }[] }[]>`
+    select public.claim_whatsapp_outbox(20, ${WA_OWNER}) as result
+  `;
+  return Array.isArray(row.result) ? row.result : [];
+}
+
+async function finishWhatsapp(sql: postgres.Sql, id: string, ok: boolean, error?: string) {
+  if (!ok && error) {
+    try {
+      await sql`select public.finish_whatsapp_outbox(${id}::uuid, false, ${WA_OWNER}, ${error})`;
+      return;
+    } catch (caught) {
+      if (!missingFunction(caught)) throw caught;
+    }
+  }
+  await sql`select public.finish_whatsapp_outbox(${id}::uuid, ${ok}, ${WA_OWNER})`;
+}
+
+async function replayStuckMigration(sql: postgres.Sql) {
+  const file = path.join(process.cwd(), "supabase/migrations", STUCK_MIGRATION);
+  if (!existsSync(file)) return;
+  const source = readFileSync(file, "utf8");
+  await sql.unsafe(source);
+  await sql.unsafe(source);
+}
+
+suite(() => {
+  it("backs off a failed WhatsApp send and does not claim it before next_try_at", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      const id = await insertWhatsapp(sql);
+      expect((await claimWhatsapp(sql)).some((row) => row.id === id)).toBe(true);
+      await finishWhatsapp(sql, id, false, "503 graph_error");
+      const [row] = await sql<{ status: string; tries: number; next_try_at: Date | null; lease_owner: string | null }[]>`
+        select status, tries, next_try_at, lease_owner from public.outbox_messages where id = ${id}::uuid
+      `;
+      expect(row.status).toBe("pending");
+      expect(row.tries).toBe(1);
+      expect(row.lease_owner).toBeNull();
+      expect(new Date(row.next_try_at ?? 0).getTime()).toBeGreaterThan(Date.now());
+      expect(await readLastError(sql, id)).toContain("503");
+      expect(await readLastError(sql, id)).not.toContain("233200000099");
+      const again = await claimWhatsapp(sql);
+      expect(again.some((item) => item.id === id)).toBe(false);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("stops a WhatsApp send after five failures and kills a permanent 4xx at once", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      const id = await insertWhatsapp(sql);
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        await sql`
+          update public.outbox_messages
+          set next_try_at = now() - interval '1 minute'
+          where id = ${id}::uuid and status = 'pending'
+        `;
+        await claimWhatsapp(sql);
+        await finishWhatsapp(sql, id, false, "500 graph_error");
+      }
+      const [dead] = await sql<{ status: string }[]>`select status from public.outbox_messages where id = ${id}::uuid`;
+      expect(dead.status).toBe("dead");
+
+      const once = await insertWhatsapp(sql);
+      await claimWhatsapp(sql);
+      await finishWhatsapp(sql, once, false, "403 OAuthException");
+      const [row] = await sql<{ status: string; tries: number }[]>`
+        select status, tries from public.outbox_messages where id = ${once}::uuid
+      `;
+      expect(row.status).toBe("dead");
+      expect(row.tries).toBe(1);
+      expect(await readLastError(sql, once)).toContain("403");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("marks an already-stuck email dead and leaves other rows alone", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      const [stuck] = await sql<{ id: string }[]>`
+        insert into public.outbox_messages (channel, template_id, payload, status, tries, next_try_at, lease_owner)
+        values ('email', 'ticket_confirmation', ${sql.json({ to: "buyer@example.test", subject: "Ticket", text: "Open it" })}, 'leased', 20, null, 'old-worker')
+        returning id
+      `;
+      const [young] = await sql<{ id: string }[]>`
+        insert into public.outbox_messages (channel, template_id, payload, status, tries, lease_owner)
+        values ('email', 'ticket_confirmation', ${sql.json({ to: "buyer@example.test", subject: "Ticket", text: "Open it" })}, 'leased', 4, 'old-worker')
+        returning id
+      `;
+      const [pending] = await sql<{ id: string }[]>`
+        insert into public.outbox_messages (channel, template_id, payload, status, tries)
+        values ('email', 'ticket_confirmation', ${sql.json({ to: "buyer@example.test", subject: "Ticket", text: "Open it" })}, 'pending', 20)
+        returning id
+      `;
+      const [chat] = await sql<{ id: string }[]>`
+        insert into public.outbox_messages (channel, template_id, payload, status, tries, lease_owner)
+        values ('whatsapp', 'wa_review', ${sql.json({ to: "233200000099", body: "hello" })}, 'leased', 20, 'old-worker')
+        returning id
+      `;
+      await replayStuckMigration(sql);
+      const rows = await sql<{ id: string; status: string; last_error: string | null }[]>`
+        select id, status, last_error from public.outbox_messages
+      `;
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      expect(byId.get(stuck.id)?.status).toBe("dead");
+      expect(byId.get(stuck.id)?.last_error).toBe("legacy_stuck_before_backoff");
+      expect(byId.get(young.id)?.status).toBe("leased");
+      expect(byId.get(pending.id)?.status).toBe("pending");
+      expect(byId.get(chat.id)?.status).toBe("leased");
     } finally {
       await sql.end({ timeout: 2 });
     }
