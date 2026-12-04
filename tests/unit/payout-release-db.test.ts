@@ -1549,4 +1549,147 @@ suite(() => {
     expect(payout.status).toBe("in_review");
     expect(mails.n).toBe(1);
   });
+
+  it("moves a transfer Paystack cannot verify to owner review without returning the money or sending another", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [row] = await sql<{ reference: string; payout_id: string }[]>`
+      select reference, payout_id from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    await sql`update public.payout_transfers set status = 'sending' where reference = ${row.reference}`;
+    const transfersBefore = await transferCount();
+    for (let attempt = 0; attempt < 29; attempt += 1) {
+      await sql`select public.note_stuck_verify_failure(${row.reference})`;
+    }
+    const [still] = await sql<{ status: string }[]>`
+      select status from public.payout_transfers where reference = ${row.reference}
+    `;
+    expect(still.status).toBe("sending");
+    await sql`select public.note_stuck_verify_failure(${row.reference})`;
+    await sql`select public.note_stuck_verify_failure(${row.reference})`;
+    const [after] = await sql<{ status: string }[]>`
+      select status from public.payout_transfers where reference = ${row.reference}
+    `;
+    const [payout] = await sql<{ status: string }[]>`
+      select status from public.payouts where id = ${row.payout_id}::uuid
+    `;
+    const [held] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    const [returned] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.ledger_journals
+      where event_id = ${event.id}::uuid and kind = 'payout_returned'
+    `;
+    const [mails] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.outbox_messages
+      where dedupe_key = ${`transfer-unverified:${row.reference}`}
+    `;
+    expect(after.status).toBe("needs_attention");
+    expect(payout.status).toBe("in_review");
+    expect(held.held).toBe(0);
+    expect(returned.n).toBe(0);
+    expect(await transferCount()).toBe(transfersBefore);
+    expect(mails.n).toBe(1);
+    await sql`select public.apply_transfer_result(${row.reference}, 'success')`;
+    const [sent] = await sql<{ status: string }[]>`
+      select status from public.payout_transfers where reference = ${row.reference}
+    `;
+    expect(sent.status).toBe("sent");
+    expect(await feeDebit(event.id)).toBe(100);
+    const [heldAfter] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    expect(heldAfter.held).toBe(0);
+  });
+
+  it("reviews a stuck transfer once it has been sending for 24 hours", async () => {
+    const reference = `po-old-${crypto.randomUUID()}`;
+    await scheduleTransfer(reference, 40_000, "RCP_test_momo");
+    await sql`
+      update public.payout_transfers
+      set status = 'sending', sending_since = now() - interval '25 hours'
+      where reference = ${reference}
+    `;
+    await sql`select public.note_stuck_verify_failure(${reference})`;
+    const [row] = await sql<{ status: string }[]>`
+      select status from public.payout_transfers where reference = ${reference}
+    `;
+    const [mails] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.outbox_messages
+      where dedupe_key = ${`transfer-unverified:${reference}`}
+    `;
+    expect(row.status).toBe("needs_attention");
+    expect(mails.n).toBe(1);
+  });
+
+  it("posts the transfer fee once when success is applied and when the send is marked", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [row] = await sql<{ reference: string }[]>`
+      select reference from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    await sql`update public.payout_transfers set status = 'sending' where reference = ${row.reference}`;
+    await sql`select public.apply_transfer_result(${row.reference}, 'success')`;
+    expect(await feeDebit(event.id)).toBe(100);
+    await sql`select public.mark_transfer_sent(${row.reference})`;
+    await sql`select public.apply_transfer_result(${row.reference}, 'success')`;
+    expect(await feeDebit(event.id)).toBe(100);
+  });
+
+  it("sends one owner email when the same transfer approval is rejected twice", async () => {
+    const reference = `po-repeat-${crypto.randomUUID()}`;
+    await sql`select public.decide_transfer_approval(${reference}, 40000, 'RCP_test_momo', ${ORG}::uuid)`;
+    await sql`select public.decide_transfer_approval(${reference}, 40000, 'RCP_test_momo', ${ORG}::uuid)`;
+    const [mails] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.outbox_messages
+      where dedupe_key = ${`transfer-approval-rejected:${reference}`}
+    `;
+    expect(mails.n).toBe(1);
+  });
+
+  it("caps a post-release refund when the Paystack balance is unknown", async () => {
+    const released = await readyEvent({ face: 250_000, tickets: 1, qr: 1 });
+    await sql`
+      insert into public.ledger_journals (idempotency_key, kind, organizer_id, event_id)
+      values (${`unknown-balance:${released.id}`}, 'payout_released', ${ORG}::uuid, ${released.id}::uuid)
+    `;
+    const [result] = await sql<{ result: { debt_pesewas?: number; refunded_pesewas?: number; waiting_pesewas?: number } }[]>`
+      select public.record_post_release_refund(${released.orderId}::uuid, 400000, null) as result
+    `;
+    expect(result.result).toMatchObject({
+      debt_pesewas: 250_000,
+      refunded_pesewas: 200_000,
+      waiting_pesewas: 50_000,
+    });
+  });
+
+  it("marks a post-release refund for the owner when the stop cannot be recorded", async () => {
+    const released = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    const [payment] = await sql<{ reference: string }[]>`
+      select reference from public.payments where order_id = ${released.orderId}::uuid
+    `;
+    await sql`
+      insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status)
+      select ${released.orderId}::uuid, id, 40000, false, 'date_change', 'recorded'
+      from public.payments where reference = ${payment.reference}
+    `;
+    await sql`select public.note_post_release_stop_blocked(${payment.reference})`;
+    await sql`select public.note_post_release_stop_blocked(${payment.reference})`;
+    const [refund] = await sql<{ status: string }[]>`
+      select status from public.refunds
+      where order_id = ${released.orderId}::uuid and reason = 'date_change'
+    `;
+    const [mails] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.outbox_messages
+      where dedupe_key = ${`post-release-stop:${payment.reference}`}
+    `;
+    expect(refund.status).toBe("needs_attention");
+    expect(mails.n).toBe(1);
+  });
 });
