@@ -53,6 +53,47 @@ async function sendWhile(gate: Gate, error: { message: string } | null = null) {
   return { sent: result.sent, claimed: calls.includes("claim_scheduled_transfers"), posted };
 }
 
+async function postAfterClaim(
+  first: Gate,
+  later: { data: Gate; error: { message: string } | null },
+) {
+  let gateCalls = 0;
+  rpcMock.mockImplementation(async (fn: string) => {
+    if (fn === "payout_release_gate") {
+      gateCalls += 1;
+      return gateCalls === 1 ? { data: first, error: null } : later;
+    }
+    if (fn === "claim_scheduled_transfers") {
+      return {
+        data: [
+          {
+            id: "11111111-1111-4111-8111-111111111111",
+            amount_pesewas: 6_000_000,
+            recipient_code: "RCP_test_momo",
+            reference: "po-014b-send",
+            attempt_no: 1,
+            recipient_kind: "momo",
+          },
+        ],
+        error: null,
+      };
+    }
+    if (fn === "claim_transfer_chunk") return { data: true, error: null };
+    if (fn === "transfer_sent_totals") return { data: { hour_pesewas: 0, day_pesewas: 0 }, error: null };
+    return { data: null, error: null };
+  });
+  const posted: string[] = [];
+  vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
+  const result = await sendScheduledPayouts({
+    secret,
+    fetchImpl: async (_url, init) => {
+      posted.push(String(JSON.parse(String(init?.body)).reference));
+      return new Response(JSON.stringify({ status: true, data: { transfer_code: "TRF_014b" } }), { status: 200 });
+    },
+  });
+  return { sent: result.sent, posted };
+}
+
 function pageSource(rel: string): string {
   const file = path.join(process.cwd(), rel);
   return existsSync(file) ? readFileSync(file, "utf8") : "";
@@ -86,6 +127,16 @@ describe("014b admin money tools", () => {
   it("claims and posts a scheduled transfer when the release switch is on and payouts are not paused", async () => {
     const outcome = await sendWhile({ paused: false, release_enabled: true });
     expect(outcome).toEqual({ sent: 1, claimed: true, posted: ["po-014b-send"] });
+  });
+
+  it("posts a claimed row and a claimed chunk after the gate would now refuse", async () => {
+    const open = { paused: false, release_enabled: true };
+    const paused = await postAfterClaim(open, { data: { paused: true, release_enabled: true }, error: null });
+    const broken = await postAfterClaim(open, { data: null, error: { message: "db down" } });
+    expect({ paused, broken }).toEqual({
+      paused: { sent: 2, posted: ["po-014b-send", "po-014b-send-2"] },
+      broken: { sent: 2, posted: ["po-014b-send", "po-014b-send-2"] },
+    });
   });
 
   it("links admin payouts and rules, and those screens do not ask for a recipient or call TOTP a passkey", () => {

@@ -2873,5 +2873,36 @@ suite(() => {
         alerts: 0,
       });
     });
+
+    it("records a release-hold reason for the owner and refuses anyone else", async () => {
+      await clearControls();
+      const reason = "owner asked to release the hold";
+      const notOwner = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.note_manual_payout_release(${reason}::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      await sql`update public.profiles set is_platform_owner = true where user_id = ${USER}::uuid`;
+      const owner = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.note_manual_payout_release(${reason}::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      const [audit] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.audit_log
+        where action = 'payout.release_hold' and actor_type = 'user' and metadata->>'reason' = ${reason}
+      `;
+      expect({
+        notOwner,
+        owner,
+        audit: audit.n,
+      }).toEqual({
+        notOwner: { ok: false, error: "forbidden" },
+        owner: { ok: true },
+        audit: 1,
+      });
+    });
   });
 });

@@ -90,11 +90,23 @@ describe("admin payout release route", () => {
   it("sends only after the owner check and a written reason", async () => {
     snapshot.mockResolvedValue({ data: { ok: true }, error: null });
     const missing = await post("   ");
+    send.mockResolvedValueOnce({ sent: 1 });
     const sent = await post("owner asked to release the hold");
-    expect({ missing, sent, calls: send.mock.calls.length }).toEqual({
+    expect({ missing, sent, calls: send.mock.calls.length, noted: note.mock.calls.length }).toEqual({
       missing: "/admin/payouts?done=reason_required",
       sent: "/admin/payouts?done=sent",
       calls: 1,
+      noted: 1,
+    });
+  });
+
+  it("says nothing was sent when the job sends nothing", async () => {
+    snapshot.mockResolvedValue({ data: { ok: true }, error: null });
+    send.mockResolvedValueOnce({ sent: 0 });
+    const url = await post("owner asked to release the hold");
+    expect({ url, noted: note.mock.calls.length }).toEqual({
+      url: "/admin/payouts?done=none",
+      noted: 1,
     });
   });
 });

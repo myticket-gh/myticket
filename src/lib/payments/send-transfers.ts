@@ -80,13 +80,12 @@ async function sendOnce(deps: SendDeps = {}): Promise<{ sent: number }> {
   if (!isPayoutReleaseEnabled()) return { sent: 0 };
   const secret = deps.secret ?? process.env.PAYSTACK_SECRET_KEY;
   if (!secret) return { sent: 0 };
-  // An injected claim is the unit seam used by chunk tests. Production reads the gate before and after the claim.
+  // An injected claim is the unit seam used by chunk tests. Production reads the gate once, before the claim.
+  // A row the claim already returned is posted. A second read would leave it 'sending' with nothing sent.
   const fromDatabase = !deps.claim;
   if (fromDatabase && !gateAllowsSend(await readReleaseGate())) return { sent: 0 };
   const claim = deps.claim ?? claimFromDatabase;
   const rows = await claim();
-  // The claim may already have moved rows to 'sending'. Do not post if the gate changed.
-  if (fromDatabase && !gateAllowsSend(await readReleaseGate())) return { sent: 0 };
   const totals = deps.sentTotals ? await deps.sentTotals() : await totalsFromDatabase();
   let hour = totals.hour;
   let day = totals.day;
@@ -118,6 +117,7 @@ async function sendOnce(deps: SendDeps = {}): Promise<{ sent: number }> {
       if (index > 0) {
         const won = deps.claimChunk ? await deps.claimChunk(chunk.reference) : await claimChunk(chunk.reference);
         if (!won) continue;
+        // claim_transfer_chunk already applied the gate. A true result is posted; do not read the gate again.
       }
       try {
         const result = await initiateTestTransfer(

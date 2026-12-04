@@ -34,6 +34,6 @@ export async function POST(request: Request) {
     const done = note?.error === "reason_required" ? "reason_required" : "forbidden";
     redirect(`/admin/payouts?done=${done}`);
   }
-  await sendScheduledPayouts();
-  redirect("/admin/payouts?done=sent");
+  const result = await sendScheduledPayouts();
+  redirect(result.sent > 0 ? "/admin/payouts?done=sent" : "/admin/payouts?done=none");
 }

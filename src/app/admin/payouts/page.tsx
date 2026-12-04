@@ -48,7 +48,9 @@ export default async function AdminPayoutsPage({
   const notice =
     query.done === "sent"
       ? "Release hold used the same send as the job."
-      : query.done === "unavailable"
+      : query.done === "none"
+        ? "Nothing was sent."
+        : query.done === "unavailable"
         ? "Payout tools need a signed-in owner session."
         : query.done === "forbidden"
           ? "Only the owner can change payout holds."
