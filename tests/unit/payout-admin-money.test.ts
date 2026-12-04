@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { sendScheduledPayouts } from "@/lib/payments/send-transfers";
+import { planTransferChunks, sendScheduledPayouts } from "@/lib/payments/send-transfers";
 
 const { rpcMock } = vi.hoisted(() => ({ rpcMock: vi.fn() }));
 
@@ -56,6 +56,7 @@ async function sendWhile(gate: Gate, error: { message: string } | null = null) {
 async function postAfterClaim(
   first: Gate,
   later: { data: Gate; error: { message: string } | null },
+  amountPesewas: number,
 ) {
   let gateCalls = 0;
   rpcMock.mockImplementation(async (fn: string) => {
@@ -68,7 +69,7 @@ async function postAfterClaim(
         data: [
           {
             id: "11111111-1111-4111-8111-111111111111",
-            amount_pesewas: 6_000_000,
+            amount_pesewas: amountPesewas,
             recipient_code: "RCP_test_momo",
             reference: "po-014b-send",
             attempt_no: 1,
@@ -130,12 +131,21 @@ describe("014b admin money tools", () => {
   });
 
   it("posts a claimed row and a claimed chunk after the gate would now refuse", async () => {
+    const cap = 5_000_000;
+    vi.stubEnv("PAYSTACK_TRANSFER_MAX_PESOWAS", String(cap));
+    vi.stubEnv("PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", String(cap * 5));
+    vi.stubEnv("PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", String(cap * 10));
+    const amount = cap + 1_000_000;
+    const reference = "po-014b-send";
+    const plan = planTransferChunks({ amountPesewas: amount, sentThisHourPesewas: 0, sentTodayPesewas: 0 });
+    const posted = plan.now.map((_, index) => (index === 0 ? reference : `${reference}-${index + 1}`));
     const open = { paused: false, release_enabled: true };
-    const paused = await postAfterClaim(open, { data: { paused: true, release_enabled: true }, error: null });
-    const broken = await postAfterClaim(open, { data: null, error: { message: "db down" } });
+    const paused = await postAfterClaim(open, { data: { paused: true, release_enabled: true }, error: null }, amount);
+    const broken = await postAfterClaim(open, { data: null, error: { message: "db down" } }, amount);
+    expect(plan.now.length).toBeGreaterThan(1);
     expect({ paused, broken }).toEqual({
-      paused: { sent: 2, posted: ["po-014b-send", "po-014b-send-2"] },
-      broken: { sent: 2, posted: ["po-014b-send", "po-014b-send-2"] },
+      paused: { sent: posted.length, posted },
+      broken: { sent: posted.length, posted },
     });
   });
 
