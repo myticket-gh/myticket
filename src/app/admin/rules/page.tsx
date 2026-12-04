@@ -1,0 +1,101 @@
+import Link from "next/link";
+
+import { loadPayoutSnapshot } from "@/lib/admin/payout-controls";
+
+export const dynamic = "force-dynamic";
+
+const fieldStyle = { display: "grid", gap: 8, margin: "16px 0" } as const;
+const controlStyle = {
+  width: "100%",
+  minHeight: 44,
+  boxSizing: "border-box" as const,
+  background: "var(--surface)",
+  color: "var(--ink)",
+  border: "1px solid var(--field-border)",
+  borderRadius: 8,
+  padding: 8,
+};
+const buttonStyle = {
+  minHeight: 44,
+  width: "100%",
+  background: "var(--btn-bg)",
+  color: "var(--btn-fg)",
+  border: 0,
+  borderRadius: 8,
+  fontWeight: 700,
+} as const;
+
+function notice(done: string | undefined): string | null {
+  if (done === "saved") return "Saved.";
+  if (done === "reason_required") return "A written reason is required.";
+  if (done === "mfa_required") return "Use your authenticator app, then try again.";
+  if (done === "forbidden") return "Only the owner can change this.";
+  if (done === "unavailable") return "Payout tools need a signed-in owner session.";
+  if (done === "failed") return "That did not save. Try again.";
+  return null;
+}
+
+export default async function AdminRulesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ done?: string }>;
+}) {
+  const query = await searchParams;
+  const snapshot = await loadPayoutSnapshot();
+  const message = notice(query.done);
+  return (
+    <main className="ds-page" style={{ maxWidth: "40rem", width: "100%" }}>
+      <p>
+        <Link href="/admin" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>
+          Admin
+        </Link>
+      </p>
+      <h1 style={{ fontFamily: "var(--display)", fontSize: 24 }}>Automatic rules</h1>
+      <p className="muted">
+        Payout release is off until you turn it on. Pause all payouts stops release and sending. Ticket sales stay open.
+      </p>
+      {message ? <p role="status">{message}</p> : null}
+      <p>
+        Payout release is {snapshot?.release_enabled ? "on" : "off"}. Payouts are {snapshot?.paused ? "paused" : "not paused"}.
+      </p>
+      <section>
+        <h2>Payout release</h2>
+        <form action="/api/admin/payout-rules" method="post" style={fieldStyle}>
+          <input type="hidden" name="action" value="release_on" />
+          <label htmlFor="release-on-reason">Reason</label>
+          <textarea id="release-on-reason" name="reason" required style={controlStyle} />
+          <button type="submit" style={buttonStyle}>
+            Turn payout release on
+          </button>
+        </form>
+        <form action="/api/admin/payout-rules" method="post" style={fieldStyle}>
+          <input type="hidden" name="action" value="release_off" />
+          <label htmlFor="release-off-reason">Reason</label>
+          <textarea id="release-off-reason" name="reason" required style={controlStyle} />
+          <button type="submit" style={buttonStyle}>
+            Turn payout release off
+          </button>
+        </form>
+      </section>
+      <section>
+        <h2>Pause all payouts</h2>
+        <form action="/api/admin/payout-rules" method="post" style={fieldStyle}>
+          <input type="hidden" name="action" value="pause" />
+          <label htmlFor="pause-reason">Reason</label>
+          <textarea id="pause-reason" name="reason" required style={controlStyle} />
+          <button type="submit" style={buttonStyle}>
+            Pause all payouts
+          </button>
+        </form>
+        <form action="/api/admin/payout-rules" method="post" style={fieldStyle}>
+          <input type="hidden" name="action" value="unpause" />
+          <label htmlFor="unpause-reason">Reason</label>
+          <textarea id="unpause-reason" name="reason" required style={controlStyle} />
+          <button type="submit" style={buttonStyle}>
+            Resume payouts
+          </button>
+        </form>
+      </section>
+    </main>
+  );
+}

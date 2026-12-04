@@ -58,10 +58,32 @@ export function planTransferChunks(input: {
   return { now: ready, remainder: left };
 }
 
+type ReleaseGate = { paused: boolean; releaseEnabled: boolean };
+
+/** Fail closed. Missing, unreadable, paused, or a switch that is not true does not send. */
+async function readReleaseGate(): Promise<ReleaseGate | null> {
+  const supabase = createServiceClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("payout_release_gate");
+  if (error || !data || typeof data !== "object" || Array.isArray(data)) return null;
+  const paused = (data as { paused?: unknown }).paused;
+  const releaseEnabled = (data as { release_enabled?: unknown }).release_enabled;
+  if (typeof paused !== "boolean" || typeof releaseEnabled !== "boolean") return null;
+  return { paused, releaseEnabled };
+}
+
+function gateAllowsSend(gate: ReleaseGate | null): boolean {
+  return gate?.paused === false && gate.releaseEnabled === true;
+}
+
 async function sendOnce(deps: SendDeps = {}): Promise<{ sent: number }> {
   if (!isPayoutReleaseEnabled()) return { sent: 0 };
   const secret = deps.secret ?? process.env.PAYSTACK_SECRET_KEY;
   if (!secret) return { sent: 0 };
+  // An injected claim is the unit seam used by chunk tests. Production reads the gate once, before the claim.
+  // A row the claim already returned is posted. A second read would leave it 'sending' with nothing sent.
+  const fromDatabase = !deps.claim;
+  if (fromDatabase && !gateAllowsSend(await readReleaseGate())) return { sent: 0 };
   const claim = deps.claim ?? claimFromDatabase;
   const rows = await claim();
   const totals = deps.sentTotals ? await deps.sentTotals() : await totalsFromDatabase();
@@ -95,6 +117,7 @@ async function sendOnce(deps: SendDeps = {}): Promise<{ sent: number }> {
       if (index > 0) {
         const won = deps.claimChunk ? await deps.claimChunk(chunk.reference) : await claimChunk(chunk.reference);
         if (!won) continue;
+        // claim_transfer_chunk already applied the gate. A true result is posted; do not read the gate again.
       }
       try {
         const result = await initiateTestTransfer(

@@ -144,6 +144,11 @@ suite(() => {
       insert into public.organizer_members (organizer_id, profile_id, role)
       values (${ORG}::uuid, ${profile.id}::uuid, 'owner')
     `;
+    await sql`
+      update public.payout_release_controls
+      set release_enabled = true
+      where id = 1
+    `;
   }, 180_000);
 
   afterAll(async () => {
@@ -1989,5 +1994,915 @@ suite(() => {
     `;
     expect(refund.status).toBe("needs_attention");
     expect(mails.n).toBe(1);
+  });
+
+  describe("014b admin money tools", () => {
+    const notice = "Payouts are paused - nothing on this list will be sent";
+    const organiserEmail = "organiser-a@example.test";
+
+    type MoneyCall = { ok?: boolean; error?: string; status?: number; reason?: string };
+
+    function asCall(value: unknown): MoneyCall {
+      if (typeof value === "string") {
+        try {
+          return JSON.parse(value) as MoneyCall;
+        } catch {
+          return { ok: false, error: value };
+        }
+      }
+      if (value && typeof value === "object") return value as MoneyCall;
+      return { ok: false, error: "empty" };
+    }
+
+    function freezeLetter(organiserName: string, targetName: string, reason: string): string {
+      return [
+        `Hi ${organiserName},`,
+        "",
+        `We've paused payouts for ${targetName} while we look into something.`,
+        "",
+        `Reason: ${reason}`,
+        "",
+        "Any payout that's already on its way to you will still arrive. Payouts that haven't been sent yet are on hold until this is sorted.",
+        "",
+        "Just reply to this email and we'll work it out with you. We'll let you know as soon as payouts are back on.",
+        "",
+        "The My Ticket team",
+      ].join("\n");
+    }
+
+    async function tableExists(name: string): Promise<boolean> {
+      const [row] = await sql<{ n: number }[]>`
+        select count(*)::int as n
+        from information_schema.tables
+        where table_schema = 'public' and table_name = ${name}
+      `;
+      return row.n === 1;
+    }
+
+    async function profileId(): Promise<string> {
+      const [row] = await sql<{ id: string }[]>`
+        select id from public.profiles where user_id = ${USER}::uuid
+      `;
+      return row.id;
+    }
+
+    async function setControls(input: { releaseEnabled: boolean; paused: boolean; reason: string }): Promise<boolean> {
+      if (!(await tableExists("payout_release_controls"))) return false;
+      await sql`
+        insert into public.payout_release_controls (id, release_enabled, paused, pause_reason)
+        values (1, ${input.releaseEnabled}, ${input.paused}, ${input.paused ? input.reason : null})
+        on conflict (id) do update
+          set release_enabled = excluded.release_enabled,
+              paused = excluded.paused,
+              pause_reason = excluded.pause_reason
+      `;
+      return true;
+    }
+
+    async function clearControls() {
+      if (await tableExists("payout_freezes")) {
+        await sql`delete from public.payout_freezes where organizer_id = ${ORG}::uuid`;
+      }
+      if (await tableExists("payout_release_controls")) {
+        await sql`
+          update public.payout_release_controls
+          set release_enabled = true, paused = false, pause_reason = null
+          where id = 1
+        `;
+      }
+      await sql`update public.profiles set is_platform_owner = false where user_id = ${USER}::uuid`;
+    }
+
+    async function freezeRow(input: { eventId?: string; reason: string }): Promise<boolean> {
+      if (!(await tableExists("payout_freezes"))) return false;
+      const actor = await profileId();
+      await sql`
+        insert into public.payout_freezes (organizer_id, event_id, reason, frozen_by)
+        values (
+          ${ORG}::uuid,
+          ${input.eventId ?? null}::uuid,
+          ${input.reason},
+          ${actor}::uuid
+        )
+      `;
+      return true;
+    }
+
+    async function journalsFor(eventId: string): Promise<number> {
+      const [row] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.ledger_journals
+        where event_id = ${eventId}::uuid and kind = 'payout_released'
+      `;
+      return row.n;
+    }
+
+    async function asAdmin(aal: "aal1" | "aal2", run: (tx: postgres.TransactionSql) => Promise<MoneyCall>): Promise<MoneyCall> {
+      try {
+        return await sql.begin(async (tx) => {
+          await tx.unsafe(`select set_config('request.jwt.claim.sub', '${USER}', true)`);
+          await tx.unsafe(`select set_config('request.jwt.claims', '{"aal":"${aal}","sub":"${USER}"}', true)`);
+          await tx.unsafe(`set local role authenticated`);
+          return run(tx);
+        });
+      } catch (error) {
+        return { ok: false, error: pgError(error) };
+      }
+    }
+
+    async function freezeMails(reason: string) {
+      const [row] = await sql<{ n: number; subject: string | null; text: string | null; to: string | null }[]>`
+        select count(*)::int as n,
+          max(payload->>'subject') as subject,
+          max(payload->>'text') as text,
+          max(payload->>'to') as to
+        from public.outbox_messages
+        where channel = 'email'
+          and template_id = 'payout_freeze'
+          and payload->>'text' like ${"%" + reason + "%"}
+      `;
+      return row;
+    }
+
+    it("does not release a due event while the payout release switch is off", async () => {
+      await clearControls();
+      const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+      const stored = await setControls({ releaseEnabled: false, paused: false, reason: "switch off" });
+      const before = await transferCount();
+      const result = await releaseEvent(event.id);
+      const [review] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.payouts
+        where event_id = ${event.id}::uuid and status = 'in_review'
+      `;
+      expect({
+        stored,
+        reason: result.reason ?? null,
+        transfers: (await transferCount()) - before,
+        journals: await journalsFor(event.id),
+        inReview: review.n,
+      }).toEqual({
+        stored: true,
+        reason: "release_switch_off",
+        transfers: 0,
+        journals: 0,
+        inReview: 0,
+      });
+    });
+
+    it("does not release that event from the due-payout sweep while the switch is off", async () => {
+      await clearControls();
+      const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+      const stored = await setControls({ releaseEnabled: false, paused: false, reason: "switch off" });
+      await sql`select public.release_due_payouts()`;
+      expect({ stored, journals: await journalsFor(event.id) }).toEqual({ stored: true, journals: 0 });
+    });
+
+    it("does not release a due event while all payouts are paused", async () => {
+      await clearControls();
+      const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+      const stored = await setControls({ releaseEnabled: true, paused: true, reason: "looking into a report" });
+      const before = await transferCount();
+      const result = await releaseEvent(event.id);
+      expect({
+        stored,
+        reason: result.reason ?? null,
+        transfers: (await transferCount()) - before,
+        journals: await journalsFor(event.id),
+      }).toEqual({ stored: true, reason: "payouts_paused", transfers: 0, journals: 0 });
+    });
+
+    it("does not claim a scheduled transfer while all payouts are paused", async () => {
+      await clearControls();
+      const reference = `po-014b-pause-claim-${crypto.randomUUID().slice(0, 8)}`;
+      await scheduleTransfer(reference, 40_000, "RCP_test_momo");
+      const stored = await setControls({ releaseEnabled: true, paused: true, reason: "looking into a report" });
+      const claimed = await sql<{ reference: string }[]>`select reference from public.claim_scheduled_transfers()`;
+      const [row] = await sql<{ status: string }[]>`
+        select status from public.payout_transfers where reference = ${reference}
+      `;
+      expect({
+        stored,
+        claimed: claimed.some((item) => item.reference === reference),
+        status: row.status,
+      }).toEqual({ stored: true, claimed: false, status: "scheduled" });
+    });
+
+    it("rejects a scheduled approval while paused and still approves one that is already sending", async () => {
+      await clearControls();
+      const scheduled = `po-014b-pause-sched-${crypto.randomUUID().slice(0, 8)}`;
+      const sending = `po-014b-pause-send-${crypto.randomUUID().slice(0, 8)}`;
+      await scheduleTransfer(scheduled, 40_000, "RCP_test_momo");
+      await scheduleTransfer(sending, 40_000, "RCP_test_momo");
+      await sql`update public.payout_transfers set status = 'sending' where reference = ${sending}`;
+      const stored = await setControls({ releaseEnabled: true, paused: true, reason: "looking into a report" });
+      const [scheduledRow] = await sql<{ result: ApprovalResult }[]>`
+        select public.decide_transfer_approval(${scheduled}, 40000, 'RCP_test_momo', ${ORG}::uuid) as result
+      `;
+      const [sendingRow] = await sql<{ result: ApprovalResult }[]>`
+        select public.decide_transfer_approval(${sending}, 40000, 'RCP_test_momo', ${ORG}::uuid) as result
+      `;
+      const [alerts] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.outbox_messages
+        where template_id = 'transfer_approval_rejected'
+          and dedupe_key in (${`transfer-approval-rejected:${scheduled}`}, ${`transfer-approval-rejected:${sending}`})
+      `;
+      const scheduledResult = asCall(scheduledRow.result);
+      const sendingResult = asCall(sendingRow.result);
+      expect({
+        stored,
+        scheduled: { ok: scheduledResult.ok === true, status: scheduledResult.status ?? 0, reason: scheduledResult.reason ?? "" },
+        sending: { ok: sendingResult.ok === true, status: sendingResult.status ?? 0, reason: sendingResult.reason ?? "" },
+        alerts: alerts.n,
+      }).toEqual({
+        stored: true,
+        scheduled: { ok: false, status: 400, reason: "payouts_paused" },
+        sending: { ok: true, status: 200, reason: "approved" },
+        alerts: 0,
+      });
+    });
+
+    it("returns held money when a sending transfer fails during a pause, and does not claim the retry", async () => {
+      await clearControls();
+      const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      expect(await releaseEvent(event.id)).toMatchObject({ reason: "ok" });
+      const [first] = await sql<{ reference: string; amount_pesewas: number }[]>`
+        select t.reference, t.amount_pesewas
+        from public.payout_transfers t
+        join public.payouts p on p.id = t.payout_id
+        where p.event_id = ${event.id}::uuid
+      `;
+      await sql`update public.payout_transfers set status = 'sending' where reference = ${first.reference}`;
+      const stored = await setControls({ releaseEnabled: true, paused: true, reason: "looking into a report" });
+      await sql`select public.apply_transfer_result(${first.reference}, 'failed')`;
+      const money = await eventMoney(event.id);
+      const claimed = await sql<{ reference: string }[]>`select reference from public.claim_scheduled_transfers()`;
+      const rows = await sql<{ reference: string; status: string; attempt_no: number }[]>`
+        select t.reference, t.status, t.attempt_no
+        from public.payout_transfers t
+        join public.payouts p on p.id = t.payout_id
+        where p.event_id = ${event.id}::uuid
+        order by t.attempt_no
+      `;
+      const retry = rows.find((row) => row.attempt_no === 2);
+      expect({
+        stored,
+        held: money.held_pesewas ?? 0,
+        first: rows.find((row) => row.reference === first.reference)?.status ?? null,
+        retry: retry?.status ?? null,
+        claimedRetry: claimed.some((row) => row.reference === retry?.reference),
+      }).toEqual({
+        stored: true,
+        held: first.amount_pesewas,
+        first: "failed",
+        retry: "scheduled",
+        claimedRetry: false,
+      });
+    });
+
+    it("still marks a transfer sent when Paystack reports success during a pause", async () => {
+      await clearControls();
+      const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      const before = await transferCount();
+      expect(await releaseEvent(event.id)).toMatchObject({ reason: "ok" });
+      const [first] = await sql<{ reference: string }[]>`
+        select t.reference
+        from public.payout_transfers t
+        join public.payouts p on p.id = t.payout_id
+        where p.event_id = ${event.id}::uuid
+      `;
+      const stored = await setControls({ releaseEnabled: true, paused: true, reason: "looking into a report" });
+      await sql`select public.apply_transfer_result(${first.reference}, 'success')`;
+      const [row] = await sql<{ status: string }[]>`
+        select status from public.payout_transfers where reference = ${first.reference}
+      `;
+      const money = await eventMoney(event.id);
+      expect({
+        stored,
+        status: row.status,
+        extra: (await transferCount()) - before - 1,
+        held: money.held_pesewas ?? 0,
+      }).toEqual({ stored: true, status: "sent", extra: 0, held: 0 });
+    });
+
+    it("keeps the daily transfer email during a pause and says nothing on the list will be sent", async () => {
+      await clearControls();
+      const stored = await setControls({ releaseEnabled: true, paused: true, reason: "looking into a report" });
+      await sql`select public.queue_daily_transfer_email('2030-01-15 10:00:00+00'::timestamptz)`;
+      const [mail] = await sql<{ text: string | null }[]>`
+        select payload->>'text' as text
+        from public.outbox_messages
+        where template_id = 'daily_transfer_list' and dedupe_key = 'daily-transfer:2030-01-15'
+      `;
+      expect({ stored, text: mail?.text ?? null }).toEqual({
+        stored: true,
+        text: `${notice}\n\nDaily list of payout transfers.`,
+      });
+    });
+
+    it("does not release any event of a frozen organiser", async () => {
+      await clearControls();
+      const first = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+      const second = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      const frozen = await freezeRow({ reason: "organiser report" });
+      const before = await transferCount();
+      const a = await releaseEvent(first.id);
+      const b = await releaseEvent(second.id);
+      expect({
+        frozen,
+        a: a.reason ?? null,
+        b: b.reason ?? null,
+        transfers: (await transferCount()) - before,
+      }).toEqual({ frozen: true, a: "payouts_frozen", b: "payouts_frozen", transfers: 0 });
+    });
+
+    it("freezes one event and still releases the organiser's other event", async () => {
+      await clearControls();
+      const held = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+      const open = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+      const switched = await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      const frozen = await freezeRow({ eventId: held.id, reason: "this event only" });
+      const heldResult = await releaseEvent(held.id);
+      const openResult = await releaseEvent(open.id);
+      expect({
+        switched,
+        frozen,
+        held: heldResult.reason ?? null,
+        heldJournals: await journalsFor(held.id),
+        open: openResult.reason ?? null,
+        openJournals: await journalsFor(open.id),
+      }).toEqual({
+        switched: true,
+        frozen: true,
+        held: "payouts_frozen",
+        heldJournals: 0,
+        open: "ok",
+        openJournals: 1,
+      });
+    });
+
+    it("rejects a scheduled approval for a frozen event and still approves one already sending", async () => {
+      await clearControls();
+      const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+      const scheduled = `po-014b-frz-sched-${crypto.randomUUID().slice(0, 8)}`;
+      const sending = `po-014b-frz-send-${crypto.randomUUID().slice(0, 8)}`;
+      await scheduleTransfer(scheduled, 40_000, "RCP_test_momo");
+      const [payout] = await sql<{ payout_id: string }[]>`
+        select payout_id from public.payout_transfers where reference = ${scheduled}
+      `;
+      await sql`update public.payouts set event_id = ${event.id}::uuid where id = ${payout.payout_id}::uuid`;
+      await sql`
+        insert into public.payout_transfers (
+          payout_id, organizer_id, reference, status, amount_pesewas, recipient_code, recipient_kind, attempt_no
+        ) values (
+          ${payout.payout_id}::uuid, ${ORG}::uuid, ${sending}, 'sending', 40000, 'RCP_test_momo', 'momo', 2
+        )
+      `;
+      const frozen = await freezeRow({ eventId: event.id, reason: "this event only" });
+      const [scheduledRow] = await sql<{ result: ApprovalResult }[]>`
+        select public.decide_transfer_approval(${scheduled}, 40000, 'RCP_test_momo', ${ORG}::uuid) as result
+      `;
+      const [sendingRow] = await sql<{ result: ApprovalResult }[]>`
+        select public.decide_transfer_approval(${sending}, 40000, 'RCP_test_momo', ${ORG}::uuid) as result
+      `;
+      expect({
+        frozen,
+        scheduled: asCall(scheduledRow.result).reason ?? null,
+        scheduledStatus: asCall(scheduledRow.result).status ?? 0,
+        sending: asCall(sendingRow.result).reason ?? null,
+        sendingStatus: asCall(sendingRow.result).status ?? 0,
+      }).toEqual({
+        frozen: true,
+        scheduled: "payouts_frozen",
+        scheduledStatus: 400,
+        sending: "approved",
+        sendingStatus: 200,
+      });
+    });
+
+    it("keeps selling tickets while the organiser or all payouts are frozen", async () => {
+      await clearControls();
+      const saleUser = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa14";
+      const saleOrg = "44444444-4444-4444-4444-444444444014";
+      await sql`
+        insert into auth.users (id, email)
+        values (${saleUser}::uuid, 'organiser-014b-sale@example.test')
+        on conflict (id) do nothing
+      `;
+      const [saleProfile] = await sql<{ id: string }[]>`
+        select id from public.profiles where user_id = ${saleUser}::uuid
+      `;
+      await sql`
+        insert into public.organizers (id, owner_profile_id, slug, display_name, sales_cap_pesewas)
+        values (
+          ${saleOrg}::uuid, ${saleProfile.id}::uuid, 'example-014b-sale', 'Sale Room Collective', 3000000
+        )
+        on conflict (id) do nothing
+      `;
+      const eventId = crypto.randomUUID();
+      const tierId = crypto.randomUUID();
+      const freeTierId = crypto.randomUUID();
+      await sql`
+        insert into public.events (
+          id, organizer_id, title, slug, status, visibility, starts_at, ends_at
+        ) values (
+          ${eventId}::uuid, ${saleOrg}::uuid, 'Free Money Party', ${eventId}, 'published', 'public',
+          now() + interval '6 days', now() + interval '7 days'
+        )
+      `;
+      await sql`
+        insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity) values
+          (${tierId}::uuid, ${eventId}::uuid, 'General', 1000, 20),
+          (${freeTierId}::uuid, ${eventId}::uuid, 'Free', 0, 20)
+      `;
+      const actor = await profileId();
+      let frozen = false;
+      if (await tableExists("payout_freezes")) {
+        await sql`
+          insert into public.payout_freezes (organizer_id, reason, frozen_by)
+          values (${saleOrg}::uuid, 'organiser report', ${actor}::uuid)
+        `;
+        frozen = true;
+      }
+      const paused = await setControls({ releaseEnabled: true, paused: true, reason: "looking into a report" });
+      const [held] = await sql<{ result: { ok?: boolean; error?: string } }[]>`
+        select public.create_hold(
+          ${eventId}::uuid, ${tierId}::uuid, 1, ${`014b-hold-${eventId}`}
+        ) as result
+      `;
+      const [free] = await sql<{ result: { ok?: boolean; error?: string } }[]>`
+        select public.free_claim(
+          ${eventId}::uuid, ${freeTierId}::uuid, 1, 'Ama Mensah', '+233241110014', ${`014b-free-${eventId}`}
+        ) as result
+      `;
+      expect({
+        frozen,
+        paused,
+        hold: held.result.error ?? (held.result.ok ? null : "not_ok"),
+        free: free.result.error ?? (free.result.ok ? null : "not_ok"),
+      }).toEqual({ frozen: true, paused: true, hold: null, free: null });
+    });
+
+    it("queues one organiser email in the approved words when a freeze is applied", async () => {
+      await clearControls();
+      const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+      await sql`update public.events set title = 'Free Money Party' where id = ${event.id}::uuid`;
+      const reason = "a phone number in the poster";
+      await sql`update public.profiles set is_platform_owner = true where user_id = ${USER}::uuid`;
+      const first = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.freeze_payouts(${ORG}::uuid, ${event.id}::uuid, ${reason}::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      const second = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.freeze_payouts(${ORG}::uuid, ${event.id}::uuid, ${reason}::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      const mail = await freezeMails(reason);
+      const [audit] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.audit_log
+        where action = 'payout.freeze' and actor_type = 'user' and metadata->>'reason' = ${reason}
+      `;
+      expect({
+        first,
+        second,
+        copies: mail.n,
+        subject: mail.subject,
+        text: mail.text,
+        to: mail.to,
+        audit: audit.n,
+      }).toEqual({
+        first: { ok: true },
+        second: { ok: false, error: "already_frozen" },
+        copies: 1,
+        subject: "Payouts paused on your My Ticket account",
+        text: freezeLetter(NAME, "Free Money Party", reason),
+        to: organiserEmail,
+        audit: 1,
+      });
+    });
+
+    it("does not freeze or email when the reason is blank, the second step is missing, or the caller is not the owner", async () => {
+      await clearControls();
+      const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+      await sql`
+        insert into public.admin_allowlist (profile_id)
+        select id from public.profiles where user_id = ${USER}::uuid
+        on conflict (profile_id) do nothing
+      `;
+      await sql`update public.profiles set is_platform_owner = false where user_id = ${USER}::uuid`;
+      const [beforeMails] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.outbox_messages where template_id = 'payout_freeze'
+      `;
+      const notOwner = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.freeze_payouts(${ORG}::uuid, ${event.id}::uuid, 'not the owner'::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      await sql`update public.profiles set is_platform_owner = true where user_id = ${USER}::uuid`;
+      const noStep = await asAdmin("aal1", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.freeze_payouts(${ORG}::uuid, ${event.id}::uuid, 'password only'::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      const blank = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.freeze_payouts(${ORG}::uuid, ${event.id}::uuid, '   '::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      const [mails] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.outbox_messages where template_id = 'payout_freeze'
+      `;
+      expect({ notOwner, noStep, blank, mails: mails.n - beforeMails.n }).toEqual({
+        notOwner: { ok: false, error: "forbidden" },
+        noStep: { ok: false, error: "mfa_required" },
+        blank: { ok: false, error: "reason_required" },
+        mails: 0,
+      });
+    });
+
+    it("releases again after the owner unfreezes, and unfreeze does not send the freeze email", async () => {
+      await clearControls();
+      const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+      await sql`update public.events set title = 'Free Money Party' where id = ${event.id}::uuid`;
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      await sql`update public.profiles set is_platform_owner = true where user_id = ${USER}::uuid`;
+      const reason = "sorted with the organiser";
+      const frozen = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.freeze_payouts(${ORG}::uuid, ${event.id}::uuid, 'event report'::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      const blocked = await releaseEvent(event.id);
+      const lifted = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.unfreeze_payouts(${ORG}::uuid, ${event.id}::uuid, ${reason}::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      const released = await releaseEvent(event.id);
+      const mail = await freezeMails(reason);
+      const frozenMail = await freezeMails("event report");
+      expect({
+        frozen,
+        blocked: blocked.reason ?? null,
+        lifted,
+        released: released.reason ?? null,
+        journals: await journalsFor(event.id),
+        unfreezeMails: mail.n,
+        freezeMails: frozenMail.n,
+      }).toEqual({
+        frozen: { ok: true },
+        blocked: "payouts_frozen",
+        lifted: { ok: true },
+        released: "ok",
+        journals: 1,
+        unfreezeMails: 0,
+        freezeMails: 1,
+      });
+    });
+
+    it("does not email the organiser when payouts are paused for everyone", async () => {
+      await clearControls();
+      const stored = await setControls({ releaseEnabled: true, paused: true, reason: "global pause reason" });
+      const [mails] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.outbox_messages
+        where template_id = 'payout_freeze' and payload->>'text' like ${"%global pause reason%"}
+      `;
+      expect({ stored, mails: mails.n }).toEqual({ stored: true, mails: 0 });
+    });
+
+    it("does not add a transfer or take held money back when a freeze lands after release", async () => {
+      await clearControls();
+      const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      expect(await releaseEvent(event.id)).toMatchObject({ reason: "ok", transfers: 1 });
+      const before = await transferCount();
+      const frozen = await freezeRow({ eventId: event.id, reason: "after the transfer was scheduled" });
+      const money = await eventMoney(event.id);
+      expect({
+        frozen,
+        journals: await journalsFor(event.id),
+        extra: (await transferCount()) - before,
+        held: money.held_pesewas ?? 0,
+      }).toEqual({ frozen: true, journals: 1, extra: 0, held: 0 });
+    });
+
+    it("pauses and flips the release switch only for the owner after the second step, with a written reason", async () => {
+      await clearControls();
+      await sql`
+        insert into public.admin_allowlist (profile_id)
+        select id from public.profiles where user_id = ${USER}::uuid
+        on conflict (profile_id) do nothing
+      `;
+      await sql`update public.profiles set is_platform_owner = false where user_id = ${USER}::uuid`;
+      const [beforeMails] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.outbox_messages where template_id = 'payout_freeze'
+      `;
+      const notOwner = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.set_global_payout_pause(true, 'not the owner'::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      await sql`update public.profiles set is_platform_owner = true where user_id = ${USER}::uuid`;
+      const noStep = await asAdmin("aal1", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.set_global_payout_pause(true, 'password only'::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      const blank = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.set_global_payout_pause(true, '   '::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      const pauseReason = "looking into a report";
+      const paused = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.set_global_payout_pause(true, ${pauseReason}::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      const lifted = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.set_global_payout_pause(false, 'sorted'::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      const switchReason = "owner turned release on";
+      const switched = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.set_payout_release_enabled(true, ${switchReason}::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      const blankSwitch = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.set_payout_release_enabled(false, '   '::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      const controls = await tableExists("payout_release_controls")
+        ? await sql<{ paused: boolean; release_enabled: boolean }[]>`
+            select paused, release_enabled from public.payout_release_controls where id = 1
+          `
+        : [];
+      const [pauseAudit] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.audit_log
+        where action = 'payout.pause' and actor_type = 'user' and metadata->>'reason' = ${pauseReason}
+      `;
+      const [unpauseAudit] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.audit_log
+        where action = 'payout.unpause' and actor_type = 'user' and metadata->>'reason' = 'sorted'
+      `;
+      const [switchAudit] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.audit_log
+        where action = 'payout.release_switch' and actor_type = 'user' and metadata->>'reason' = ${switchReason}
+      `;
+      const [mails] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.outbox_messages where template_id = 'payout_freeze'
+      `;
+      expect({
+        notOwner,
+        noStep,
+        blank,
+        paused,
+        lifted,
+        switched,
+        blankSwitch,
+        pausedFlag: controls[0]?.paused ?? false,
+        releaseEnabled: controls[0]?.release_enabled ?? false,
+        pauseAudit: pauseAudit.n,
+        unpauseAudit: unpauseAudit.n,
+        switchAudit: switchAudit.n,
+        mails: mails.n - beforeMails.n,
+      }).toEqual({
+        notOwner: { ok: false, error: "forbidden" },
+        noStep: { ok: false, error: "mfa_required" },
+        blank: { ok: false, error: "reason_required" },
+        paused: { ok: true },
+        lifted: { ok: true },
+        switched: { ok: true },
+        blankSwitch: { ok: false, error: "reason_required" },
+        pausedFlag: false,
+        releaseEnabled: true,
+        pauseAudit: 1,
+        unpauseAudit: 1,
+        switchAudit: 1,
+        mails: 0,
+      });
+    });
+
+    it("does not claim a scheduled transfer or its attempt-2 row while the organiser is frozen", async () => {
+      await clearControls();
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      const event = await readyEvent({ face: 10_000, tickets: 1, qr: 1 });
+      const first = `po-014b-org-frz-${crypto.randomUUID().slice(0, 8)}`;
+      const retry = `${first}-2`;
+      const [payout] = await sql<{ id: string }[]>`
+        insert into public.payouts (organizer_id, event_id)
+        values (${ORG}::uuid, ${event.id}::uuid)
+        returning id
+      `;
+      await sql`
+        insert into public.payout_transfers (
+          payout_id, organizer_id, reference, status, amount_pesewas, recipient_code, recipient_kind, attempt_no
+        ) values
+          (${payout.id}::uuid, ${ORG}::uuid, ${first}, 'scheduled', 10000, 'RCP_test_momo', 'momo', 1),
+          (${payout.id}::uuid, ${ORG}::uuid, ${retry}, 'scheduled', 10000, 'RCP_test_momo', 'momo', 2)
+      `;
+      await freezeRow({ reason: "looking into this organiser" });
+      const claimed = await sql<{ reference: string }[]>`select reference from public.claim_scheduled_transfers()`;
+      const rows = await sql<{ reference: string; status: string }[]>`
+        select reference, status from public.payout_transfers
+        where reference in (${first}, ${retry})
+        order by attempt_no
+      `;
+      expect({
+        first: rows.find((row) => row.reference === first)?.status ?? null,
+        retry: rows.find((row) => row.reference === retry)?.status ?? null,
+        claimedFirst: claimed.some((row) => row.reference === first),
+        claimedRetry: claimed.some((row) => row.reference === retry),
+      }).toEqual({
+        first: "scheduled",
+        retry: "scheduled",
+        claimedFirst: false,
+        claimedRetry: false,
+      });
+    });
+
+    it("leaves a frozen event scheduled and still claims the organiser's other event", async () => {
+      await clearControls();
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      const frozen = await readyEvent({ face: 10_000, tickets: 1, qr: 1 });
+      const open = await readyEvent({ face: 10_000, tickets: 1, qr: 1 });
+      const held = `po-014b-evt-frz-${crypto.randomUUID().slice(0, 8)}`;
+      const heldRetry = `${held}-2`;
+      const openRef = `po-014b-evt-open-${crypto.randomUUID().slice(0, 8)}`;
+      const [heldPayout] = await sql<{ id: string }[]>`
+        insert into public.payouts (organizer_id, event_id)
+        values (${ORG}::uuid, ${frozen.id}::uuid)
+        returning id
+      `;
+      const [openPayout] = await sql<{ id: string }[]>`
+        insert into public.payouts (organizer_id, event_id)
+        values (${ORG}::uuid, ${open.id}::uuid)
+        returning id
+      `;
+      await sql`
+        insert into public.payout_transfers (
+          payout_id, organizer_id, reference, status, amount_pesewas, recipient_code, recipient_kind, attempt_no
+        ) values
+          (${heldPayout.id}::uuid, ${ORG}::uuid, ${held}, 'scheduled', 10000, 'RCP_test_momo', 'momo', 1),
+          (${heldPayout.id}::uuid, ${ORG}::uuid, ${heldRetry}, 'scheduled', 10000, 'RCP_test_momo', 'momo', 2),
+          (${openPayout.id}::uuid, ${ORG}::uuid, ${openRef}, 'scheduled', 10000, 'RCP_test_momo', 'momo', 1)
+      `;
+      await freezeRow({ eventId: frozen.id, reason: "this event only" });
+      const claimed = await sql<{ reference: string }[]>`select reference from public.claim_scheduled_transfers()`;
+      const rows = await sql<{ reference: string; status: string }[]>`
+        select reference, status from public.payout_transfers
+        where reference in (${held}, ${heldRetry}, ${openRef})
+      `;
+      const status = (reference: string) => rows.find((row) => row.reference === reference)?.status ?? null;
+      expect({
+        held: status(held),
+        heldRetry: status(heldRetry),
+        open: status(openRef),
+        claimedOpen: claimed.some((row) => row.reference === openRef),
+        claimedHeld: claimed.some((row) => row.reference === held || row.reference === heldRetry),
+      }).toEqual({
+        held: "scheduled",
+        heldRetry: "scheduled",
+        open: "sending",
+        claimedOpen: true,
+        claimedHeld: false,
+      });
+    });
+
+    it("does not claim a transfer chunk while paused or while the release switch is off", async () => {
+      await clearControls();
+      const pausedRef = `po-014b-chunk-pause-${crypto.randomUUID().slice(0, 8)}`;
+      const offRef = `po-014b-chunk-off-${crypto.randomUUID().slice(0, 8)}`;
+      await scheduleTransfer(pausedRef, 10_000, "RCP_test_momo");
+      await scheduleTransfer(offRef, 10_000, "RCP_test_momo");
+      await setControls({ releaseEnabled: true, paused: true, reason: "looking into a report" });
+      const [pausedWon] = await sql<{ won: boolean }[]>`
+        select public.claim_transfer_chunk(${pausedRef}) as won
+      `;
+      await setControls({ releaseEnabled: false, paused: false, reason: "switch off" });
+      const [offWon] = await sql<{ won: boolean }[]>`
+        select public.claim_transfer_chunk(${offRef}) as won
+      `;
+      const rows = await sql<{ reference: string; status: string }[]>`
+        select reference, status from public.payout_transfers
+        where reference in (${pausedRef}, ${offRef})
+      `;
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      const status = (reference: string) => rows.find((row) => row.reference === reference)?.status ?? null;
+      expect({
+        pausedWon: pausedWon.won,
+        offWon: offWon.won,
+        paused: status(pausedRef),
+        off: status(offRef),
+      }).toEqual({
+        pausedWon: false,
+        offWon: false,
+        paused: "scheduled",
+        off: "scheduled",
+      });
+    });
+
+    it("does not claim when the payout controls row is missing", async () => {
+      const reference = `po-014b-missing-${crypto.randomUUID().slice(0, 8)}`;
+      await scheduleTransfer(reference, 10_000, "RCP_test_momo");
+      await sql`delete from public.payout_release_controls where id = 1`;
+      const claimed = await sql<{ reference: string }[]>`select reference from public.claim_scheduled_transfers()`;
+      const [chunk] = await sql<{ won: boolean }[]>`
+        select public.claim_transfer_chunk(${reference}) as won
+      `;
+      const [row] = await sql<{ status: string }[]>`
+        select status from public.payout_transfers where reference = ${reference}
+      `;
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      expect({
+        claimed: claimed.some((item) => item.reference === reference),
+        chunk: chunk.won,
+        status: row.status,
+      }).toEqual({ claimed: false, chunk: false, status: "scheduled" });
+    });
+
+    it("rejects a scheduled approval while the release switch is off and still approves one already sending", async () => {
+      await clearControls();
+      const scheduled = `po-014b-switch-sched-${crypto.randomUUID().slice(0, 8)}`;
+      const sending = `po-014b-switch-send-${crypto.randomUUID().slice(0, 8)}`;
+      await scheduleTransfer(scheduled, 40_000, "RCP_test_momo");
+      await scheduleTransfer(sending, 40_000, "RCP_test_momo");
+      await sql`update public.payout_transfers set status = 'sending' where reference = ${sending}`;
+      await setControls({ releaseEnabled: false, paused: false, reason: "switch off" });
+      const [scheduledRow] = await sql<{ result: ApprovalResult }[]>`
+        select public.decide_transfer_approval(${scheduled}, 40000, 'RCP_test_momo', ${ORG}::uuid) as result
+      `;
+      const [sendingRow] = await sql<{ result: ApprovalResult }[]>`
+        select public.decide_transfer_approval(${sending}, 40000, 'RCP_test_momo', ${ORG}::uuid) as result
+      `;
+      const [alerts] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.outbox_messages
+        where template_id = 'transfer_approval_rejected'
+          and dedupe_key in (${`transfer-approval-rejected:${scheduled}`}, ${`transfer-approval-rejected:${sending}`})
+      `;
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      const scheduledResult = asCall(scheduledRow.result);
+      const sendingResult = asCall(sendingRow.result);
+      expect({
+        scheduled: { ok: scheduledResult.ok === true, status: scheduledResult.status ?? 0, reason: scheduledResult.reason ?? "" },
+        sending: { ok: sendingResult.ok === true, status: sendingResult.status ?? 0, reason: sendingResult.reason ?? "" },
+        alerts: alerts.n,
+      }).toEqual({
+        scheduled: { ok: false, status: 400, reason: "release_switch_off" },
+        sending: { ok: true, status: 200, reason: "approved" },
+        alerts: 0,
+      });
+    });
+
+    it("records a release-hold reason for the owner and refuses anyone else", async () => {
+      await clearControls();
+      const reason = "owner asked to release the hold";
+      const notOwner = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.note_manual_payout_release(${reason}::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      await sql`update public.profiles set is_platform_owner = true where user_id = ${USER}::uuid`;
+      const owner = await asAdmin("aal2", async (tx) => {
+        const [row] = await tx<{ result: unknown }[]>`
+          select public.note_manual_payout_release(${reason}::text) as result
+        `;
+        return asCall(row?.result);
+      });
+      const [audit] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.audit_log
+        where action = 'payout.release_hold' and actor_type = 'user' and metadata->>'reason' = ${reason}
+      `;
+      expect({
+        notOwner,
+        owner,
+        audit: audit.n,
+      }).toEqual({
+        notOwner: { ok: false, error: "forbidden" },
+        owner: { ok: true },
+        audit: 1,
+      });
+    });
   });
 });
