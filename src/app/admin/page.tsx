@@ -20,6 +20,12 @@ export default async function AdminHomePage() {
       <p>
         <Link href="/admin/limits">Limit requests</Link>
       </p>
+      <p>
+        <Link href="/admin/payouts">Payouts and holds</Link>
+      </p>
+      <p>
+        <Link href="/admin/rules">Automatic rules</Link>
+      </p>
       <h2>Paystack refunds to retry or check</h2>
       {failed.length === 0 ? (
         <p>None waiting.</p>

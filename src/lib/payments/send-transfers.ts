@@ -58,10 +58,23 @@ export function planTransferChunks(input: {
   return { now: ready, remainder: left };
 }
 
+/** Fail closed. A missing or unreadable pause answer does not claim. */
+async function payoutsArePaused(): Promise<boolean> {
+  const supabase = createServiceClient();
+  if (!supabase) return true;
+  const { data, error } = await supabase.rpc("payout_release_gate");
+  if (error || !data || typeof data !== "object" || Array.isArray(data)) return true;
+  const paused = (data as { paused?: unknown }).paused;
+  if (typeof paused !== "boolean") return true;
+  return paused;
+}
+
 async function sendOnce(deps: SendDeps = {}): Promise<{ sent: number }> {
   if (!isPayoutReleaseEnabled()) return { sent: 0 };
   const secret = deps.secret ?? process.env.PAYSTACK_SECRET_KEY;
   if (!secret) return { sent: 0 };
+  // An injected claim is the unit seam. Production uses the database claim, which also refuses a pause.
+  if (!deps.claim && (await payoutsArePaused())) return { sent: 0 };
   const claim = deps.claim ?? claimFromDatabase;
   const rows = await claim();
   const totals = deps.sentTotals ? await deps.sentTotals() : await totalsFromDatabase();

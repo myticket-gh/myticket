@@ -144,6 +144,11 @@ suite(() => {
       insert into public.organizer_members (organizer_id, profile_id, role)
       values (${ORG}::uuid, ${profile.id}::uuid, 'owner')
     `;
+    await sql`
+      update public.payout_release_controls
+      set release_enabled = true
+      where id = 1
+    `;
   }, 180_000);
 
   afterAll(async () => {
@@ -2118,26 +2123,6 @@ suite(() => {
       return row;
     }
 
-    async function onSaleEvent() {
-      const eventId = crypto.randomUUID();
-      const tierId = crypto.randomUUID();
-      const freeTierId = crypto.randomUUID();
-      await sql`
-        insert into public.events (
-          id, organizer_id, title, slug, status, visibility, starts_at, ends_at
-        ) values (
-          ${eventId}::uuid, ${ORG}::uuid, 'Free Money Party', ${eventId}, 'published', 'public',
-          now() + interval '6 days', now() + interval '7 days'
-        )
-      `;
-      await sql`
-        insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity) values
-          (${tierId}::uuid, ${eventId}::uuid, 'General', 1000, 20),
-          (${freeTierId}::uuid, ${eventId}::uuid, 'Free', 0, 20)
-      `;
-      return { eventId, tierId, freeTierId };
-    }
-
     it("does not release a due event while the payout release switch is off", async () => {
       await clearControls();
       const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
@@ -2398,18 +2383,57 @@ suite(() => {
 
     it("keeps selling tickets while the organiser or all payouts are frozen", async () => {
       await clearControls();
-      await sql`delete from public.organizer_debts where organizer_id = ${ORG}::uuid`;
-      const sale = await onSaleEvent();
-      const frozen = await freezeRow({ reason: "organiser report" });
+      const saleUser = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa14";
+      const saleOrg = "44444444-4444-4444-4444-444444444014";
+      await sql`
+        insert into auth.users (id, email)
+        values (${saleUser}::uuid, 'organiser-014b-sale@example.test')
+        on conflict (id) do nothing
+      `;
+      const [saleProfile] = await sql<{ id: string }[]>`
+        select id from public.profiles where user_id = ${saleUser}::uuid
+      `;
+      await sql`
+        insert into public.organizers (id, owner_profile_id, slug, display_name, sales_cap_pesewas)
+        values (
+          ${saleOrg}::uuid, ${saleProfile.id}::uuid, 'example-014b-sale', 'Sale Room Collective', 3000000
+        )
+        on conflict (id) do nothing
+      `;
+      const eventId = crypto.randomUUID();
+      const tierId = crypto.randomUUID();
+      const freeTierId = crypto.randomUUID();
+      await sql`
+        insert into public.events (
+          id, organizer_id, title, slug, status, visibility, starts_at, ends_at
+        ) values (
+          ${eventId}::uuid, ${saleOrg}::uuid, 'Free Money Party', ${eventId}, 'published', 'public',
+          now() + interval '6 days', now() + interval '7 days'
+        )
+      `;
+      await sql`
+        insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity) values
+          (${tierId}::uuid, ${eventId}::uuid, 'General', 1000, 20),
+          (${freeTierId}::uuid, ${eventId}::uuid, 'Free', 0, 20)
+      `;
+      const actor = await profileId();
+      let frozen = false;
+      if (await tableExists("payout_freezes")) {
+        await sql`
+          insert into public.payout_freezes (organizer_id, reason, frozen_by)
+          values (${saleOrg}::uuid, 'organiser report', ${actor}::uuid)
+        `;
+        frozen = true;
+      }
       const paused = await setControls({ releaseEnabled: true, paused: true, reason: "looking into a report" });
       const [held] = await sql<{ result: { ok?: boolean; error?: string } }[]>`
         select public.create_hold(
-          ${sale.eventId}::uuid, ${sale.tierId}::uuid, 1, ${`014b-hold-${sale.eventId}`}
+          ${eventId}::uuid, ${tierId}::uuid, 1, ${`014b-hold-${eventId}`}
         ) as result
       `;
       const [free] = await sql<{ result: { ok?: boolean; error?: string } }[]>`
         select public.free_claim(
-          ${sale.eventId}::uuid, ${sale.freeTierId}::uuid, 1, 'Ama Mensah', '+233241110014', ${`014b-free-${sale.eventId}`}
+          ${eventId}::uuid, ${freeTierId}::uuid, 1, 'Ama Mensah', '+233241110014', ${`014b-free-${eventId}`}
         ) as result
       `;
       expect({
@@ -2471,6 +2495,9 @@ suite(() => {
         on conflict (profile_id) do nothing
       `;
       await sql`update public.profiles set is_platform_owner = false where user_id = ${USER}::uuid`;
+      const [beforeMails] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.outbox_messages where template_id = 'payout_freeze'
+      `;
       const notOwner = await asAdmin("aal2", async (tx) => {
         const [row] = await tx<{ result: unknown }[]>`
           select public.freeze_payouts(${ORG}::uuid, ${event.id}::uuid, 'not the owner'::text) as result
@@ -2493,7 +2520,7 @@ suite(() => {
       const [mails] = await sql<{ n: number }[]>`
         select count(*)::int as n from public.outbox_messages where template_id = 'payout_freeze'
       `;
-      expect({ notOwner, noStep, blank, mails: mails.n }).toEqual({
+      expect({ notOwner, noStep, blank, mails: mails.n - beforeMails.n }).toEqual({
         notOwner: { ok: false, error: "forbidden" },
         noStep: { ok: false, error: "mfa_required" },
         blank: { ok: false, error: "reason_required" },
@@ -2577,6 +2604,9 @@ suite(() => {
         on conflict (profile_id) do nothing
       `;
       await sql`update public.profiles set is_platform_owner = false where user_id = ${USER}::uuid`;
+      const [beforeMails] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.outbox_messages where template_id = 'payout_freeze'
+      `;
       const notOwner = await asAdmin("aal2", async (tx) => {
         const [row] = await tx<{ result: unknown }[]>`
           select public.set_global_payout_pause(true, 'not the owner'::text) as result
@@ -2655,7 +2685,7 @@ suite(() => {
         pauseAudit: pauseAudit.n,
         unpauseAudit: unpauseAudit.n,
         switchAudit: switchAudit.n,
-        mails: mails.n,
+        mails: mails.n - beforeMails.n,
       }).toEqual({
         notOwner: { ok: false, error: "forbidden" },
         noStep: { ok: false, error: "mfa_required" },

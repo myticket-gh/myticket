@@ -1,5 +1,5 @@
 begin;
-select plan(15);
+select plan(19);
 
 create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -69,6 +69,64 @@ select ok(
 select ok(
   has_function_privilege('authenticated', 'public.is_platform_admin()', 'EXECUTE'),
   'authenticated can execute public is_platform_admin wrapper'
+);
+
+select ok(
+  (
+    select bool_and(not has_function_privilege('anon', fn::regprocedure, 'EXECUTE'))
+    from unnest(array[
+      'public.payout_release_gate()',
+      'public.set_payout_release_enabled(boolean,text)',
+      'public.set_global_payout_pause(boolean,text)',
+      'public.freeze_payouts(uuid,uuid,text)',
+      'public.unfreeze_payouts(uuid,uuid,text)',
+      'public.admin_payout_snapshot()',
+      'private.owner_payout_actor()'
+    ]) as fn
+  ),
+  'anon cannot execute payout control functions'
+);
+
+select ok(
+  not has_function_privilege('authenticated', 'public.payout_release_gate()', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'private.owner_payout_actor()', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.set_payout_release_enabled(boolean,text)', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.set_global_payout_pause(boolean,text)', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.freeze_payouts(uuid,uuid,text)', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.unfreeze_payouts(uuid,uuid,text)', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.admin_payout_snapshot()', 'EXECUTE'),
+  'authenticated can execute only the owner payout controls'
+);
+
+select ok(
+  has_function_privilege('service_role', 'public.payout_release_gate()', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.set_payout_release_enabled(boolean,text)', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.set_global_payout_pause(boolean,text)', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.freeze_payouts(uuid,uuid,text)', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.unfreeze_payouts(uuid,uuid,text)', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.admin_payout_snapshot()', 'EXECUTE')
+  and not has_function_privilege('service_role', 'private.owner_payout_actor()', 'EXECUTE'),
+  'service_role can read the payout gate and cannot freeze or pause'
+);
+
+select ok(
+  (
+    select count(*) = 7 and bool_and(
+      p.prosecdef
+      and exists (
+        select 1 from unnest(coalesce(p.proconfig, '{}'::text[])) cfg
+        where cfg in ('search_path=', 'search_path=""')
+      )
+    )
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where (n.nspname = 'public' and p.proname in (
+      'payout_release_gate', 'set_payout_release_enabled', 'set_global_payout_pause',
+      'freeze_payouts', 'unfreeze_payouts', 'admin_payout_snapshot'
+    ))
+    or (n.nspname = 'private' and p.proname = 'owner_payout_actor')
+  ),
+  'payout control functions are security definer with an empty search_path'
 );
 
 select _rls_test_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1');
