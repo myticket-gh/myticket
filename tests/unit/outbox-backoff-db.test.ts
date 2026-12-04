@@ -203,6 +203,47 @@ suite(() => {
     }
   }, 120_000);
 
+  it("replays the email backoff migration and still classifies a 4xx", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      const source = readFileSync(
+        path.join(process.cwd(), "supabase/migrations/20251203220000_outbox_failure_backoff.sql"),
+        "utf8",
+      );
+      await sql.unsafe(source);
+      const id = await insertPending(sql);
+      await claim(sql);
+      await finish(sql, id, false, "403 validation_error");
+      const [row] = await sql<{ status: string }[]>`
+        select status from public.outbox_messages where id = ${id}::uuid
+      `;
+      expect(row.status).toBe("dead");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("keeps a permanent 4xx dead when the error text contains an address", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      const id = await insertPending(sql);
+      await claim(sql);
+      await finish(sql, id, false, "403 buyer@example.test");
+      const [row] = await sql<{ status: string }[]>`
+        select status from public.outbox_messages where id = ${id}::uuid
+      `;
+      expect(row.status).toBe("dead");
+      const stored = await readLastError(sql, id);
+      expect(stored).toContain("403");
+      expect(stored).not.toContain("@");
+      expect(stored).not.toContain("buyer@example.test");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
   it("marks a permanent 4xx dead on the first failure", async () => {
     const sql = postgres(databaseUrl!, { max: 1 });
     try {
@@ -323,6 +364,25 @@ suite(() => {
       expect(await readLastError(sql, id)).not.toContain("233200000099");
       const again = await claimWhatsapp(sql);
       expect(again.some((item) => item.id === id)).toBe(false);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
+  it("keeps a WhatsApp 4xx dead when the error text contains an address", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      const id = await insertWhatsapp(sql);
+      expect((await claimWhatsapp(sql)).some((row) => row.id === id)).toBe(true);
+      await finishWhatsapp(sql, id, false, "403 buyer@example.test");
+      const [row] = await sql<{ status: string }[]>`
+        select status from public.outbox_messages where id = ${id}::uuid
+      `;
+      expect(row.status).toBe("dead");
+      const stored = await readLastError(sql, id);
+      expect(stored).toContain("403");
+      expect(stored).not.toContain("@");
     } finally {
       await sql.end({ timeout: 2 });
     }

@@ -274,6 +274,41 @@ suite(() => {
     }
   }, 120_000);
 
+  it("does not write a second audit row for a second terminal Paystack status", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      const paid = await seedPaid(sql, "provfail-hold-key-0009", "provfail-pay-key-00009");
+      const [refund] = await sql<{ id: string; refund_reference: string }[]>`
+        insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status)
+        values (${paid.order_id}::uuid, ${paid.payment_id}::uuid, 1000, false, 'event_cancelled', 'recorded')
+        returning id, refund_reference
+      `;
+      await sql`select public.apply_refund_event(${refund.refund_reference}, '19463414', 'failed', 1000)`;
+      await sql`select public.apply_refund_event(${refund.refund_reference}, '19463414', 'needs-attention', 1000)`;
+      const [audits] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.audit_log where action = 'refund.needs_attention'
+      `;
+      const [alerts] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.outbox_messages
+        where template_id = 'refund_failed_organiser'
+      `;
+      const [row] = await sql<{ status: string }[]>`
+        select status from public.refunds where id = ${refund.id}::uuid
+      `;
+      expect(audits.n).toBe(1);
+      expect(alerts.n).toBe(1);
+      expect(row.status).toBe("needs_attention");
+      await sql`select public.apply_refund_event(${refund.refund_reference}, '19463414', 'processed', 1000)`;
+      const [paidOut] = await sql<{ status: string }[]>`
+        select status from public.refunds where id = ${refund.id}::uuid
+      `;
+      expect(paidOut.status).toBe("succeeded");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 120_000);
+
   it("still retries our own failed POST when Paystack has not failed the refund", async () => {
     const sql = postgres(databaseUrl!, { max: 1 });
     try {

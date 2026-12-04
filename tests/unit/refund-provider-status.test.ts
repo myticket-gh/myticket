@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { memoryStore } from "@/lib/checkout/memory";
 import { refundTestCharge } from "@/lib/payments/paystack";
-import { recordRefundFailure, retryFailedRefunds, settleRefund } from "@/lib/payments/refund-retry";
+import { listFailedRefunds, recordRefundFailure, retryFailedRefunds, settleRefund } from "@/lib/payments/refund-retry";
 
 const secret = "sk_test_unit_placeholder";
 const rpc = vi.hoisted(() => vi.fn());
@@ -92,6 +92,64 @@ describe("Paystack refund status", () => {
     const result = await refundTestCharge(input, secret, fetchImpl);
     expect(result.ok).toBe(false);
     expect(result).toMatchObject({ outcome: "provider_failed", providerStatus: "failed" });
+  });
+
+  it("puts a Paystack 4xx other than 409 on the admin list and does not post it again", async () => {
+    vi.stubEnv("ENVIRONMENT", "local");
+    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const posts: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      (async (url: string, init?: RequestInit) => {
+        if ((init?.method ?? "GET").toUpperCase() === "POST") posts.push(String(url));
+        return new Response(JSON.stringify({ message: "Transaction not found" }), { status: 400 });
+      }) as typeof fetch,
+    );
+    await settleRefund({
+      reference: "mt_rejected_400",
+      amountPesewas: 1000,
+      refundReference: "rf-rejected-400",
+      reason: "event_cancelled",
+    });
+    const listed = await listFailedRefunds();
+    expect(listed).toEqual([
+      expect.objectContaining({ reference: "mt_rejected_400", status: "needs_attention" }),
+    ]);
+    await retryFailedRefunds();
+    expect(posts).toHaveLength(1);
+  });
+
+  it("uses our refund from a 409 list and ignores an earlier row", async () => {
+    const matched = scripted([
+      { status: 409, json: { message: "Duplicate reference" } },
+      {
+        status: 200,
+        json: {
+          data: [
+            { id: 99, reference: "rf-other", status: "processed" },
+            { id: 15, reference: "rf-known", status: "failed" },
+          ],
+        },
+      },
+    ]);
+    expect(await refundTestCharge(input, secret, matched.fetchImpl)).toMatchObject({
+      ok: false,
+      outcome: "provider_failed",
+      providerStatus: "failed",
+      providerRefundId: "15",
+    });
+  });
+
+  it("returns unknown when a 409 list has no matching id or reference", async () => {
+    const unmatched = scripted([
+      { status: 409, json: { message: "Duplicate reference" } },
+      { status: 200, json: { data: [{ id: 99, reference: "rf-other", status: "processed" }] } },
+    ]);
+    expect(await refundTestCharge(input, secret, unmatched.fetchImpl)).toMatchObject({
+      ok: false,
+      outcome: "unknown",
+    });
   });
 
   it("returns unknown when the status is unrecognised or the lookup fails", async () => {
