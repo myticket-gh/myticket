@@ -139,8 +139,8 @@ async function postReleaseStopEscalates(reference: string): Promise<boolean> {
   const supabase = createServiceClient();
   if (!supabase) return false;
   const { data, error } = await supabase.rpc("note_post_release_stop_error", { p_reference: reference });
-  if (error || !data || typeof data !== "object") return false;
-  return (data as { escalate?: unknown }).escalate === true;
+  if (error || !data || typeof data !== "object") return true;
+  return (data as { escalate?: unknown }).escalate !== false;
 }
 
 async function notePostReleaseStopBlocked(reference: string) {
