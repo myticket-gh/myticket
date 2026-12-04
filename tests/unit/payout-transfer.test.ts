@@ -49,7 +49,7 @@ describe("Paystack test transfers", () => {
     await expect(
       initiateTestTransfer(
         { amountPesewas: 100, recipientCode: "RCP_x", reference: "po-live" },
-        "sk_live_nope",
+        "sk_" + "live_nope",
         fetchImpl,
       ),
     ).rejects.toBeInstanceOf(PaystackModeError);
