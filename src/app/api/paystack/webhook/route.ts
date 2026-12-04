@@ -3,19 +3,21 @@ import { NextResponse } from "next/server";
 import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
 import { markPaidFromVerify } from "@/lib/checkout/server";
 import { handlePaystackWebhook } from "@/lib/payments/webhook";
-import { verifyTransaction } from "@/lib/payments/paystack";
+import { verifyTransaction, verifyTransfer } from "@/lib/payments/paystack";
 import { chargeRefund, settleRefund } from "@/lib/payments/refund-retry";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
   const signature = request.headers.get("x-paystack-signature");
+  let inboxId = "";
 
   const result = await handlePaystackWebhook({
     rawBody,
     signature,
     secret: process.env.PAYSTACK_SECRET_KEY,
     remember: async (providerEventId) => {
+      inboxId = providerEventId;
       if (isLocalPreview()) {
         const store = memoryStore();
         if (store.inbox.has(providerEventId)) return "replay";
@@ -35,6 +37,15 @@ export async function POST(request: Request) {
       return "new";
     },
     verify: (reference) => verifyTransaction(reference, process.env.PAYSTACK_SECRET_KEY ?? ""),
+    verifyTransfer: async (reference) => {
+      const supabase = createServiceClient();
+      let expected: { amountPesewas: number } | undefined;
+      if (supabase && !isLocalPreview()) {
+        const { data } = await supabase.rpc("transfer_expected_amount", { p_reference: reference });
+        if (typeof data === "number") expected = { amountPesewas: data };
+      }
+      return verifyTransfer(reference, process.env.PAYSTACK_SECRET_KEY ?? "", fetch, expected);
+    },
     markPaid: (reference, amount, currency) => markPaidFromVerify(reference, amount, currency),
     refund: async (reference, amountPesewas) => {
       if (!process.env.PAYSTACK_SECRET_KEY) return;
@@ -55,6 +66,34 @@ export async function POST(request: Request) {
       });
     },
   });
+
+  const transfer = "transfer" in result.body ? result.body.transfer : undefined;
+  if (typeof transfer === "string" && !isLocalPreview()) {
+    const supabase = createServiceClient();
+    const reference = (JSON.parse(rawBody) as { data?: { reference?: string } }).data?.reference;
+    const dropInbox = async () => {
+      if (!supabase || !inboxId) return;
+      await supabase.from("inbox_events").delete().eq("provider", "paystack").eq("provider_event_id", inboxId);
+    };
+    if (transfer === "needs_attention") {
+      if (supabase && reference) await supabase.rpc("hold_transfer_mismatch", { p_reference: reference });
+      return NextResponse.json(result.body, { status: 200 });
+    }
+    if (result.status !== 200 || transfer === "unverified") {
+      await dropInbox();
+      return NextResponse.json({ ok: false, reason: "blocked" }, { status: 503 });
+    }
+    if (supabase && reference) {
+      const applied = await supabase.rpc("apply_transfer_result", {
+        p_reference: reference,
+        p_outcome: transfer,
+      });
+      if (applied.error) {
+        await dropInbox();
+        return NextResponse.json({ ok: false, reason: "blocked" }, { status: 503 });
+      }
+    }
+  }
 
   return NextResponse.json(result.body, { status: result.status });
 }

@@ -33,7 +33,7 @@ export default async function PayoutsPage() {
         </p>
       ) : (
         <>
-          <p className="meta">History and statement. Payout releases are read-only in this step.</p>
+          <p className="meta">History and statement.</p>
           {payoutLoad.status === "error" ? (
             <MoneyLoadError screen="payouts" />
           ) : (

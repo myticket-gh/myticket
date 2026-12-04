@@ -28,7 +28,8 @@ export type EventMoneyRow = {
   startsAt: string;
   ticketsSold: number;
   heldPesewas: number;
-  status: "held" | "paid" | "in_review";
+  displayPesewas?: number;
+  status: "held" | "paid" | "in_review" | "recovered";
   reconcileMismatch: boolean;
   loadError?: boolean;
 };
@@ -118,27 +119,41 @@ export async function loadPayoutHistory(
 ): Promise<EventMoneyRow[]> {
   if (isLocalPreview() || !organizerId) {
     const sample = events[0];
-    if (!sample) {
-      return [
-        {
-          eventId: "sample",
-          title: "Accra Sunset Sessions",
-          startsAt: new Date().toISOString(),
-          ticketsSold: 11,
-          heldPesewas: 275_000,
-          status: "held",
-          reconcileMismatch: false,
-        },
-      ];
-    }
     return [
       {
-        eventId: sample.id,
-        title: sample.title,
-        startsAt: sample.startsAt,
+        eventId: sample?.id ?? "sunset",
+        title: sample?.title ?? "Accra Sunset Sessions",
+        startsAt: sample?.startsAt ?? "2026-12-19T16:00:00.000Z",
         ticketsSold: 11,
         heldPesewas: 275_000,
         status: "held",
+        reconcileMismatch: false,
+      },
+      {
+        eventId: "past-paid",
+        title: "Past event",
+        startsAt: "2026-11-01T16:00:00.000Z",
+        ticketsSold: 8,
+        heldPesewas: 120_000,
+        status: "paid",
+        reconcileMismatch: false,
+      },
+      {
+        eventId: "in-review",
+        title: "Report or dispute open",
+        startsAt: "2026-11-08T16:00:00.000Z",
+        ticketsSold: 4,
+        heldPesewas: 0,
+        status: "in_review",
+        reconcileMismatch: false,
+      },
+      {
+        eventId: "recovered",
+        title: "Refund recovered",
+        startsAt: "2026-10-20T16:00:00.000Z",
+        ticketsSold: 1,
+        heldPesewas: -25_000,
+        status: "recovered",
         reconcileMismatch: false,
       },
     ];
@@ -165,6 +180,9 @@ export async function loadPayoutHistory(
       held_pesewas?: number;
       tickets_sold?: number;
       reconcile_mismatch?: boolean;
+      paid_out_pesewas?: number;
+      in_review_pesewas?: number;
+      recovered_pesewas?: number;
       error?: string;
     } | null;
     if (!row?.ok) {
@@ -181,13 +199,28 @@ export async function loadPayoutHistory(
       });
       continue;
     }
+    const heldPesewas = row.held_pesewas ?? 0;
+    const paidOut = row.paid_out_pesewas ?? 0;
+    const inReview = row.in_review_pesewas ?? 0;
+    const recovered = row.recovered_pesewas ?? 0;
+    const status =
+      recovered > 0 && paidOut === 0 && heldPesewas === 0
+        ? "recovered"
+        : paidOut > 0 && heldPesewas === 0
+          ? "paid"
+          : inReview > 0
+            ? "in_review"
+            : "held";
+    const displayPesewas =
+      status === "paid" ? paidOut : status === "recovered" ? recovered : status === "in_review" ? inReview : heldPesewas;
     rows.push({
       eventId: event.id,
       title: event.title,
       startsAt: event.startsAt,
       ticketsSold: row.tickets_sold ?? 0,
-      heldPesewas: row.held_pesewas ?? 0,
-      status: "held",
+      heldPesewas,
+      displayPesewas,
+      status,
       reconcileMismatch: Boolean(row.reconcile_mismatch),
     });
   }

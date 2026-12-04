@@ -62,6 +62,36 @@ export async function verifyTransaction(
   return { ok: true, reference, amountPesewas: amount, currency: data.currency, status: data.status };
 }
 
+const TRANSFER_STATUSES = new Set(["success", "failed", "reversed", "pending"]);
+
+/** Paystack's transfer verify. A charge verify is a different endpoint and is not used here. */
+export async function verifyTransfer(
+  reference: string,
+  secret: string,
+  fetchImpl: typeof fetch = fetch,
+  expected?: { amountPesewas: number },
+): Promise<{ ok: true; status: string; reference: string } | VerifyFailure> {
+  const key = assertPaystackTestSecret(secret);
+  const response = await fetchImpl(
+    `https://api.paystack.co/transfer/verify/${encodeURIComponent(reference)}`,
+    { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10_000) },
+  );
+  if (!response.ok) return { ok: false, reason: "verify_failed" };
+  const body = (await response.json()) as {
+    data?: { status?: string; reference?: string; amount?: number; currency?: string };
+  };
+  const status = body.data?.status ?? "";
+  const currency = body.data?.currency;
+  const amount = body.data?.amount;
+  if (!body.data?.reference || body.data.reference !== reference) return { ok: false, reason: "mismatch" };
+  if (currency && currency !== "GHS") return { ok: false, reason: "mismatch" };
+  if (expected) {
+    if (currency !== "GHS" || amount !== expected.amountPesewas) return { ok: false, reason: "mismatch" };
+  }
+  if (!TRANSFER_STATUSES.has(status)) return { ok: false, reason: "mismatch" };
+  return { ok: true, status, reference };
+}
+
 export async function createTestRecipient(
   input: { name: string; accountNumber: string; bankCode: string; type: "mobile_money" | "nuban" },
   secret: string,
@@ -224,6 +254,32 @@ async function lookupPaystackRefund(
   } catch {
     return null;
   }
+}
+
+/** Starts one test-mode Transfer. A live secret is refused before any request. */
+export async function initiateTestTransfer(
+  input: { amountPesewas: number; recipientCode: string; reference: string; reason?: string },
+  secret: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true; transferCode: string } | { ok: false; reason: string }> {
+  const key = assertPaystackTestSecret(secret);
+  const response = await fetchImpl("https://api.paystack.co/transfer", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      source: "balance",
+      amount: input.amountPesewas,
+      recipient: input.recipientCode,
+      reference: input.reference,
+      currency: "GHS",
+      reason: input.reason ?? "My Ticket payout",
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) return { ok: false, reason: "transfer_failed" };
+  const body = (await response.json()) as { data?: { transfer_code?: string } };
+  if (!body.data?.transfer_code) return { ok: false, reason: "transfer_failed" };
+  return { ok: true, transferCode: body.data.transfer_code };
 }
 
 /** Refunds a test charge. Refuses a live secret and never starts a transfer. */

@@ -72,9 +72,15 @@ export function PayoutHistoryList({ rows }: { rows: EventMoneyRow[] }) {
             </p>
           </div>
           <div className="money-history-side">
-            <p className="price">{row.loadError ? "—" : formatCedis(row.heldPesewas)}</p>
-            <span className={row.status === "held" ? "badge" : "badge"} aria-label={row.status === "held" ? "Held" : row.status}>
-              {row.status === "held" ? "Held" : row.status === "paid" ? "Paid" : "In review"}
+            <p className="price">{row.loadError ? "—" : formatCedis(row.displayPesewas ?? row.heldPesewas)}</p>
+            <span className="badge">
+              {row.status === "held"
+                ? "Held"
+                : row.status === "paid"
+                  ? "Paid"
+                  : row.status === "recovered"
+                    ? "Recovered"
+                    : "In review"}
             </span>
           </div>
         </li>
