@@ -1364,4 +1364,189 @@ suite(() => {
       await sql`set timezone to 'UTC'`;
     }
   });
+
+  it("returns a claimed transfer to scheduled when the cap has no room", async () => {
+    const reference = `po-noroom-${crypto.randomUUID()}`;
+    await scheduleTransfer(reference, 40_000, "RCP_test_momo");
+    await sql`select reference from public.claim_scheduled_transfers()`;
+    const [row] = await sql<{ id: string; status: string }[]>`
+      select id, status from public.payout_transfers where reference = ${reference}
+    `;
+    expect(row.status).toBe("sending");
+    await sql`select public.prepare_transfer_chunks(${row.id}::uuid, '[]'::jsonb)`;
+    const [after] = await sql<{ status: string }[]>`
+      select status from public.payout_transfers where id = ${row.id}::uuid
+    `;
+    expect(after.status).toBe("scheduled");
+  });
+
+  it("lets only one sender claim a later chunk", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [first] = await sql<{ id: string; reference: string }[]>`
+      select id, reference from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    const second = `${first.reference}-2`;
+    await sql`
+      select public.prepare_transfer_chunks(
+        ${first.id}::uuid,
+        ${sql.json([
+          { reference: first.reference, amount: 10_000 },
+          { reference: second, amount: 30_000 },
+        ])}
+      )
+    `;
+    const [won] = await sql<{ won: boolean }[]>`
+      select public.claim_transfer_chunk(${second}) as won
+    `;
+    const [lost] = await sql<{ won: boolean }[]>`
+      select public.claim_transfer_chunk(${second}) as won
+    `;
+    expect(won.won).toBe(true);
+    expect(lost.won).toBe(false);
+    const [status] = await sql<{ status: string }[]>`
+      select status from public.payout_transfers where reference = ${second}
+    `;
+    expect(status.status).toBe("sending");
+  });
+
+  it("records a post-release refund on the payment so the worker can send the covered part", async () => {
+    const released = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await sql`
+      insert into public.ledger_journals (idempotency_key, kind, organizer_id, event_id)
+      values (${`stop:${released.id}`}, 'payout_released', ${ORG}::uuid, ${released.id}::uuid)
+    `;
+    await sql`select public.record_post_release_refund(${released.orderId}::uuid, 40000, 10000000)`;
+    const [payment] = await sql<{ id: string; reference: string }[]>`
+      select id, reference from public.payments where order_id = ${released.orderId}::uuid
+    `;
+    const [covered] = await sql<{ payment_id: string | null; amount_pesewas: number }[]>`
+      select payment_id, amount_pesewas from public.refunds
+      where order_id = ${released.orderId}::uuid and reason = 'post_release' and status = 'recorded'
+    `;
+    expect(covered.payment_id).toBe(payment.id);
+    expect(covered.amount_pesewas).toBe(40_000);
+    await sql`
+      update public.refunds
+      set created_at = now() - interval '3 minutes'
+      where order_id = ${released.orderId}::uuid and reason = 'post_release' and status = 'recorded'
+    `;
+    const due = await sql<{ reference: string; amount_pesewas: number }[]>`
+      select reference, amount_pesewas from public.list_due_refunds()
+    `;
+    expect(due).toContainEqual({ reference: payment.reference, amount_pesewas: 40_000 });
+  });
+
+  it("lists a transfer that has been sending past the safe age and not one just claimed", async () => {
+    const stuck = `po-stuck-${crypto.randomUUID()}`;
+    const fresh = `po-fresh-${crypto.randomUUID()}`;
+    await scheduleTransfer(stuck, 40_000, "RCP_test_momo");
+    await scheduleTransfer(fresh, 20_000, "RCP_test_momo");
+    await sql`
+      update public.payout_transfers
+      set status = 'sending', created_at = now() - interval '20 minutes'
+      where reference = ${stuck}
+    `;
+    await sql`
+      update public.payout_transfers
+      set status = 'sending'
+      where reference = ${fresh}
+    `;
+    const rows = await sql<{ reference: string }[]>`
+      select reference from public.list_stuck_transfers()
+    `;
+    const references = rows.map((row) => row.reference);
+    expect(references).toContain(stuck);
+    expect(references).not.toContain(fresh);
+  });
+
+  it("queues the payout sent email once when success arrives twice", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [row] = await sql<{ reference: string }[]>`
+      select reference from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    await sql`update public.payout_transfers set status = 'sending' where reference = ${row.reference}`;
+    const count = async () => {
+      const [mails] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.outbox_messages
+        where template_id = 'payout_sent' and payload->>'reference' = ${row.reference}
+      `;
+      return mails.n;
+    };
+    await sql`select public.apply_transfer_result(${row.reference}, 'success')`;
+    await sql`select public.apply_transfer_result(${row.reference}, 'success')`;
+    expect(await count()).toBe(1);
+  });
+
+  it("keeps an in-review amount out of held", async () => {
+    const [before] = await sql<{ summary: { held_pesewas: number; in_review_pesewas: number } }[]>`
+      select public.organizer_money_summary(${ORG}::uuid) as summary
+    `;
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 2 });
+    expect(await releaseEvent(event.id)).toMatchObject({ decision: "review", reason: "qr_share" });
+    const [stored] = await sql<{ amount_pesewas: number }[]>`
+      select amount_pesewas from public.payouts where event_id = ${event.id}::uuid and status = 'in_review'
+    `;
+    const [after] = await sql<{ summary: { held_pesewas: number; in_review_pesewas: number } }[]>`
+      select public.organizer_money_summary(${ORG}::uuid) as summary
+    `;
+    expect(after.summary.held_pesewas).toBe(before.summary.held_pesewas);
+    expect(after.summary.in_review_pesewas - before.summary.in_review_pesewas).toBe(stored.amount_pesewas);
+  });
+
+  it("reports the paid amount the history row shows", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [money] = await sql<{ money: { paid_out_pesewas?: number; held_pesewas?: number } }[]>`
+      select public.organizer_event_money(${event.id}::uuid) as money
+    `;
+    expect(money.money.held_pesewas).toBe(0);
+    expect(money.money.paid_out_pesewas).toBeGreaterThan(0);
+  });
+
+  it("claims a bank transfer with its real account kind", async () => {
+    const event = await readyEvent({ face: 150_000, tickets: 1, qr: 1, kind: "bank" });
+    expect(await releaseEvent(event.id)).toMatchObject({ decision: "release", reason: "ok" });
+    const rows = await sql<{ reference: string; recipient_kind: string }[]>`
+      select reference, recipient_kind from public.claim_scheduled_transfers()
+    `;
+    const [ours] = await sql<{ reference: string }[]>`
+      select reference from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    expect(rows).toContainEqual({ reference: ours.reference, recipient_kind: "bank" });
+  });
+
+  it("holds a transfer for the owner when the paid amount does not match, and emails once", async () => {
+    const reference = `po-mismatch-${crypto.randomUUID()}`;
+    await scheduleTransfer(reference, 40_000, "RCP_test_momo");
+    await sql`update public.payout_transfers set status = 'sending' where reference = ${reference}`;
+    await sql`select public.hold_transfer_mismatch(${reference})`;
+    await sql`select public.hold_transfer_mismatch(${reference})`;
+    const [row] = await sql<{ status: string }[]>`
+      select status from public.payout_transfers where reference = ${reference}
+    `;
+    const [payout] = await sql<{ status: string }[]>`
+      select p.status from public.payouts p
+      join public.payout_transfers t on t.payout_id = p.id
+      where t.reference = ${reference}
+    `;
+    const [mails] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.outbox_messages
+      where dedupe_key = ${`transfer-mismatch:${reference}`}
+    `;
+    expect(row.status).toBe("needs_attention");
+    expect(row.status).not.toBe("sent");
+    expect(payout.status).toBe("in_review");
+    expect(mails.n).toBe(1);
+  });
 });
