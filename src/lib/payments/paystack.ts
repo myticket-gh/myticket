@@ -83,7 +83,7 @@ export async function verifyTransfer(
   const status = body.data?.status ?? "";
   const currency = body.data?.currency;
   const amount = body.data?.amount;
-  if (body.data?.reference && body.data.reference !== reference) return { ok: false, reason: "mismatch" };
+  if (!body.data?.reference || body.data.reference !== reference) return { ok: false, reason: "mismatch" };
   if (currency && currency !== "GHS") return { ok: false, reason: "mismatch" };
   if (expected) {
     if (currency !== "GHS" || amount !== expected.amountPesewas) return { ok: false, reason: "mismatch" };

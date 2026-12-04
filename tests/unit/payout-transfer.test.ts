@@ -70,6 +70,17 @@ describe("Paystack test transfers", () => {
       { amountPesewas: 40_000 },
     );
     expect(currency).toEqual({ ok: false, reason: "mismatch" });
+    const omitted = await verifyTransfer(
+      "po-noref",
+      secret,
+      async () =>
+        new Response(
+          JSON.stringify({ status: true, data: { status: "success", amount: 40_000, currency: "GHS" } }),
+          { status: 200 },
+        ),
+      { amountPesewas: 40_000 },
+    );
+    expect(omitted).toEqual({ ok: false, reason: "mismatch" });
   });
 
   it("refuses a live secret before any transfer request", async () => {
@@ -242,6 +253,34 @@ describe("Paystack test transfers", () => {
     });
     expect(result.settled).toBe(0);
     expect(apply).not.toHaveBeenCalled();
+  });
+
+  it("does not send again when Paystack cannot verify a stuck transfer", async () => {
+    vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
+    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    const noteFailure = vi.fn(async () => undefined);
+    const send = vi.fn();
+    const apply = vi.fn(async () => undefined);
+    await settleStuckTransfers({
+      list: async () => [{ reference: "po-missing", amountPesewas: 40_000 }],
+      verify: async () => ({ ok: false as const, reason: "verify_failed" }),
+      noteFailure,
+      apply,
+      send,
+    });
+    await settleStuckTransfers({
+      list: async () => [{ reference: "po-throw", amountPesewas: 40_000 }],
+      verify: async () => {
+        throw new Error("paystack down");
+      },
+      noteFailure,
+      apply,
+      send,
+    });
+    expect(noteFailure).toHaveBeenCalledWith("po-missing");
+    expect(noteFailure).toHaveBeenCalledWith("po-throw");
+    expect(apply).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
   });
 });
 

@@ -93,7 +93,12 @@ export async function settleRefund(input: {
 }): Promise<ChargedRefund["outcome"] | "skipped"> {
   if (!process.env.PAYSTACK_SECRET_KEY) return "skipped";
   if (input.providerStatus && KNOWN_PROVIDER.has(input.providerStatus)) return "skipped";
-  if (input.reason !== "retry" && (await openPostReleaseRefund(input))) return "skipped";
+  const stop = await openPostReleaseRefund(input);
+  if (stop === "blocked") {
+    await notePostReleaseStopBlocked(input.reference);
+    return "skipped";
+  }
+  if (stop === "opened" && input.reason !== "retry") return "skipped";
   const charged = await chargeRefund(input);
   if (!charged.refundReference) {
     await noteMissingRefundReference(input);
@@ -107,21 +112,32 @@ export async function settleRefund(input: {
   return charged.outcome;
 }
 
-// The live Paystack balance is not known on this path. The database still
-// caps the refund at the ticket price and at GH¢2,000 of open debt.
-const POST_RELEASE_BALANCE_CEILING = 50_000_000;
+type PostReleaseStop = "opened" | "continue" | "blocked";
 
-async function openPostReleaseRefund(input: { reference: string; amountPesewas?: number }): Promise<boolean> {
-  if (isLocalPreview()) return false;
+// The live Paystack balance is not known here, so the call passes null.
+// The database then uses the ticket price and the GH¢2,000 room only.
+async function openPostReleaseRefund(input: { reference: string; amountPesewas?: number }): Promise<PostReleaseStop> {
+  if (isLocalPreview()) return "continue";
   const supabase = createServiceClient();
-  if (!supabase) return false;
+  if (!supabase) return "continue";
   const { data, error } = await supabase.rpc("record_post_release_refund_for_payment", {
     p_reference: input.reference,
     p_amount: input.amountPesewas ?? 0,
-    p_paystack_balance: POST_RELEASE_BALANCE_CEILING,
+    p_paystack_balance: null,
   });
-  if (error || !data || typeof data !== "object") return false;
-  return "ok" in data && (data as { ok?: boolean }).ok === true;
+  if (error) return "blocked";
+  if (!data || typeof data !== "object") return "continue";
+  if ("ok" in data && (data as { ok?: boolean }).ok === true) return "opened";
+  const reason = "error" in data ? String((data as { error?: unknown }).error) : "";
+  if (reason === "not_released" || reason === "not_found") return "continue";
+  if ("ok" in data && (data as { ok?: boolean }).ok === false) return "blocked";
+  return "continue";
+}
+
+async function notePostReleaseStopBlocked(reference: string) {
+  const supabase = createServiceClient();
+  if (!supabase) return;
+  await supabase.rpc("note_post_release_stop_blocked", { p_reference: reference });
 }
 
 function settleMemory(

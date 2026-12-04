@@ -30,6 +30,7 @@ type StuckDeps = {
   ) => Promise<{ ok: true; status: string; reference: string } | { ok: false; reason: string }>;
   apply?: (reference: string, outcome: string) => Promise<void>;
   hold?: (reference: string) => Promise<void>;
+  noteFailure?: (reference: string) => Promise<void>;
   send?: () => Promise<void>;
 };
 
@@ -145,12 +146,17 @@ export async function settleStuckTransfers(deps: StuckDeps = {}): Promise<{ sett
         ? await deps.verify(row.reference, row.amountPesewas)
         : await verifyTransfer(row.reference, secret ?? "", fetch, { amountPesewas: row.amountPesewas });
     } catch {
+      if (deps.noteFailure) await deps.noteFailure(row.reference);
+      else await noteStuckFailure(row.reference);
       continue;
     }
     if (!verified.ok) {
       if (verified.reason === "mismatch") {
         if (deps.hold) await deps.hold(row.reference);
         else await holdMismatch(row.reference);
+      } else if (verified.reason === "verify_failed" || verified.reason === "not_found") {
+        if (deps.noteFailure) await deps.noteFailure(row.reference);
+        else await noteStuckFailure(row.reference);
       }
       continue;
     }
@@ -231,6 +237,12 @@ async function applyInDatabase(reference: string, outcome: string) {
   const supabase = createServiceClient();
   if (!supabase) return;
   await supabase.rpc("apply_transfer_result", { p_reference: reference, p_outcome: outcome });
+}
+
+async function noteStuckFailure(reference: string) {
+  const supabase = createServiceClient();
+  if (!supabase) return;
+  await supabase.rpc("note_stuck_verify_failure", { p_reference: reference });
 }
 
 async function holdMismatch(reference: string) {
