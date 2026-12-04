@@ -62,6 +62,27 @@ export async function verifyTransaction(
   return { ok: true, reference, amountPesewas: amount, currency: data.currency, status: data.status };
 }
 
+const TRANSFER_STATUSES = new Set(["success", "failed", "reversed", "pending"]);
+
+/** Paystack's transfer verify. A charge verify is a different endpoint and is not used here. */
+export async function verifyTransfer(
+  reference: string,
+  secret: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true; status: string; reference: string } | VerifyFailure> {
+  const key = assertPaystackTestSecret(secret);
+  const response = await fetchImpl(
+    `https://api.paystack.co/transfer/verify/${encodeURIComponent(reference)}`,
+    { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10_000) },
+  );
+  if (!response.ok) return { ok: false, reason: "verify_failed" };
+  const body = (await response.json()) as { data?: { status?: string; reference?: string } };
+  const status = body.data?.status ?? "";
+  if (body.data?.reference && body.data.reference !== reference) return { ok: false, reason: "mismatch" };
+  if (!TRANSFER_STATUSES.has(status)) return { ok: false, reason: "mismatch" };
+  return { ok: true, status, reference };
+}
+
 export async function createTestRecipient(
   input: { name: string; accountNumber: string; bankCode: string; type: "mobile_money" | "nuban" },
   secret: string,

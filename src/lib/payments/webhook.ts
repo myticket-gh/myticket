@@ -13,6 +13,7 @@ export async function handlePaystackWebhook(input: {
   secret: string | undefined;
   remember: (providerEventId: string) => Promise<"new" | "replay">;
   verify: (reference: string) => Promise<VerifiedCharge | { ok: false; reason: string }>;
+  verifyTransfer?: (reference: string) => Promise<{ ok: true; status: string; reference: string } | { ok: false; reason: string }>;
   markPaid: (reference: string, amountPesewas: number, currency: string) => Promise<MarkPaidResult>;
   refund?: (reference: string, amountPesewas: number | undefined) => Promise<void>;
   applyRefund?: (input: {
@@ -51,15 +52,19 @@ export async function handlePaystackWebhook(input: {
   if (memory === "replay") return { status: 200, body: { replay: true } };
 
   if (parsed.event?.startsWith("transfer.") && parsed.data?.reference) {
-    const verified = await input.verify(parsed.data.reference);
-    const pending = parsed.data.status === "pending" || (!verified.ok && verified.reason === "pending");
-    if (pending) return { status: 200, body: { transfer: "pending", retry: false } };
-    const transfer = parsed.event === "transfer.failed"
-      ? "failed"
-      : parsed.event === "transfer.reversed"
-        ? "reversed"
-        : "success";
-    return { status: 200, body: { transfer } };
+    const verified = input.verifyTransfer
+      ? await input.verifyTransfer(parsed.data.reference)
+      : await input.verify(parsed.data.reference);
+    const outcome = verified.ok
+      ? "status" in verified
+        ? verified.status
+        : ""
+      : verified.reason;
+    if (outcome === "pending") return { status: 200, body: { transfer: "pending", retry: false } };
+    if (outcome === "success" || outcome === "failed" || outcome === "reversed") {
+      return { status: 200, body: { transfer: outcome, retry: false } };
+    }
+    return { status: 503, body: { transfer: "unverified" } };
   }
 
   if (parsed.event?.startsWith("refund.") && input.applyRefund && parsed.data?.reference) {

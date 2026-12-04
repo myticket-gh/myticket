@@ -160,6 +160,27 @@ describe("payout release flag and transfer webhooks", () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ transfer: "pending", retry: false });
   });
+
+  it("applies the verified status when the webhook event does not match", async () => {
+    const res = await handlePaystackWebhook({
+      ...signed(transferBody("transfer.success", "success")),
+      remember: async () => "new",
+      verify: async (reference) => ({ ok: false, reason: "failed", reference }),
+      markPaid: async () => ({ ok: false, result: "not_a_charge" }),
+    });
+    expect(res.body).toMatchObject({ transfer: "failed" });
+  });
+
+  it("does not treat a failed transfer verify as paid", async () => {
+    const res = await handlePaystackWebhook({
+      ...signed(transferBody("transfer.success", "success")),
+      remember: async () => "new",
+      verify: async () => ({ ok: false, reason: "mismatch" }),
+      markPaid: async () => ({ ok: false, result: "not_a_charge" }),
+    });
+    expect(res.status).not.toBe(200);
+    expect(res.body).not.toMatchObject({ transfer: "success" });
+  });
 });
 
 describe("money tab payout state", () => {
@@ -184,6 +205,7 @@ describe("money tab payout state", () => {
     };
     const rows = await loadPayoutHistory("44444444-4444-4444-4444-444444444444", [event]);
     expect(rows[0]?.status).toBe("paid");
+    expect(rows[0]?.displayPesewas).toBe(40_000);
   });
 
   it("shows in review when the payout is held for the owner", async () => {
@@ -199,5 +221,22 @@ describe("money tab payout state", () => {
     };
     const rows = await loadPayoutHistory("44444444-4444-4444-4444-444444444444", [event]);
     expect(rows[0]?.status).toBe("in_review");
+  });
+
+  it("shows recovered from the debt credit on the release, not a fixture", async () => {
+    vi.stubEnv("APP_ENV", "production");
+    vi.stubEnv("ENVIRONMENT", "production");
+    eventMoney.value = {
+      ok: true,
+      held_pesewas: 0,
+      tickets_sold: 1,
+      reconcile_mismatch: false,
+      paid_out_pesewas: 0,
+      in_review_pesewas: 0,
+      recovered_pesewas: 25_000,
+    };
+    const rows = await loadPayoutHistory("44444444-4444-4444-4444-444444444444", [event]);
+    expect(rows[0]?.status).toBe("recovered");
+    expect(rows[0]?.displayPesewas).toBe(25_000);
   });
 });

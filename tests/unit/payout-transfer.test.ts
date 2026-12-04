@@ -62,7 +62,7 @@ describe("Paystack test transfers", () => {
     vi.stubEnv("PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", "50000000");
     expect(
       planTransferChunks({ amountPesewas: 12_000_000, sentThisHourPesewas: 0, sentTodayPesewas: 0 }),
-    ).toEqual([5_000_000, 1_000_000]);
+    ).toEqual({ now: [5_000_000, 1_000_000], remainder: 6_000_000 });
   });
 
   it("sends a claimed transfer once even when the job and an admin hook run together", async () => {
@@ -172,7 +172,9 @@ describe("payout release screens", () => {
     expect(copy.failed.alert).toBe(true);
     expect(copy.debt.payBackFee).toBe("to confirm");
     expect(copy.refund.heading).toBe("Refund in progress");
+    expect(copy.refund.body).toContain("within 14 working days after your refund is approved");
     expect(copy.refund.body.toLowerCase()).not.toContain("card");
+    expect(copy.debt.salesPaused.toLowerCase()).not.toContain("waitlist");
     expect(copy.sent.amount).toBe("GH¢ 2,750.00");
     expect(copy.sent.reference).toBe("MT-PO-7Q2K");
     expect(copy.buyerContact).toBe(false);

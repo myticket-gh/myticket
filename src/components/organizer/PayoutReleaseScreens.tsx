@@ -108,8 +108,7 @@ export function SalesPausedDebtScreen() {
           <strong>Sales paused on all your events</strong>
         </p>
         <p>
-          You owe {copy.debt.owed} from refunds after Kasa Collective Live. Buyers see &quot;Sales paused&quot; and can join
-          the waitlist. Tickets already sold keep working.
+          {copy.debt.salesPaused}
         </p>
       </div>
       <p>

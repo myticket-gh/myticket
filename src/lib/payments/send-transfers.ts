@@ -28,21 +28,21 @@ export function planTransferChunks(input: {
   amountPesewas: number;
   sentThisHourPesewas: number;
   sentTodayPesewas: number;
-}): number[] {
+}): { now: number[]; remainder: number } {
   const limits = getPaystackTransferLimits();
-  const chunks: number[] = [];
+  const ready: number[] = [];
   let left = input.amountPesewas;
   let hour = input.sentThisHourPesewas;
-  let day = input.sentTodayPesewas;
+  let usedToday = input.sentTodayPesewas;
   while (left > 0) {
-    const room = Math.min(limits.maxPesowas, limits.hourlyMaxPesowas - hour, limits.dailyMaxPesowas - day, left);
+    const room = Math.min(limits.maxPesowas, limits.hourlyMaxPesowas - hour, limits.dailyMaxPesowas - usedToday, left);
     if (room <= 0) break;
-    chunks.push(room);
+    ready.push(room);
     left -= room;
     hour += room;
-    day += room;
+    usedToday += room;
   }
-  return chunks;
+  return { now: ready, remainder: left };
 }
 
 async function sendOnce(deps: SendDeps = {}): Promise<{ sent: number }> {
@@ -56,21 +56,26 @@ async function sendOnce(deps: SendDeps = {}): Promise<{ sent: number }> {
   let day = totals.day;
   let sent = 0;
   for (const row of rows) {
-    const amounts = planTransferChunks({
+    const plan = planTransferChunks({
       amountPesewas: row.amountPesewas,
       sentThisHourPesewas: hour,
       sentTodayPesewas: day,
     });
-    const chunks = amounts.map((amount, index) => ({
+    const chunks = plan.now.map((amount, index) => ({
       reference: index === 0 ? row.reference : `${row.reference}-${index + 1}`,
       amount,
     }));
-    if (deps.prepare) await deps.prepare(row.id, chunks);
-    else if (chunks.length !== 1 || chunks[0]?.amount !== row.amountPesewas) {
-      await prepareInDatabase(row.id, chunks);
+    const stored =
+      plan.remainder > 0
+        ? [...chunks, { reference: `${row.reference}-next`, amount: plan.remainder }]
+        : chunks;
+    if (deps.prepare) await deps.prepare(row.id, stored);
+    else if (stored.length !== 1 || stored[0]?.amount !== row.amountPesewas) {
+      await prepareInDatabase(row.id, stored);
     }
     if (chunks.length === 0) continue;
-    for (const chunk of chunks) {
+    for (const [index, chunk] of chunks.entries()) {
+      if (index > 0) await claimChunk(chunk.reference);
       try {
         const result = await initiateTestTransfer(
           { amountPesewas: chunk.amount, recipientCode: row.recipientCode, reference: chunk.reference },
@@ -149,6 +154,12 @@ async function markInDatabase(reference: string) {
   const supabase = createServiceClient();
   if (!supabase) return;
   await supabase.rpc("mark_transfer_sent", { p_reference: reference });
+}
+
+async function claimChunk(reference: string) {
+  const supabase = createServiceClient();
+  if (!supabase) return;
+  await supabase.rpc("claim_transfer_chunk", { p_reference: reference });
 }
 
 async function blockInDatabase(id: string) {

@@ -14,10 +14,12 @@ export function payoutReleaseCopy() {
       payBackFee: "to confirm",
       whileYouOwe:
         "Sales on all your events are paused. New events, payout-account changes and limit raises are blocked.",
+      salesPaused:
+        'You owe GH¢ 6,000.00 from refunds after Kasa Collective Live. Buyers see "Sales paused". Tickets already sold keep working.',
     },
     refund: {
       heading: "Refund in progress",
-      body: "GH¢ 9,000 came out of money we were releasing to you for an event that ended cleanly. The other GH¢ 6,000 is more than the GH¢ 2,000 you can owe us, so My Ticket checks it first. Those buyers see Refund in progress. It goes back within 14 working days after that check.",
+      body: "GH¢ 9,000 came out of money we were releasing to you for an event that ended cleanly. The other GH¢ 6,000 is more than the GH¢ 2,000 you can owe us, so My Ticket checks it first. Those buyers see Refund in progress. We've approved your refund. It will go back to the Mobile Money wallet you paid with, within 14 working days after your refund is approved.",
     },
     sent: {
       amount: "GH¢ 2,750.00",

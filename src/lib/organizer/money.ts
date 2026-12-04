@@ -28,6 +28,7 @@ export type EventMoneyRow = {
   startsAt: string;
   ticketsSold: number;
   heldPesewas: number;
+  displayPesewas?: number;
   status: "held" | "paid" | "in_review" | "recovered";
   reconcileMismatch: boolean;
   loadError?: boolean;
@@ -181,6 +182,7 @@ export async function loadPayoutHistory(
       reconcile_mismatch?: boolean;
       paid_out_pesewas?: number;
       in_review_pesewas?: number;
+      recovered_pesewas?: number;
       error?: string;
     } | null;
     if (!row?.ok) {
@@ -200,13 +202,25 @@ export async function loadPayoutHistory(
     const heldPesewas = row.held_pesewas ?? 0;
     const paidOut = row.paid_out_pesewas ?? 0;
     const inReview = row.in_review_pesewas ?? 0;
+    const recovered = row.recovered_pesewas ?? 0;
+    const status =
+      recovered > 0 && paidOut === 0 && heldPesewas === 0
+        ? "recovered"
+        : paidOut > 0 && heldPesewas === 0
+          ? "paid"
+          : inReview > 0
+            ? "in_review"
+            : "held";
+    const displayPesewas =
+      status === "paid" ? paidOut : status === "recovered" ? recovered : status === "in_review" ? inReview : heldPesewas;
     rows.push({
       eventId: event.id,
       title: event.title,
       startsAt: event.startsAt,
       ticketsSold: row.tickets_sold ?? 0,
       heldPesewas,
-      status: paidOut > 0 && heldPesewas === 0 ? "paid" : inReview > 0 ? "in_review" : "held",
+      displayPesewas,
+      status,
       reconcileMismatch: Boolean(row.reconcile_mismatch),
     });
   }

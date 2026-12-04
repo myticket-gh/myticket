@@ -72,7 +72,7 @@ export function PayoutHistoryList({ rows }: { rows: EventMoneyRow[] }) {
             </p>
           </div>
           <div className="money-history-side">
-            <p className="price">{row.loadError ? "—" : formatCedis(row.heldPesewas)}</p>
+            <p className="price">{row.loadError ? "—" : formatCedis(row.displayPesewas ?? row.heldPesewas)}</p>
             <span className="badge">
               {row.status === "held"
                 ? "Held"
