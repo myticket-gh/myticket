@@ -6,6 +6,7 @@ import { paystackSignature } from "@/lib/payments/paystack";
 import { handlePaystackWebhook } from "@/lib/payments/webhook";
 
 const rpcCalls = vi.hoisted(() => [] as string[]);
+const outboxInserts = vi.hoisted(() => [] as { channel?: string; template_id?: string }[]);
 const eventMoney = vi.hoisted(() => ({
   value: {
     ok: true,
@@ -19,12 +20,15 @@ const eventMoney = vi.hoisted(() => ({
 
 vi.mock("@/lib/supabase/server", () => ({
   createServiceClient: () => ({
-    from: () => ({
-      insert: () => ({
-        select: () => ({
-          single: async () => ({ data: { id: "hb-test" }, error: null }),
-        }),
-      }),
+    from: (table: string) => ({
+      insert: (payload: { channel?: string; template_id?: string }) => {
+        if (table === "outbox_messages") outboxInserts.push(payload);
+        return {
+          select: () => ({
+            single: async () => ({ data: { id: "hb-test" }, error: null }),
+          }),
+        };
+      },
     }),
     rpc: async (fn: string) => {
       rpcCalls.push(fn);
@@ -55,8 +59,18 @@ function transferBody(event: string, status: string) {
 
 afterEach(() => {
   rpcCalls.length = 0;
+  outboxInserts.length = 0;
   vi.unstubAllEnvs();
 });
+
+async function postWorker() {
+  return POST(
+    new Request("http://localhost/api/internal/minute-worker", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-secret" },
+    }),
+  );
+}
 
 describe("payout release flag and transfer webhooks", () => {
   it("does not run release or post a transfer when the flag is off", async () => {
@@ -85,6 +99,18 @@ describe("payout release flag and transfer webhooks", () => {
     );
     expect(res.status).toBe(200);
     expect(rpcCalls).toContain("release_due_payouts");
+  });
+
+  it("asks the release job to queue the daily owner transfer email", async () => {
+    vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
+    vi.stubEnv("CRON_SECRET", "test-secret");
+    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    expect((await postWorker()).status).toBe(200);
+    const queued = rpcCalls.filter((fn) => fn === "queue_daily_transfer_email");
+    const mailed = outboxInserts.filter(
+      (row) => row.channel === "email" && row.template_id === "daily_transfer_list",
+    );
+    expect(queued.length + mailed.length).toBeGreaterThan(0);
   });
 
   it("verifies transfer.success instead of ignoring it", async () => {
