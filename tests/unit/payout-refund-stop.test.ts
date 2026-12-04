@@ -4,6 +4,9 @@ const rpcCalls = vi.hoisted(() => [] as { fn: string; args: Record<string, unkno
 const stopAnswer = vi.hoisted(() => ({
   kind: "opened" as "opened" | "empty" | "undefined" | "string" | "shapeless" | "error" | "not_released",
 }));
+const counterAnswer = vi.hoisted(() => ({
+  kind: "count" as "count" | "error" | "null" | "string" | "missing",
+}));
 const stopErrors = vi.hoisted(() => new Map<string, number>());
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -11,6 +14,10 @@ vi.mock("@/lib/supabase/server", () => ({
     rpc: async (fn: string, args: Record<string, unknown>) => {
       rpcCalls.push({ fn, args });
       if (fn === "note_post_release_stop_error") {
+        if (counterAnswer.kind === "error") return { data: null, error: { message: "counter down" } };
+        if (counterAnswer.kind === "null") return { data: null, error: null };
+        if (counterAnswer.kind === "string") return { data: "nope", error: null };
+        if (counterAnswer.kind === "missing") return { data: { ok: true, attempts: 1 }, error: null };
         const reference = String(args.p_reference ?? "");
         const attempts = (stopErrors.get(reference) ?? 0) + 1;
         stopErrors.set(reference, attempts);
@@ -41,6 +48,7 @@ import { settleRefund } from "@/lib/payments/refund-retry";
 afterEach(() => {
   rpcCalls.length = 0;
   stopAnswer.kind = "opened";
+  counterAnswer.kind = "count";
   stopErrors.clear();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -137,5 +145,28 @@ describe("post-release refund stop", () => {
       expect(stopNotes()).toHaveLength(attempt === 3 ? 1 : 0);
     }
     expect(stopNotes()[0]?.args).toMatchObject({ p_reference: "mt_three_errors" });
+  });
+
+  it.each([
+    ["an error", "error"],
+    ["null", "null"],
+    ["a string", "string"],
+    ["no escalate flag", "missing"],
+  ] as const)("marks the refund when the stop counter returns %s and never calls Paystack", async (_label, kind) => {
+    stopAnswer.kind = "error";
+    counterAnswer.kind = kind;
+    production();
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ data: { id: 1, status: "pending" } }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchImpl);
+    const result = await settleRefund({
+      reference: "mt_counter_gap",
+      amountPesewas: 40_000,
+      refundReference: "rf-counter-gap",
+      reason: "date_change",
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(stopNotes()).toHaveLength(1);
+    expect(stopNotes()[0]?.args).toMatchObject({ p_reference: "mt_counter_gap" });
+    expect(result).toBe("skipped");
   });
 });
