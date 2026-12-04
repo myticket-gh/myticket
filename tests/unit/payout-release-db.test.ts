@@ -1316,6 +1316,35 @@ suite(() => {
     expect(error).toContain("organizer_debt");
   });
 
+  it("keeps a later chunk scheduled when a payout is split", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [first] = await sql<{ id: string; reference: string }[]>`
+      select id, reference from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    await sql`
+      select public.prepare_transfer_chunks(
+        ${first.id}::uuid,
+        ${sql.json([
+          { reference: first.reference, amount: 10_000 },
+          { reference: `${first.reference}-2`, amount: 30_000 },
+        ])}
+      )
+    `;
+    const rows = await sql<{ reference: string; status: string }[]>`
+      select reference, status from public.payout_transfers
+      where payout_id = (select payout_id from public.payout_transfers where id = ${first.id}::uuid)
+      order by created_at
+    `;
+    expect(rows).toEqual([
+      { reference: first.reference, status: "sending" },
+      { reference: `${first.reference}-2`, status: "scheduled" },
+    ]);
+  });
+
   it("queues the daily transfer email on the Accra day, not the session day", async () => {
     await sql`set timezone to 'America/New_York'`;
     try {
