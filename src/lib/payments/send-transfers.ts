@@ -1,4 +1,4 @@
-import { initiateTestTransfer } from "@/lib/payments/paystack";
+import { initiateTestTransfer, verifyTransfer } from "@/lib/payments/paystack";
 import { getPaystackTransferLimits, isPayoutReleaseEnabled } from "@/lib/payments/paystack-transfer-limits";
 import { createServiceClient } from "@/lib/supabase/server";
 
@@ -13,12 +13,24 @@ export type ClaimedTransfer = {
 
 type SendDeps = {
   claim?: () => Promise<ClaimedTransfer[]>;
+  claimChunk?: (reference: string) => Promise<boolean>;
   markSent?: (row: ClaimedTransfer, reference: string, amount: number) => Promise<void>;
   sentTotals?: () => Promise<{ hour: number; day: number }>;
   prepare?: (id: string, chunks: { reference: string; amount: number }[]) => Promise<void>;
   block?: (id: string) => Promise<void>;
   fetchImpl?: typeof fetch;
   secret?: string;
+};
+
+type StuckDeps = {
+  list?: () => Promise<{ reference: string; amountPesewas: number }[]>;
+  verify?: (
+    reference: string,
+    amountPesewas: number,
+  ) => Promise<{ ok: true; status: string; reference: string } | { ok: false; reason: string }>;
+  apply?: (reference: string, outcome: string) => Promise<void>;
+  hold?: (reference: string) => Promise<void>;
+  send?: () => Promise<void>;
 };
 
 let chain: Promise<unknown> = Promise.resolve();
@@ -61,6 +73,11 @@ async function sendOnce(deps: SendDeps = {}): Promise<{ sent: number }> {
       sentThisHourPesewas: hour,
       sentTodayPesewas: day,
     });
+    if (plan.now.length === 0) {
+      if (deps.prepare) await deps.prepare(row.id, []);
+      else await prepareInDatabase(row.id, []);
+      continue;
+    }
     const chunks = plan.now.map((amount, index) => ({
       reference: index === 0 ? row.reference : `${row.reference}-${index + 1}`,
       amount,
@@ -73,9 +90,11 @@ async function sendOnce(deps: SendDeps = {}): Promise<{ sent: number }> {
     else if (stored.length !== 1 || stored[0]?.amount !== row.amountPesewas) {
       await prepareInDatabase(row.id, stored);
     }
-    if (chunks.length === 0) continue;
     for (const [index, chunk] of chunks.entries()) {
-      if (index > 0) await claimChunk(chunk.reference);
+      if (index > 0) {
+        const won = deps.claimChunk ? await deps.claimChunk(chunk.reference) : await claimChunk(chunk.reference);
+        if (!won) continue;
+      }
       try {
         const result = await initiateTestTransfer(
           { amountPesewas: chunk.amount, recipientCode: row.recipientCode, reference: chunk.reference },
@@ -112,6 +131,38 @@ export function sendScheduledPayouts(deps: SendDeps = {}): Promise<{ sent: numbe
   return run;
 }
 
+/** Re-check transfers left in 'sending'. Verifies with Paystack and does not send a second Transfer. */
+export async function settleStuckTransfers(deps: StuckDeps = {}): Promise<{ settled: number }> {
+  if (!isPayoutReleaseEnabled()) return { settled: 0 };
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  if (!secret && !deps.verify) return { settled: 0 };
+  const rows = deps.list ? await deps.list() : await listStuckFromDatabase();
+  let settled = 0;
+  for (const row of rows) {
+    let verified: { ok: true; status: string; reference: string } | { ok: false; reason: string };
+    try {
+      verified = deps.verify
+        ? await deps.verify(row.reference, row.amountPesewas)
+        : await verifyTransfer(row.reference, secret ?? "", fetch, { amountPesewas: row.amountPesewas });
+    } catch {
+      continue;
+    }
+    if (!verified.ok) {
+      if (verified.reason === "mismatch") {
+        if (deps.hold) await deps.hold(row.reference);
+        else await holdMismatch(row.reference);
+      }
+      continue;
+    }
+    if (verified.status === "pending") continue;
+    if (verified.status !== "success" && verified.status !== "failed" && verified.status !== "reversed") continue;
+    if (deps.apply) await deps.apply(row.reference, verified.status);
+    else await applyInDatabase(row.reference, verified.status);
+    settled += 1;
+  }
+  return { settled };
+}
+
 async function claimFromDatabase(): Promise<ClaimedTransfer[]> {
   const supabase = createServiceClient();
   if (!supabase) return [];
@@ -123,13 +174,14 @@ async function claimFromDatabase(): Promise<ClaimedTransfer[]> {
     recipient_code: string;
     reference: string;
     attempt_no: number;
+    recipient_kind?: string;
   }) => ({
     id: row.id,
     amountPesewas: row.amount_pesewas,
     recipientCode: row.recipient_code,
     reference: row.reference,
     attemptNo: row.attempt_no,
-    kind: "momo",
+    kind: row.recipient_kind === "bank" ? "bank" : "momo",
   }));
 }
 
@@ -156,10 +208,35 @@ async function markInDatabase(reference: string) {
   await supabase.rpc("mark_transfer_sent", { p_reference: reference });
 }
 
-async function claimChunk(reference: string) {
+async function claimChunk(reference: string): Promise<boolean> {
+  const supabase = createServiceClient();
+  if (!supabase) return false;
+  const { data, error } = await supabase.rpc("claim_transfer_chunk", { p_reference: reference });
+  if (error) return false;
+  return data === true;
+}
+
+async function listStuckFromDatabase(): Promise<{ reference: string; amountPesewas: number }[]> {
+  const supabase = createServiceClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase.rpc("list_stuck_transfers");
+  if (error || !Array.isArray(data)) return [];
+  return data.flatMap((row: { reference?: string; amount_pesewas?: number }) => {
+    if (!row.reference) return [];
+    return [{ reference: row.reference, amountPesewas: Number(row.amount_pesewas ?? 0) }];
+  });
+}
+
+async function applyInDatabase(reference: string, outcome: string) {
   const supabase = createServiceClient();
   if (!supabase) return;
-  await supabase.rpc("claim_transfer_chunk", { p_reference: reference });
+  await supabase.rpc("apply_transfer_result", { p_reference: reference, p_outcome: outcome });
+}
+
+async function holdMismatch(reference: string) {
+  const supabase = createServiceClient();
+  if (!supabase) return;
+  await supabase.rpc("hold_transfer_mismatch", { p_reference: reference });
 }
 
 async function blockInDatabase(id: string) {

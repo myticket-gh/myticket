@@ -52,8 +52,8 @@ export async function decideTransferApproval(request: Request, deps?: ApprovalDe
     const decision = deps?.decide ? await deps.decide(input) : await decideInDatabase(input);
     if (!decision) return NextResponse.json({ ok: false, reason: "blocked" }, { status: 503 });
     if (decision.status !== 200) {
+      // The database already queued the owner email for a real mismatch.
       if (deps?.alert) await deps.alert(input.reference);
-      else await queueAlert(decision.reason);
       return NextResponse.json({ ok: false, reason: "rejected" }, { status: decision.status === 503 ? 503 : 400 });
     }
     return NextResponse.json({ ok: true, reason: "approved" }, { status: 200 });

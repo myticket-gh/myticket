@@ -93,6 +93,7 @@ export async function settleRefund(input: {
 }): Promise<ChargedRefund["outcome"] | "skipped"> {
   if (!process.env.PAYSTACK_SECRET_KEY) return "skipped";
   if (input.providerStatus && KNOWN_PROVIDER.has(input.providerStatus)) return "skipped";
+  if (input.reason !== "retry" && (await openPostReleaseRefund(input))) return "skipped";
   const charged = await chargeRefund(input);
   if (!charged.refundReference) {
     await noteMissingRefundReference(input);
@@ -104,6 +105,23 @@ export async function settleRefund(input: {
   }
   await settleSql(input, charged);
   return charged.outcome;
+}
+
+// The live Paystack balance is not known on this path. The database still
+// caps the refund at the ticket price and at GH¢2,000 of open debt.
+const POST_RELEASE_BALANCE_CEILING = 50_000_000;
+
+async function openPostReleaseRefund(input: { reference: string; amountPesewas?: number }): Promise<boolean> {
+  if (isLocalPreview()) return false;
+  const supabase = createServiceClient();
+  if (!supabase) return false;
+  const { data, error } = await supabase.rpc("record_post_release_refund_for_payment", {
+    p_reference: input.reference,
+    p_amount: input.amountPesewas ?? 0,
+    p_paystack_balance: POST_RELEASE_BALANCE_CEILING,
+  });
+  if (error || !data || typeof data !== "object") return false;
+  return "ok" in data && (data as { ok?: boolean }).ok === true;
 }
 
 function settleMemory(

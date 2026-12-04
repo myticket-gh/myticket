@@ -206,6 +206,7 @@ describe("money tab payout state", () => {
     const rows = await loadPayoutHistory("44444444-4444-4444-4444-444444444444", [event]);
     expect(rows[0]?.status).toBe("paid");
     expect(rows[0]?.displayPesewas).toBe(40_000);
+    expect(rows[0]?.heldPesewas).toBe(0);
   });
 
   it("shows in review when the payout is held for the owner", async () => {

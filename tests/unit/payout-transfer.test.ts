@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "@/app/api/paystack/transfer-approval/route";
 import { decideTransferApproval as approve } from "@/lib/payments/transfer-approval";
-import { PaystackModeError, initiateTestTransfer } from "@/lib/payments/paystack";
-import { planTransferChunks, sendScheduledPayouts } from "@/lib/payments/send-transfers";
+import { PaystackModeError, initiateTestTransfer, verifyTransfer } from "@/lib/payments/paystack";
+import { planTransferChunks, sendScheduledPayouts, settleStuckTransfers } from "@/lib/payments/send-transfers";
 import { payoutReleaseCopy } from "@/components/organizer/payout-release-copy";
 
 const secret = "sk_test_unit_placeholder";
@@ -42,6 +42,34 @@ describe("Paystack test transfers", () => {
         },
       },
     ]);
+  });
+
+  it("does not accept a transfer whose amount or currency differs from what we sent", async () => {
+    const mismatch = await verifyTransfer(
+      "po-amt",
+      secret,
+      async () =>
+        new Response(
+          JSON.stringify({ status: true, data: { status: "success", reference: "po-amt", amount: 1, currency: "GHS" } }),
+          { status: 200 },
+        ),
+      { amountPesewas: 40_000 },
+    );
+    expect(mismatch).toEqual({ ok: false, reason: "mismatch" });
+    const currency = await verifyTransfer(
+      "po-cur",
+      secret,
+      async () =>
+        new Response(
+          JSON.stringify({
+            status: true,
+            data: { status: "success", reference: "po-cur", amount: 40_000, currency: "NGN" },
+          }),
+          { status: 200 },
+        ),
+      { amountPesewas: 40_000 },
+    );
+    expect(currency).toEqual({ ok: false, reason: "mismatch" });
   });
 
   it("refuses a live secret before any transfer request", async () => {
@@ -96,6 +124,124 @@ describe("Paystack test transfers", () => {
     expect(posts).toEqual(["po-once"]);
     expect(first.sent + second.sent).toBe(1);
     expect(markSent).toHaveBeenCalledTimes(1);
+  });
+
+  it("releases a claimed transfer when the cap has no room", async () => {
+    vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
+    vi.stubEnv("PAYSTACK_TRANSFER_MAX_PESOWAS", "5000000");
+    vi.stubEnv("PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", "6000000");
+    vi.stubEnv("PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", "50000000");
+    const prepare = vi.fn(async () => undefined);
+    const fetchImpl = vi.fn();
+    const result = await sendScheduledPayouts({
+      claim: async () => [
+        {
+          id: "t-full",
+          amountPesewas: 5_000_000,
+          recipientCode: "RCP_test_momo",
+          reference: "po-full",
+          attemptNo: 1,
+          kind: "momo",
+        },
+      ],
+      sentTotals: async () => ({ hour: 6_000_000, day: 0 }),
+      prepare,
+      fetchImpl,
+      secret,
+    });
+    expect(result.sent).toBe(0);
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(prepare).toHaveBeenCalledWith("t-full", []);
+  });
+
+  it("does not send a later chunk when another sender already claimed it", async () => {
+    vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
+    vi.stubEnv("PAYSTACK_TRANSFER_MAX_PESOWAS", "5000000");
+    vi.stubEnv("PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", "25000000");
+    vi.stubEnv("PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", "50000000");
+    const posts: string[] = [];
+    let claimed = false;
+    const claimChunk = async () => {
+      if (claimed) return false;
+      claimed = true;
+      return true;
+    };
+    const fetchImpl = async (_url: string | URL | Request, init?: RequestInit) => {
+      posts.push(String(JSON.parse(String(init?.body)).reference));
+      return new Response(JSON.stringify({ status: true, data: { transfer_code: "TRF_chunk" } }), { status: 200 });
+    };
+    const row = {
+      id: "t-split",
+      amountPesewas: 6_000_000,
+      recipientCode: "RCP_test_momo",
+      reference: "po-split",
+      attemptNo: 1,
+      kind: "momo" as const,
+    };
+    await Promise.all([
+      sendScheduledPayouts({ claim: async () => [row], claimChunk, markSent: async () => undefined, fetchImpl, secret }),
+      sendScheduledPayouts({ claim: async () => [row], claimChunk, markSent: async () => undefined, fetchImpl, secret }),
+    ]);
+    expect(posts.filter((reference) => reference === "po-split-2")).toHaveLength(1);
+  });
+
+  it("stores the remainder for the next window", async () => {
+    vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
+    vi.stubEnv("PAYSTACK_TRANSFER_MAX_PESOWAS", "5000000");
+    vi.stubEnv("PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", "6000000");
+    vi.stubEnv("PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", "50000000");
+    const prepare = vi.fn(async () => undefined);
+    await sendScheduledPayouts({
+      claim: async () => [
+        {
+          id: "t-rest",
+          amountPesewas: 12_000_000,
+          recipientCode: "RCP_test_momo",
+          reference: "po-rest",
+          attemptNo: 1,
+          kind: "bank",
+        },
+      ],
+      sentTotals: async () => ({ hour: 0, day: 0 }),
+      prepare,
+      markSent: async () => undefined,
+      fetchImpl: async () => new Response(JSON.stringify({ status: true, data: { transfer_code: "TRF_rest" } }), { status: 200 }),
+      secret,
+    });
+    expect(prepare).toHaveBeenCalledWith("t-rest", [
+      { reference: "po-rest", amount: 5_000_000 },
+      { reference: "po-rest-2", amount: 1_000_000 },
+      { reference: "po-rest-next", amount: 6_000_000 },
+    ]);
+  });
+
+  it("settles a stuck sending transfer from Paystack without sending it again", async () => {
+    vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
+    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    const apply = vi.fn(async () => undefined);
+    const sent = vi.fn();
+    const result = await settleStuckTransfers({
+      list: async () => [{ reference: "po-stuck", amountPesewas: 40_000 }],
+      verify: async () => ({ ok: true as const, status: "success", reference: "po-stuck" }),
+      apply,
+      send: sent,
+    });
+    expect(result.settled).toBe(1);
+    expect(apply).toHaveBeenCalledWith("po-stuck", "success");
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it("leaves a stuck transfer pending when Paystack still has not decided", async () => {
+    vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
+    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    const apply = vi.fn(async () => undefined);
+    const result = await settleStuckTransfers({
+      list: async () => [{ reference: "po-wait", amountPesewas: 40_000 }],
+      verify: async () => ({ ok: true as const, status: "pending", reference: "po-wait" }),
+      apply,
+    });
+    expect(result.settled).toBe(0);
+    expect(apply).not.toHaveBeenCalled();
   });
 });
 

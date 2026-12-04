@@ -37,7 +37,15 @@ export async function POST(request: Request) {
       return "new";
     },
     verify: (reference) => verifyTransaction(reference, process.env.PAYSTACK_SECRET_KEY ?? ""),
-    verifyTransfer: (reference) => verifyTransfer(reference, process.env.PAYSTACK_SECRET_KEY ?? ""),
+    verifyTransfer: async (reference) => {
+      const supabase = createServiceClient();
+      let expected: { amountPesewas: number } | undefined;
+      if (supabase && !isLocalPreview()) {
+        const { data } = await supabase.rpc("transfer_expected_amount", { p_reference: reference });
+        if (typeof data === "number") expected = { amountPesewas: data };
+      }
+      return verifyTransfer(reference, process.env.PAYSTACK_SECRET_KEY ?? "", fetch, expected);
+    },
     markPaid: (reference, amount, currency) => markPaidFromVerify(reference, amount, currency),
     refund: async (reference, amountPesewas) => {
       if (!process.env.PAYSTACK_SECRET_KEY) return;
@@ -67,6 +75,10 @@ export async function POST(request: Request) {
       if (!supabase || !inboxId) return;
       await supabase.from("inbox_events").delete().eq("provider", "paystack").eq("provider_event_id", inboxId);
     };
+    if (transfer === "needs_attention") {
+      if (supabase && reference) await supabase.rpc("hold_transfer_mismatch", { p_reference: reference });
+      return NextResponse.json(result.body, { status: 200 });
+    }
     if (result.status !== 200 || transfer === "unverified") {
       await dropInbox();
       return NextResponse.json({ ok: false, reason: "blocked" }, { status: 503 });

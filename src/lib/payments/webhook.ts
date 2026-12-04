@@ -52,9 +52,14 @@ export async function handlePaystackWebhook(input: {
   if (memory === "replay") return { status: 200, body: { replay: true } };
 
   if (parsed.event?.startsWith("transfer.") && parsed.data?.reference) {
-    const verified = input.verifyTransfer
-      ? await input.verifyTransfer(parsed.data.reference)
-      : await input.verify(parsed.data.reference);
+    let verified: { ok: true; status?: string; reference: string } | { ok: false; reason: string };
+    try {
+      verified = input.verifyTransfer
+        ? await input.verifyTransfer(parsed.data.reference)
+        : await input.verify(parsed.data.reference);
+    } catch {
+      return { status: 503, body: { transfer: "unverified" } };
+    }
     const outcome = verified.ok
       ? "status" in verified
         ? verified.status
@@ -63,6 +68,9 @@ export async function handlePaystackWebhook(input: {
     if (outcome === "pending") return { status: 200, body: { transfer: "pending", retry: false } };
     if (outcome === "success" || outcome === "failed" || outcome === "reversed") {
       return { status: 200, body: { transfer: outcome, retry: false } };
+    }
+    if (outcome === "mismatch" && input.verifyTransfer) {
+      return { status: 200, body: { transfer: "needs_attention", retry: false } };
     }
     return { status: 503, body: { transfer: "unverified" } };
   }
