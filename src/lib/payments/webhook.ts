@@ -50,6 +50,18 @@ export async function handlePaystackWebhook(input: {
   const memory = await input.remember(providerEventId);
   if (memory === "replay") return { status: 200, body: { replay: true } };
 
+  if (parsed.event?.startsWith("transfer.") && parsed.data?.reference) {
+    const verified = await input.verify(parsed.data.reference);
+    const pending = parsed.data.status === "pending" || (!verified.ok && verified.reason === "pending");
+    if (pending) return { status: 200, body: { transfer: "pending", retry: false } };
+    const transfer = parsed.event === "transfer.failed"
+      ? "failed"
+      : parsed.event === "transfer.reversed"
+        ? "reversed"
+        : "success";
+    return { status: 200, body: { transfer } };
+  }
+
   if (parsed.event?.startsWith("refund.") && input.applyRefund && parsed.data?.reference) {
     await input.applyRefund({
       reference: parsed.data.reference,

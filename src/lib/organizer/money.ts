@@ -165,6 +165,8 @@ export async function loadPayoutHistory(
       held_pesewas?: number;
       tickets_sold?: number;
       reconcile_mismatch?: boolean;
+      paid_out_pesewas?: number;
+      in_review_pesewas?: number;
       error?: string;
     } | null;
     if (!row?.ok) {
@@ -181,13 +183,16 @@ export async function loadPayoutHistory(
       });
       continue;
     }
+    const heldPesewas = row.held_pesewas ?? 0;
+    const paidOut = row.paid_out_pesewas ?? 0;
+    const inReview = row.in_review_pesewas ?? 0;
     rows.push({
       eventId: event.id,
       title: event.title,
       startsAt: event.startsAt,
       ticketsSold: row.tickets_sold ?? 0,
-      heldPesewas: row.held_pesewas ?? 0,
-      status: "held",
+      heldPesewas,
+      status: paidOut > 0 && heldPesewas === 0 ? "paid" : inReview > 0 ? "in_review" : "held",
       reconcileMismatch: Boolean(row.reconcile_mismatch),
     });
   }

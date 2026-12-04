@@ -552,7 +552,23 @@ suite(() => {
 
   // D-88 holds payouts for 24 hours after a payout-account change. D-132 lets that
   // hold release on its own only after the 24 hours, and only when the name matches
-  // and nothing is flagged. created_at is the only timestamp on payout_accounts.
+  // and nothing is flagged. The clock is payout_accounts.last_changed_at.
+  it("holds the payout when an existing payout account is edited", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3, accountAgeHours: 1000 });
+    await sql`
+      update public.payout_accounts
+      set account_number = '0244000199'
+      where organizer_id = ${ORG}::uuid
+    `;
+    const [account] = await sql<{ created_at: Date; last_changed_at: Date }[]>`
+      select created_at, last_changed_at
+      from public.payout_accounts
+      where organizer_id = ${ORG}::uuid
+    `;
+    expect(new Date(account.last_changed_at).getTime()).toBeGreaterThan(new Date(account.created_at).getTime());
+    await expectHeldForReview(event.id, 40_000);
+  });
+
   it("holds the payout for owner review when the payout account was created inside the last 24 hours", async () => {
     const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3, accountAgeHours: 1 });
     const [account] = await sql<{ age_hours: number }[]>`
@@ -765,6 +781,32 @@ suite(() => {
 
   it("stops a post-release refund at GH¢2000 when the Paystack balance is higher", async () => {
     const released = await readyEvent({ face: 250_000, tickets: 1, qr: 1 });
+    const [openDebt] = await sql<{ n: number }[]>`
+      select private.organizer_debt_pesewas(${ORG}::uuid) as n
+    `;
+    if (openDebt.n > 0) {
+      const [receivable] = await sql<{ id: string }[]>`
+        select private.ensure_ledger_account('organizer_debt_receivable') as id
+      `;
+      const [payable] = await sql<{ id: string }[]>`
+        select private.ensure_ledger_account('refunds_payable') as id
+      `;
+      await sql`
+        select private.post_ledger_journal(
+          ${`clear-cap-${released.id}`},
+          'debt_cleared',
+          ${ORG}::uuid,
+          null,
+          null,
+          null,
+          ${sql.json([
+            { account_id: payable.id, debit_pesewas: openDebt.n, credit_pesewas: 0 },
+            { account_id: receivable.id, debit_pesewas: 0, credit_pesewas: openDebt.n },
+          ])}
+        )
+      `;
+      await sql`delete from public.organizer_debts where organizer_id = ${ORG}::uuid`;
+    }
     await sql`
       insert into public.ledger_journals (idempotency_key, kind, organizer_id, event_id)
       values (${`cap:${released.id}`}, 'payout_released', ${ORG}::uuid, ${released.id}::uuid)

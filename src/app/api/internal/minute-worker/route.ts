@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { verifyAndMark } from "@/lib/checkout/server";
 import { retryFailedRefunds } from "@/lib/payments/refund-retry";
+import { isPayoutReleaseEnabled } from "@/lib/payments/paystack-transfer-limits";
 import { bearerMatches } from "@/lib/security/bearer";
 import { createServiceClient } from "@/lib/supabase/server";
 import { sweepExpiredOutboxLeases } from "@/lib/worker/sweep-outbox";
@@ -51,6 +52,10 @@ export async function POST(request: Request) {
     await queueDayOfNudges();
     await deliverTicketEmail();
     await deliverWhatsappOutbox();
+    if (isPayoutReleaseEnabled()) {
+      await supabase.rpc("release_due_payouts");
+      await supabase.rpc("queue_daily_transfer_email");
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : "sweep_failed";
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
