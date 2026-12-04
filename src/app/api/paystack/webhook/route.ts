@@ -56,5 +56,20 @@ export async function POST(request: Request) {
     },
   });
 
+  const transfer = "transfer" in result.body ? result.body.transfer : undefined;
+  if (typeof transfer === "string" && !isLocalPreview()) {
+    const supabase = createServiceClient();
+    const reference = (JSON.parse(rawBody) as { data?: { reference?: string } }).data?.reference;
+    if (supabase && reference) {
+      const applied = await supabase.rpc("apply_transfer_result", {
+        p_reference: reference,
+        p_outcome: transfer,
+      });
+      if (applied.error) {
+        return NextResponse.json({ ok: false, reason: "blocked" }, { status: 503 });
+      }
+    }
+  }
+
   return NextResponse.json(result.body, { status: result.status });
 }

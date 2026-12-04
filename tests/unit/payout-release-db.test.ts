@@ -225,6 +225,32 @@ suite(() => {
     payoutMode?: string;
     debt?: boolean;
   }) {
+    const [openDebt] = await sql<{ n: number }[]>`
+      select private.organizer_debt_pesewas(${ORG}::uuid) as n
+    `;
+    if (openDebt.n > 0) {
+      const [receivable] = await sql<{ id: string }[]>`
+        select private.ensure_ledger_account('organizer_debt_receivable') as id
+      `;
+      const [payable] = await sql<{ id: string }[]>`
+        select private.ensure_ledger_account('refunds_payable') as id
+      `;
+      await sql`
+        select private.post_ledger_journal(
+          ${`clear-ready-${crypto.randomUUID()}`},
+          'debt_cleared',
+          ${ORG}::uuid,
+          null,
+          null,
+          null,
+          ${sql.json([
+            { account_id: payable.id, debit_pesewas: openDebt.n, credit_pesewas: 0 },
+            { account_id: receivable.id, debit_pesewas: 0, credit_pesewas: openDebt.n },
+          ])}
+        )
+      `;
+    }
+    await sql`delete from public.organizer_debts where organizer_id = ${ORG}::uuid`;
     const id = crypto.randomUUID();
     const ends = options.endsHoursAgo ?? 73;
     const starts = options.startsHoursAgo ?? 240;
@@ -423,7 +449,6 @@ suite(() => {
   });
 
   it("pauses sales while an organiser debt row is open", async () => {
-    await sql`insert into public.organizer_debts (organizer_id) values (${ORG}::uuid)`;
     const eventId = crypto.randomUUID();
     await sql`
       insert into public.events (id, organizer_id, title, slug, status, visibility, ends_at)
@@ -431,6 +456,7 @@ suite(() => {
         ${eventId}::uuid, ${ORG}::uuid, 'future', ${eventId}, 'published', 'public', now() + interval '7 days'
       )
     `;
+    await sql`insert into public.organizer_debts (organizer_id) values (${ORG}::uuid)`;
     const tier = crypto.randomUUID();
     await sql`
       insert into public.ticket_tiers (id, event_id, name, price_pesewas, quantity)
@@ -827,5 +853,229 @@ suite(() => {
       debt_pesewas: 250_000,
       buyer_state: "in_progress",
     });
+  });
+
+  async function feeDebit(eventId: string) {
+    const [row] = await sql<{ n: number }[]>`
+      select coalesce(sum(e.debit_pesewas), 0)::int as n
+      from public.ledger_entries e
+      join public.ledger_journals j on j.id = e.journal_id
+      join public.ledger_accounts a on a.id = e.account_id
+      where j.event_id = ${eventId}::uuid
+        and a.kind = 'transfer_fee_expense'
+    `;
+    return row.n;
+  }
+
+  it("posts the GH¢1 MoMo transfer fee to transfer_fee_expense without touching held", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [transfer] = await sql<{ id: string }[]>`
+      select t.id
+      from public.payout_transfers t
+      join public.payouts p on p.id = t.payout_id
+      where p.event_id = ${event.id}::uuid
+    `;
+    await sql`select public.record_transfer_fee(${transfer.id}::uuid)`;
+    const [held] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    const [recon] = await sql<{ mismatch: boolean }[]>`
+      select mismatch from private.reconcile_event_money(${event.id}::uuid)
+    `;
+    expect({ fee: await feeDebit(event.id), held: held.held, mismatch: recon.mismatch }).toEqual({
+      fee: 100,
+      held: 0,
+      mismatch: false,
+    });
+  });
+
+  it("posts the GH¢8 bank transfer fee from the booking fee, not the ticket price", async () => {
+    const event = await readyEvent({ face: 100_001, tickets: 1, qr: 1, kind: "bank" });
+    await releaseEvent(event.id);
+    const [transfer] = await sql<{ id: string }[]>`
+      select t.id
+      from public.payout_transfers t
+      join public.payouts p on p.id = t.payout_id
+      where p.event_id = ${event.id}::uuid
+    `;
+    await sql`select public.record_transfer_fee(${transfer.id}::uuid)`;
+    const [held] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    expect({ fee: await feeDebit(event.id), held: held.held }).toEqual({ fee: 800, held: 0 });
+  });
+
+  it("returns a failed transfer to held, retries once with a new reference, then owner review", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [first] = await sql<{ reference: string }[]>`
+      select reference from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    await sql`
+      update public.payout_transfers set status = 'sent' where reference = ${first.reference}
+    `;
+    const [failed] = await sql<{ result: { retry?: boolean; reference?: string; review?: boolean } }[]>`
+      select public.apply_transfer_result(${first.reference}, 'failed') as result
+    `;
+    const [heldOnce] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    expect(failed.result.retry).toBe(true);
+    const retryRef = failed.result.reference ?? "";
+    expect(retryRef).not.toBe(first.reference);
+    expect(retryRef.length).toBeGreaterThan(8);
+    expect(heldOnce.held).toBe(40_000);
+    await sql`select public.mark_transfer_sent(${retryRef})`;
+    const [again] = await sql<{ result: { retry?: boolean; review?: boolean } }[]>`
+      select public.apply_transfer_result(${retryRef}, 'failed') as result
+    `;
+    const [heldTwice] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    const [rows] = await sql<{ n: number }[]>`
+      select count(*)::int as n
+      from public.payout_transfers
+      where payout_id = (
+        select payout_id from public.payout_transfers where reference = ${first.reference}
+      )
+    `;
+    expect(again.result).toMatchObject({ retry: false, review: true });
+    expect(heldTwice.held).toBe(40_000);
+    expect(rows.n).toBe(2);
+  });
+
+  it("does not retry a transfer that is still pending", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const before = await transferCount();
+    const [first] = await sql<{ reference: string }[]>`
+      select reference from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    await sql`update public.payout_transfers set status = 'sending' where reference = ${first.reference}`;
+    const [pending] = await sql<{ result: { retry?: boolean } }[]>`
+      select public.apply_transfer_result(${first.reference}, 'pending') as result
+    `;
+    const [held] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    expect(pending.result.retry).toBe(false);
+    expect(held.held).toBe(0);
+    expect(await transferCount()).toBe(before);
+  });
+
+  it("gives a scheduled transfer to one sender only", async () => {
+    const reference = `po-claim-${crypto.randomUUID()}`;
+    await scheduleTransfer(reference, 40_000, "RCP_test_momo");
+    const first = await sql<{ reference: string }[]>`
+      select reference from public.claim_scheduled_transfers()
+    `;
+    const second = await sql<{ reference: string }[]>`
+      select reference from public.claim_scheduled_transfers()
+    `;
+    expect(first.map((row) => row.reference)).toContain(reference);
+    expect(second.map((row) => row.reference)).not.toContain(reference);
+  });
+
+  it("blocks a new event, a payout-account change, and a limit raise while debt is open", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await sql`insert into public.organizer_debts (organizer_id) values (${ORG}::uuid)`;
+    const slug = `debt-${crypto.randomUUID()}`;
+    let eventError = "";
+    let accountError = "";
+    let limitError = "";
+    try {
+      try {
+        await sql`
+          insert into public.events (organizer_id, title, slug)
+          values (${ORG}::uuid, 'Blocked', ${slug})
+        `;
+      } catch (error) {
+        eventError = pgError(error);
+      }
+      try {
+        await sql`
+          update public.payout_accounts
+          set account_number = '0244000201'
+          where organizer_id = ${ORG}::uuid
+        `;
+      } catch (error) {
+        accountError = pgError(error);
+      }
+      try {
+        await sql`
+          insert into public.limit_requests (organizer_id, event_id, asked_pesewas)
+          values (${ORG}::uuid, ${event.id}::uuid, 5000000)
+        `;
+      } catch (error) {
+        limitError = pgError(error);
+      }
+    } finally {
+      await sql`delete from public.organizer_debts where organizer_id = ${ORG}::uuid`;
+      await sql`delete from public.events where slug = ${slug}`;
+    }
+    expect(eventError).toContain("organizer_debt");
+    expect(accountError).toContain("organizer_debt");
+    expect(limitError).toContain("organizer_debt");
+  });
+
+  it("does not recover an open debt from a future event's held money", async () => {
+    const future = await readyEvent({ face: 20_000, tickets: 1, qr: 1, endsHoursAgo: -48, startsHoursAgo: -24 });
+    const past = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    const [receivable] = await sql<{ id: string }[]>`
+      select private.ensure_ledger_account('organizer_debt_receivable') as id
+    `;
+    const [clearing] = await sql<{ id: string }[]>`
+      select private.ensure_ledger_account('refunds_payable') as id
+    `;
+    await sql`
+      select private.post_ledger_journal(
+        ${`future-debt-${past.id}`},
+        'organizer_debt_opened',
+        ${ORG}::uuid,
+        null,
+        null,
+        null,
+        ${sql.json([
+          { account_id: receivable.id, debit_pesewas: 10_000, credit_pesewas: 0 },
+          { account_id: clearing.id, debit_pesewas: 0, credit_pesewas: 10_000 },
+        ])}
+      )
+    `;
+    await sql`insert into public.organizer_debts (organizer_id) values (${ORG}::uuid)`;
+    await releaseEvent(past.id);
+    const [futureHeld] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${future.id}::uuid) as held
+    `;
+    const [pastHeld] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${past.id}::uuid) as held
+    `;
+    expect({ futureHeld: futureHeld.held, pastHeld: pastHeld.held }).toEqual({
+      futureHeld: 20_000,
+      pastHeld: 0,
+    });
+  });
+
+  it("queues an owner alert when a transfer approval does not match", async () => {
+    const before = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.outbox_messages
+      where channel = 'email' and template_id = 'transfer_approval_rejected'
+    `;
+    await sql`
+      select public.decide_transfer_approval(
+        'po-forged-alert', 40_000, 'RCP_test_momo', ${ORG}::uuid
+      )
+    `;
+    const after = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.outbox_messages
+      where channel = 'email' and template_id = 'transfer_approval_rejected'
+    `;
+    expect(after[0].n - before[0].n).toBe(1);
   });
 });

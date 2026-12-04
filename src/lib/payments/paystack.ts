@@ -226,6 +226,32 @@ async function lookupPaystackRefund(
   }
 }
 
+/** Starts one test-mode Transfer. A live secret is refused before any request. */
+export async function initiateTestTransfer(
+  input: { amountPesewas: number; recipientCode: string; reference: string; reason?: string },
+  secret: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true; transferCode: string } | { ok: false; reason: string }> {
+  const key = assertPaystackTestSecret(secret);
+  const response = await fetchImpl("https://api.paystack.co/transfer", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      source: "balance",
+      amount: input.amountPesewas,
+      recipient: input.recipientCode,
+      reference: input.reference,
+      currency: "GHS",
+      reason: input.reason ?? "My Ticket payout",
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) return { ok: false, reason: "transfer_failed" };
+  const body = (await response.json()) as { data?: { transfer_code?: string } };
+  if (!body.data?.transfer_code) return { ok: false, reason: "transfer_failed" };
+  return { ok: true, transferCode: body.data.transfer_code };
+}
+
 /** Refunds a test charge. Refuses a live secret and never starts a transfer. */
 export async function refundTestCharge(
   input: { reference: string; amountPesewas?: number; refundReference?: string; providerRefundId?: string },
