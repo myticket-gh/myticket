@@ -18,7 +18,7 @@ describe("an already-used refund reference", () => {
       secret,
       (async (_url: string, init?: RequestInit) => {
         if ((init?.method ?? "GET").toUpperCase() === "GET") {
-          return new Response(JSON.stringify({ data: [{ id: 15, status: "failed" }] }), { status: 200 });
+          return new Response(JSON.stringify({ data: [{ id: 15, reference: "rf-already-used", status: "failed" }] }), { status: 200 });
         }
         posts.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
         return new Response(JSON.stringify({ message: "Duplicate reference" }), { status: 409 });
@@ -37,7 +37,7 @@ describe("an already-used refund reference", () => {
       "fetch",
       (async (_url: string, init?: RequestInit) => {
         if ((init?.method ?? "GET").toUpperCase() === "GET") {
-          return new Response(JSON.stringify({ data: [{ id: 15, status: "pending" }] }), { status: 200 });
+          return new Response(JSON.stringify({ data: [{ id: 15, reference: "rf-already-used", status: "pending" }] }), { status: 200 });
         }
         bodies.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
         return new Response(JSON.stringify({ message: "Duplicate reference" }), { status: 409 });

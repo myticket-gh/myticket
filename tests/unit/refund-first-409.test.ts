@@ -65,7 +65,7 @@ describe("the first refund call", () => {
       const target = String(url);
       const method = (init?.method ?? "GET").toUpperCase();
       if (target.includes("/refund") && method === "GET") {
-        return new Response(JSON.stringify({ data: [{ id: 15, status: "failed" }] }), { status: 200 });
+        return new Response(JSON.stringify({ data: [{ id: 15, reference: "rf-row-1", status: "failed" }] }), { status: 200 });
       }
       if (target.includes("/refund")) {
         bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);

@@ -26,7 +26,8 @@ function captureRefunds(status = 409) {
     const target = String(url);
     const method = (init?.method ?? "GET").toUpperCase();
     if (target.includes("/refund") && method === "GET") {
-      return new Response(JSON.stringify({ data: [{ id: 9, status: "pending" }] }), { status: 200 });
+      const reference = new URL(target).searchParams.get("reference");
+      return new Response(JSON.stringify({ data: [{ id: 9, reference, status: "pending" }] }), { status: 200 });
     }
     if (target.includes("/refund")) {
       bodies.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);

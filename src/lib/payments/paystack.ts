@@ -155,14 +155,22 @@ export type RefundChargeResult = {
   lastError: string | null;
 };
 
-type PaystackRefundRow = { status?: string; id?: number | string };
+type PaystackRefundRow = { status?: string; id?: number | string; reference?: string };
+
+function listedRefunds(json: unknown): PaystackRefundRow[] {
+  if (!json || typeof json !== "object") return [];
+  const data = (json as { data?: PaystackRefundRow | PaystackRefundRow[] }).data;
+  const rows = Array.isArray(data) ? data : data ? [data] : [];
+  return rows.filter((row): row is PaystackRefundRow => Boolean(row) && typeof row === "object");
+}
 
 function readRefundPayload(json: unknown): PaystackRefundRow | null {
-  if (!json || typeof json !== "object") return null;
-  const data = (json as { data?: PaystackRefundRow | PaystackRefundRow[] }).data;
-  const row = Array.isArray(data) ? data[0] : data;
-  if (!row || typeof row !== "object") return null;
-  return row;
+  return listedRefunds(json)[0] ?? null;
+}
+
+function refundMatches(row: PaystackRefundRow, reference?: string, providerRefundId?: string): boolean {
+  if (providerRefundId && row.id != null && String(row.id) === providerRefundId) return true;
+  return Boolean(reference) && row.reference === reference;
 }
 
 function mapProviderStatus(status: string | undefined): RefundProviderOutcome {
@@ -211,7 +219,8 @@ async function lookupPaystackRefund(
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) return null;
-    return readRefundPayload(await response.json());
+    const rows = listedRefunds(await response.json());
+    return rows.find((row) => refundMatches(row, reference, providerRefundId)) ?? null;
   } catch {
     return null;
   }
@@ -258,8 +267,12 @@ export async function refundTestCharge(
     }
     return resultFrom(looked.status, looked.id != null ? String(looked.id) : null, true);
   }
-  if (response.status >= 500) {
+  if (response.status >= 500 || response.status === 408 || response.status === 429) {
     return { ok: false, outcome: "transport_failed", providerStatus: null, providerRefundId: null, lastError: null };
+  }
+  // Any other 4xx is Paystack rejecting this refund. 409 is handled above.
+  if (response.status >= 400) {
+    return resultFrom("failed", null);
   }
   return {
     ok: false,

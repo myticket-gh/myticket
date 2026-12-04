@@ -120,6 +120,34 @@ describe("Paystack refund status", () => {
     expect(posts).toHaveLength(1);
   });
 
+  it.each([408, 429])("retries a Paystack %s and does not mark it needs attention", async (status) => {
+    vi.stubEnv("ENVIRONMENT", "local");
+    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const reference = `mt_retry_${status}`;
+    const posts: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      (async (url: string, init?: RequestInit) => {
+        if ((init?.method ?? "GET").toUpperCase() === "POST") posts.push(String(url));
+        return new Response(JSON.stringify({ message: "retry" }), { status });
+      }) as typeof fetch,
+    );
+    await settleRefund({
+      reference,
+      amountPesewas: 1000,
+      refundReference: `rf-retry-${status}`,
+      reason: "event_cancelled",
+    });
+    const listed = await listFailedRefunds();
+    expect(listed.some((job) => job.reference === reference && job.status === "needs_attention")).toBe(false);
+    await retryFailedRefunds(Date.now() + 10 * 60_000);
+    expect(posts.length).toBeGreaterThan(1);
+    const again = await listFailedRefunds();
+    expect(again.some((job) => job.reference === reference && job.status === "needs_attention")).toBe(false);
+    expect(again).toEqual([expect.objectContaining({ reference, status: "failed" })]);
+  });
+
   it("uses our refund from a 409 list and ignores an earlier row", async () => {
     const matched = scripted([
       { status: 409, json: { message: "Duplicate reference" } },
@@ -236,7 +264,7 @@ describe("Paystack refund status", () => {
       "fetch",
       (async (url: string, init?: RequestInit) => {
         const method = (init?.method ?? "GET").toUpperCase();
-        if (method === "GET") return new Response(JSON.stringify({ data: [{ id: 15, status: "failed" }] }), { status: 200 });
+        if (method === "GET") return new Response(JSON.stringify({ data: [{ id: 15, reference: "rf-local-failed", status: "failed" }] }), { status: 200 });
         return new Response(JSON.stringify({ message: "Duplicate reference" }), { status: 409 });
       }) as typeof fetch,
     );

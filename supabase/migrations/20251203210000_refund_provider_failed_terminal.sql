@@ -40,8 +40,8 @@ begin
   if v_refund.status = 'succeeded' and p_provider_status is distinct from 'processed' then
     return pg_catalog.jsonb_build_object('ok', true, 'replay', true, 'status', v_refund.status);
   end if;
-  -- A late in-flight notice must not reopen a refund Paystack already failed.
-  if v_refund.status = 'needs_attention' and p_provider_status in ('pending', 'processing') then
+  -- Already terminal. A second notice does not audit or email again. processed still wins.
+  if v_refund.status = 'needs_attention' and p_provider_status is distinct from 'processed' then
     return pg_catalog.jsonb_build_object('ok', true, 'replay', true, 'status', v_refund.status);
   end if;
   v_next := case p_provider_status

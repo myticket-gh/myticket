@@ -5,6 +5,8 @@ alter table public.outbox_messages
 
 drop function if exists public.finish_email_outbox(uuid, boolean, text);
 drop function if exists private.finish_email_outbox(uuid, boolean, text);
+drop function if exists public.finish_email_outbox(uuid, boolean, text, text);
+drop function if exists private.finish_email_outbox(uuid, boolean, text, text);
 
 create function private.finish_email_outbox(p_id uuid, p_ok boolean, p_owner text, p_error text default null)
 returns void
@@ -25,13 +27,13 @@ begin
   end if;
 
   v_error := left(coalesce(p_error, ''), 200);
+  v_code := substring(v_error from '^[0-9]{3}');
   if v_error like '%@%' then
-    v_error := 'redacted_error';
+    v_error := case when v_code is not null then v_code || ' redacted_error' else 'redacted_error' end;
   end if;
   if p_error = 'malformed_payload' then
     v_error := 'malformed_payload';
   end if;
-  v_code := substring(v_error from '^[0-9]{3}');
   v_permanent := p_error = 'malformed_payload'
     or (
       v_code is not null
