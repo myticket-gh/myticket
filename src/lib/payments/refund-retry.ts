@@ -98,6 +98,7 @@ export async function settleRefund(input: {
     await notePostReleaseStopBlocked(input.reference);
     return "skipped";
   }
+  if (stop === "retry") return "skipped";
   if (stop === "opened" && input.reason !== "retry") return "skipped";
   const charged = await chargeRefund(input);
   if (!charged.refundReference) {
@@ -112,7 +113,7 @@ export async function settleRefund(input: {
   return charged.outcome;
 }
 
-type PostReleaseStop = "opened" | "continue" | "blocked";
+type PostReleaseStop = "opened" | "continue" | "blocked" | "retry";
 
 // The live Paystack balance is not known here, so the call passes null.
 // The database then uses the ticket price and the GH¢2,000 room only.
@@ -125,13 +126,21 @@ async function openPostReleaseRefund(input: { reference: string; amountPesewas?:
     p_amount: input.amountPesewas ?? 0,
     p_paystack_balance: null,
   });
-  if (error) return "blocked";
-  if (!data || typeof data !== "object") return "continue";
+  if (error) return (await postReleaseStopEscalates(input.reference)) ? "blocked" : "retry";
+  if (!data || typeof data !== "object") return "blocked";
   if ("ok" in data && (data as { ok?: boolean }).ok === true) return "opened";
   const reason = "error" in data ? String((data as { error?: unknown }).error) : "";
   if (reason === "not_released" || reason === "not_found") return "continue";
   if ("ok" in data && (data as { ok?: boolean }).ok === false) return "blocked";
-  return "continue";
+  return "blocked";
+}
+
+async function postReleaseStopEscalates(reference: string): Promise<boolean> {
+  const supabase = createServiceClient();
+  if (!supabase) return false;
+  const { data, error } = await supabase.rpc("note_post_release_stop_error", { p_reference: reference });
+  if (error || !data || typeof data !== "object") return false;
+  return (data as { escalate?: unknown }).escalate === true;
 }
 
 async function notePostReleaseStopBlocked(reference: string) {
