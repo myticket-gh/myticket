@@ -46,7 +46,9 @@ export default async function AdminRulesPage({
   return (
     <main className="ds-page" style={{ maxWidth: "40rem", width: "100%" }}>
       <p>
-        <Link href="/admin">Admin</Link>
+        <Link href="/admin" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>
+          Admin
+        </Link>
       </p>
       <h1 style={{ fontFamily: "var(--display)", fontSize: 24 }}>Automatic rules</h1>
       <p className="muted">

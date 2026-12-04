@@ -58,25 +58,35 @@ export function planTransferChunks(input: {
   return { now: ready, remainder: left };
 }
 
-/** Fail closed. A missing or unreadable pause answer does not claim. */
-async function payoutsArePaused(): Promise<boolean> {
+type ReleaseGate = { paused: boolean; releaseEnabled: boolean };
+
+/** Fail closed. Missing, unreadable, paused, or a switch that is not true does not send. */
+async function readReleaseGate(): Promise<ReleaseGate | null> {
   const supabase = createServiceClient();
-  if (!supabase) return true;
+  if (!supabase) return null;
   const { data, error } = await supabase.rpc("payout_release_gate");
-  if (error || !data || typeof data !== "object" || Array.isArray(data)) return true;
+  if (error || !data || typeof data !== "object" || Array.isArray(data)) return null;
   const paused = (data as { paused?: unknown }).paused;
-  if (typeof paused !== "boolean") return true;
-  return paused;
+  const releaseEnabled = (data as { release_enabled?: unknown }).release_enabled;
+  if (typeof paused !== "boolean" || typeof releaseEnabled !== "boolean") return null;
+  return { paused, releaseEnabled };
+}
+
+function gateAllowsSend(gate: ReleaseGate | null): boolean {
+  return gate?.paused === false && gate.releaseEnabled === true;
 }
 
 async function sendOnce(deps: SendDeps = {}): Promise<{ sent: number }> {
   if (!isPayoutReleaseEnabled()) return { sent: 0 };
   const secret = deps.secret ?? process.env.PAYSTACK_SECRET_KEY;
   if (!secret) return { sent: 0 };
-  // An injected claim is the unit seam. Production uses the database claim, which also refuses a pause.
-  if (!deps.claim && (await payoutsArePaused())) return { sent: 0 };
+  // An injected claim is the unit seam used by chunk tests. Production reads the gate before and after the claim.
+  const fromDatabase = !deps.claim;
+  if (fromDatabase && !gateAllowsSend(await readReleaseGate())) return { sent: 0 };
   const claim = deps.claim ?? claimFromDatabase;
   const rows = await claim();
+  // The claim may already have moved rows to 'sending'. Do not post if the gate changed.
+  if (fromDatabase && !gateAllowsSend(await readReleaseGate())) return { sent: 0 };
   const totals = deps.sentTotals ? await deps.sentTotals() : await totalsFromDatabase();
   let hour = totals.hour;
   let day = totals.day;

@@ -2702,5 +2702,176 @@ suite(() => {
         mails: 0,
       });
     });
+
+    it("does not claim a scheduled transfer or its attempt-2 row while the organiser is frozen", async () => {
+      await clearControls();
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      const event = await readyEvent({ face: 10_000, tickets: 1, qr: 1 });
+      const first = `po-014b-org-frz-${crypto.randomUUID().slice(0, 8)}`;
+      const retry = `${first}-2`;
+      const [payout] = await sql<{ id: string }[]>`
+        insert into public.payouts (organizer_id, event_id)
+        values (${ORG}::uuid, ${event.id}::uuid)
+        returning id
+      `;
+      await sql`
+        insert into public.payout_transfers (
+          payout_id, organizer_id, reference, status, amount_pesewas, recipient_code, recipient_kind, attempt_no
+        ) values
+          (${payout.id}::uuid, ${ORG}::uuid, ${first}, 'scheduled', 10000, 'RCP_test_momo', 'momo', 1),
+          (${payout.id}::uuid, ${ORG}::uuid, ${retry}, 'scheduled', 10000, 'RCP_test_momo', 'momo', 2)
+      `;
+      await freezeRow({ reason: "looking into this organiser" });
+      const claimed = await sql<{ reference: string }[]>`select reference from public.claim_scheduled_transfers()`;
+      const rows = await sql<{ reference: string; status: string }[]>`
+        select reference, status from public.payout_transfers
+        where reference in (${first}, ${retry})
+        order by attempt_no
+      `;
+      expect({
+        first: rows.find((row) => row.reference === first)?.status ?? null,
+        retry: rows.find((row) => row.reference === retry)?.status ?? null,
+        claimedFirst: claimed.some((row) => row.reference === first),
+        claimedRetry: claimed.some((row) => row.reference === retry),
+      }).toEqual({
+        first: "scheduled",
+        retry: "scheduled",
+        claimedFirst: false,
+        claimedRetry: false,
+      });
+    });
+
+    it("leaves a frozen event scheduled and still claims the organiser's other event", async () => {
+      await clearControls();
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      const frozen = await readyEvent({ face: 10_000, tickets: 1, qr: 1 });
+      const open = await readyEvent({ face: 10_000, tickets: 1, qr: 1 });
+      const held = `po-014b-evt-frz-${crypto.randomUUID().slice(0, 8)}`;
+      const heldRetry = `${held}-2`;
+      const openRef = `po-014b-evt-open-${crypto.randomUUID().slice(0, 8)}`;
+      const [heldPayout] = await sql<{ id: string }[]>`
+        insert into public.payouts (organizer_id, event_id)
+        values (${ORG}::uuid, ${frozen.id}::uuid)
+        returning id
+      `;
+      const [openPayout] = await sql<{ id: string }[]>`
+        insert into public.payouts (organizer_id, event_id)
+        values (${ORG}::uuid, ${open.id}::uuid)
+        returning id
+      `;
+      await sql`
+        insert into public.payout_transfers (
+          payout_id, organizer_id, reference, status, amount_pesewas, recipient_code, recipient_kind, attempt_no
+        ) values
+          (${heldPayout.id}::uuid, ${ORG}::uuid, ${held}, 'scheduled', 10000, 'RCP_test_momo', 'momo', 1),
+          (${heldPayout.id}::uuid, ${ORG}::uuid, ${heldRetry}, 'scheduled', 10000, 'RCP_test_momo', 'momo', 2),
+          (${openPayout.id}::uuid, ${ORG}::uuid, ${openRef}, 'scheduled', 10000, 'RCP_test_momo', 'momo', 1)
+      `;
+      await freezeRow({ eventId: frozen.id, reason: "this event only" });
+      const claimed = await sql<{ reference: string }[]>`select reference from public.claim_scheduled_transfers()`;
+      const rows = await sql<{ reference: string; status: string }[]>`
+        select reference, status from public.payout_transfers
+        where reference in (${held}, ${heldRetry}, ${openRef})
+      `;
+      const status = (reference: string) => rows.find((row) => row.reference === reference)?.status ?? null;
+      expect({
+        held: status(held),
+        heldRetry: status(heldRetry),
+        open: status(openRef),
+        claimedOpen: claimed.some((row) => row.reference === openRef),
+        claimedHeld: claimed.some((row) => row.reference === held || row.reference === heldRetry),
+      }).toEqual({
+        held: "scheduled",
+        heldRetry: "scheduled",
+        open: "sending",
+        claimedOpen: true,
+        claimedHeld: false,
+      });
+    });
+
+    it("does not claim a transfer chunk while paused or while the release switch is off", async () => {
+      await clearControls();
+      const pausedRef = `po-014b-chunk-pause-${crypto.randomUUID().slice(0, 8)}`;
+      const offRef = `po-014b-chunk-off-${crypto.randomUUID().slice(0, 8)}`;
+      await scheduleTransfer(pausedRef, 10_000, "RCP_test_momo");
+      await scheduleTransfer(offRef, 10_000, "RCP_test_momo");
+      await setControls({ releaseEnabled: true, paused: true, reason: "looking into a report" });
+      const [pausedWon] = await sql<{ won: boolean }[]>`
+        select public.claim_transfer_chunk(${pausedRef}) as won
+      `;
+      await setControls({ releaseEnabled: false, paused: false, reason: "switch off" });
+      const [offWon] = await sql<{ won: boolean }[]>`
+        select public.claim_transfer_chunk(${offRef}) as won
+      `;
+      const rows = await sql<{ reference: string; status: string }[]>`
+        select reference, status from public.payout_transfers
+        where reference in (${pausedRef}, ${offRef})
+      `;
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      const status = (reference: string) => rows.find((row) => row.reference === reference)?.status ?? null;
+      expect({
+        pausedWon: pausedWon.won,
+        offWon: offWon.won,
+        paused: status(pausedRef),
+        off: status(offRef),
+      }).toEqual({
+        pausedWon: false,
+        offWon: false,
+        paused: "scheduled",
+        off: "scheduled",
+      });
+    });
+
+    it("does not claim when the payout controls row is missing", async () => {
+      const reference = `po-014b-missing-${crypto.randomUUID().slice(0, 8)}`;
+      await scheduleTransfer(reference, 10_000, "RCP_test_momo");
+      await sql`delete from public.payout_release_controls where id = 1`;
+      const claimed = await sql<{ reference: string }[]>`select reference from public.claim_scheduled_transfers()`;
+      const [chunk] = await sql<{ won: boolean }[]>`
+        select public.claim_transfer_chunk(${reference}) as won
+      `;
+      const [row] = await sql<{ status: string }[]>`
+        select status from public.payout_transfers where reference = ${reference}
+      `;
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      expect({
+        claimed: claimed.some((item) => item.reference === reference),
+        chunk: chunk.won,
+        status: row.status,
+      }).toEqual({ claimed: false, chunk: false, status: "scheduled" });
+    });
+
+    it("rejects a scheduled approval while the release switch is off and still approves one already sending", async () => {
+      await clearControls();
+      const scheduled = `po-014b-switch-sched-${crypto.randomUUID().slice(0, 8)}`;
+      const sending = `po-014b-switch-send-${crypto.randomUUID().slice(0, 8)}`;
+      await scheduleTransfer(scheduled, 40_000, "RCP_test_momo");
+      await scheduleTransfer(sending, 40_000, "RCP_test_momo");
+      await sql`update public.payout_transfers set status = 'sending' where reference = ${sending}`;
+      await setControls({ releaseEnabled: false, paused: false, reason: "switch off" });
+      const [scheduledRow] = await sql<{ result: ApprovalResult }[]>`
+        select public.decide_transfer_approval(${scheduled}, 40000, 'RCP_test_momo', ${ORG}::uuid) as result
+      `;
+      const [sendingRow] = await sql<{ result: ApprovalResult }[]>`
+        select public.decide_transfer_approval(${sending}, 40000, 'RCP_test_momo', ${ORG}::uuid) as result
+      `;
+      const [alerts] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.outbox_messages
+        where template_id = 'transfer_approval_rejected'
+          and dedupe_key in (${`transfer-approval-rejected:${scheduled}`}, ${`transfer-approval-rejected:${sending}`})
+      `;
+      await setControls({ releaseEnabled: true, paused: false, reason: "on" });
+      const scheduledResult = asCall(scheduledRow.result);
+      const sendingResult = asCall(sendingRow.result);
+      expect({
+        scheduled: { ok: scheduledResult.ok === true, status: scheduledResult.status ?? 0, reason: scheduledResult.reason ?? "" },
+        sending: { ok: sendingResult.ok === true, status: sendingResult.status ?? 0, reason: sendingResult.reason ?? "" },
+        alerts: alerts.n,
+      }).toEqual({
+        scheduled: { ok: false, status: 400, reason: "release_switch_off" },
+        sending: { ok: true, status: 200, reason: "approved" },
+        alerts: 0,
+      });
+    });
   });
 });

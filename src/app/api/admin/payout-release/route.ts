@@ -5,7 +5,7 @@ import { isLocalPreview } from "@/lib/checkout/memory";
 import { sendScheduledPayouts } from "@/lib/payments/send-transfers";
 import { createClient } from "@/lib/supabase/server";
 
-export async function POST() {
+export async function POST(request: Request) {
   if (isLocalPreview()) redirect("/admin/payouts?done=unavailable");
   const supabase = await createClient();
   const { data: aal, error: aalError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -15,6 +15,24 @@ export async function POST() {
       ? 0
       : (factors?.totp ?? []).filter((factor) => factor.status === "verified").length;
     redirect(adminMfaRedirectPath(verified));
+  }
+  const { data, error } = await supabase.rpc("admin_payout_snapshot");
+  const snapshot =
+    data && typeof data === "object" && !Array.isArray(data) ? (data as { ok?: boolean }) : null;
+  if (error || snapshot?.ok !== true) redirect("/admin/payouts?done=forbidden");
+  const form = await request.formData();
+  const reason = String(form.get("reason") ?? "").trim();
+  if (!reason) redirect("/admin/payouts?done=reason_required");
+  const { data: noted, error: noteError } = await supabase.rpc("note_manual_payout_release", {
+    p_reason: reason,
+  });
+  const note =
+    noted && typeof noted === "object" && !Array.isArray(noted)
+      ? (noted as { ok?: boolean; error?: string })
+      : null;
+  if (noteError || note?.ok !== true) {
+    const done = note?.error === "reason_required" ? "reason_required" : "forbidden";
+    redirect(`/admin/payouts?done=${done}`);
   }
   await sendScheduledPayouts();
   redirect("/admin/payouts?done=sent");

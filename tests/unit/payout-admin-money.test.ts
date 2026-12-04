@@ -78,8 +78,13 @@ describe("014b admin money tools", () => {
     });
   });
 
-  it("still sends a scheduled transfer when the release switch is off and payouts are not paused", async () => {
+  it("does not claim or post a scheduled transfer when the release switch is off", async () => {
     const outcome = await sendWhile({ paused: false, release_enabled: false });
+    expect(outcome).toEqual({ sent: 0, claimed: false, posted: [] });
+  });
+
+  it("claims and posts a scheduled transfer when the release switch is on and payouts are not paused", async () => {
+    const outcome = await sendWhile({ paused: false, release_enabled: true });
     expect(outcome).toEqual({ sent: 1, claimed: true, posted: ["po-014b-send"] });
   });
 

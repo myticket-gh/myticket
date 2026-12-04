@@ -7,6 +7,17 @@ import { loadPayoutSnapshot, type PayoutTransferRow } from "@/lib/admin/payout-c
 export const dynamic = "force-dynamic";
 
 const fieldStyle = { display: "grid", gap: 8, margin: "16px 0" } as const;
+const controlStyle = {
+  width: "100%",
+  minHeight: 44,
+  boxSizing: "border-box" as const,
+  background: "var(--surface)",
+  color: "var(--ink)",
+  border: "1px solid var(--field-border)",
+  borderRadius: 8,
+  padding: 8,
+  fontSize: 16,
+};
 const buttonStyle = {
   minHeight: 44,
   width: "100%",
@@ -39,11 +50,23 @@ export default async function AdminPayoutsPage({
       ? "Release hold used the same send as the job."
       : query.done === "unavailable"
         ? "Payout tools need a signed-in owner session."
-        : null;
+        : query.done === "forbidden"
+          ? "Only the owner can change payout holds."
+          : query.done === "reason_required"
+            ? "A written reason is required."
+            : query.done === "frozen"
+              ? "Payouts are frozen."
+              : query.done === "unfrozen"
+                ? "That freeze is lifted."
+                : query.done === "failed"
+                  ? "That payout change did not save."
+                  : null;
   return (
     <main className="ds-page" style={{ maxWidth: "40rem", width: "100%" }}>
       <p>
-        <Link href="/admin">Admin</Link>
+        <Link href="/admin" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>
+          Admin
+        </Link>
       </p>
       <h1 style={{ fontFamily: "var(--display)", fontSize: 24 }}>Payouts and holds</h1>
       <p className="muted">
@@ -91,11 +114,41 @@ export default async function AdminPayoutsPage({
         <h2>Flagged</h2>
         <PayoutList rows={rows(transfers, "blocked")} empty="Nothing flagged." />
       </section>
-      <form action="/api/admin/payout-release" method="post" style={fieldStyle}>
-        <button type="submit" style={buttonStyle}>
-          Release hold
-        </button>
-      </form>
+      {snapshot?.ok ? (
+        <>
+          <form action="/api/admin/payout-freeze" method="post" style={fieldStyle}>
+            <input type="hidden" name="action" value="freeze" />
+            <label htmlFor="freeze-organiser">Organiser</label>
+            <input id="freeze-organiser" name="organizer_id" required autoComplete="off" style={controlStyle} />
+            <label htmlFor="freeze-event">Event, if this freeze is for one event</label>
+            <input id="freeze-event" name="event_id" autoComplete="off" style={controlStyle} />
+            <label htmlFor="freeze-reason">Reason</label>
+            <textarea id="freeze-reason" name="reason" required style={controlStyle} />
+            <button type="submit" style={buttonStyle}>
+              Freeze
+            </button>
+          </form>
+          <form action="/api/admin/payout-freeze" method="post" style={fieldStyle}>
+            <input type="hidden" name="action" value="unfreeze" />
+            <label htmlFor="unfreeze-organiser">Organiser</label>
+            <input id="unfreeze-organiser" name="organizer_id" required autoComplete="off" style={controlStyle} />
+            <label htmlFor="unfreeze-event">Event, if you are lifting one event</label>
+            <input id="unfreeze-event" name="event_id" autoComplete="off" style={controlStyle} />
+            <label htmlFor="unfreeze-reason">Reason</label>
+            <textarea id="unfreeze-reason" name="reason" required style={controlStyle} />
+            <button type="submit" style={buttonStyle}>
+              Unfreeze
+            </button>
+          </form>
+          <form action="/api/admin/payout-release" method="post" style={fieldStyle}>
+            <label htmlFor="release-reason">Reason</label>
+            <textarea id="release-reason" name="reason" required style={controlStyle} />
+            <button type="submit" style={buttonStyle}>
+              Release hold
+            </button>
+          </form>
+        </>
+      ) : null}
     </main>
   );
 }
