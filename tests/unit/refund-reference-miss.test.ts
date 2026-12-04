@@ -78,7 +78,12 @@ describe("a missing refund reference", () => {
 
   it("records needs_attention with missing_refund_reference and does not send or mark the refund sent", async () => {
     production();
-    rpc.mockResolvedValue({ data: null, error: null });
+    rpc.mockImplementation(async (name: string) => {
+      if (name === "record_post_release_refund_for_payment") {
+        return { data: { ok: false, error: "not_released" }, error: null };
+      }
+      return { data: null, error: null };
+    });
     const bodies = captureRefunds(200);
     await settleRefund({ reference: "mt_miss_row", amountPesewas: 2500, reason: "late_refund" });
     await retryFailedRefunds();
@@ -111,7 +116,12 @@ describe("a missing refund reference", () => {
 
   it("still sends an explicit rf- reference and treats a pending duplicate as in flight", async () => {
     production();
-    rpc.mockResolvedValue({ data: null, error: null });
+    rpc.mockImplementation(async (name: string) => {
+      if (name === "record_post_release_refund_for_payment") {
+        return { data: { ok: false, error: "not_released" }, error: null };
+      }
+      return { data: null, error: null };
+    });
     const bodies = captureRefunds(409);
     await settleRefund({
       reference: "mt_explicit",
@@ -127,6 +137,9 @@ describe("a missing refund reference", () => {
   it("still sends the looked-up rf- reference and treats a pending duplicate as in flight", async () => {
     production();
     rpc.mockImplementation(async (name: string) => {
+      if (name === "record_post_release_refund_for_payment") {
+        return { data: { ok: false, error: "not_released" }, error: null };
+      }
       if (name === "refund_reference_for_payment") return { data: "rf-looked-up-1", error: null };
       return { data: null, error: null };
     });

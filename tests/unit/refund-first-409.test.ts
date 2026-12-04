@@ -52,6 +52,9 @@ describe("the first refund call", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
     const stable = "rf-row-1";
     rpc.mockImplementation(async (name: string) => {
+      if (name === "record_post_release_refund_for_payment") {
+        return { data: { ok: false, error: "not_released" }, error: null };
+      }
       if (name === "mark_order_paid") {
         return { data: { ok: true, result: "late_refund", refund_pesewas: 2500 }, error: null };
       }

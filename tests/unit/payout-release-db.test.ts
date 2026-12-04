@@ -3,6 +3,8 @@ import path from "node:path";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { settleStuckTransfers } from "@/lib/payments/send-transfers";
+
 import { installHostedPgcrypto } from "../helpers/hosted-pgcrypto";
 
 const url = process.env.DATABASE_URL ?? "postgresql://postgres@127.0.0.1:5432/myticket_slice1";
@@ -1603,6 +1605,112 @@ suite(() => {
       select private.event_held_balance_pesewas(${event.id}::uuid) as held
     `;
     expect(heldAfter.held).toBe(0);
+  });
+
+  it("counts thirty pending verifies and moves the transfer to review without returning the money", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [row] = await sql<{ reference: string }[]>`
+      select reference from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    await sql`update public.payout_transfers set status = 'sending' where reference = ${row.reference}`;
+    const transfersBefore = await transferCount();
+    const previous = process.env.PAYOUT_RELEASE_ENABLED;
+    process.env.PAYOUT_RELEASE_ENABLED = "true";
+    let applied = false;
+    let sent = false;
+    try {
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        await settleStuckTransfers({
+          list: async () => [{ reference: row.reference, amountPesewas: 40_000 }],
+          verify: async () => ({ ok: true as const, status: "pending", reference: row.reference }),
+          noteFailure: async (reference) => {
+            await sql`select public.note_stuck_verify_failure(${reference})`;
+          },
+          apply: async () => {
+            applied = true;
+          },
+          send: async () => {
+            sent = true;
+          },
+        });
+      }
+    } finally {
+      if (previous === undefined) delete process.env.PAYOUT_RELEASE_ENABLED;
+      else process.env.PAYOUT_RELEASE_ENABLED = previous;
+    }
+    const [after] = await sql<{ status: string; verify_failures: number }[]>`
+      select status, verify_failures from public.payout_transfers where reference = ${row.reference}
+    `;
+    const [held] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    const [returned] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.ledger_journals
+      where event_id = ${event.id}::uuid and kind = 'payout_returned'
+    `;
+    expect(after.verify_failures).toBe(30);
+    expect(after.status).toBe("needs_attention");
+    expect(applied).toBe(false);
+    expect(sent).toBe(false);
+    expect(held.held).toBe(0);
+    expect(returned.n).toBe(0);
+    expect(await transferCount()).toBe(transfersBefore);
+  });
+
+  it("counts one pending verify after 24 hours and moves the transfer to review without another transfer", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [row] = await sql<{ reference: string }[]>`
+      select reference from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    await sql`
+      update public.payout_transfers
+      set status = 'sending', sending_since = now() - interval '25 hours'
+      where reference = ${row.reference}
+    `;
+    const transfersBefore = await transferCount();
+    const previous = process.env.PAYOUT_RELEASE_ENABLED;
+    process.env.PAYOUT_RELEASE_ENABLED = "true";
+    let applied = false;
+    let sent = false;
+    try {
+      await settleStuckTransfers({
+        list: async () => [{ reference: row.reference, amountPesewas: 40_000 }],
+        verify: async () => ({ ok: true as const, status: "pending", reference: row.reference }),
+        noteFailure: async (reference) => {
+          await sql`select public.note_stuck_verify_failure(${reference})`;
+        },
+        apply: async () => {
+          applied = true;
+        },
+        send: async () => {
+          sent = true;
+        },
+      });
+    } finally {
+      if (previous === undefined) delete process.env.PAYOUT_RELEASE_ENABLED;
+      else process.env.PAYOUT_RELEASE_ENABLED = previous;
+    }
+    const [after] = await sql<{ status: string; verify_failures: number }[]>`
+      select status, verify_failures from public.payout_transfers where reference = ${row.reference}
+    `;
+    const [returned] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.ledger_journals
+      where event_id = ${event.id}::uuid and kind = 'payout_returned'
+    `;
+    expect(after.verify_failures).toBe(1);
+    expect(after.status).toBe("needs_attention");
+    expect(applied).toBe(false);
+    expect(sent).toBe(false);
+    expect(returned.n).toBe(0);
+    expect(await transferCount()).toBe(transfersBefore);
   });
 
   it("reviews a stuck transfer once it has been sending for 24 hours", async () => {

@@ -255,6 +255,46 @@ describe("Paystack test transfers", () => {
     expect(apply).not.toHaveBeenCalled();
   });
 
+  it("counts a pending verify as one stuck failure and does not send or apply it", async () => {
+    vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
+    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    const noteFailure = vi.fn(async () => undefined);
+    const apply = vi.fn(async () => undefined);
+    const send = vi.fn(async () => undefined);
+    const result = await settleStuckTransfers({
+      list: async () => [{ reference: "po-pending", amountPesewas: 40_000 }],
+      verify: async () => ({ ok: true as const, status: "pending", reference: "po-pending" }),
+      noteFailure,
+      apply,
+      send,
+    });
+    expect(result.settled).toBe(0);
+    expect(noteFailure).toHaveBeenCalledTimes(1);
+    expect(noteFailure).toHaveBeenCalledWith("po-pending");
+    expect(apply).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("counts an unrecognised verify status as one stuck failure and does not send or apply it", async () => {
+    vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
+    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    const noteFailure = vi.fn(async () => undefined);
+    const apply = vi.fn(async () => undefined);
+    const send = vi.fn(async () => undefined);
+    const result = await settleStuckTransfers({
+      list: async () => [{ reference: "po-unknown", amountPesewas: 40_000 }],
+      verify: async () => ({ ok: true as const, status: "queued", reference: "po-unknown" }),
+      noteFailure,
+      apply,
+      send,
+    });
+    expect(result.settled).toBe(0);
+    expect(noteFailure).toHaveBeenCalledTimes(1);
+    expect(noteFailure).toHaveBeenCalledWith("po-unknown");
+    expect(apply).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("does not send again when Paystack cannot verify a stuck transfer", async () => {
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
     vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
