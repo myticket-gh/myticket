@@ -20,14 +20,14 @@ export default async function AdminHomePage() {
       <p>
         <Link href="/admin/limits">Limit requests</Link>
       </p>
-      <h2>Paystack refunds to retry</h2>
+      <h2>Paystack refunds to retry or check</h2>
       {failed.length === 0 ? (
         <p>None waiting.</p>
       ) : (
         <ul>
           {failed.map((job) => (
             <li key={job.reference}>
-              {job.reference} · {formatCedis(job.amountPesewas)} · attempt {job.tries}
+              {job.reference} · {formatCedis(job.amountPesewas)} · {job.status} · attempt {job.tries}
             </li>
           ))}
         </ul>

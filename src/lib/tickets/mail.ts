@@ -11,9 +11,12 @@ export type TicketEmail = {
   to: string;
   subject: string;
   text: string;
-  status: "pending" | "leased" | "sent";
+  status: "pending" | "leased" | "sent" | "dead";
   leaseOwner?: string;
   leaseExpires?: number;
+  tries?: number;
+  nextTryAt?: number;
+  lastError?: string | null;
 };
 
 type Bag = { emails: TicketEmail[] };
@@ -107,10 +110,22 @@ export async function deliverTicketEmail(): Promise<number> {
   return deliverSql();
 }
 
+function permanentEmailFailure(error: string | null): boolean {
+  if (!error || error === "malformed_payload") return error === "malformed_payload";
+  const code = /^(\d{3})/.exec(error)?.[1];
+  if (!code) return false;
+  const status = Number(code);
+  return status >= 400 && status < 500 && status !== 408 && status !== 429;
+}
+
 async function deliverMemory(): Promise<number> {
   const now = Date.now();
   const owner = crypto.randomUUID();
-  const claimed = bag().emails.filter((email) => email.status === "pending" || (email.status === "leased" && (email.leaseExpires ?? 0) <= now));
+  const claimed = bag().emails.filter((email) => {
+    if (email.status === "dead" || email.status === "sent") return false;
+    if (email.status === "pending") return email.nextTryAt == null || email.nextTryAt <= now;
+    return (email.leaseExpires ?? 0) <= now;
+  });
   for (const email of claimed) {
     email.status = "leased";
     email.leaseOwner = owner;
@@ -118,10 +133,32 @@ async function deliverMemory(): Promise<number> {
   }
   let sent = 0;
   for (const email of claimed) {
-    const ok = await sendResend(email);
-    if (ok && email.leaseOwner === owner) {
+    let result: { ok: boolean; error: string | null };
+    try {
+      result = await sendResend(email);
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "Error";
+      result = { ok: false, error: `send_exception ${name}`.slice(0, 200) };
+    }
+    if (email.leaseOwner !== owner) continue;
+    if (result.ok) {
       email.status = "sent";
+      email.leaseOwner = undefined;
+      email.leaseExpires = undefined;
       sent += 1;
+      continue;
+    }
+    const tries = (email.tries ?? 0) + 1;
+    email.tries = tries;
+    email.lastError = result.error;
+    email.leaseOwner = undefined;
+    email.leaseExpires = undefined;
+    if (tries >= 5 || permanentEmailFailure(result.error)) {
+      email.status = "dead";
+      email.nextTryAt = undefined;
+    } else {
+      email.status = "pending";
+      email.nextTryAt = now + 2 ** tries * 60_000;
     }
   }
   return sent;
@@ -138,25 +175,31 @@ async function deliverSql(): Promise<number> {
     const id = record.id ?? "";
     const payload = record.payload;
     if (!id || !payload?.to || !payload.subject || !payload.text) {
-      if (id) await ticketRpc("finish_email_outbox", { p_id: id, p_ok: false, p_owner: owner });
+      if (id) await ticketRpc("finish_email_outbox", { p_id: id, p_ok: false, p_owner: owner, p_error: "malformed_payload" });
       continue;
     }
-    let ok = false;
+    let result: { ok: boolean; error: string | null } = { ok: false, error: "send_exception Error" };
     try {
-      ok = await sendResend({ to: payload.to, subject: payload.subject, text: payload.text });
-    } catch {
-      ok = false;
+      result = await sendResend({ to: payload.to, subject: payload.subject, text: payload.text });
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "Error";
+      result = { ok: false, error: `send_exception ${name}`.slice(0, 200) };
     }
-    await ticketRpc("finish_email_outbox", { p_id: id, p_ok: ok, p_owner: owner });
-    if (ok) sent += 1;
+    await ticketRpc("finish_email_outbox", {
+      p_id: id,
+      p_ok: result.ok,
+      p_owner: owner,
+      p_error: result.error,
+    });
+    if (result.ok) sent += 1;
   }
   return sent;
 }
 
-async function sendResend(message: { to: string; subject: string; text: string }): Promise<boolean> {
+async function sendResend(message: { to: string; subject: string; text: string }): Promise<{ ok: boolean; error: string | null }> {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM;
-  if (!key || !from) return false;
+  if (!key || !from) return { ok: false, error: "send_exception" };
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -165,5 +208,13 @@ async function sendResend(message: { to: string; subject: string; text: string }
     },
     body: JSON.stringify({ from, to: [message.to], subject: message.subject, text: message.text }),
   });
-  return response.ok;
+  if (response.ok) return { ok: true, error: null };
+  let name = "resend_error";
+  try {
+    const json = (await response.json()) as { name?: unknown };
+    if (typeof json.name === "string" && /^[A-Za-z0-9_]+$/.test(json.name)) name = json.name;
+  } catch {
+    name = "resend_error";
+  }
+  return { ok: false, error: `${response.status} ${name}`.slice(0, 200) };
 }

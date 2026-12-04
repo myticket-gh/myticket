@@ -24,6 +24,11 @@ function captureRefunds(status = 409) {
   const bodies: Record<string, unknown>[] = [];
   vi.stubGlobal("fetch", (async (url: string, init?: RequestInit) => {
     const target = String(url);
+    const method = (init?.method ?? "GET").toUpperCase();
+    if (target.includes("/refund") && method === "GET") {
+      const reference = new URL(target).searchParams.get("reference");
+      return new Response(JSON.stringify({ data: [{ id: 9, reference, status: "pending" }] }), { status: 200 });
+    }
     if (target.includes("/refund")) {
       bodies.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
       return new Response(JSON.stringify({ message: status === 409 ? "Duplicate reference" : "error" }), { status });
@@ -104,7 +109,7 @@ describe("a missing refund reference", () => {
     expect(recorded?.status).not.toBe("sent");
   });
 
-  it("still sends an explicit rf- reference and treats a Paystack 409 as sent", async () => {
+  it("still sends an explicit rf- reference and treats a pending duplicate as in flight", async () => {
     production();
     rpc.mockResolvedValue({ data: null, error: null });
     const bodies = captureRefunds(409);
@@ -119,7 +124,7 @@ describe("a missing refund reference", () => {
     expect(notedResults().some((row) => row?.p_ok === false)).toBe(false);
   });
 
-  it("still sends the looked-up rf- reference and treats a Paystack 409 as sent", async () => {
+  it("still sends the looked-up rf- reference and treats a pending duplicate as in flight", async () => {
     production();
     rpc.mockImplementation(async (name: string) => {
       if (name === "refund_reference_for_payment") return { data: "rf-looked-up-1", error: null };
@@ -143,6 +148,6 @@ describe("a missing refund reference", () => {
     expect(bodies[0]).toMatchObject({ transaction: "mt_local_explicit", reference: "rf-local-explicit" });
     expect(charged.refundReference).toBe("rf-local-explicit");
     expect(charged.existing).toBe(true);
-    expect(charged.ok).toBe(false);
+    expect(charged.ok).toBe(true);
   });
 });

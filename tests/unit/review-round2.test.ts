@@ -198,7 +198,7 @@ describe("review round 2", () => {
     const failed = memoryStore().refundRetries.filter((job) => job.reference === "mt_round2_retry" && job.status === "failed");
     expect(failed).toHaveLength(1);
     expect(failed[0].nextTryAt).toBeGreaterThan(Date.now());
-    vi.stubGlobal("fetch", async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ data: { id: 1, status: "pending" } }), { status: 200 }));
     await retryFailedRefunds(failed[0].nextTryAt);
     expect(memoryStore().refundRetries.find((job) => job.reference === "mt_round2_retry")?.status).toBe("sent");
   });

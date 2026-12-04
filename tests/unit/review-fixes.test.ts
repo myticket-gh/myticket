@@ -41,7 +41,7 @@ describe("review fixes", () => {
     const urls: string[] = [];
     const fetchImpl = async (url: string | URL | Request) => {
       urls.push(String(url));
-      return new Response("{}", { status: 200 });
+      return new Response(JSON.stringify({ data: { id: 1, status: "pending" } }), { status: 200 });
     };
     const result = await refundTestCharge(
       { reference: "mt_review", amountPesewas: 10964 },

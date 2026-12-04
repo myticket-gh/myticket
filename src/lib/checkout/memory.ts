@@ -223,7 +223,7 @@ class MemoryStore {
     reference: string;
     amountPesewas: number;
     reason: string;
-    status: "failed" | "sent" | "recorded" | "needs_attention";
+    status: "failed" | "sent" | "recorded" | "needs_attention" | "succeeded";
     tries: number;
     nextTryAt: number;
     probed?: boolean;

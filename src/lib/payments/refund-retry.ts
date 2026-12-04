@@ -1,17 +1,31 @@
 import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
-import { refundTestCharge } from "./paystack";
+import { refundTestCharge, type RefundProviderOutcome } from "./paystack";
 
 export function nextRefundTryAt(tries: number, now: number): number {
   const minutes = Math.min(60, 2 ** Math.max(tries, 1));
   return now + minutes * 60_000;
 }
 
-/** A Paystack 409 is the same refund, not a failure. */
-export function refundChargeSucceeded(result: { ok: boolean; existing?: boolean }): boolean {
-  return result.ok || result.existing === true;
+const KNOWN_PROVIDER = new Set(["failed", "needs-attention", "processed"]);
+
+/** In flight or already processed. A duplicate reference alone is not success. */
+export function refundChargeSucceeded(result: { ok: boolean; existing?: boolean; outcome?: string }): boolean {
+  if (result.outcome === "in_flight" || result.outcome === "succeeded") return true;
+  if (result.outcome) return false;
+  return result.ok === true;
 }
+
+type ChargedRefund = {
+  ok: boolean;
+  existing: boolean;
+  refundReference: string | null;
+  outcome: RefundProviderOutcome | "no_reference";
+  providerStatus: string | null;
+  providerRefundId: string | null;
+  lastError: string | null;
+};
 
 export async function stableRefundReference(paymentReference: string, explicit?: string | null): Promise<string | null> {
   if (explicit?.startsWith("rf-")) return explicit;
@@ -32,19 +46,40 @@ export async function chargeRefund(input: {
   reference: string;
   amountPesewas?: number;
   refundReference?: string | null;
-}): Promise<{ ok: boolean; existing: boolean; refundReference: string | null }> {
+  providerRefundId?: string | null;
+}): Promise<ChargedRefund> {
   const refundReference = await stableRefundReference(input.reference, input.refundReference);
-  if (!refundReference) return { ok: false, existing: false, refundReference: null };
+  const empty = {
+    ok: false,
+    existing: false,
+    providerStatus: null,
+    providerRefundId: null,
+    lastError: null,
+  };
+  if (!refundReference) return { ...empty, refundReference: null, outcome: "no_reference" };
   const secret = process.env.PAYSTACK_SECRET_KEY;
-  if (!secret) return { ok: false, existing: false, refundReference };
+  if (!secret) return { ...empty, refundReference, outcome: "transport_failed" };
   try {
     const result = await refundTestCharge(
-      { reference: input.reference, amountPesewas: input.amountPesewas, refundReference },
+      {
+        reference: input.reference,
+        amountPesewas: input.amountPesewas,
+        refundReference,
+        providerRefundId: input.providerRefundId ?? undefined,
+      },
       secret,
     );
-    return { ok: result.ok, existing: "existing" in result && result.existing === true, refundReference };
+    return {
+      ok: result.ok,
+      existing: result.existing === true,
+      refundReference,
+      outcome: result.outcome,
+      providerStatus: result.providerStatus,
+      providerRefundId: result.providerRefundId,
+      lastError: result.lastError,
+    };
   } catch {
-    return { ok: false, existing: false, refundReference };
+    return { ...empty, refundReference, outcome: "transport_failed" };
   }
 }
 
@@ -52,35 +87,100 @@ export async function settleRefund(input: {
   reference: string;
   amountPesewas?: number;
   refundReference?: string | null;
+  providerStatus?: string | null;
+  providerRefundId?: string | null;
   reason?: string;
-}): Promise<void> {
-  if (!process.env.PAYSTACK_SECRET_KEY) return;
+}): Promise<ChargedRefund["outcome"] | "skipped"> {
+  if (!process.env.PAYSTACK_SECRET_KEY) return "skipped";
+  if (input.providerStatus && KNOWN_PROVIDER.has(input.providerStatus)) return "skipped";
   const charged = await chargeRefund(input);
   if (!charged.refundReference) {
     await noteMissingRefundReference(input);
-    return;
+    return "no_reference";
   }
-  const succeeded = refundChargeSucceeded(charged);
   if (isLocalPreview()) {
-    const job = memoryStore().refundRetries.find((item) => item.reference === input.reference && item.status === "failed");
-    if (job) job.refundReference = charged.refundReference;
-    if (succeeded && job) {
-      job.status = charged.existing ? "recorded" : "sent";
-      if (charged.existing) job.nextTryAt = Date.now();
+    settleMemory(input, charged);
+    return charged.outcome;
+  }
+  await settleSql(input, charged);
+  return charged.outcome;
+}
+
+function settleMemory(
+  input: { reference: string; amountPesewas?: number; reason?: string },
+  charged: ChargedRefund,
+) {
+  const job = memoryStore().refundRetries.find((item) => item.reference === input.reference && item.status === "failed");
+  if (job && charged.refundReference) job.refundReference = charged.refundReference;
+  if (charged.outcome === "provider_failed") {
+    const lastError = "provider_refund_failed";
+    if (job) {
+      job.status = "needs_attention";
+      job.lastError = lastError;
+      job.nextTryAt = Number.MAX_SAFE_INTEGER;
+      return;
     }
-    if (succeeded || job) return;
-    recordRefundFailure(input.reference, input.amountPesewas ?? 0, input.reason ?? "refund", Date.now(), charged.refundReference);
+    memoryStore().refundRetries.push({
+      reference: input.reference,
+      amountPesewas: input.amountPesewas ?? 0,
+      reason: input.reason ?? "refund",
+      status: "needs_attention",
+      tries: 0,
+      nextTryAt: Number.MAX_SAFE_INTEGER,
+      refundReference: charged.refundReference ?? undefined,
+      lastError,
+    });
     return;
   }
+  if ((charged.outcome === "in_flight" || charged.outcome === "succeeded") && job) {
+    job.status = charged.outcome === "succeeded" ? "succeeded" : "sent";
+    return;
+  }
+  if (charged.outcome === "unknown") {
+    if (job) job.lastError = charged.lastError ?? "unknown_provider_status";
+    return;
+  }
+  if (charged.outcome === "transport_failed" && !job) {
+    recordRefundFailure(input.reference, input.amountPesewas ?? 0, input.reason ?? "refund", Date.now(), charged.refundReference ?? undefined);
+  }
+}
+
+async function settleSql(
+  input: { reference: string; amountPesewas?: number },
+  charged: ChargedRefund,
+) {
   const supabase = createServiceClient();
   if (!supabase) return;
+  const notedReference = charged.refundReference?.startsWith("rf-") ? charged.refundReference : input.reference;
   try {
-    const notedReference = charged.refundReference?.startsWith("rf-") ? charged.refundReference : input.reference;
-    await supabase.rpc("note_refund_result", {
-      p_reference: notedReference,
-      p_amount: input.amountPesewas ?? null,
-      p_ok: succeeded,
-    });
+    if (charged.outcome === "provider_failed" || charged.outcome === "succeeded" || charged.outcome === "in_flight") {
+      await supabase.rpc("apply_refund_event", {
+        p_reference: notedReference,
+        p_provider_refund_id: charged.providerRefundId ?? "",
+        p_provider_status: charged.providerStatus ?? "",
+        p_amount: input.amountPesewas ?? null,
+      });
+    }
+    if (charged.outcome === "in_flight") {
+      await supabase.rpc("note_refund_result", {
+        p_reference: notedReference,
+        p_amount: input.amountPesewas ?? null,
+        p_ok: true,
+      });
+    } else if (charged.outcome === "transport_failed") {
+      await supabase.rpc("note_refund_result", {
+        p_reference: notedReference,
+        p_amount: input.amountPesewas ?? null,
+        p_ok: false,
+      });
+    } else if (charged.outcome === "unknown") {
+      await supabase.rpc("note_refund_result", {
+        p_reference: notedReference,
+        p_amount: input.amountPesewas ?? null,
+        p_ok: false,
+        p_error: "unknown_provider_status",
+      });
+    }
   } catch {
     return;
   }
@@ -156,13 +256,14 @@ export async function retryFailedRefunds(now = Date.now()) {
       // One look before the backoff, so an already-used reference is not left failed.
       if (!due && job.probed) continue;
       retried += 1;
-      await settleRefund({
+      const outcome = await settleRefund({
         reference: job.reference,
         amountPesewas: job.amountPesewas,
         refundReference: job.refundReference,
         reason: job.reason,
       });
       if (job.status !== "failed") continue;
+      if (outcome === "unknown") continue;
       if (!due) {
         job.probed = true;
         continue;
@@ -180,20 +281,31 @@ export async function retryFailedRefunds(now = Date.now()) {
   let retried = 0;
   for (const row of rows) {
     if (!row || typeof row !== "object" || !("reference" in row)) continue;
+    const providerStatus = "provider_status" in row && typeof row.provider_status === "string" ? row.provider_status : undefined;
+    if (providerStatus && KNOWN_PROVIDER.has(providerStatus)) continue;
     const reference = String(row.reference);
     const amount = "amount_pesewas" in row ? Number(row.amount_pesewas) : undefined;
     const refundReference = "refund_reference" in row && typeof row.refund_reference === "string" ? row.refund_reference : undefined;
+    const providerRefundId = "provider_refund_id" in row && typeof row.provider_refund_id === "string" ? row.provider_refund_id : undefined;
     retried += 1;
-    await settleRefund({ reference, amountPesewas: amount, refundReference, reason: "retry" });
+    await settleRefund({
+      reference,
+      amountPesewas: amount,
+      refundReference,
+      providerRefundId,
+      reason: "retry",
+    });
   }
   return { retried };
 }
 
-export async function listFailedRefunds(): Promise<{ reference: string; amountPesewas: number; tries: number }[]> {
+export async function listFailedRefunds(): Promise<{ reference: string; amountPesewas: number; tries: number; status: string }[]> {
   if (isLocalPreview()) {
     return memoryStore()
-      .refundRetries.filter((job) => job.status === "failed")
-      .map((job) => ({ reference: job.reference, amountPesewas: job.amountPesewas, tries: job.tries }));
+      .refundRetries.filter(
+        (job) => job.status === "failed" || (job.status === "needs_attention" && job.lastError === "provider_refund_failed"),
+      )
+      .map((job) => ({ reference: job.reference, amountPesewas: job.amountPesewas, tries: job.tries, status: job.status }));
   }
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return [];
   const supabase = await createClient();
@@ -206,6 +318,7 @@ export async function listFailedRefunds(): Promise<{ reference: string; amountPe
         reference: String(row.reference),
         amountPesewas: "amount_pesewas" in row ? Number(row.amount_pesewas) : 0,
         tries: "tries" in row ? Number(row.tries) : 0,
+        status: "status" in row && row.status != null ? String(row.status) : "failed",
       },
     ];
   });
