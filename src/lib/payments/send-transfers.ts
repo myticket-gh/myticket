@@ -160,8 +160,11 @@ export async function settleStuckTransfers(deps: StuckDeps = {}): Promise<{ sett
       }
       continue;
     }
-    if (verified.status === "pending") continue;
-    if (verified.status !== "success" && verified.status !== "failed" && verified.status !== "reversed") continue;
+    if (verified.status !== "success" && verified.status !== "failed" && verified.status !== "reversed") {
+      if (deps.noteFailure) await deps.noteFailure(row.reference);
+      else await noteStuckFailure(row.reference);
+      continue;
+    }
     if (deps.apply) await deps.apply(row.reference, verified.status);
     else await applyInDatabase(row.reference, verified.status);
     settled += 1;

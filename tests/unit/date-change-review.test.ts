@@ -88,6 +88,9 @@ describe("date-change review", () => {
       return new Response(JSON.stringify({ status: true, data: {} }), { status: 200 });
     }) as typeof fetch);
     rpc.mockImplementation(async (name: string) => {
+      if (name === "record_post_release_refund_for_payment") {
+        return { data: { ok: false, error: "not_released" }, error: null };
+      }
       if (name === "choose_date_change") {
         return {
           data: {

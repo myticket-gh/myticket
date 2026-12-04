@@ -3,6 +3,8 @@ import path from "node:path";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { settleStuckTransfers } from "@/lib/payments/send-transfers";
+
 import { installHostedPgcrypto } from "../helpers/hosted-pgcrypto";
 
 const url = process.env.DATABASE_URL ?? "postgresql://postgres@127.0.0.1:5432/myticket_slice1";
@@ -1603,6 +1605,302 @@ suite(() => {
       select private.event_held_balance_pesewas(${event.id}::uuid) as held
     `;
     expect(heldAfter.held).toBe(0);
+  });
+
+  it("counts thirty pending verifies and moves the transfer to review without returning the money", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [row] = await sql<{ reference: string }[]>`
+      select reference from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    await sql`update public.payout_transfers set status = 'sending' where reference = ${row.reference}`;
+    const transfersBefore = await transferCount();
+    const previous = process.env.PAYOUT_RELEASE_ENABLED;
+    process.env.PAYOUT_RELEASE_ENABLED = "true";
+    let applied = false;
+    let sent = false;
+    try {
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        await settleStuckTransfers({
+          list: async () => [{ reference: row.reference, amountPesewas: 40_000 }],
+          verify: async () => ({ ok: true as const, status: "pending", reference: row.reference }),
+          noteFailure: async (reference) => {
+            await sql`select public.note_stuck_verify_failure(${reference})`;
+          },
+          apply: async () => {
+            applied = true;
+          },
+          send: async () => {
+            sent = true;
+          },
+        });
+      }
+    } finally {
+      if (previous === undefined) delete process.env.PAYOUT_RELEASE_ENABLED;
+      else process.env.PAYOUT_RELEASE_ENABLED = previous;
+    }
+    const [after] = await sql<{ status: string; verify_failures: number }[]>`
+      select status, verify_failures from public.payout_transfers where reference = ${row.reference}
+    `;
+    const [held] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    const [returned] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.ledger_journals
+      where event_id = ${event.id}::uuid and kind = 'payout_returned'
+    `;
+    expect(after.verify_failures).toBe(30);
+    expect(after.status).toBe("needs_attention");
+    expect(applied).toBe(false);
+    expect(sent).toBe(false);
+    expect(held.held).toBe(0);
+    expect(returned.n).toBe(0);
+    expect(await transferCount()).toBe(transfersBefore);
+  });
+
+  it("counts one pending verify after 24 hours and moves the transfer to review without another transfer", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [row] = await sql<{ reference: string }[]>`
+      select reference from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    await sql`
+      update public.payout_transfers
+      set status = 'sending', sending_since = now() - interval '25 hours'
+      where reference = ${row.reference}
+    `;
+    const transfersBefore = await transferCount();
+    const previous = process.env.PAYOUT_RELEASE_ENABLED;
+    process.env.PAYOUT_RELEASE_ENABLED = "true";
+    let applied = false;
+    let sent = false;
+    try {
+      await settleStuckTransfers({
+        list: async () => [{ reference: row.reference, amountPesewas: 40_000 }],
+        verify: async () => ({ ok: true as const, status: "pending", reference: row.reference }),
+        noteFailure: async (reference) => {
+          await sql`select public.note_stuck_verify_failure(${reference})`;
+        },
+        apply: async () => {
+          applied = true;
+        },
+        send: async () => {
+          sent = true;
+        },
+      });
+    } finally {
+      if (previous === undefined) delete process.env.PAYOUT_RELEASE_ENABLED;
+      else process.env.PAYOUT_RELEASE_ENABLED = previous;
+    }
+    const [after] = await sql<{ status: string; verify_failures: number }[]>`
+      select status, verify_failures from public.payout_transfers where reference = ${row.reference}
+    `;
+    const [returned] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.ledger_journals
+      where event_id = ${event.id}::uuid and kind = 'payout_returned'
+    `;
+    expect(after.verify_failures).toBe(1);
+    expect(after.status).toBe("needs_attention");
+    expect(applied).toBe(false);
+    expect(sent).toBe(false);
+    expect(returned.n).toBe(0);
+    expect(await transferCount()).toBe(transfersBefore);
+  });
+
+  async function escalateSending(reference: string) {
+    await sql`
+      update public.payout_transfers
+      set status = 'sending', sending_since = now() - interval '25 hours'
+      where reference = ${reference}
+    `;
+    await sql`select public.note_stuck_verify_failure(${reference})`;
+  }
+
+  it("returns held money once when a reviewed transfer fails, and a reversal does not return it again", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [row] = await sql<{ reference: string; payout_id: string; attempt_no: number }[]>`
+      select reference, payout_id, attempt_no from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    expect(row.attempt_no).toBe(1);
+    await escalateSending(row.reference);
+    const [reviewed] = await sql<{ status: string; payout_status: string }[]>`
+      select t.status, p.status as payout_status
+      from public.payout_transfers t
+      join public.payouts p on p.id = t.payout_id
+      where t.reference = ${row.reference}
+    `;
+    expect(reviewed).toEqual({ status: "needs_attention", payout_status: "in_review" });
+    const [failed] = await sql<{ result: { retry?: boolean; reference?: string } }[]>`
+      select public.apply_transfer_result(${row.reference}, 'failed') as result
+    `;
+    const retryRef = failed.result.reference ?? "";
+    const [attempt2] = await sql<{ attempt_no: number; status: string }[]>`
+      select attempt_no, status from public.payout_transfers where reference = ${retryRef}
+    `;
+    const [heldOnce] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    const [returnedOnce] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.ledger_journals
+      where event_id = ${event.id}::uuid and kind = 'payout_returned'
+    `;
+    expect(failed.result.retry).toBe(true);
+    expect(retryRef).not.toBe(row.reference);
+    expect(attempt2).toEqual({ attempt_no: 2, status: "scheduled" });
+    expect(heldOnce.held).toBe(40_000);
+    expect(returnedOnce.n).toBe(1);
+
+    const [reversed] = await sql<{ result: { retry?: boolean } }[]>`
+      select public.apply_transfer_result(${row.reference}, 'reversed') as result
+    `;
+    const [heldTwice] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    const [returnedTwice] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.ledger_journals
+      where event_id = ${event.id}::uuid and kind = 'payout_returned'
+    `;
+    const [retries] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.payout_transfers
+      where payout_id = ${row.payout_id}::uuid and attempt_no >= 2
+    `;
+    expect(reversed.result.retry).toBe(false);
+    expect(heldTwice.held).toBe(40_000);
+    expect(returnedTwice.n).toBe(1);
+    expect(retries.n).toBe(1);
+  });
+
+  it("returns held money once when a reviewed second attempt fails, and a reversal adds no retry", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [row] = await sql<{ reference: string; payout_id: string }[]>`
+      select reference, payout_id from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    await sql`
+      update public.payout_transfers
+      set attempt_no = 2
+      where reference = ${row.reference}
+    `;
+    await escalateSending(row.reference);
+    const before = await transferCount();
+    const [failed] = await sql<{ result: { retry?: boolean; review?: boolean } }[]>`
+      select public.apply_transfer_result(${row.reference}, 'failed') as result
+    `;
+    const [heldOnce] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    const [payout] = await sql<{ status: string }[]>`
+      select status from public.payouts where id = ${row.payout_id}::uuid
+    `;
+    expect(failed.result).toMatchObject({ retry: false, review: true });
+    expect(heldOnce.held).toBe(40_000);
+    expect(payout.status).toBe("in_review");
+    expect(await transferCount()).toBe(before);
+
+    await sql`select public.apply_transfer_result(${row.reference}, 'reversed')`;
+    const [heldTwice] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    const [returned] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.ledger_journals
+      where event_id = ${event.id}::uuid and kind = 'payout_returned'
+    `;
+    expect(heldTwice.held).toBe(40_000);
+    expect(returned.n).toBe(1);
+    expect(await transferCount()).toBe(before);
+  });
+
+  it("leaves the payout in review when success arrives after the transfer needed attention", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [row] = await sql<{ reference: string; payout_id: string }[]>`
+      select reference, payout_id from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    await escalateSending(row.reference);
+    const before = await transferCount();
+    await sql`select public.apply_transfer_result(${row.reference}, 'success')`;
+    const [transfer] = await sql<{ status: string }[]>`
+      select status from public.payout_transfers where reference = ${row.reference}
+    `;
+    const [payout] = await sql<{ status: string }[]>`
+      select status from public.payouts where id = ${row.payout_id}::uuid
+    `;
+    const [held] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    const [returned] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.ledger_journals
+      where event_id = ${event.id}::uuid and kind = 'payout_returned'
+    `;
+    expect(transfer.status).toBe("sent");
+    expect(payout.status).toBe("in_review");
+    expect(held.held).toBe(0);
+    expect(returned.n).toBe(0);
+    expect(await transferCount()).toBe(before);
+  });
+
+  it("counts three stop errors before review and clears them when the stop can be read", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3, refundStatus: "recorded" });
+    const [payment] = await sql<{ reference: string }[]>`
+      select reference from public.payments where order_id = ${event.orderId}::uuid
+    `;
+    const firstTwo: { ok?: boolean; attempts?: number; escalate?: boolean }[] = [];
+    for (let i = 0; i < 2; i += 1) {
+      const [row] = await sql<{ result: { ok?: boolean; attempts?: number; escalate?: boolean } }[]>`
+        select public.note_post_release_stop_error(${payment.reference}) as result
+      `;
+      firstTwo.push(row.result);
+    }
+    expect(firstTwo[0]).toEqual({ ok: true, attempts: 1, escalate: false });
+    expect(firstTwo[1]).toEqual({ ok: true, attempts: 2, escalate: false });
+    const [open] = await sql<{ status: string }[]>`
+      select status from public.refunds where order_id = ${event.orderId}::uuid
+    `;
+    const [quiet] = await sql<{ n: number }[]>`
+      select count(*)::int as n from public.outbox_messages
+      where template_id = 'post_release_stop_blocked'
+    `;
+    expect(open.status).toBe("recorded");
+    expect(quiet.n).toBe(0);
+
+    const [third] = await sql<{ result: { ok?: boolean; attempts?: number; escalate?: boolean } }[]>`
+      select public.note_post_release_stop_error(${payment.reference}) as result
+    `;
+    const [still] = await sql<{ status: string }[]>`
+      select status from public.refunds where order_id = ${event.orderId}::uuid
+    `;
+    expect(third.result).toEqual({ ok: true, attempts: 3, escalate: true });
+    expect(still.status).toBe("recorded");
+
+    const [recorded] = await sql<{ result: { ok?: boolean; error?: string } }[]>`
+      select public.record_post_release_refund_for_payment(${payment.reference}, 100, null) as result
+    `;
+    const [reset] = await sql<{ n: number }[]>`
+      select post_release_stop_failures as n from public.payments where reference = ${payment.reference}
+    `;
+    expect(recorded.result).toMatchObject({ ok: false, error: "not_released" });
+    expect(reset.n).toBe(0);
+
+    const [again] = await sql<{ result: { ok?: boolean; attempts?: number; escalate?: boolean } }[]>`
+      select public.note_post_release_stop_error(${payment.reference}) as result
+    `;
+    expect(again.result).toEqual({ ok: true, attempts: 1, escalate: false });
   });
 
   it("reviews a stuck transfer once it has been sending for 24 hours", async () => {

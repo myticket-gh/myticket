@@ -195,7 +195,12 @@ describe("Paystack refund status", () => {
     vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
-    rpc.mockResolvedValue({ data: null, error: null });
+    rpc.mockImplementation(async (name: string) => {
+      if (name === "record_post_release_refund_for_payment") {
+        return { data: { ok: false, error: "not_released" }, error: null };
+      }
+      return { data: null, error: null };
+    });
     const { fetchImpl } = scripted([{ status: 200, json: { data: { id: 15, status: "failed" } } }]);
     vi.stubGlobal("fetch", fetchImpl);
     await settleRefund({
@@ -225,6 +230,9 @@ describe("Paystack refund status", () => {
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
     rpc.mockImplementation(async (name: string) => {
+      if (name === "record_post_release_refund_for_payment") {
+        return { data: { ok: false, error: "not_released" }, error: null };
+      }
       if (name === "list_due_refunds") {
         return {
           data: [
