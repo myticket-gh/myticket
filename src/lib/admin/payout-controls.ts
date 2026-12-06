@@ -6,12 +6,24 @@ export type PayoutTransferRow = {
   status: string | null;
   amount_pesewas: number | null;
   organizer: string | null;
+  organizer_id?: string | null;
+  event_id?: string | null;
+  event_title?: string | null;
 };
 
 export type PayoutReviewRow = {
   event_id: string | null;
   amount_pesewas: number | null;
   organizer: string | null;
+  organizer_id?: string | null;
+  event_title?: string | null;
+};
+
+export type PayoutFreezeRow = {
+  organizer_id: string | null;
+  event_id: string | null;
+  organizer: string | null;
+  event_title: string | null;
 };
 
 export type PayoutSnapshot = {
@@ -22,6 +34,7 @@ export type PayoutSnapshot = {
   sent_today_pesewas?: number;
   transfers?: PayoutTransferRow[];
   in_review?: PayoutReviewRow[];
+  freezes?: PayoutFreezeRow[];
 };
 
 export async function loadPayoutSnapshot(): Promise<PayoutSnapshot | null> {

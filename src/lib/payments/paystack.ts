@@ -62,8 +62,6 @@ export async function verifyTransaction(
   return { ok: true, reference, amountPesewas: amount, currency: data.currency, status: data.status };
 }
 
-const TRANSFER_STATUSES = new Set(["success", "failed", "reversed", "pending"]);
-
 /** Paystack's transfer verify. A charge verify is a different endpoint and is not used here. */
 export async function verifyTransfer(
   reference: string,
@@ -88,7 +86,7 @@ export async function verifyTransfer(
   if (expected) {
     if (currency !== "GHS" || amount !== expected.amountPesewas) return { ok: false, reason: "mismatch" };
   }
-  if (!TRANSFER_STATUSES.has(status)) return { ok: false, reason: "mismatch" };
+  // A matched transfer keeps Paystack's status. An unrecognised status is not an amount mismatch.
   return { ok: true, status, reference };
 }
 

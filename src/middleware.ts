@@ -52,6 +52,11 @@ function countVerifiedTotpFactors(
 }
 
 export async function middleware(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  if (path === "/api/internal" || path.startsWith("/api/internal/")) {
+    return NextResponse.next();
+  }
+
   if (isProduction() && request.nextUrl.pathname.startsWith("/design-system")) {
     return new NextResponse("Not found", { status: 404 });
   }
@@ -122,6 +127,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/internal(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2)$).*)",
   ],
 };
