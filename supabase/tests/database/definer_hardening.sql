@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(21);
 
 create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -153,6 +153,29 @@ select ok(
       and p.proname in ('claim_transfer_chunk', 'claim_scheduled_transfers')
   ),
   'claim functions stay service_role only and security definer'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.decide_transfer_approval(text,int,text,uuid)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.decide_transfer_approval(text,int,text,uuid)', 'EXECUTE')
+  and has_function_privilege('service_role', 'public.decide_transfer_approval(text,int,text,uuid)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.apply_transfer_result(text,text)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.apply_transfer_result(text,text)', 'EXECUTE')
+  and has_function_privilege('service_role', 'public.apply_transfer_result(text,text)', 'EXECUTE')
+  and (
+    select count(*) = 2 and bool_and(
+      p.prosecdef
+      and exists (
+        select 1 from unnest(coalesce(p.proconfig, '{}'::text[])) cfg
+        where cfg in ('search_path=', 'search_path=""')
+      )
+    )
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname in ('decide_transfer_approval', 'apply_transfer_result')
+  ),
+  'approval and transfer result stay service_role only and security definer'
 );
 
 select _rls_test_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1');
