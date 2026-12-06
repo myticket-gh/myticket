@@ -632,4 +632,261 @@ suite(() => {
       await sql`rollback`;
     }
   }, 120_000);
+
+  it("replaces a link that locked after five bad submits and revokes the old one", async () => {
+    await sql`begin`;
+    try {
+      const paid = await seedPaid(sql, "details-hold-key-0003", "details-pay-key-00003");
+      const [refund] = await sql<{ id: string }[]>`
+        insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status, provider_status, last_error)
+        values (${paid.order_id}::uuid, ${paid.payment_id}::uuid, ${paid.ticket_pesewas}, false, 'event_cancelled', 'needs_attention', 'failed', 'provider_refund_failed')
+        returning id
+      `;
+      const queued = await jsonbCall(sql, `select public.admin_queue_refund_details_link($1::uuid, $2::text) as result`, [
+        refund.id,
+        "Paystack needs a new wallet",
+      ]);
+      expect(queued).toMatchObject({ ok: true, already: false });
+      const [mail] = await sql<{ text: string }[]>`
+        select payload->>'text' as text from public.outbox_messages where template_id = 'refund_details_link'
+      `;
+      const token = tokenFrom(mail?.text);
+      for (let attempt = 1; attempt <= 5; attempt += 1) {
+        const bad = await jsonbCall(
+          sql,
+          `select public.submit_refund_details($1::text, $2::text, $3::text, $4::text) as result`,
+          [token, "visa", "0241000000", "Ama Mensah"],
+        );
+        expect(bad.ok).toBe(false);
+      }
+      const attention = await jsonbCall(sql, `select public.admin_refund_attention() as result`);
+      const listed = (attention.refunds as { link?: string }[] | undefined) ?? [];
+      expect(listed[0]?.link).not.toBe("live");
+      const second = await jsonbCall(sql, `select public.admin_queue_refund_details_link($1::uuid, $2::text) as result`, [
+        refund.id,
+        "Send a replacement after the lock",
+      ]);
+      expect(second).toMatchObject({ ok: true, already: false });
+      const [rows] = await sql<{ revoked: number; fresh: number }[]>`
+        select
+          count(*) filter (where revoked_at is not null)::int as revoked,
+          count(*) filter (where consumed_at is null and revoked_at is null and attempts = 0)::int as fresh
+        from public.refund_detail_links
+      `;
+      expect(rows.revoked).toBe(1);
+      expect(rows.fresh).toBe(1);
+    } finally {
+      await sql`rollback`;
+    }
+  }, 120_000);
+
+  it("stores 0, 233, 2330 and +233 numbers as the same 233 form", async () => {
+    await sql`begin`;
+    try {
+      const paid = await seedPaid(sql, "details-hold-key-0004", "details-pay-key-00004");
+      const [refund] = await sql<{ id: string }[]>`
+        insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status, provider_status, last_error)
+        values (${paid.order_id}::uuid, ${paid.payment_id}::uuid, ${paid.ticket_pesewas}, false, 'event_cancelled', 'needs_attention', 'failed', 'provider_refund_failed')
+        returning id
+      `;
+      const forms = ["0247654321", "233247654321", "2330247654321", "+233247654321"];
+      for (const phone of forms) {
+        const queued = await jsonbCall(sql, `select public.admin_queue_refund_details_link($1::uuid, $2::text) as result`, [
+          refund.id,
+          "New wallet number",
+        ]);
+        expect(queued).toMatchObject({ ok: true, already: false });
+        const [mail] = await sql<{ text: string }[]>`
+          select m.payload->>'text' as text
+          from public.outbox_messages m
+          join public.refund_detail_links l
+            on m.dedupe_key = 'refund-details-link:' || l.id::text
+          where l.consumed_at is null and l.revoked_at is null
+        `;
+        const saved = await jsonbCall(
+          sql,
+          `select public.submit_refund_details($1::text, $2::text, $3::text, $4::text) as result`,
+          [tokenFrom(mail?.text), "mtn", phone, "Ama Mensah"],
+        );
+        expect(saved, phone).toMatchObject({ ok: true });
+        const [row] = await sql<{ phone: string }[]>`
+          select phone from public.refund_detail_submissions order by created_at desc limit 1
+        `;
+        expect(row.phone, phone).toBe("233247654321");
+      }
+    } finally {
+      await sql`rollback`;
+    }
+  }, 120_000);
+
+  it("does not settle a finish for a mismatched attempt or one from the previous Accra day", async () => {
+    await sql`begin`;
+    try {
+      await sql`delete from public.paystack_balance_checks`;
+      await sql`delete from public.paystack_balance_claims`;
+      const first = await jsonbCall(sql, `select public.claim_daily_paystack_balance() as result`);
+      expect(first.claimed).toBe(true);
+      expect(first.attempt_id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+
+      const mismatch = await jsonbCall(
+        sql,
+        `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text, $4::uuid) as result`,
+        [true, 100, null, "00000000-0000-0000-0000-000000000000"],
+      );
+      expect(mismatch).toMatchObject({ ok: false, error: "attempt_mismatch" });
+      const [checks] = await sql<{ n: number }[]>`select count(*)::int as n from public.paystack_balance_checks`;
+      expect(checks.n).toBe(0);
+
+      await sql`update public.paystack_balance_claims set in_flight_until = now() - interval '1 minute'`;
+      const second = await jsonbCall(sql, `select public.claim_daily_paystack_balance() as result`);
+      expect(second.claimed).toBe(true);
+      expect(second.attempt_id).not.toBe(first.attempt_id);
+      const stale = await jsonbCall(
+        sql,
+        `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text, $4::uuid) as result`,
+        [true, 100, null, first.attempt_id],
+      );
+      expect(stale).toMatchObject({ ok: false, error: "attempt_mismatch" });
+
+      await sql`
+        update public.paystack_balance_claims
+        set accra_day = ((now() at time zone 'Africa/Accra')::date - 1)
+      `;
+      const crossed = await jsonbCall(
+        sql,
+        `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text, $4::uuid) as result`,
+        [true, 100, null, second.attempt_id],
+      );
+      expect(crossed).toMatchObject({ ok: false, error: "attempt_expired" });
+      const [after] = await sql<{ n: number; settled: boolean }[]>`
+        select count(*)::int as n, coalesce(bool_or(settled), false) as settled from public.paystack_balance_checks
+      `;
+      expect(after.n).toBe(0);
+      const [claim] = await sql<{ settled: boolean }[]>`select settled from public.paystack_balance_claims`;
+      expect(claim.settled).toBe(false);
+    } finally {
+      await sql`rollback`;
+    }
+  }, 120_000);
+
+  it("spaces failed balance attempts ten minutes apart and caps the day after three", async () => {
+    await sql`begin`;
+    try {
+      const paid = await seedPaid(sql, "balance-hold-key-0002", "balance-pay-key-00002");
+      await sql`delete from public.paystack_balance_checks`;
+      await sql`delete from public.paystack_balance_claims`;
+      const first = await jsonbCall(sql, `select public.claim_daily_paystack_balance() as result`);
+      expect(first.claimed).toBe(true);
+      const failed = await jsonbCall(
+        sql,
+        `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text) as result`,
+        [false, null, "unknown"],
+      );
+      expect(failed.ok).toBe(true);
+      const soon = await jsonbCall(sql, `select public.claim_daily_paystack_balance() as result`);
+      expect(soon).toMatchObject({ claimed: false, reason: "waiting" });
+
+      for (let attempt = 2; attempt <= 3; attempt += 1) {
+        await sql`
+          update public.paystack_balance_claims
+          set next_attempt_at = now() - interval '1 minute', in_flight_until = null
+        `;
+        const claimed = await jsonbCall(sql, `select public.claim_daily_paystack_balance() as result`);
+        expect(claimed.claimed, `spaced ${attempt}`).toBe(true);
+        const miss = await jsonbCall(
+          sql,
+          `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text, $4::uuid) as result`,
+          [false, null, "unknown", claimed.attempt_id],
+        );
+        expect(miss.ok, `finish ${attempt}`).toBe(true);
+      }
+      const capped = await jsonbCall(sql, `select public.claim_daily_paystack_balance() as result`);
+      expect(capped).toMatchObject({ claimed: false, reason: "capped" });
+      const view = await jsonbCall(sql, `select public.admin_paystack_balance_view() as result`);
+      expect(view.state).toBe("failed");
+      void paid;
+    } finally {
+      await sql`rollback`;
+    }
+  }, 120_000);
+
+  it("does not block a scheduled transfer when the Paystack balance is low", async () => {
+    await sql`begin`;
+    try {
+      const paid = await seedPaid(sql, "balance-hold-key-0003", "balance-pay-key-00003");
+      await sql`
+        insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status)
+        values (${paid.order_id}::uuid, ${paid.payment_id}::uuid, ${paid.ticket_pesewas}, false, 'event_cancelled', 'needs_attention')
+      `;
+      await sql`delete from public.paystack_balance_checks`;
+      await sql`delete from public.paystack_balance_claims`;
+      const claimed = await jsonbCall(sql, `select public.claim_daily_paystack_balance() as result`);
+      expect(claimed.claimed).toBe(true);
+      const low = await jsonbCall(
+        sql,
+        `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text) as result`,
+        [true, 100, null],
+      );
+      expect(low).toMatchObject({ ok: true, low: true });
+      const [notices] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.outbox_messages where template_id = 'paystack_balance_low'
+      `;
+      expect(notices.n).toBe(1);
+      await sql`update public.payout_release_controls set release_enabled = true, paused = false where id = 1`;
+      await sql`
+        insert into public.payout_transfers (organizer_id, reference, status, amount_pesewas, recipient_code, recipient_kind)
+        values (${ORG}::uuid, 'po-015b-warn-only', 'scheduled', 1000, 'RCP_test', 'momo')
+      `;
+      const decided = await jsonbCall(
+        sql,
+        `select public.decide_transfer_approval($1::text, $2::int, $3::text, $4::uuid) as result`,
+        ["po-015b-warn-only", 1000, "RCP_test", ORG],
+      );
+      expect(decided.reason).not.toBe("balance_hold");
+      expect(decided.ok).toBe(true);
+      const [paused] = await sql<{ paused: boolean }[]>`
+        select paused from public.payout_release_controls where id = 1
+      `;
+      expect(paused.paused).toBe(false);
+    } finally {
+      await sql`rollback`;
+    }
+  }, 120_000);
+
+  it("leaves a refund-details email pending while a normal email is leased", async () => {
+    await sql`begin`;
+    try {
+      await sql`update public.outbox_messages set status = 'sent' where status = 'pending'`;
+      await sql`
+        insert into public.outbox_messages (channel, template_id, payload, status, dedupe_key, created_at)
+        values
+          ('email', 'refund_details_link', '{"to":"buyer@example.test"}'::jsonb, 'pending', 'red-refund-details-mail', now()),
+          ('email', 'ticket_issued', '{"to":"buyer@example.test"}'::jsonb, 'pending', 'red-normal-mail', now() - interval '1 minute')
+      `;
+      await sql`select public.claim_email_outbox(20, 'worker-015b')`;
+      const rows = await sql<{ template_id: string; status: string }[]>`
+        select template_id, status
+        from public.outbox_messages
+        where dedupe_key in ('red-refund-details-mail', 'red-normal-mail')
+        order by template_id
+      `;
+      expect(rows).toEqual([
+        { template_id: "refund_details_link", status: "pending" },
+        { template_id: "ticket_issued", status: "leased" },
+      ]);
+    } finally {
+      await sql`rollback`;
+    }
+  }, 120_000);
+
+  it("indexes refund detail submissions by refund", async () => {
+    const [index] = await sql<{ n: number }[]>`
+      select count(*)::int as n
+      from pg_indexes
+      where schemaname = 'public'
+        and tablename = 'refund_detail_submissions'
+        and indexdef ilike '%(refund_id)%'
+    `;
+    expect(index.n).toBeGreaterThan(0);
+  });
 });

@@ -123,6 +123,30 @@ describe("015b admin payouts", () => {
     expect(html).toContain("Clear balance hold");
   });
 
+  it("says the check failed today when the day's attempts are capped", async () => {
+    balance.current = {
+      ok: true,
+      state: "failed",
+      balance_pesewas: null,
+      held_pesewas: 50_000,
+      open_refund_pesewas: 10_000,
+      stale: false,
+    };
+    const html = await renderPayouts();
+    expect(html).toContain("check failed today");
+    expect(html).not.toContain("Paystack balance is fine");
+    expect(html).not.toContain("Clear balance hold");
+    balance.current = {
+      ok: true,
+      state: "low",
+      balance_pesewas: 1_000,
+      held_pesewas: 50_000,
+      open_refund_pesewas: 10_000,
+      hold_active: true,
+      stale: false,
+    };
+  });
+
   it("shows an unknown balance as unknown", async () => {
     balance.current = {
       ok: true,

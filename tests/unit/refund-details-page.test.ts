@@ -77,4 +77,23 @@ describe("refund details buyer page", () => {
     expect(page.html).toContain("This link is locked");
     expect(page.html).not.toContain("<form");
   });
+
+  it("shows the saved message for done=saved and does not look up a consumed token", async () => {
+    holder.calls.length = 0;
+    holder.preview = { ok: false, error: "used", amount_pesewas: 10_000 };
+    const saved = await renderRefund({ step: "details", done: "saved" });
+    expect(holder.calls).toEqual([]);
+    expect(saved.html).toContain("Details saved. The owner still has to approve them. No money has been sent.");
+    expect(saved.html).not.toContain("already been used");
+    expect(saved.html).not.toContain('role="alert"');
+    expect(saved.html).not.toContain("GH¢");
+    expect(visibleMarkup(saved.html)).not.toContain(TOKEN);
+    expect(saved.html).not.toContain("<form");
+
+    holder.calls.length = 0;
+    holder.preview = { ok: true, amount_pesewas: 10_000 };
+    const same = await renderRefund({ step: "details", done: "saved" });
+    expect(holder.calls).toEqual([]);
+    expect(same.html).toBe(saved.html);
+  });
 });

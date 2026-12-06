@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/internal/minute-worker/route";
 
 const calls = vi.hoisted(() => [] as { fn: string; args?: Record<string, unknown> }[]);
-const claim = vi.hoisted(() => ({ claimed: true }));
+const claim = vi.hoisted(() => ({ claimed: true, attemptId: "" }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createServiceClient: () => ({
@@ -16,7 +16,9 @@ vi.mock("@/lib/supabase/server", () => ({
     }),
     rpc: async (fn: string, args?: Record<string, unknown>) => {
       calls.push({ fn, args });
-      if (fn === "claim_daily_paystack_balance") return { data: { ok: true, claimed: claim.claimed }, error: null };
+      if (fn === "claim_daily_paystack_balance") {
+        return { data: { ok: true, claimed: claim.claimed, attempt_id: claim.attemptId || null }, error: null };
+      }
       if (fn === "list_pending_payment_refs") return { data: [], error: null };
       return { data: null, error: null };
     },
@@ -26,6 +28,7 @@ vi.mock("@/lib/supabase/server", () => ({
 afterEach(() => {
   calls.length = 0;
   claim.claimed = true;
+  claim.attemptId = "";
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -78,5 +81,24 @@ describe("daily Paystack balance check", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(calls.map((call) => call.fn)).toContain("claim_daily_paystack_balance");
     expect(calls.map((call) => call.fn)).toContain("release_due_payouts");
+  });
+
+  it("records an unknown balance by finishing the same claim attempt", async () => {
+    vi.stubEnv("CRON_SECRET", "test-secret");
+    vi.stubEnv("PAYOUT_RELEASE_ENABLED", "");
+    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
+    claim.claimed = true;
+    claim.attemptId = "11111111-1111-4111-8111-111111111111";
+    const fetchImpl = vi.fn(async () => new Response("no", { status: 500 }));
+    vi.stubGlobal("fetch", fetchImpl);
+    const res = await POST(workerRequest());
+    expect(res.status).toBe(200);
+    expect(fetchImpl).toHaveBeenCalled();
+    const finish = calls.find((call) => call.fn === "finish_daily_paystack_balance");
+    expect(finish?.args).toMatchObject({
+      p_ok: false,
+      p_balance_pesewas: null,
+      p_attempt: claim.attemptId,
+    });
   });
 });
