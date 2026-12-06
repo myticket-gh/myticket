@@ -140,6 +140,34 @@ describe("transfer webhook route", () => {
     expect(rpcCalls.some((call) => call.fn === "hold_transfer_mismatch")).toBe(true);
     expect(rpcCalls.some((call) => call.fn === "apply_transfer_result" && call.args.p_outcome === "success")).toBe(false);
   });
+
+  it("does not hold a transfer when Paystack's status is unrecognised and the amount matches", async () => {
+    expectedAmount.value = 40_000;
+    vi.stubGlobal("fetch", async () =>
+      new Response(
+        JSON.stringify({
+          status: true,
+          data: { status: "otp", reference: "po-otp", amount: 40_000, currency: "GHS" },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    const body = JSON.stringify({
+      event: "transfer.success",
+      data: { id: 94, reference: "po-otp", status: "otp", amount: 40_000 },
+    });
+    const res = await webhookPost(
+      new Request("http://localhost/api/paystack/webhook", {
+        method: "POST",
+        headers: { "x-paystack-signature": paystackSignature(body, secret) },
+        body,
+      }),
+    );
+    expect(rpcCalls.some((call) => call.fn === "hold_transfer_mismatch")).toBe(false);
+    expect(rpcCalls.some((call) => call.fn === "apply_transfer_result")).toBe(false);
+    expect(res.status).toBe(503);
+  });
 });
 
 describe("transfer approval route", () => {

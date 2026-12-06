@@ -988,6 +988,57 @@ suite(() => {
     expect(await transferCount()).toBe(before);
   });
 
+  it("keeps a sending transfer in the stuck review when Paystack reports pending", async () => {
+    const event = await readyEvent({ face: 40_000, tickets: 10, qr: 3 });
+    await releaseEvent(event.id);
+    const [first] = await sql<{ reference: string }[]>`
+      select reference from public.payout_transfers
+      where organizer_id = ${ORG}::uuid
+      order by created_at desc
+      limit 1
+    `;
+    await sql`
+      update public.payout_transfers
+      set status = 'sending',
+          sending_since = now() - interval '20 minutes',
+          created_at = now() - interval '20 minutes'
+      where reference = ${first.reference}
+    `;
+    const before = await transferCount();
+    const [pending] = await sql<{ result: { retry?: boolean } }[]>`
+      select public.apply_transfer_result(${first.reference}, 'pending') as result
+    `;
+    const [row] = await sql<{ status: string }[]>`
+      select status from public.payout_transfers where reference = ${first.reference}
+    `;
+    const listed = await sql<{ reference: string }[]>`
+      select reference from public.list_stuck_transfers()
+    `;
+    const [noted] = await sql<{ result: { attempts?: number; escalated?: boolean } }[]>`
+      select public.note_stuck_verify_failure(${first.reference}) as result
+    `;
+    const [heldAfter] = await sql<{ held: number }[]>`
+      select private.event_held_balance_pesewas(${event.id}::uuid) as held
+    `;
+    expect({
+      retry: pending.result.retry,
+      status: row.status,
+      listed: listed.some((item) => item.reference === first.reference),
+      attempts: noted.result.attempts ?? null,
+      escalated: noted.result.escalated,
+      held: heldAfter.held,
+      transfers: await transferCount(),
+    }).toEqual({
+      retry: false,
+      status: "sending",
+      listed: true,
+      attempts: 1,
+      escalated: false,
+      held: 0,
+      transfers: before,
+    });
+  });
+
   it("gives a scheduled transfer to one sender only", async () => {
     const reference = `po-claim-${crypto.randomUUID()}`;
     await scheduleTransfer(reference, 40_000, "RCP_test_momo");
