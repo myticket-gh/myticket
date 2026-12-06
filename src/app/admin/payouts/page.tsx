@@ -177,9 +177,7 @@ export default async function AdminPayoutsPage({
                         ? "Those details are approved. No money was sent."
                         : query.done === "details_rejected"
                           ? "Those details were rejected. No money was sent."
-                          : query.done === "hold_cleared"
-                            ? "The balance hold is cleared. The owner pause switch was not changed."
-                            : null;
+                          : null;
   return (
     <main className="ds-page" style={{ maxWidth: "40rem", width: "100%" }}>
       <p>

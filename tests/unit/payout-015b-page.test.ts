@@ -62,7 +62,6 @@ const { getUser, snapshot, attention, balance } = vi.hoisted(() => ({
       balance_pesewas: 1_000,
       held_pesewas: 50_000,
       open_refund_pesewas: 10_000,
-      hold_active: true,
       stale: false,
     } as Record<string, unknown> | null,
   },
@@ -143,7 +142,6 @@ describe("015b admin payouts", () => {
       balance_pesewas: 1_000,
       held_pesewas: 50_000,
       open_refund_pesewas: 10_000,
-      hold_active: true,
       stale: false,
     };
   });
@@ -155,7 +153,6 @@ describe("015b admin payouts", () => {
       balance_pesewas: null,
       held_pesewas: 50_000,
       open_refund_pesewas: 10_000,
-      hold_active: false,
       stale: false,
     };
     const html = await renderPayouts();
@@ -168,7 +165,6 @@ describe("015b admin payouts", () => {
       balance_pesewas: 1_000,
       held_pesewas: 50_000,
       open_refund_pesewas: 10_000,
-      hold_active: true,
       stale: false,
     };
   });

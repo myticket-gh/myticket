@@ -759,6 +759,31 @@ suite(() => {
     }
   }, 120_000);
 
+  it("shows a capped day as failed when today's claims never finished", async () => {
+    await sql`begin`;
+    try {
+      await seedPaid(sql, "balance-cap-key-0004", "balance-pay-key-00004");
+      await sql`delete from public.paystack_balance_checks`;
+      await sql`delete from public.paystack_balance_claims`;
+      await sql`
+        insert into public.paystack_balance_checks (
+          accra_day, balance_pesewas, held_pesewas, open_refund_pesewas, ok, low, checked_at
+        ) values (
+          ((now() at time zone 'Africa/Accra')::date - 1),
+          500000, 0, 0, true, false, now() - interval '20 hours'
+        )
+      `;
+      await sql`
+        insert into public.paystack_balance_claims (accra_day, attempts, settled, capped)
+        values ((now() at time zone 'Africa/Accra')::date, 3, true, true)
+      `;
+      const view = await jsonbCall(sql, `select public.admin_paystack_balance_view() as result`);
+      expect(view.state).toBe("failed");
+    } finally {
+      await sql`rollback`;
+    }
+  }, 120_000);
+
   it("does not block a scheduled transfer when the Paystack balance is low", async () => {
     await sql`begin`;
     try {

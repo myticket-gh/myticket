@@ -650,12 +650,14 @@ begin
 
   -- The latest check wins. A failed check is unknown, never low and never fine.
   -- Three misses, spaced at least ten minutes apart, cap the day.
+  -- A capped day is failed even when the newest check is an older success,
+  -- so the banner does not say the balance is fine with no finish today.
   -- Stale means the last good check is missing or older than 26 hours.
   v_day := (pg_catalog.now() at time zone 'Africa/Accra')::date;
   v_capped := coalesce((select c.capped from public.paystack_balance_claims c where c.accra_day = v_day), false);
   v_stale := v_good.id is null or v_good.checked_at < pg_catalog.now() - interval '26 hours';
 
-  if v_capped and (v_latest.id is null or not v_latest.ok) then
+  if v_capped then
     v_state := 'failed';
   elsif v_latest.id is null then
     v_state := 'none';
