@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(26);
 
 create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -191,11 +191,8 @@ select ok(
   and not has_function_privilege('anon', 'public.admin_paystack_balance_view()', 'EXECUTE')
   and has_function_privilege('authenticated', 'public.admin_paystack_balance_view()', 'EXECUTE')
   and not has_function_privilege('service_role', 'public.admin_paystack_balance_view()', 'EXECUTE')
-  and not has_function_privilege('anon', 'public.admin_clear_paystack_balance_hold(text)', 'EXECUTE')
-  and has_function_privilege('authenticated', 'public.admin_clear_paystack_balance_hold(text)', 'EXECUTE')
-  and not has_function_privilege('service_role', 'public.admin_clear_paystack_balance_hold(text)', 'EXECUTE')
   and (
-    select count(*) = 5 and bool_and(
+    select count(*) = 4 and bool_and(
       p.prosecdef
       and exists (
         select 1 from unnest(coalesce(p.proconfig, '{}'::text[])) cfg
@@ -209,8 +206,7 @@ select ok(
         'admin_queue_refund_details_link',
         'admin_refund_attention',
         'admin_decide_refund_details',
-        'admin_paystack_balance_view',
-        'admin_clear_paystack_balance_hold'
+        'admin_paystack_balance_view'
       )
   ),
   'refund-details and balance owner functions are authenticated only and security definer'
@@ -243,9 +239,9 @@ select ok(
   not has_function_privilege('anon', 'public.claim_daily_paystack_balance()', 'EXECUTE')
   and not has_function_privilege('authenticated', 'public.claim_daily_paystack_balance()', 'EXECUTE')
   and has_function_privilege('service_role', 'public.claim_daily_paystack_balance()', 'EXECUTE')
-  and not has_function_privilege('anon', 'public.finish_daily_paystack_balance(boolean,int,text)', 'EXECUTE')
-  and not has_function_privilege('authenticated', 'public.finish_daily_paystack_balance(boolean,int,text)', 'EXECUTE')
-  and has_function_privilege('service_role', 'public.finish_daily_paystack_balance(boolean,int,text)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.finish_daily_paystack_balance(boolean,int,text,uuid)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.finish_daily_paystack_balance(boolean,int,text,uuid)', 'EXECUTE')
+  and has_function_privilege('service_role', 'public.finish_daily_paystack_balance(boolean,int,text,uuid)', 'EXECUTE')
   and (
     select count(*) = 2 and bool_and(
       p.prosecdef
@@ -264,7 +260,7 @@ select ok(
 
 select ok(
   (
-    select count(*) = 5
+    select count(*) = 4
       and bool_and(c.relrowsecurity)
       and bool_and(not has_table_privilege('anon', c.oid, 'SELECT'))
       and bool_and(not has_table_privilege('authenticated', c.oid, 'SELECT'))
@@ -275,11 +271,33 @@ select ok(
         'refund_detail_links',
         'refund_detail_submissions',
         'paystack_balance_claims',
-        'paystack_balance_checks',
-        'payout_balance_holds'
+        'paystack_balance_checks'
       )
   ),
   'refund detail and balance tables enable rls and grant no select to anon or authenticated'
+);
+
+select ok(
+  not has_function_privilege('anon', 'private.claim_email_outbox(int,text)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'private.claim_email_outbox(int,text)', 'EXECUTE')
+  and has_function_privilege('service_role', 'private.claim_email_outbox(int,text)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.claim_email_outbox(int,text)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.claim_email_outbox(int,text)', 'EXECUTE')
+  and has_function_privilege('service_role', 'public.claim_email_outbox(int,text)', 'EXECUTE')
+  and (
+    select bool_and(
+      not p.prosecdef
+      and exists (
+        select 1 from unnest(coalesce(p.proconfig, '{}'::text[])) cfg
+        where cfg in ('search_path=', 'search_path=""')
+      )
+    )
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'private'
+      and p.proname = 'claim_email_outbox'
+  ),
+  'email outbox claim stays a service_role invoker and does not widen grants'
 );
 
 select _rls_test_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1');

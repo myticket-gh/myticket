@@ -452,7 +452,7 @@ suite(() => {
         refund.id,
         "Paystack needs a new wallet",
       ]);
-      expect(second).toMatchObject({ ok: true, already: true });
+      expect(second).toMatchObject({ ok: true, already: false });
       const [live] = await sql<{ n: number }[]>`
         select count(*)::int as n from public.refund_detail_links where consumed_at is null and revoked_at is null
       `;
@@ -462,7 +462,7 @@ suite(() => {
     }
   }, 120_000);
 
-  it("checks Paystack once a day, flags a low balance without pausing, and blocks new sends on a separate hold", async () => {
+  it("checks Paystack once a day and flags a low balance without pausing payouts", async () => {
     await sql`begin`;
     try {
       const paid = await seedPaid(sql, "balance-hold-key-0001", "balance-pay-key-00001");
@@ -496,15 +496,14 @@ suite(() => {
 
       const unknown = await jsonbCall(
         sql,
-        `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text) as result`,
-        [false, null, "unknown"],
+        `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text, $4::uuid) as result`,
+        [false, null, "unknown", first.attempt_id],
       );
       expect(unknown.ok).toBe(true);
       const unknownView = await jsonbCall(sql, `select public.admin_paystack_balance_view() as result`);
       expect(unknownView).toMatchObject({
         ok: true,
         state: "unknown",
-        hold_active: false,
         balance_pesewas: null,
       });
       expect(unknownView.low).not.toBe(true);
@@ -513,12 +512,13 @@ suite(() => {
       `;
       expect(paused.paused).toBe(false);
 
+      await sql`update public.paystack_balance_claims set next_attempt_at = now() - interval '1 minute'`;
       const retry = await jsonbCall(sql, `select public.claim_daily_paystack_balance() as result`);
       expect(retry).toMatchObject({ claimed: true });
       const low = await jsonbCall(
         sql,
-        `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text) as result`,
-        [true, 100, null],
+        `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text, $4::uuid) as result`,
+        [true, 100, null, retry.attempt_id],
       );
       expect(low).toMatchObject({ ok: true, low: true });
       const [check] = await sql<{
@@ -554,7 +554,7 @@ suite(() => {
       expect(stillOne.n).toBe(1);
 
       const lowView = await jsonbCall(sql, `select public.admin_paystack_balance_view() as result`);
-      expect(lowView).toMatchObject({ state: "low", hold_active: true, stale: false, balance_pesewas: 100 });
+      expect(lowView).toMatchObject({ state: "low", stale: false, balance_pesewas: 100 });
 
       await sql`
         update public.paystack_balance_checks
@@ -576,57 +576,6 @@ suite(() => {
       `;
       const fresh = await jsonbCall(sql, `select public.admin_paystack_balance_view() as result`);
       expect(fresh).toMatchObject({ stale: false, state: "low" });
-
-      await sql`update public.payout_release_controls set release_enabled = true, paused = false where id = 1`;
-      await sql`
-        insert into public.payout_transfers (organizer_id, reference, status, amount_pesewas, recipient_code, recipient_kind)
-        values (${ORG}::uuid, 'po-015b-balance', 'scheduled', 1000, 'RCP_test', 'momo')
-      `;
-      const blocked = await jsonbCall(
-        sql,
-        `select public.decide_transfer_approval($1::text, $2::int, $3::text, $4::uuid) as result`,
-        ["po-015b-balance", 1000, "RCP_test", ORG],
-      );
-      expect(blocked).toMatchObject({ ok: false, reason: "balance_hold" });
-      const [claimedWhileHeld] = await sql<{ n: number }[]>`
-        select count(*)::int as n from public.claim_scheduled_transfers()
-      `;
-      expect(claimedWhileHeld.n).toBe(0);
-      const [stillScheduled] = await sql<{ status: string }[]>`
-        select status from public.payout_transfers where reference = 'po-015b-balance'
-      `;
-      expect(stillScheduled.status).toBe("scheduled");
-
-      const cleared = await jsonbCall(sql, `select public.admin_clear_paystack_balance_hold($1::text) as result`, [
-        "Owner checked the Paystack balance",
-      ]);
-      expect(cleared).toMatchObject({ ok: true, already: false });
-      const [controls] = await sql<{ paused: boolean; release_enabled: boolean }[]>`
-        select paused, release_enabled from public.payout_release_controls where id = 1
-      `;
-      expect(controls.paused).toBe(false);
-      expect(controls.release_enabled).toBe(true);
-      const [claimedAfter] = await sql<{ n: number }[]>`
-        select count(*)::int as n from public.claim_scheduled_transfers()
-      `;
-      expect(claimedAfter.n).toBe(1);
-
-      await sql`delete from public.paystack_balance_claims`;
-      await sql`delete from public.paystack_balance_checks`;
-      for (let attempt = 1; attempt <= 3; attempt += 1) {
-        const claimed = await jsonbCall(sql, `select public.claim_daily_paystack_balance() as result`);
-        expect(claimed.claimed, `cap attempt ${attempt}`).toBe(true);
-        const failed = await jsonbCall(
-          sql,
-          `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text) as result`,
-          [false, null, "unknown"],
-        );
-        expect(failed.ok).toBe(true);
-      }
-      const capped = await jsonbCall(sql, `select public.claim_daily_paystack_balance() as result`);
-      expect(capped).toMatchObject({ claimed: false, reason: "capped" });
-      const [hold] = await sql<{ active: boolean }[]>`select active from public.payout_balance_holds where id = 1`;
-      expect(hold.active).toBe(false);
       void refund;
     } finally {
       await sql`rollback`;
@@ -758,8 +707,8 @@ suite(() => {
         [true, 100, null, second.attempt_id],
       );
       expect(crossed).toMatchObject({ ok: false, error: "attempt_expired" });
-      const [after] = await sql<{ n: number; settled: boolean }[]>`
-        select count(*)::int as n, coalesce(bool_or(settled), false) as settled from public.paystack_balance_checks
+      const [after] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.paystack_balance_checks
       `;
       expect(after.n).toBe(0);
       const [claim] = await sql<{ settled: boolean }[]>`select settled from public.paystack_balance_claims`;
@@ -779,8 +728,8 @@ suite(() => {
       expect(first.claimed).toBe(true);
       const failed = await jsonbCall(
         sql,
-        `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text) as result`,
-        [false, null, "unknown"],
+        `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text, $4::uuid) as result`,
+        [false, null, "unknown", first.attempt_id],
       );
       expect(failed.ok).toBe(true);
       const soon = await jsonbCall(sql, `select public.claim_daily_paystack_balance() as result`);
@@ -824,8 +773,8 @@ suite(() => {
       expect(claimed.claimed).toBe(true);
       const low = await jsonbCall(
         sql,
-        `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text) as result`,
-        [true, 100, null],
+        `select public.finish_daily_paystack_balance($1::boolean, $2::int, $3::text, $4::uuid) as result`,
+        [true, 100, null, claimed.attempt_id],
       );
       expect(low).toMatchObject({ ok: true, low: true });
       const [notices] = await sql<{ n: number }[]>`

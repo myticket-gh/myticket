@@ -56,6 +56,15 @@ export default async function RefundDetailsPage({
     );
   }
 
+  if (query.done === "saved") {
+    return (
+      <main className="ds-page" style={{ maxWidth: "40rem", width: "100%", paddingTop: 32 }}>
+        <h1 style={{ fontFamily: "var(--display)", fontSize: 24 }}>Refund details</h1>
+        <p role="status">Details saved. The owner still has to approve them. No money has been sent.</p>
+      </main>
+    );
+  }
+
   const supabase = await createClient();
   const { data } = await supabase.rpc("preview_refund_details", { p_token: token });
   const preview =
@@ -79,7 +88,6 @@ export default async function RefundDetailsPage({
         Refund amount {amount}. Fees are not refunded. The name you enter is compared with the name on the order. We do
         not look it up with Paystack.
       </p>
-      {query.done === "saved" ? <p role="status">Details saved. The owner still has to approve them. No money has been sent.</p> : null}
       {query.error ? <p role="alert">{linkError(query.error)}</p> : null}
       <form action="/refund-details/submit" method="post" style={{ display: "grid", gap: 12 }}>
         <input type="hidden" name="token" value={token} />

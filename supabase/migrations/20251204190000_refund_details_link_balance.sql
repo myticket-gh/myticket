@@ -1,6 +1,6 @@
 -- 015b: a single-use refund-details link, and a once-a-day Paystack balance check.
--- New migration only. Approval records a state and does not send money.
--- A low balance sets payout_balance_holds, never payout_release_controls.paused.
+-- This file has not been applied. The owner dropped the automatic balance hold:
+-- a low balance warns and notifies only. It does not pause or block a payout.
 
 create table public.refund_detail_links (
   id uuid primary key default gen_random_uuid(),
@@ -31,11 +31,16 @@ create table public.refund_detail_submissions (
   created_at timestamptz not null default pg_catalog.now()
 );
 
+create index refund_detail_submissions_refund_id on public.refund_detail_submissions (refund_id);
+
 create table public.paystack_balance_claims (
   accra_day date primary key,
   attempts int not null default 0,
+  attempt_id uuid,
   in_flight_until timestamptz,
+  next_attempt_at timestamptz,
   settled boolean not null default false,
+  capped boolean not null default false,
   last_error text
 );
 
@@ -50,28 +55,15 @@ create table public.paystack_balance_checks (
   checked_at timestamptz not null default pg_catalog.now()
 );
 
-create table public.payout_balance_holds (
-  id int primary key check (id = 1),
-  active boolean not null default false,
-  reason text,
-  set_at timestamptz,
-  cleared_at timestamptz,
-  clear_reason text
-);
-
-insert into public.payout_balance_holds (id, active) values (1, false);
-
 alter table public.refund_detail_links enable row level security;
 alter table public.refund_detail_submissions enable row level security;
 alter table public.paystack_balance_claims enable row level security;
 alter table public.paystack_balance_checks enable row level security;
-alter table public.payout_balance_holds enable row level security;
 
 revoke all on table public.refund_detail_links from public, anon, authenticated, service_role;
 revoke all on table public.refund_detail_submissions from public, anon, authenticated, service_role;
 revoke all on table public.paystack_balance_claims from public, anon, authenticated, service_role;
 revoke all on table public.paystack_balance_checks from public, anon, authenticated, service_role;
-revoke all on table public.payout_balance_holds from public, anon, authenticated, service_role;
 
 create or replace function public.admin_queue_refund_details_link(p_refund_id uuid, p_reason text)
 returns jsonb
@@ -134,7 +126,8 @@ begin
   where l.refund_id = v_refund.id
     and l.consumed_at is null
     and l.revoked_at is null
-    and l.expires_at > pg_catalog.now();
+    and l.expires_at > pg_catalog.now()
+    and l.attempts < 5;
   if v_live is not null then
     return pg_catalog.jsonb_build_object('ok', true, 'already', true);
   end if;
@@ -328,6 +321,8 @@ begin
   v_digits := pg_catalog.regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
   if v_digits ~ '^0[0-9]{9}$' then
     v_digits := '233' || pg_catalog.substring(v_digits, 2);
+  elsif v_digits ~ '^2330[0-9]{9}$' then
+    v_digits := '233' || pg_catalog.substring(v_digits, 5);
   end if;
   v_entered := pg_catalog.lower(pg_catalog.regexp_replace(pg_catalog.btrim(coalesce(p_account_name, '')), '\s+', ' ', 'g'));
   v_order := pg_catalog.lower(pg_catalog.regexp_replace(pg_catalog.btrim(coalesce(v_buyer, '')), '\s+', ' ', 'g'));
@@ -388,7 +383,7 @@ begin
         'link', case
           when exists (
             select 1 from public.refund_detail_links l
-            where l.refund_id = r.id and l.consumed_at is null and l.revoked_at is null and l.expires_at > pg_catalog.now()
+            where l.refund_id = r.id and l.consumed_at is null and l.revoked_at is null and l.expires_at > pg_catalog.now() and l.attempts < 5
           ) then 'live'
           when exists (select 1 from public.refund_detail_links l where l.refund_id = r.id and l.consumed_at is not null) then 'used'
           else 'none'
@@ -482,6 +477,7 @@ as $fn$
 declare
   v_day date;
   v_row public.paystack_balance_claims%rowtype;
+  v_attempt uuid;
 begin
   v_day := (pg_catalog.now() at time zone 'Africa/Accra')::date;
   insert into public.paystack_balance_claims (accra_day)
@@ -490,29 +486,40 @@ begin
 
   select * into v_row from public.paystack_balance_claims where accra_day = v_day for update;
   if v_row.settled then
-    return pg_catalog.jsonb_build_object('ok', true, 'claimed', false, 'reason', 'settled');
+    return pg_catalog.jsonb_build_object(
+      'ok', true,
+      'claimed', false,
+      'reason', case when v_row.capped then 'capped' else 'settled' end
+    );
   end if;
   if v_row.in_flight_until is not null and v_row.in_flight_until > pg_catalog.now() then
     return pg_catalog.jsonb_build_object('ok', true, 'claimed', false, 'reason', 'in_flight');
   end if;
   if v_row.attempts >= 3 then
     update public.paystack_balance_claims
-    set settled = true, in_flight_until = null
+    set settled = true, capped = true, in_flight_until = null
     where accra_day = v_day;
     return pg_catalog.jsonb_build_object('ok', true, 'claimed', false, 'reason', 'capped');
   end if;
+  if v_row.next_attempt_at is not null and v_row.next_attempt_at > pg_catalog.now() then
+    return pg_catalog.jsonb_build_object('ok', true, 'claimed', false, 'reason', 'waiting');
+  end if;
 
+  v_attempt := pg_catalog.gen_random_uuid();
   update public.paystack_balance_claims
   set attempts = attempts + 1,
+      attempt_id = v_attempt,
       in_flight_until = pg_catalog.now() + interval '2 minutes'
   where accra_day = v_day;
 
-  return pg_catalog.jsonb_build_object('ok', true, 'claimed', true);
+  return pg_catalog.jsonb_build_object('ok', true, 'claimed', true, 'attempt_id', v_attempt);
 end;
 $fn$;
 
-create or replace function public.finish_daily_paystack_balance(
-  p_ok boolean, p_balance_pesewas int, p_error text
+drop function if exists public.finish_daily_paystack_balance(boolean, int, text);
+
+create function public.finish_daily_paystack_balance(
+  p_ok boolean, p_balance_pesewas int, p_error text, p_attempt uuid
 ) returns jsonb
 language plpgsql
 security definer
@@ -528,9 +535,17 @@ declare
   v_email text;
 begin
   v_day := (pg_catalog.now() at time zone 'Africa/Accra')::date;
-  select * into v_row from public.paystack_balance_claims where accra_day = v_day for update;
-  if v_row.accra_day is null
-     or v_row.settled
+  if p_attempt is null then
+    return pg_catalog.jsonb_build_object('ok', false, 'error', 'attempt_mismatch');
+  end if;
+  select * into v_row from public.paystack_balance_claims where attempt_id = p_attempt for update;
+  if v_row.accra_day is null then
+    return pg_catalog.jsonb_build_object('ok', false, 'error', 'attempt_mismatch');
+  end if;
+  if v_row.accra_day <> v_day then
+    return pg_catalog.jsonb_build_object('ok', false, 'error', 'attempt_expired');
+  end if;
+  if v_row.settled
      or v_row.in_flight_until is null
      or v_row.in_flight_until <= pg_catalog.now() then
     return pg_catalog.jsonb_build_object('ok', false, 'error', 'not_claimed');
@@ -561,21 +576,17 @@ begin
 
   if v_known then
     update public.paystack_balance_claims
-    set settled = true, in_flight_until = null, last_error = null
+    set settled = true, in_flight_until = null, next_attempt_at = null, last_error = null
     where accra_day = v_day;
   else
     update public.paystack_balance_claims
-    set in_flight_until = null, last_error = left(coalesce(p_error, 'unknown'), 80)
+    set in_flight_until = null,
+        next_attempt_at = pg_catalog.now() + interval '10 minutes',
+        last_error = left(coalesce(p_error, 'unknown'), 80)
     where accra_day = v_day;
   end if;
 
   if v_low then
-    update public.payout_balance_holds
-    set active = true,
-        reason = 'paystack_balance_below_held_and_refunds',
-        set_at = pg_catalog.now()
-    where id = 1 and active = false;
-
     select u.email into v_email
     from public.profiles p
     join auth.users u on u.id = p.user_id
@@ -619,7 +630,8 @@ declare
   v_good public.paystack_balance_checks%rowtype;
   v_stale boolean;
   v_state text;
-  v_hold boolean;
+  v_day date;
+  v_capped boolean;
 begin
   v_gate := private.owner_payout_actor();
   if (v_gate ->> 'ok') is distinct from 'true' then
@@ -637,11 +649,15 @@ begin
   limit 1;
 
   -- The latest check wins. A failed check is unknown, never low and never fine.
+  -- Three misses, spaced at least ten minutes apart, cap the day.
   -- Stale means the last good check is missing or older than 26 hours.
+  v_day := (pg_catalog.now() at time zone 'Africa/Accra')::date;
+  v_capped := coalesce((select c.capped from public.paystack_balance_claims c where c.accra_day = v_day), false);
   v_stale := v_good.id is null or v_good.checked_at < pg_catalog.now() - interval '26 hours';
-  v_hold := coalesce((select h.active from public.payout_balance_holds h where h.id = 1), false);
 
-  if v_latest.id is null then
+  if v_capped and (v_latest.id is null or not v_latest.ok) then
+    v_state := 'failed';
+  elsif v_latest.id is null then
     v_state := 'none';
   elsif not v_latest.ok then
     v_state := 'unknown';
@@ -657,244 +673,11 @@ begin
     'ok', true,
     'state', v_state,
     'stale', v_stale,
-    'hold_active', v_hold,
     'balance_pesewas', case when v_latest.ok then v_latest.balance_pesewas else null end,
     'held_pesewas', v_latest.held_pesewas,
     'open_refund_pesewas', v_latest.open_refund_pesewas,
     'low', case when v_latest.ok then v_latest.low else false end
   );
-end;
-$fn$;
-
-create or replace function public.admin_clear_paystack_balance_hold(p_reason text)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $fn$
-declare
-  v_gate jsonb;
-  v_actor uuid;
-  v_active boolean;
-begin
-  v_gate := private.owner_payout_actor();
-  if (v_gate ->> 'ok') is distinct from 'true' then
-    return pg_catalog.jsonb_build_object('ok', false, 'error', v_gate ->> 'error');
-  end if;
-  if p_reason is null or pg_catalog.btrim(p_reason) = '' then
-    return pg_catalog.jsonb_build_object('ok', false, 'error', 'reason_required');
-  end if;
-  v_actor := (v_gate ->> 'actor_id')::uuid;
-
-  select h.active into v_active from public.payout_balance_holds h where h.id = 1 for update;
-  if not coalesce(v_active, false) then
-    return pg_catalog.jsonb_build_object('ok', true, 'already', true);
-  end if;
-
-  update public.payout_balance_holds
-  set active = false,
-      cleared_at = pg_catalog.now(),
-      clear_reason = pg_catalog.btrim(p_reason)
-  where id = 1;
-
-  perform private.audit_log_insert_svc(
-    v_actor, 'user', 'payout.balance_hold_cleared', 'payout_balance_holds',
-    pg_catalog.jsonb_build_object('reason', pg_catalog.btrim(p_reason))
-  );
-
-  return pg_catalog.jsonb_build_object('ok', true, 'already', false);
-end;
-$fn$;
-
-create or replace function public.claim_scheduled_transfers()
-returns table (
-  id uuid,
-  reference text,
-  amount_pesewas int,
-  recipient_code text,
-  organizer_id uuid,
-  payout_id uuid,
-  attempt_no int,
-  recipient_kind text
-)
-language plpgsql
-security definer
-set search_path = ''
-as $fn$
-begin
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('myticket-payout-send')::bigint);
-  perform 1
-  from public.payout_release_controls c
-  where c.id = 1
-  for update;
-  perform 1
-  from public.payout_balance_holds h
-  where h.id = 1
-  for share;
-
-  return query
-  with picked as (
-    select t.id
-    from public.payout_transfers t
-    left join public.payouts p on p.id = t.payout_id
-    where t.status = 'scheduled'
-      and coalesce((select c.release_enabled from public.payout_release_controls c where c.id = 1), false)
-      and not coalesce((select c.paused from public.payout_release_controls c where c.id = 1), true)
-      and not coalesce((select h.active from public.payout_balance_holds h where h.id = 1), false)
-      and not exists (
-        select 1 from public.payout_freezes f
-        where f.lifted_at is null
-          and f.organizer_id = t.organizer_id
-          and (f.event_id is null or f.event_id = p.event_id)
-      )
-    order by t.created_at
-    for update of t
-  )
-  update public.payout_transfers u
-  set status = 'sending', sending_since = pg_catalog.now()
-  from picked
-  where u.id = picked.id
-    and u.status = 'scheduled'
-    and coalesce((select c.release_enabled from public.payout_release_controls c where c.id = 1), false)
-    and not coalesce((select c.paused from public.payout_release_controls c where c.id = 1), true)
-    and not coalesce((select h.active from public.payout_balance_holds h where h.id = 1), false)
-    and not exists (
-      select 1
-      from public.payout_freezes f
-      left join public.payouts p on p.id = u.payout_id
-      where f.lifted_at is null
-        and f.organizer_id = u.organizer_id
-        and (f.event_id is null or f.event_id = p.event_id)
-    )
-  returning u.id, u.reference, u.amount_pesewas, u.recipient_code, u.organizer_id, u.payout_id, u.attempt_no, u.recipient_kind;
-end;
-$fn$;
-
-create or replace function public.claim_transfer_chunk(p_reference text)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $fn$
-declare
-  v_id uuid;
-begin
-  perform 1
-  from public.payout_release_controls c
-  where c.id = 1
-  for update;
-  perform 1
-  from public.payout_balance_holds h
-  where h.id = 1
-  for share;
-
-  update public.payout_transfers t
-  set status = 'sending', sending_since = pg_catalog.now()
-  where t.reference = p_reference
-    and t.status = 'scheduled'
-    and coalesce((select c.release_enabled from public.payout_release_controls c where c.id = 1), false)
-    and not coalesce((select c.paused from public.payout_release_controls c where c.id = 1), true)
-    and not coalesce((select h.active from public.payout_balance_holds h where h.id = 1), false)
-    and not exists (
-      select 1
-      from public.payout_freezes f
-      left join public.payouts p on p.id = t.payout_id
-      where f.lifted_at is null
-        and f.organizer_id = t.organizer_id
-        and (f.event_id is null or f.event_id = p.event_id)
-    )
-  returning t.id into v_id;
-  return v_id is not null;
-end;
-$fn$;
-
-create or replace function public.decide_transfer_approval(
-  p_reference text, p_amount int, p_recipient text, p_organizer_id uuid
-) returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $fn$
-declare
-  v_row public.payout_transfers%rowtype;
-  v_controls public.payout_release_controls%rowtype;
-  v_event uuid;
-  v_paused boolean;
-  v_enabled boolean;
-  v_frozen boolean;
-  v_balance_hold boolean;
-begin
-  select * into v_controls
-  from public.payout_release_controls
-  where id = 1
-  for share;
-  v_paused := coalesce(v_controls.paused, true);
-  v_enabled := coalesce(v_controls.release_enabled, false);
-
-  select h.active into v_balance_hold
-  from public.payout_balance_holds h
-  where h.id = 1
-  for share;
-  v_balance_hold := coalesce(v_balance_hold, false);
-
-  select * into v_row
-  from public.payout_transfers
-  where reference = p_reference
-  for update;
-
-  if v_row.id is null
-     or v_row.status not in ('scheduled', 'sending')
-     or v_row.amount_pesewas is distinct from p_amount
-     or v_row.recipient_code is distinct from p_recipient then
-    begin
-      insert into public.outbox_messages (channel, template_id, payload, dedupe_key)
-      values (
-        'email',
-        'transfer_approval_rejected',
-        pg_catalog.jsonb_build_object(
-          'subject', 'Transfer approval rejected',
-          'text', 'A transfer approval did not match a payout. Nothing was paid.',
-          'reference', p_reference
-        ),
-        'transfer-approval-rejected:' || p_reference
-      );
-    exception
-      when unique_violation then
-        null;
-    end;
-    return pg_catalog.jsonb_build_object('ok', false, 'reason', 'rejected', 'status', 400);
-  end if;
-
-  select p.event_id into v_event from public.payouts p where p.id = v_row.payout_id;
-  v_frozen := exists (
-    select 1 from public.payout_freezes f
-    where f.lifted_at is null
-      and f.organizer_id = v_row.organizer_id
-      and (f.event_id is null or f.event_id = v_event)
-  );
-  if v_row.status = 'scheduled' and (v_paused or not v_enabled or v_frozen or v_balance_hold) then
-    return pg_catalog.jsonb_build_object(
-      'ok', false,
-      'reason', case
-        when v_paused then 'payouts_paused'
-        when not v_enabled then 'release_switch_off'
-        when v_frozen then 'payouts_frozen'
-        else 'balance_hold'
-      end,
-      'status', 400
-    );
-  end if;
-
-  perform private.audit_log_insert_svc(
-    null, 'system', 'payout.transfer_approved', p_reference,
-    pg_catalog.jsonb_build_object(
-      'reference', p_reference,
-      'amount_pesewas', p_amount,
-      'organizer_id', v_row.organizer_id
-    )
-  );
-
-  return pg_catalog.jsonb_build_object('ok', true, 'reason', 'approved', 'status', 200);
 end;
 $fn$;
 
@@ -945,17 +728,62 @@ begin
 end;
 $$;
 
+create or replace function private.claim_email_outbox(p_limit int, p_owner text)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_rows jsonb;
+  v_limit int := least(greatest(coalesce(p_limit, 20), 0), 20);
+begin
+  if p_owner is null or length(p_owner) < 8 then
+    return '[]'::jsonb;
+  end if;
+
+  with picked as (
+    select id
+      from public.outbox_messages
+     where channel = 'email'
+       and status = 'pending'
+       and (next_try_at is null or next_try_at <= pg_catalog.now())
+       and coalesce(template_id, '') not like 'refund_details%'
+     order by created_at
+     limit v_limit
+       for update skip locked
+  ),
+  updated as (
+    update public.outbox_messages as message
+       set status = 'leased',
+           lease_owner = p_owner,
+           lease_expires_at = pg_catalog.now() + interval '60 seconds'
+      from picked
+     where message.id = picked.id
+    returning message.id, message.payload, message.template_id
+  )
+  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+    'id', updated.id,
+    'payload', updated.payload,
+    'template_id', updated.template_id
+  )), '[]'::jsonb)
+    into v_rows
+  from updated;
+
+  return coalesce(v_rows, '[]'::jsonb);
+end;
+$$;
+
 revoke all on function public.admin_queue_refund_details_link(uuid, text) from public, anon, authenticated, service_role;
 revoke all on function public.preview_refund_details(text) from public, anon, authenticated, service_role;
 revoke all on function public.submit_refund_details(text, text, text, text) from public, anon, authenticated, service_role;
 revoke all on function public.admin_refund_attention() from public, anon, authenticated, service_role;
 revoke all on function public.admin_decide_refund_details(uuid, text, text) from public, anon, authenticated, service_role;
 revoke all on function public.claim_daily_paystack_balance() from public, anon, authenticated, service_role;
-revoke all on function public.finish_daily_paystack_balance(boolean, int, text) from public, anon, authenticated, service_role;
+revoke all on function public.finish_daily_paystack_balance(boolean, int, text, uuid) from public, anon, authenticated, service_role;
 revoke all on function public.admin_paystack_balance_view() from public, anon, authenticated, service_role;
-revoke all on function public.admin_clear_paystack_balance_hold(text) from public, anon, authenticated, service_role;
-revoke all on function public.claim_scheduled_transfers() from public, anon, authenticated;
-revoke all on function public.claim_transfer_chunk(text) from public, anon, authenticated;
+revoke all on function private.claim_email_outbox(int, text) from public, anon, authenticated;
+revoke all on function public.claim_email_outbox(int, text) from public, anon, authenticated;
 
 grant execute on function public.admin_queue_refund_details_link(uuid, text) to authenticated;
 grant execute on function public.preview_refund_details(text) to anon, authenticated;
@@ -963,8 +791,7 @@ grant execute on function public.submit_refund_details(text, text, text, text) t
 grant execute on function public.admin_refund_attention() to authenticated;
 grant execute on function public.admin_decide_refund_details(uuid, text, text) to authenticated;
 grant execute on function public.claim_daily_paystack_balance() to service_role;
-grant execute on function public.finish_daily_paystack_balance(boolean, int, text) to service_role;
+grant execute on function public.finish_daily_paystack_balance(boolean, int, text, uuid) to service_role;
 grant execute on function public.admin_paystack_balance_view() to authenticated;
-grant execute on function public.admin_clear_paystack_balance_hold(text) to authenticated;
-grant execute on function public.claim_scheduled_transfers() to service_role;
-grant execute on function public.claim_transfer_chunk(text) to service_role;
+grant execute on function private.claim_email_outbox(int, text) to service_role;
+grant execute on function public.claim_email_outbox(int, text) to service_role;

@@ -258,21 +258,15 @@ function BalanceBanner({ view }: { view: PaystackBalanceView | null }) {
   const balance = money(view.balance_pesewas);
   const held = money(view.held_pesewas);
   const open = money(view.open_refund_pesewas);
+  if (view.state === "failed") {
+    return <p role="status">The Paystack balance check failed today.</p>;
+  }
   if (view.state === "low") {
     return (
       <section role="alert" style={{ background: "var(--note-danger)", color: "var(--danger)", borderRadius: 8, padding: 12 }}>
-        <p style={{ marginTop: 0 }}>
+        <p style={{ margin: 0 }}>
           Paystack balance is low. Balance {balance}. Held for organisers {held}. Open refunds {open}.
         </p>
-        {view.hold_active ? (
-          <form action="/api/admin/balance-hold-clear" method="post" style={fieldStyle}>
-            <label htmlFor="balance-hold-reason">Reason for clearing the balance hold</label>
-            <textarea id="balance-hold-reason" name="reason" required maxLength={500} style={controlStyle} />
-            <button type="submit" className="btn btn-secondary" style={buttonStyle}>
-              Clear balance hold
-            </button>
-          </form>
-        ) : null}
       </section>
     );
   }

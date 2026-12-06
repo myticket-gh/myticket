@@ -120,7 +120,8 @@ describe("015b admin payouts", () => {
     expect(html).toContain("GH¢\u00a010.00");
     expect(html).toContain("GH¢\u00a0500.00");
     expect(html).toContain("GH¢\u00a0100.00");
-    expect(html).toContain("Clear balance hold");
+    expect(html).not.toContain("Clear balance hold");
+    expect(html).not.toContain("balance-hold-clear");
   });
 
   it("says the check failed today when the day's attempts are capped", async () => {

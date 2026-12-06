@@ -68,7 +68,6 @@ export type PaystackBalanceView = {
   error?: string;
   state?: string;
   stale?: boolean;
-  hold_active?: boolean;
   balance_pesewas?: number | null;
   held_pesewas?: number | null;
   open_refund_pesewas?: number | null;

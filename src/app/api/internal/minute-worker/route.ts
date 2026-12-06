@@ -31,6 +31,10 @@ async function runDailyPaystackBalanceCheck(supabase: RpcClient) {
       !Array.isArray(data) &&
       (data as { claimed?: unknown }).claimed === true;
     if (!claimed) return;
+    const attemptId =
+      data && typeof data === "object" && !Array.isArray(data)
+        ? (data as { attempt_id?: unknown }).attempt_id
+        : null;
     let ok = false;
     let balance: number | null = null;
     try {
@@ -50,6 +54,7 @@ async function runDailyPaystackBalanceCheck(supabase: RpcClient) {
       p_ok: ok,
       p_balance_pesewas: balance,
       p_error: ok ? null : "unknown",
+      p_attempt: typeof attemptId === "string" ? attemptId : null,
     });
   } catch {
     /* The next minute claims again if this one did not finish. */
