@@ -39,7 +39,7 @@ describe("fetchPaystackBalance", () => {
       : ({ ok: false } as const);
     expect(result).toEqual({ ok: true, balancePesewas: 250_000 });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://api.paystack.co/balance");
     expect(init.method ?? "GET").toBe("GET");
     expect(init.signal).toBeInstanceOf(AbortSignal);

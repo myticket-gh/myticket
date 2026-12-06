@@ -558,6 +558,11 @@ suite(() => {
 
       await sql`
         update public.paystack_balance_checks
+        set checked_at = now() - interval '28 hours'
+        where not ok
+      `;
+      await sql`
+        update public.paystack_balance_checks
         set checked_at = now() - interval '27 hours'
         where ok
       `;

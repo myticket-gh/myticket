@@ -53,7 +53,12 @@ function countVerifiedTotpFactors(
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  if (path === "/api/internal" || path.startsWith("/api/internal/")) {
+  if (
+    path === "/api/internal" ||
+    path.startsWith("/api/internal/") ||
+    path === "/refund-details" ||
+    path.startsWith("/refund-details/")
+  ) {
     return NextResponse.next();
   }
 
@@ -127,6 +132,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api/internal(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/internal(?:/|$)|refund-details(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2)$).*)",
   ],
 };

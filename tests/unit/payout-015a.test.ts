@@ -34,6 +34,8 @@ vi.mock("@supabase/ssr", () => ({
 
 vi.mock("@/lib/admin/payout-controls", () => ({
   loadPayoutSnapshot: async () => snapshot.current,
+  loadRefundAttention: async () => null,
+  loadPaystackBalance: async () => null,
 }));
 
 afterEach(() => {

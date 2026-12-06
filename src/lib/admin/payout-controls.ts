@@ -37,6 +37,60 @@ export type PayoutSnapshot = {
   freezes?: PayoutFreezeRow[];
 };
 
+export type RefundAttentionRefund = {
+  refund_id: string;
+  event_title: string | null;
+  buyer_name: string | null;
+  amount_pesewas: number | null;
+  link: string | null;
+};
+
+export type RefundAttentionSubmission = {
+  submission_id: string;
+  network: string | null;
+  phone_masked: string | null;
+  account_name: string | null;
+  order_name: string | null;
+  name_matches: boolean | null;
+  amount_pesewas: number | null;
+  status: string | null;
+};
+
+export type RefundAttention = {
+  ok: boolean;
+  error?: string;
+  refunds?: RefundAttentionRefund[];
+  submissions?: RefundAttentionSubmission[];
+};
+
+export type PaystackBalanceView = {
+  ok: boolean;
+  error?: string;
+  state?: string;
+  stale?: boolean;
+  hold_active?: boolean;
+  balance_pesewas?: number | null;
+  held_pesewas?: number | null;
+  open_refund_pesewas?: number | null;
+  low?: boolean;
+};
+
+async function loadRpc<T>(fn: string): Promise<T | null> {
+  if (isLocalPreview()) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(fn);
+  if (error || !data || typeof data !== "object") return { ok: false } as T;
+  return data as T;
+}
+
+export function loadRefundAttention(): Promise<RefundAttention | null> {
+  return loadRpc<RefundAttention>("admin_refund_attention");
+}
+
+export function loadPaystackBalance(): Promise<PaystackBalanceView | null> {
+  return loadRpc<PaystackBalanceView>("admin_paystack_balance_view");
+}
+
 export async function loadPayoutSnapshot(): Promise<PayoutSnapshot | null> {
   if (isLocalPreview()) return null;
   const supabase = await createClient();

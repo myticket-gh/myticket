@@ -1,5 +1,5 @@
 begin;
-select plan(21);
+select plan(25);
 
 create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -176,6 +176,110 @@ select ok(
       and p.proname in ('decide_transfer_approval', 'apply_transfer_result')
   ),
   'approval and transfer result stay service_role only and security definer'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.admin_queue_refund_details_link(uuid,text)', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.admin_queue_refund_details_link(uuid,text)', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.admin_queue_refund_details_link(uuid,text)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.admin_refund_attention()', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.admin_refund_attention()', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.admin_refund_attention()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.admin_decide_refund_details(uuid,text,text)', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.admin_decide_refund_details(uuid,text,text)', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.admin_decide_refund_details(uuid,text,text)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.admin_paystack_balance_view()', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.admin_paystack_balance_view()', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.admin_paystack_balance_view()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.admin_clear_paystack_balance_hold(text)', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.admin_clear_paystack_balance_hold(text)', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.admin_clear_paystack_balance_hold(text)', 'EXECUTE')
+  and (
+    select count(*) = 5 and bool_and(
+      p.prosecdef
+      and exists (
+        select 1 from unnest(coalesce(p.proconfig, '{}'::text[])) cfg
+        where cfg in ('search_path=', 'search_path=""')
+      )
+    )
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname in (
+        'admin_queue_refund_details_link',
+        'admin_refund_attention',
+        'admin_decide_refund_details',
+        'admin_paystack_balance_view',
+        'admin_clear_paystack_balance_hold'
+      )
+  ),
+  'refund-details and balance owner functions are authenticated only and security definer'
+);
+
+select ok(
+  has_function_privilege('anon', 'public.preview_refund_details(text)', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.preview_refund_details(text)', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.preview_refund_details(text)', 'EXECUTE')
+  and has_function_privilege('anon', 'public.submit_refund_details(text,text,text,text)', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.submit_refund_details(text,text,text,text)', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.submit_refund_details(text,text,text,text)', 'EXECUTE')
+  and (
+    select count(*) = 2 and bool_and(
+      p.prosecdef
+      and exists (
+        select 1 from unnest(coalesce(p.proconfig, '{}'::text[])) cfg
+        where cfg in ('search_path=', 'search_path=""')
+      )
+    )
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname in ('preview_refund_details', 'submit_refund_details')
+  ),
+  'buyer refund-details functions are anon and authenticated and security definer'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.claim_daily_paystack_balance()', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.claim_daily_paystack_balance()', 'EXECUTE')
+  and has_function_privilege('service_role', 'public.claim_daily_paystack_balance()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.finish_daily_paystack_balance(boolean,int,text)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.finish_daily_paystack_balance(boolean,int,text)', 'EXECUTE')
+  and has_function_privilege('service_role', 'public.finish_daily_paystack_balance(boolean,int,text)', 'EXECUTE')
+  and (
+    select count(*) = 2 and bool_and(
+      p.prosecdef
+      and exists (
+        select 1 from unnest(coalesce(p.proconfig, '{}'::text[])) cfg
+        where cfg in ('search_path=', 'search_path=""')
+      )
+    )
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname in ('claim_daily_paystack_balance', 'finish_daily_paystack_balance')
+  ),
+  'daily balance claim stays service_role only and security definer'
+);
+
+select ok(
+  (
+    select count(*) = 5
+      and bool_and(c.relrowsecurity)
+      and bool_and(not has_table_privilege('anon', c.oid, 'SELECT'))
+      and bool_and(not has_table_privilege('authenticated', c.oid, 'SELECT'))
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relname in (
+        'refund_detail_links',
+        'refund_detail_submissions',
+        'paystack_balance_claims',
+        'paystack_balance_checks',
+        'payout_balance_holds'
+      )
+  ),
+  'refund detail and balance tables enable rls and grant no select to anon or authenticated'
 );
 
 select _rls_test_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1');

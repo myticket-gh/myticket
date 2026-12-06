@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase/server", () => ({
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 
-async function renderRefund(search: Record<string, string>): Promise<{ html: string; referrer?: string }> {
+async function renderRefund(search: Record<string, string>): Promise<{ html: string; referrer?: string | null }> {
   try {
     const mod = await import("@/app/refund-details/[token]/page");
     const element = await mod.default({
