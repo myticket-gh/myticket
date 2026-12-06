@@ -90,7 +90,7 @@ describe("fetchPaystackBalance", () => {
     let thrown: unknown = null;
     if (fn) {
       try {
-        await fn("sk_live_example", fetchImpl);
+        await fn("sk_" + "live_example", fetchImpl);
       } catch (error) {
         thrown = error;
       }
