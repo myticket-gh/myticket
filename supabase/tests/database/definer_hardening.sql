@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(28);
 
 create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -345,6 +345,68 @@ select ok(
     )
   end,
   'refund details outbox claim and finish are service_role only with an empty search_path'
+);
+
+select ok(
+  case
+    when to_regprocedure('private.auto_approve_limit_requests(int)') is null then false
+    when to_regprocedure('public.auto_approve_limit_requests(int)') is null then false
+    when to_regprocedure('private.queue_limit_auto_daily_summary(timestamptz)') is null then false
+    when to_regprocedure('public.queue_limit_auto_daily_summary(timestamptz)') is null then false
+    when to_regprocedure('public.set_limit_auto_approve_enabled(boolean,text)') is null then false
+    when to_regprocedure('public.limit_auto_rule_view()') is null then false
+    when to_regprocedure('private.limit_auto_data_reasons(uuid,uuid,int)') is null then false
+    else (
+      not has_function_privilege('anon', 'public.auto_approve_limit_requests(int)', 'EXECUTE')
+      and not has_function_privilege('authenticated', 'public.auto_approve_limit_requests(int)', 'EXECUTE')
+      and has_function_privilege('service_role', 'public.auto_approve_limit_requests(int)', 'EXECUTE')
+      and not has_function_privilege('anon', 'private.auto_approve_limit_requests(int)', 'EXECUTE')
+      and not has_function_privilege('authenticated', 'private.auto_approve_limit_requests(int)', 'EXECUTE')
+      and has_function_privilege('service_role', 'private.auto_approve_limit_requests(int)', 'EXECUTE')
+      and not has_function_privilege('anon', 'public.queue_limit_auto_daily_summary(timestamptz)', 'EXECUTE')
+      and not has_function_privilege('authenticated', 'public.queue_limit_auto_daily_summary(timestamptz)', 'EXECUTE')
+      and has_function_privilege('service_role', 'public.queue_limit_auto_daily_summary(timestamptz)', 'EXECUTE')
+      and has_function_privilege('service_role', 'private.queue_limit_auto_daily_summary(timestamptz)', 'EXECUTE')
+      and not has_function_privilege('anon', 'public.set_limit_auto_approve_enabled(boolean,text)', 'EXECUTE')
+      and has_function_privilege('authenticated', 'public.set_limit_auto_approve_enabled(boolean,text)', 'EXECUTE')
+      and not has_function_privilege('service_role', 'public.set_limit_auto_approve_enabled(boolean,text)', 'EXECUTE')
+      and not has_function_privilege('anon', 'public.limit_auto_rule_view()', 'EXECUTE')
+      and has_function_privilege('authenticated', 'public.limit_auto_rule_view()', 'EXECUTE')
+      and not has_function_privilege('service_role', 'public.limit_auto_rule_view()', 'EXECUTE')
+      and not has_function_privilege('service_role', 'private.limit_auto_data_reasons(uuid,uuid,int)', 'EXECUTE')
+      and (
+        select count(*) = 7
+          and bool_and(
+            case
+              when n.nspname = 'private' and p.proname = 'auto_approve_limit_requests' then p.prosecdef
+              when n.nspname = 'private' and p.proname = 'queue_limit_auto_daily_summary' then p.prosecdef
+              when n.nspname = 'private' and p.proname = 'limit_auto_data_reasons' then p.prosecdef
+              when n.nspname = 'public' and p.proname = 'set_limit_auto_approve_enabled' then p.prosecdef
+              when n.nspname = 'public' and p.proname = 'limit_auto_rule_view' then p.prosecdef
+              else not p.prosecdef
+            end
+          )
+          and bool_and(
+            exists (
+              select 1 from unnest(coalesce(p.proconfig, '{}'::text[])) cfg
+              where cfg in ('search_path=', 'search_path=""')
+            )
+          )
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where (n.nspname, p.proname) in (
+          ('private', 'auto_approve_limit_requests'),
+          ('public', 'auto_approve_limit_requests'),
+          ('private', 'queue_limit_auto_daily_summary'),
+          ('public', 'queue_limit_auto_daily_summary'),
+          ('public', 'set_limit_auto_approve_enabled'),
+          ('public', 'limit_auto_rule_view'),
+          ('private', 'limit_auto_data_reasons')
+        )
+      )
+    )
+  end,
+  '016b limit auto functions keep an empty search_path and the intended grants'
 );
 
 select _rls_test_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1');
