@@ -212,7 +212,6 @@ type SenderModule = {
 
 async function loadSender(): Promise<SenderModule | null> {
   try {
-    // @ts-expect-error The sender module arrives with the implementation commit.
     return await import("@/lib/refund-details/deliver");
   } catch {
     return null;
@@ -250,27 +249,28 @@ function dbClient(sql: postgres.Sql, calls: string[]) {
 }
 
 async function wipeSeed(sql: postgres.Sql) {
-  await sql`
+  await sql.unsafe(`
     delete from public.refund_detail_submissions;
     delete from public.refund_detail_links;
     delete from public.outbox_messages;
     delete from public.audit_log;
-    delete from public.refund_items;
-    delete from public.refunds;
     delete from public.ledger_entries;
     delete from public.ledger_journals;
+    delete from public.ledger_accounts;
+    delete from public.refund_items;
+    delete from public.refunds;
     delete from public.tickets;
+    delete from public.ticket_holds;
     delete from public.payments;
     delete from public.order_items;
     delete from public.orders;
     delete from public.ticket_tiers;
-    delete from public.ticket_holds;
     delete from public.events;
     delete from public.organizer_members;
     delete from public.organizers;
     delete from public.profiles;
     delete from auth.users;
-  `;
+  `);
 }
 
 const databaseUrl = localUrl(url);

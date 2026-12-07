@@ -18,7 +18,6 @@ type SenderModule = {
 
 async function loadSender(): Promise<SenderModule | null> {
   try {
-    // @ts-expect-error The sender module arrives with the implementation commit.
     return await import("@/lib/refund-details/deliver");
   } catch {
     return null;
@@ -104,7 +103,7 @@ describe("016a refund-details sender switch", () => {
       urls.push(String(input));
       return new Response("{}", { status: 200 });
     });
-    expect(rpc.calls.map((call) => call.args?.p_channel)).toEqual(["whatsapp"]);
+    expect(rpc.calls.filter((call) => call.fn === "claim_refund_details_outbox").map((call) => call.args?.p_channel)).toEqual(["whatsapp"]);
     expect(urls.some((url) => url.includes("api.resend.com"))).toBe(false);
     expect(urls.some((url) => url.includes("graph.facebook.com"))).toBe(true);
 
@@ -112,7 +111,7 @@ describe("016a refund-details sender switch", () => {
     vi.stubEnv("RESEND_API_KEY", "re_" + "test_example");
     const mail = client([emailRow]);
     await sender.deliverRefundDetailsNotices(mail, async () => new Response("{}", { status: 200 }));
-    expect(mail.calls.map((call) => call.args?.p_channel)).toEqual(["email"]);
+    expect(mail.calls.filter((call) => call.fn === "claim_refund_details_outbox").map((call) => call.args?.p_channel)).toEqual(["email"]);
   });
 
   it("claims five rows, posts the provider, and finishes ok or with a safe error name", async () => {

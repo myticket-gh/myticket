@@ -10,6 +10,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { sweepExpiredOutboxLeases } from "@/lib/worker/sweep-outbox";
 import { deliverTicketEmail } from "@/lib/tickets/mail";
 import { queueDayOfNudges } from "@/lib/tickets/nudge";
+import { deliverRefundDetailsNotices } from "@/lib/refund-details/deliver";
 import { deliverWhatsappOutbox } from "@/lib/whatsapp/deliver";
 import { queueHoldWarnings } from "@/lib/whatsapp/hold";
 
@@ -109,6 +110,11 @@ export async function POST(request: Request) {
       await settleStuckTransfers();
     }
     await runDailyPaystackBalanceCheck(supabase);
+    try {
+      await deliverRefundDetailsNotices(supabase);
+    } catch {
+      /* A sender failure must not fail the minute or hide the heartbeat. */
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : "sweep_failed";
     return NextResponse.json({ ok: false, error: message }, { status: 500 });

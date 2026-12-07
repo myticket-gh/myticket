@@ -14,10 +14,12 @@ describe("016a minute hook", () => {
     const dry = source.indexOf('heartbeatId: "dry-run-no-db"');
     const balance = source.indexOf("runDailyPaystackBalanceCheck(supabase)");
     const sender = source.indexOf("deliverRefundDetailsNotices(supabase)");
+    const dryStart = source.indexOf("if (!supabase)");
     expect(dry).toBeGreaterThan(0);
+    expect(dryStart).toBeGreaterThan(0);
     expect(balance).toBeGreaterThan(dry);
     expect(sender).toBeGreaterThan(balance);
-    expect(source.slice(0, dry)).not.toContain("deliverRefundDetailsNotices");
+    expect(source.slice(dryStart, dry)).not.toContain("deliverRefundDetailsNotices");
     const around = source.slice(Math.max(0, sender - 80), sender + 220);
     expect(around).toMatch(/try\s*\{[\s\S]*deliverRefundDetailsNotices\(supabase\)[\s\S]*\}\s*catch/);
   });
