@@ -204,7 +204,7 @@ All screens are designed phone-first (390 px wide) and tested on iPhone Safari f
 
 1. **Organizer review queue:** new organizers, Ghana Card checks, payout-name matching, approve or reject.
 2. **Event review queue:** new events go **live** and flagged ones are **held** (D-128). The old **GH¢ 15,000 hand-check** is dropped (D-133).
-3. **Reports and freezes:** receive "report this event" messages, freeze an organizer or event (stops payouts and new sales). Report thresholds per D-129.
+3. **Reports and a sales hold (D-195):** a visitor can report an event without signing in (scam, pay outside the app, didn't happen). The owner closes or dismisses each report. A separate manual sales hold blocks new checkouts and limit raises for that organiser or event and does not freeze payouts. A payout freeze still does not stop sales (D-188). Automatic report thresholds (D-129) are later and are not running.
 4. **Cancel event** (the "kill switch"): revokes tickets and starts refunds for everyone. Needs a fresh passkey or one-time code and a written reason.
 5. **Payouts:** see what is **waiting for the event to end**, scheduled to release, held for review, paid, or flagged, plus today's Transfer limit use (for example sales with no check-ins recorded 24 hours after the event). Automatic **24-hour hold release** (D-132).
 6. **Audit log:** every admin action, **scanner lock, and scanner unlock** is recorded with who, what, when, and why (D-46, D-47). Automatic rules are logged as **"System"** and can be switched off in ad14 (D-133).
@@ -287,14 +287,14 @@ A safe, empty, well-mapped project.
 
 **Acceptance criteria**
 1. Paid tickets are charged to My Ticket's main account and held per event; the Money tab shows the held amount and the payout date (72 hours after the event, D-145).
-2. **Sales limits (D-144, D-151):** **GH¢3,000** in total across all events until **one clean event**, then **GH¢10,000** per event; limit **requests** answered within **1 working day** (an automatic approval, when the owner has switched that rule on, is one way a request within GH¢10,000 is answered, D-194); raises above **GH¢10,000** need the owner.
+2. **Sales limits (D-144, D-151):** **GH¢3,000** in total across all events until **one clean event**, then **GH¢10,000** per event; limit **requests** answered within **1 working day** (an automatic approval, when the owner has switched that rule on, is one way a request within GH¢10,000 is answered, D-194; an open report on any of that organiser's events, or a sales hold on the organiser or the event in the request, leaves it pending, D-195; the switch stays off by default); raises above **GH¢10,000** need the owner.
 3. **Money always adds up:** every sale, fee, refund and payout is recorded as balanced entries (debits equal credits) in whole pesewas. A reconciliation report shows 0 difference.
 4. Cancelling an event stops payouts, voids all tickets, and starts a refund of **ticket price** for every buyer (**fees non-refundable**, D-41). Pressing cancel three times creates exactly one batch of refunds.
 5. Refunds go back to the buyer's original payment method for the **ticket price** (not fees, D-41).
 6. A failed refund is flagged "needs attention" and is never lost silently (D-176). The **single-use myticket.gh link** and owner approval (D-167/S4) follow locked D-192. Slice 011 queued a notice with no link (D-179). 015b queues the link and does not send it. 016a adds a dedicated sender for that link notice, switched off until a provider is connected. Approval does not send money.
 7. **Date change (D-42):** each buyer chooses keep or refund (ticket price) within **14 days** of notice; default **keep**.
 8. An event whose **QR check-ins are under 30% of tickets sold** (only QR scans count, not manual or backup-code entries) is **held for owner review** before any payout (D-158).
-9. Admin can freeze an organizer or event and every payout stops.
+9. Admin can freeze an organizer or event and every payout stops. A sales hold (D-195) is separate: it blocks new checkouts and limit raises and does not stop payouts.
 10. Every payout, refund and admin action appears in the audit log.
 11. **Hold-mode tests (S12), run in hold mode and, where they apply, in the dormant split mode (D-149):**
     - an event's money is released 72 hours after it ends only when D-145 and D-158 pass; any open item keeps it held;
@@ -367,7 +367,7 @@ This is a sketch to agree on shape. The exact tables are designed in Slice 0.
 | `outbox_messages` | Outgoing WhatsApp and email, with status, tries, next try time |
 | `rate_limits` | Counters for per-action limits |
 | `audit_log` | Who did what, when, and why |
-| `reports` | "Report this event" messages from buyers |
+| `reports` | "Report this event" messages: event, type (scam, pay outside the app, didn't happen), details, optional contact, status open until the owner closes or dismisses it (D-195). Not an organiser-level report |
 
 ### 5.3 Money accounts (double-entry sketch)
 
@@ -473,14 +473,14 @@ Rules:
 | Organizer timing | **72 hours after the event ends** (after the last day for multi-day passes), when nothing is open (D-145); one Transfer per organiser per event, split above per-transfer max (default GH¢50,000, unverified — D-168) |
 | New organizer cap | **GH¢3,000** ticket **face-value** sales **in total across all events** (D-151) until **one clean event**: ended, not cancelled, no open refund or dispute **72 hours** after end, **and at least GH¢500 of paid sales and 20 QR check-ins**; free events never count (D-161) |
 | Standard per-event cap | **GH¢10,000** ticket face-value sales **per event** after a clean event (and default for organisers past the new-organiser gate) |
-| Limit requests | Organiser requests a higher limit (**lm1 → lr1 → lr2**); a platform admin answers by hand in **ad8** within **1 working day** (D-194: automatic up to GH¢10,000 when every check passes and the owner has switched the rule on; otherwise ad8; above GH¢10,000 still the owner); an ask that is not above the cap already in force is refused (D-178); raises above **GH¢10,000** need the **owner** (D-47) |
+| Limit requests | Organiser requests a higher limit (**lm1 → lr1 → lr2**); a platform admin answers by hand in **ad8** within **1 working day** (D-194: automatic up to GH¢10,000 when every check passes and the owner has switched the rule on; otherwise ad8; above GH¢10,000 still the owner). An open report on any of that organiser's events, or a sales hold on the organiser or the event in the request, leaves the request pending (D-195). The switch stays off by default. An ask that is not above the cap already in force is refused (D-178); raises above **GH¢10,000** need the **owner** (D-47) |
 | Refund reserve | **1% of ticket value** to start (D-160), set aside from the booking fee in `refund_reserve`, mainly for chargebacks after release |
 | Card hold for new organisers | Organisers without **3 clean paid events** have the **card** part of their sales held **14 days** after the event (MoMo follows the 72-hour rule); events where most sales come from a few cards or devices are flagged for the owner (D-160, S7) |
 | Refund liability | **Organizer is contractually liable**; before release refunds come from held money; after release they become debt, recovered only from money **released** after another event ends cleanly, never from money held for an upcoming event, or by MoMo / payment link (D-147, D-159) |
 | Dormant split mode | Next-day Paystack split to organiser subaccounts with `transaction_charge` fees, behind `SPLIT_ENABLED=false` and `payout_mode`; hidden "split mode" screen states; tests run in both modes (D-149) |
 
 **Automatic safety checks on every payout:**
-- The event is not cancelled and has no open report, refund request or dispute, and **no refund or date-change window is still open** (D-42, D-158).
+- The event is not cancelled and has no open report, refund request or dispute, and **no refund or date-change window is still open** (D-42, D-158). Slice 017 stores reports and does not change the release check, so this "no open report" line is not what release does today (D-145, D-195).
 - **QR check-ins are at least 30% of tickets sold**; otherwise the payout waits for owner review. Only QR scans count, not manual name lookups or backup-code entries (D-158).
 - The payout account name matches the Ghana Card name, and **no payout-account change was made from 72 hours before the event until release** without the owner's OK (D-132, S6).
 - The payout amount equals the ledger's figure (a mismatch freezes it).

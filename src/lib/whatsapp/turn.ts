@@ -197,6 +197,9 @@ async function chooseName(session: WaSession, text: string, deps: WaDeps) {
   const expiresAt = typeof held.expiresAt === "string" ? held.expiresAt : "";
   const stillHeld = expiresAt.length > 0 && new Date(expiresAt).getTime() > Date.now();
   if (!held.ok || !orderId || !stillHeld) {
+    if (held.error === "sales_held") {
+      return finish(session, ["New tickets aren't on sale for this event right now. A ticket you already have is still valid."]);
+    }
     if (held.error === "sales_cap") {
       return finish(session, [{ text: SALES_PAUSED_TEXT, template: WHATSAPP_TEMPLATES.salesOff }]);
     }

@@ -9,6 +9,7 @@ import { whatsappEventLink } from "@/lib/whatsapp/link";
 import { CalendarLinks } from "@/components/date-change/CalendarLinks";
 
 import { BuyBar } from "./BuyBar";
+import { ReportEventForm } from "./ReportEventForm";
 
 function when(iso: string): string {
   if (!iso) return "";
@@ -98,6 +99,11 @@ export function EventView({ event }: { event: PublicEvent }) {
         <a href={`/e/${event.slug}/opengraph-image`}>Share card</a>
       </p>
       <BuyBar event={event} siteKey={process.env.TURNSTILE_SITE_KEY || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
+      <ReportEventForm
+        eventId={event.id}
+        eventTitle={event.title}
+        siteKey={process.env.TURNSTILE_SITE_KEY || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+      />
     </main>
   );
 }

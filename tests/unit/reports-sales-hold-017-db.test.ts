@@ -29,16 +29,6 @@ function localUrl(raw: string): string | null {
   }
 }
 
-function pgError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function isAssertion(error: unknown): boolean {
-  return Boolean(
-    error && typeof error === "object" && ("matcherResult" in error || (error instanceof Error && error.name === "AssertionError")),
-  );
-}
-
 function preprocess(name: string, source: string): string {
   if (!name.includes("20251201000006")) return source;
   return source
@@ -249,9 +239,11 @@ suite(() => {
       const first = await fileReport(sql, EVENT, "scam", "First report details", null);
       const second = await fileReport(sql, EVENT, "pay_outside", "Second report details", null);
       expect(first.ok && second.ok).toBe(true);
+      const firstId = first.id ?? "";
+      const secondId = second.id ?? "";
       const password = await asUser(sql, USER_OWNER, "aal1", async (tx) => {
         const [row] = await tx<{ result: Json }[]>`
-          select public.resolve_event_report(${first.id}::uuid, 'closed'::text, 'Looked at it'::text) as result
+          select public.resolve_event_report(${firstId}::uuid, 'closed'::text, 'Looked at it'::text) as result
         `;
         return row.result;
       });
@@ -260,7 +252,7 @@ suite(() => {
       try {
         await sql.begin(async (tx) => {
           await tx.unsafe(`set local role anon`);
-          await tx`select public.resolve_event_report(${first.id}::uuid, 'closed'::text, 'no'::text)`;
+          await tx`select public.resolve_event_report(${firstId}::uuid, 'closed'::text, 'no'::text)`;
         });
       } catch {
         anonDenied = true;
@@ -268,24 +260,24 @@ suite(() => {
       expect(anonDenied).toBe(true);
       const closed = await asUser(sql, USER_OWNER, "aal2", async (tx) => {
         const [row] = await tx<{ result: Json }[]>`
-          select public.resolve_event_report(${first.id}::uuid, 'closed'::text, 'Not this event'::text) as result
+          select public.resolve_event_report(${firstId}::uuid, 'closed'::text, 'Not this event'::text) as result
         `;
         return row.result;
       });
       expect(closed.ok).toBe(true);
       const again = await asUser(sql, USER_OWNER, "aal2", async (tx) => {
         const [row] = await tx<{ result: Json }[]>`
-          select public.resolve_event_report(${first.id}::uuid, 'closed'::text, 'Not this event'::text) as result
+          select public.resolve_event_report(${firstId}::uuid, 'closed'::text, 'Not this event'::text) as result
         `;
         return row.result;
       });
       expect(again.ok).toBe(true);
       expect(again.changed).toBe(false);
       const open = await sql<{ status: string }[]>`
-        select status from public.reports where id = ${second.id}::uuid
+        select status from public.reports where id = ${secondId}::uuid
       `;
       const shut = await sql<{ status: string }[]>`
-        select status from public.reports where id = ${first.id}::uuid
+        select status from public.reports where id = ${firstId}::uuid
       `;
       expect(open[0].status).toBe("open");
       expect(shut[0].status).toBe("closed");
@@ -466,12 +458,13 @@ suite(() => {
         return row.result;
       });
       expect(filed.ok).toBe(true);
+      const filedId = filed.id ?? "";
       await asUser(sql, USER_OWNER, "aal2", async (tx) => {
         await tx`select public.set_sales_hold(${ORG}::uuid, null::uuid, 'Hold the organiser')`;
       });
       const decided = await asUser(sql, USER_ADMIN, "aal2", async (tx) => {
         const [row] = await tx<{ result: Json }[]>`
-          select public.decide_limit_request(${filed.id}::uuid, true) as result
+          select public.decide_limit_request(${filedId}::uuid, true) as result
         `;
         return row.result;
       });
@@ -536,6 +529,7 @@ suite(() => {
       `;
       expect(off.result.enabled).toBe(false);
       expect(off.result.approved ?? []).toEqual([]);
+      await sql`update public.ticket_tiers set quantity = 1000 where event_id = ${EVENT}::uuid`;
       await sql`update public.payout_release_controls set limit_auto_approve_enabled = true where id = 1`;
       const other = "11111111-1111-4111-8111-111111111116";
       await sql`
@@ -544,6 +538,7 @@ suite(() => {
       `;
       const filed = await fileReport(sql, other, "scam", "Open on another event of this organiser", null);
       expect(filed.ok).toBe(true);
+      const reportId = filed.id ?? "";
       const [pending] = await sql<{ result: { pending?: { id: string; reasons: string[] }[]; approved?: string[] } }[]>`
         select public.auto_approve_limit_requests(5) as result
       `;
@@ -551,7 +546,7 @@ suite(() => {
       expect(reasons).toContain("open_report");
       expect(pending.result.approved ?? []).toEqual([]);
       await asUser(sql, USER_OWNER, "aal2", async (tx) => {
-        await tx`select public.resolve_event_report(${filed.id}::uuid, 'dismissed'::text, 'Not a scam'::text)`;
+        await tx`select public.resolve_event_report(${reportId}::uuid, 'dismissed'::text, 'Not a scam'::text)`;
         await tx`select public.set_sales_hold(null::uuid, ${EVENT}::uuid, 'Hold the event on the request')`;
       });
       const [held] = await sql<{ result: { pending?: { id: string; reasons: string[] }[] } }[]>`
