@@ -30,9 +30,10 @@ declare
   v_reasons text[] := '{}'::text[];
   v_created timestamptz;
   v_n int;
-  v_qty bigint;
-  v_prices bigint;
-  v_ceiling bigint;
+  v_qty numeric;
+  v_prices numeric;
+  v_product numeric;
+  v_ceiling numeric;
 begin
   if not exists (
     select 1
@@ -40,6 +41,8 @@ begin
     where v.organizer_id = p_organizer_id
       and v.ghana_card_verified_at is not null
       and v.name_matches is true
+      and v.checked_by is not null
+      and pg_catalog.btrim(v.checked_by) <> ''
   ) then
     v_reasons := pg_catalog.array_append(v_reasons, 'names_unverified');
   end if;
@@ -55,18 +58,29 @@ begin
   end if;
 
   select count(*)::int,
-         coalesce(sum(t.quantity), 0)::bigint,
-         coalesce(sum(t.price_pesewas), 0)::bigint
+         coalesce(sum(t.quantity::numeric), 0),
+         coalesce(sum(t.price_pesewas::numeric), 0)
     into v_n, v_qty, v_prices
   from public.ticket_tiers t
   where t.event_id = p_event_id;
   if v_n = 0 then
     v_reasons := pg_catalog.array_append(v_reasons, 'tier_data_missing');
   else
-    v_ceiling := (v_qty * v_prices) / v_n;
-    if p_asked > v_ceiling then
-      v_reasons := pg_catalog.array_append(v_reasons, 'above_capacity');
-    end if;
+    -- numeric, then fail closed: a bigint overflow would abort the minute and retry forever.
+    begin
+      v_product := v_qty * v_prices;
+      v_ceiling := trunc(v_product / v_n);
+      if v_product > 9223372036854775807::numeric
+         or v_product < -9223372036854775808::numeric
+         or v_ceiling > 9223372036854775807::numeric
+         or v_ceiling < -9223372036854775808::numeric
+         or p_asked::numeric > v_ceiling then
+        v_reasons := pg_catalog.array_append(v_reasons, 'above_capacity');
+      end if;
+    exception
+      when numeric_value_out_of_range or division_by_zero or floating_point_exception then
+        v_reasons := pg_catalog.array_append(v_reasons, 'above_capacity');
+    end;
   end if;
 
   if not exists (
@@ -104,6 +118,7 @@ declare
   v_email text;
   v_approved jsonb := '[]'::jsonb;
   v_pending jsonb := '[]'::jsonb;
+  v_checks text[];
 begin
   select coalesce((
     select c.limit_auto_approve_enabled
@@ -188,6 +203,19 @@ begin
       where id = v_req.organizer_id;
     end if;
 
+    v_checks := array[
+      case when 'names_unverified' = any (v_reasons) then 'names_unverified' else 'names_match' end,
+      'reports_unavailable',
+      'freeze_unavailable',
+      case when 'organizer_debt' = any (v_reasons) then 'organizer_debt' else 'no_debt' end,
+      case when 'account_too_new' = any (v_reasons) then 'account_too_new' else 'account_age' end,
+      case
+        when 'tier_data_missing' = any (v_reasons) then 'tier_data_missing'
+        when 'above_capacity' = any (v_reasons) then 'above_capacity'
+        else 'within_capacity'
+      end,
+      case when 'no_past_event' = any (v_reasons) then 'no_past_event' else 'past_event' end
+    ];
     perform private.audit_log_insert_svc(
       null,
       'system',
@@ -198,15 +226,7 @@ begin
         'id', v_req.id,
         'asked_pesewas', v_req.asked_pesewas,
         'event_id', v_req.event_id,
-        'checks', pg_catalog.jsonb_build_array(
-          'names_match',
-          'no_open_report',
-          'not_frozen',
-          'no_debt',
-          'account_age',
-          'within_capacity',
-          'past_event'
-        )
+        'checks', pg_catalog.to_jsonb(v_checks)
       )
     );
 

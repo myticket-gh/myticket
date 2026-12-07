@@ -1,5 +1,5 @@
 begin;
-select plan(28);
+select plan(30);
 
 create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -345,6 +345,15 @@ select ok(
     )
   end,
   'refund details outbox claim and finish are service_role only with an empty search_path'
+);
+
+select ok(
+  not has_function_privilege('anon', 'private.queue_limit_auto_daily_summary(timestamptz)', 'EXECUTE'),
+  'anon cannot execute private.queue_limit_auto_daily_summary'
+);
+select ok(
+  not has_function_privilege('authenticated', 'private.queue_limit_auto_daily_summary(timestamptz)', 'EXECUTE'),
+  'authenticated cannot execute private.queue_limit_auto_daily_summary'
 );
 
 select ok(

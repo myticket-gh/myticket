@@ -158,8 +158,10 @@ async function enableRule(sql: postgres.Sql) {
 
 async function matchNames(sql: postgres.Sql) {
   await sql`
-    insert into public.organizer_verifications (organizer_id, ghana_card_verified_at, name_matches)
-    values (${ORG}::uuid, '2026-01-02 00:00:00+00'::timestamptz, true)
+    insert into public.organizer_verifications (
+      organizer_id, ghana_card_verified_at, name_matches, checked_by
+    )
+    values (${ORG}::uuid, '2026-01-02 00:00:00+00'::timestamptz, true, 'Example checker')
   `;
 }
 
@@ -375,7 +377,7 @@ suite(() => {
       expect(reasons(await callAuto(sql))).toContain("names_unverified");
       await sql`
         update public.organizer_verifications
-        set name_matches = true
+        set name_matches = true, checked_by = 'Example checker'
         where organizer_id = ${ORG}::uuid
       `;
       expect(reasons(await callAuto(sql))).not.toContain("names_unverified");
@@ -525,6 +527,95 @@ suite(() => {
     expect(error).toBeUndefined();
   }, 120_000);
 
+  it("leaves the row pending when checked_by is null or blank", async () => {
+    const error = await run(databaseUrl!, async (sql) => {
+      await ready(sql);
+      await sql`
+        update public.organizer_verifications
+        set checked_by = null
+        where organizer_id = ${ORG}::uuid
+      `;
+      expect(reasons(await callAuto(sql))).toContain("names_unverified");
+      expect((await capOf(sql)).status).toBe("pending");
+      await sql`
+        update public.organizer_verifications
+        set checked_by = ''
+        where organizer_id = ${ORG}::uuid
+      `;
+      expect(reasons(await callAuto(sql))).toContain("names_unverified");
+      expect((await capOf(sql)).status).toBe("pending");
+      await sql`
+        update public.organizer_verifications
+        set checked_by = '   '
+        where organizer_id = ${ORG}::uuid
+      `;
+      expect(reasons(await callAuto(sql))).toContain("names_unverified");
+      expect((await capOf(sql)).status).toBe("pending");
+      const [declined] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.limit_requests where status = 'declined'
+      `;
+      expect(declined.n).toBe(0);
+    });
+    expect(error).toBeUndefined();
+  }, 120_000);
+
+  it("blocks a system raise one second inside 30 days and allows the boundary or older", async () => {
+    // D-194: "in the last 30 times 24 hours" is decided_at > now() - 30 days.
+    // 30 days ago minus 1 second is inside that open interval and blocks.
+    // A raise at exactly 30×24 hours, or older, does not block.
+    const error = await run(databaseUrl!, async (sql) => {
+      await ready(sql);
+      const prev = "18181818-1818-4818-8818-181818181818";
+      await sql.begin(async (tx) => {
+        await tx`
+          insert into public.limit_requests (
+            id, organizer_id, event_id, asked_pesewas, status, decision_source, decided_at
+          ) values (
+            ${prev}::uuid, ${ORG}::uuid, ${EVENT}::uuid, 400000, 'approved', 'system',
+            pg_catalog.now() - interval '30 days' + interval '1 second'
+          )
+        `;
+        const [inside] = await tx<{ result: AutoResult }[]>`
+          select public.auto_approve_limit_requests(5) as result
+        `;
+        expect(reasons(inside.result)).toContain("auto_within_30_days");
+        const [pendingInside] = await tx<{ status: string }[]>`
+          select status from public.limit_requests where id = ${REQ}::uuid
+        `;
+        expect(pendingInside.status).toBe("pending");
+
+        await tx`
+          update public.limit_requests
+          set decided_at = pg_catalog.now() - interval '30 days'
+          where id = ${prev}::uuid
+        `;
+        const [boundary] = await tx<{ result: AutoResult }[]>`
+          select public.auto_approve_limit_requests(5) as result
+        `;
+        expect(reasons(boundary.result)).not.toContain("auto_within_30_days");
+        const [pendingBoundary] = await tx<{ status: string }[]>`
+          select status from public.limit_requests where id = ${REQ}::uuid
+        `;
+        expect(pendingBoundary.status).toBe("pending");
+
+        await tx`
+          update public.limit_requests
+          set decided_at = pg_catalog.now() - interval '30 days' - interval '1 second'
+          where id = ${prev}::uuid
+        `;
+        const [older] = await tx<{ result: AutoResult }[]>`
+          select public.auto_approve_limit_requests(5) as result
+        `;
+        expect(reasons(older.result)).not.toContain("auto_within_30_days");
+        const [pendingOlder] = await tx<{ status: string }[]>`
+          select status from public.limit_requests where id = ${REQ}::uuid
+        `;
+        expect(pendingOlder.status).toBe("pending");
+      });
+    });
+    expect(error).toBeUndefined();
+  }, 120_000);
+
   it("counts only automatic approvals in the last 30 days, and a hand decision still works", async () => {
     const error = await run(databaseUrl!, async (sql) => {
       await ready(sql);
@@ -622,8 +713,8 @@ suite(() => {
       expect(audit.metadata.actor).toBe("System");
       expect(audit.metadata.checks).toEqual([
         "names_match",
-        "no_open_report",
-        "not_frozen",
+        "reports_unavailable",
+        "freeze_unavailable",
         "no_debt",
         "account_age",
         "within_capacity",
