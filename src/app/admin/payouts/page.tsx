@@ -252,7 +252,14 @@ export default async function AdminPayoutsPage({
         <>
           <OpenFreezes freezes={orphanFreezes(freezes, subjects)} />
           <NameCheckForm
-            describedBy={notice ? "admin-payout-notice" : undefined}
+            describedBy={
+              query.done === "reason_required" ||
+              query.done === "mfa_required" ||
+              query.done === "forbidden" ||
+              query.done === "name_required"
+                ? "admin-payout-notice"
+                : undefined
+            }
             organisers={organisersForNameCheck(subjects, freezes)}
           />
           <RefundDetails refunds={refunds} />
@@ -413,6 +420,14 @@ function NameCheckForm({
   describedBy?: string;
   organisers: { id: string; name: string }[];
 }) {
+  if (organisers.length === 0) {
+    return (
+      <section>
+        <h2>Ghana Card name check</h2>
+        <p>No organiser is listed here yet.</p>
+      </section>
+    );
+  }
   return (
     <section>
       <h2>Ghana Card name check</h2>
@@ -437,25 +452,26 @@ function NameCheckForm({
         {organisers.map((organiser, index) => (
           <input key={organiser.id} type="hidden" name={`organiser_${index}`} value={organiser.id} />
         ))}
-        <label htmlFor="name-check-matches">The name matches</label>
-        <input
-          id="name-check-matches"
-          type="radio"
-          name="name_matches"
-          value="yes"
-          required
-          aria-describedby={describedBy}
-          style={{ minHeight: 44, minWidth: 44 }}
-        />
-        <label htmlFor="name-check-differs">The name does not match</label>
-        <input
-          id="name-check-differs"
-          type="radio"
-          name="name_matches"
-          value="no"
-          aria-describedby={describedBy}
-          style={{ minHeight: 44, minWidth: 44 }}
-        />
+        <fieldset style={{ border: 0, margin: 0, padding: 0, minWidth: 0, width: "100%" }}>
+          <legend>Does the name match?</legend>
+          <label htmlFor="name-check-matches">The name matches</label>
+          <input
+            id="name-check-matches"
+            type="radio"
+            name="name_matches"
+            value="yes"
+            required
+            style={{ minHeight: 44, minWidth: 44 }}
+          />
+          <label htmlFor="name-check-differs">The name does not match</label>
+          <input
+            id="name-check-differs"
+            type="radio"
+            name="name_matches"
+            value="no"
+            style={{ minHeight: 44, minWidth: 44 }}
+          />
+        </fieldset>
         <label htmlFor="name-check-reason">Reason for recording the name check</label>
         <textarea
           id="name-check-reason"

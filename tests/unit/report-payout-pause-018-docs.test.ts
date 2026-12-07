@@ -16,6 +16,7 @@ describe("018 report payout pause docs", () => {
     expect(d196).toContain("no on/off switch");
     expect(d196).toContain("D-133");
     expect(d196).toContain("D-188");
+    expect(d196).toContain("A lift holds until a new 20th report in a rolling 24 hours");
     expect(d196.toLowerCase()).not.toContain("proposed");
   });
 

@@ -1,5 +1,5 @@
 begin;
-select plan(32);
+select plan(33);
 
 create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -491,6 +491,12 @@ select ok(
       )
     ),
   '018 pause and name-check functions keep an empty search_path and the intended grants'
+);
+
+select ok(
+  has_function_privilege('authenticated', 'public.admin_payout_snapshot()', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.admin_payout_snapshot()', 'EXECUTE'),
+  '018 authenticated can execute admin_payout_snapshot and anon cannot'
 );
 
 select _rls_test_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1');

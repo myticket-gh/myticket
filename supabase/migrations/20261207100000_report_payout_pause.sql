@@ -144,7 +144,13 @@ begin
     and r.created_at > pg_catalog.now() - interval '1 hour';
 
   if v_day >= 20 then
-    perform private.pause_event_payout_for_daily_reports(v_event.organizer_id, v_event.id);
+    -- A lift holds. This backfill runs only when no system row exists yet, lifted or not.
+    if not exists (
+      select 1 from public.payout_freezes f
+      where f.event_id = v_event.id and f.source = 'system'
+    ) then
+      perform private.pause_event_payout_for_daily_reports(v_event.organizer_id, v_event.id);
+    end if;
     return pg_catalog.jsonb_build_object('ok', false, 'error', 'rate_limit');
   end if;
   if v_hour >= 3 then

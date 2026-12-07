@@ -433,6 +433,100 @@ suite(() => {
     }
   }, 180_000);
 
+  it("holds a lift until a new 20th report, and still pauses an event already at 20", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seed(sql);
+
+      await parkReports(sql, EVENT_B, 20, "30 minutes");
+      const shipped = await fileReport(sql, EVENT_B);
+      expect(shipped.error).toBe("rate_limit");
+      expect(await freezeCount(sql, EVENT_B)).toBe(1);
+
+      await parkReports(sql, EVENT, 19, "2 hours");
+      expect((await fileReport(sql, EVENT)).ok).toBe(true);
+      expect(await freezeCount(sql, EVENT)).toBe(1);
+      const lifted = await asUser(sql, USER_OWNER, "aal2", async (tx) => {
+        const [row] = await tx<{ result: Json }[]>`
+          select public.unfreeze_payouts(${ORG}::uuid, ${EVENT}::uuid, 'Owner reviewed this pause') as result
+        `;
+        return row.result;
+      });
+      expect(lifted.ok, JSON.stringify(lifted)).toBe(true);
+      expect(await freezeCount(sql, EVENT)).toBe(0);
+      const refused = await fileReport(sql, EVENT);
+      expect(refused.error).toBe("rate_limit");
+      expect(await freezeCount(sql, EVENT)).toBe(0);
+
+      await sql`
+        update public.reports set created_at = pg_catalog.now() - interval '25 hours'
+        where event_id = ${EVENT}::uuid
+      `;
+      await parkReports(sql, EVENT, 19, "2 hours");
+      expect((await fileReport(sql, EVENT)).ok).toBe(true);
+      expect(await freezeCount(sql, EVENT)).toBe(1);
+      const [systemRows] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.payout_freezes
+        where event_id = ${EVENT}::uuid and source = 'system'
+      `;
+      expect(systemRows.n).toBe(2);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 180_000);
+
+  it("stops claim and transfer approval for a system event freeze", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seed(sql);
+      await parkReports(sql, EVENT, 19, "2 hours");
+      expect((await fileReport(sql, EVENT)).ok).toBe(true);
+      expect(await freezeCount(sql, EVENT)).toBe(1);
+      await enableRelease(sql);
+
+      const schedule = async (eventId: string, reference: string) => {
+        const [payout] = await sql<{ id: string }[]>`
+          insert into public.payouts (organizer_id, event_id, amount_pesewas)
+          values (${ORG}::uuid, ${eventId}::uuid, 40000)
+          returning id
+        `;
+        await sql`
+          insert into public.payout_transfers (
+            payout_id, organizer_id, reference, status, amount_pesewas, recipient_code
+          ) values (
+            ${payout.id}::uuid, ${ORG}::uuid, ${reference}, 'scheduled', 40000, 'RCP_test_momo'
+          )
+        `;
+      };
+      await schedule(EVENT, "po-018-paused");
+      await schedule(EVENT_B, "po-018-open");
+
+      const claimed = await sql<{ reference: string }[]>`
+        select reference from public.claim_scheduled_transfers()
+      `;
+      const [chunk] = await sql<{ won: boolean }[]>`
+        select public.claim_transfer_chunk('po-018-paused') as won
+      `;
+      const [decision] = await sql<{ result: Json }[]>`
+        select public.decide_transfer_approval(
+          'po-018-paused', 40000, 'RCP_test_momo', ${ORG}::uuid
+        ) as result
+      `;
+      const [pausedRow] = await sql<{ status: string }[]>`
+        select status from public.payout_transfers where reference = 'po-018-paused'
+      `;
+      expect(claimed.map((row) => row.reference)).not.toContain("po-018-paused");
+      expect(claimed.map((row) => row.reference)).toContain("po-018-open");
+      expect(chunk.won).toBe(false);
+      expect(decision.result.reason).toBe("payouts_frozen");
+      expect(pausedRow.status).toBe("scheduled");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 180_000);
+
   it("keeps the owner freeze path requiring frozen_by", async () => {
     const sql = postgres(databaseUrl!, { max: 1 });
     try {
