@@ -28,7 +28,9 @@ function whatsappReady(): boolean {
 }
 
 function safeName(value: unknown, fallback: string): string {
-  if (typeof value !== "string" || !/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(value)) return fallback;
+  if (typeof value !== "string" || !/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(value) || /^[0-9a-f]{32}$/i.test(value)) {
+    return fallback;
+  }
   return value;
 }
 
@@ -52,6 +54,7 @@ async function providerResult(
     method: "POST",
     headers,
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(8_000),
   });
   if (response.ok) return { ok: true, error: null };
   let name = fallback;

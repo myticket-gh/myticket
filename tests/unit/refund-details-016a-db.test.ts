@@ -568,13 +568,25 @@ suite(() => {
       await queueRefund(sql, paid, "wallet-race-2");
       await sql`commit`;
       committed = true;
+      const pending = await sql<{ id: string }[]>`
+        select id from public.outbox_messages
+        where channel = 'email' and status = 'pending' and template_id like 'refund_details%'
+        order by id
+      `;
+      expect(pending).toHaveLength(2);
       const left = postgres(databaseUrl!, { max: 1 });
       const right = postgres(databaseUrl!, { max: 1 });
       try {
+        await left`begin`;
+        await right`begin`;
+        await left`select id from public.outbox_messages where id = ${pending[0]?.id ?? ""}::uuid for update`;
+        await right`select id from public.outbox_messages where id = ${pending[1]?.id ?? ""}::uuid for update`;
         const [a, b] = await Promise.all([
           left`select public.claim_refund_details_outbox('email', 5, 'owner-aaaa-016a') as result`,
           right`select public.claim_refund_details_outbox('email', 5, 'owner-bbbb-016a') as result`,
         ]);
+        await left`rollback`;
+        await right`rollback`;
         const claimed = [a, b].map((result) =>
           Array.isArray(result[0]?.result) ? (result[0].result as ClaimRow[]) : [],
         );
