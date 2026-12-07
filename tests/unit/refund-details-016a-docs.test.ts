@@ -35,12 +35,12 @@ describe("016a docs", () => {
     expect(locked).toMatch(/no money/);
   });
 
-  it("records D-193 as proposed for the dedicated sender", () => {
+  it("records D-193 as locked for the dedicated sender", () => {
     const line = row("D-193");
     expect(line.length).toBeGreaterThan(0);
-    expect(line).toMatch(/Proposed/);
     expect(line).toMatch(/REFUND_DETAILS_SEND_ENABLED/);
-    expect(line).not.toMatch(/\| Locked/);
+    expect(line).toMatch(/Locked \(owner 2026-12-07\)/);
+    expect(line).toMatch(/Proposed, including the switch name/);
   });
 
   it("stops calling the link rules proposed D-192 and names the 016a sender", () => {

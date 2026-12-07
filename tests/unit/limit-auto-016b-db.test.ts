@@ -209,6 +209,13 @@ async function freePast(sql: postgres.Sql, kind: "admitted" | "cancelled" | "fut
   `;
 }
 
+async function keepPending(sql: postgres.Sql) {
+  await sql`
+    insert into public.reports (event_id, organizer_id, report_type, details, status)
+    values (${EVENT}::uuid, ${ORG}::uuid, 'scam', 'Keeps this ask pending', 'open')
+  `;
+}
+
 async function ready(sql: postgres.Sql, asked = 800000) {
   await resetAndMigrate(sql);
   await seed(sql);
@@ -345,10 +352,13 @@ suite(() => {
   it("stays pending when names, reports, or freeze cannot be shown, and does not use payout freezes", async () => {
     const error = await run(databaseUrl!, async (sql) => {
       await ready(sql);
+      await sql`delete from public.organizer_verifications where organizer_id = ${ORG}::uuid`;
       const blocked = await callAuto(sql);
       expect(blocked.enabled).toBe(true);
       expect(blocked.approved).toEqual([]);
-      expect(reasons(blocked)).toEqual(["freeze_unavailable", "reports_unavailable"]);
+      expect(reasons(blocked)).toContain("names_unverified");
+      expect(reasons(blocked)).not.toContain("reports_unavailable");
+      expect(reasons(blocked)).not.toContain("freeze_unavailable");
       expect((await capOf(sql)).status).toBe("pending");
       expect((await capOf(sql)).org).toBe(300000);
       expect(await auditCount(sql, "limit_request.auto_approve")).toBe(0);
@@ -380,10 +390,9 @@ suite(() => {
         set name_matches = true, checked_by = 'Example checker'
         where organizer_id = ${ORG}::uuid
       `;
+      await keepPending(sql);
       expect(reasons(await callAuto(sql))).not.toContain("names_unverified");
-
-      await sql`insert into public.reports (id) values ('99999999-9999-4999-8999-999999999999'::uuid)`;
-      expect(reasons(await callAuto(sql))).toContain("reports_unavailable");
+      expect(reasons(await callAuto(sql))).toContain("open_report");
       const [owner] = await sql<{ id: string }[]>`
         select id from public.profiles where user_id = ${USER_OWNER}::uuid
       `;
@@ -393,7 +402,8 @@ suite(() => {
       `;
       const [freezes] = await sql<{ n: number }[]>`select count(*)::int as n from public.payout_freezes`;
       const withFreeze = reasons(await callAuto(sql));
-      expect(withFreeze).toContain("freeze_unavailable");
+      expect(withFreeze).toContain("open_report");
+      expect(withFreeze).not.toContain("sales_held");
       expect(withFreeze.join(" ")).not.toContain("payout");
       const [freezesAfter] = await sql<{ n: number }[]>`select count(*)::int as n from public.payout_freezes`;
       expect(freezesAfter.n).toBe(freezes.n);
@@ -413,6 +423,7 @@ suite(() => {
   it("fails closed on its own for debt, age, capacity, and a missing past check-in", async () => {
     const error = await run(databaseUrl!, async (sql) => {
       await ready(sql);
+      await keepPending(sql);
       await sql`insert into public.organizer_debts (organizer_id) values (${ORG}::uuid)`;
       expect(reasons(await callAuto(sql))).toContain("organizer_debt");
       expect((await capOf(sql)).status).toBe("pending");
@@ -462,6 +473,7 @@ suite(() => {
       await ageDays(sql, "20 days");
       await matchNames(sql);
       await enableRule(sql);
+      await keepPending(sql);
       expect(reasons(await callAuto(sql))).toContain("no_past_event");
       await freePast(sql, "future");
       expect(reasons(await callAuto(sql))).toContain("no_past_event");
@@ -507,6 +519,7 @@ suite(() => {
   it("leaves not_a_raise pending and does not approve a request only because it waited", async () => {
     const error = await run(databaseUrl!, async (sql) => {
       await ready(sql, 300000);
+      await keepPending(sql);
       expect(reasons(await callAuto(sql))).toContain("not_a_raise");
       expect((await capOf(sql)).status).toBe("pending");
       expect((await capOf(sql)).org).toBe(300000);
@@ -565,6 +578,7 @@ suite(() => {
     // A raise at exactly 30×24 hours, or older, does not block.
     const error = await run(databaseUrl!, async (sql) => {
       await ready(sql);
+      await keepPending(sql);
       const prev = "18181818-1818-4818-8818-181818181818";
       await sql.begin(async (tx) => {
         await tx`
@@ -619,6 +633,7 @@ suite(() => {
   it("counts only automatic approvals in the last 30 days, and a hand decision still works", async () => {
     const error = await run(databaseUrl!, async (sql) => {
       await ready(sql);
+      await keepPending(sql);
       await sql`
         insert into public.limit_requests (
           id, organizer_id, event_id, asked_pesewas, status, decision_source, decided_at
@@ -713,8 +728,8 @@ suite(() => {
       expect(audit.metadata.actor).toBe("System");
       expect(audit.metadata.checks).toEqual([
         "names_match",
-        "reports_unavailable",
-        "freeze_unavailable",
+        "no_open_report",
+        "no_sales_hold",
         "no_debt",
         "account_age",
         "within_capacity",

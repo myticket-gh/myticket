@@ -1,5 +1,5 @@
 begin;
-select plan(30);
+select plan(31);
 
 create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -416,6 +416,53 @@ select ok(
     )
   end,
   '016b limit auto functions keep an empty search_path and the intended grants'
+);
+
+select ok(
+  to_regprocedure('public.submit_event_report(uuid,text,text,text)') is not null
+    and to_regprocedure('public.list_event_reports()') is not null
+    and to_regprocedure('public.resolve_event_report(uuid,text,text)') is not null
+    and to_regprocedure('public.set_sales_hold(uuid,uuid,text)') is not null
+    and to_regprocedure('public.lift_sales_hold(uuid,uuid,text)') is not null
+    and to_regprocedure('private.sales_held(uuid,uuid)') is not null
+    and not has_function_privilege('anon', 'public.submit_event_report(uuid,text,text,text)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.submit_event_report(uuid,text,text,text)', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.submit_event_report(uuid,text,text,text)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.list_event_reports()', 'EXECUTE')
+    and has_function_privilege('authenticated', 'public.list_event_reports()', 'EXECUTE')
+    and not has_function_privilege('service_role', 'public.list_event_reports()', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.resolve_event_report(uuid,text,text)', 'EXECUTE')
+    and has_function_privilege('authenticated', 'public.resolve_event_report(uuid,text,text)', 'EXECUTE')
+    and not has_function_privilege('service_role', 'public.resolve_event_report(uuid,text,text)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.set_sales_hold(uuid,uuid,text)', 'EXECUTE')
+    and has_function_privilege('authenticated', 'public.set_sales_hold(uuid,uuid,text)', 'EXECUTE')
+    and not has_function_privilege('service_role', 'public.set_sales_hold(uuid,uuid,text)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.lift_sales_hold(uuid,uuid,text)', 'EXECUTE')
+    and has_function_privilege('authenticated', 'public.lift_sales_hold(uuid,uuid,text)', 'EXECUTE')
+    and not has_function_privilege('anon', 'private.sales_held(uuid,uuid)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'private.sales_held(uuid,uuid)', 'EXECUTE')
+    and not has_function_privilege('service_role', 'private.sales_held(uuid,uuid)', 'EXECUTE')
+    and (
+      select count(*) = 6
+        and bool_and(p.prosecdef)
+        and bool_and(
+          exists (
+            select 1 from unnest(coalesce(p.proconfig, '{}'::text[])) cfg
+            where cfg in ('search_path=', 'search_path=""')
+          )
+        )
+      from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+      where (n.nspname, p.proname) in (
+        ('public', 'submit_event_report'),
+        ('public', 'list_event_reports'),
+        ('public', 'resolve_event_report'),
+        ('public', 'set_sales_hold'),
+        ('public', 'lift_sales_hold'),
+        ('private', 'sales_held')
+      )
+    ),
+  '017 report and sales-hold functions keep an empty search_path and the intended grants'
 );
 
 select _rls_test_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1');

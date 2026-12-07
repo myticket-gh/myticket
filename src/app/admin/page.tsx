@@ -30,6 +30,16 @@ export default async function AdminHomePage() {
           Automatic rules
         </Link>
       </p>
+      <p>
+        <Link href="/admin/reports" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>
+          Event reports
+        </Link>
+      </p>
+      <p>
+        <Link href="/admin/sales-holds" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>
+          Sales holds
+        </Link>
+      </p>
       <h2>Paystack refunds to retry or check</h2>
       {failed.length === 0 ? (
         <p>None waiting.</p>
