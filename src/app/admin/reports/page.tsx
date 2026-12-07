@@ -46,15 +46,16 @@ function notice(done: string | undefined): string | null {
   return null;
 }
 
-async function loadReports(): Promise<ReportRow[]> {
+async function loadReports(): Promise<{ ok: true; rows: ReportRow[] } | { ok: false }> {
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("list_event_reports");
-    if (error || !data || typeof data !== "object") return [];
+    if (error || !data || typeof data !== "object") return { ok: false };
     const body = data as { ok?: boolean; reports?: ReportRow[] };
-    return body.ok && Array.isArray(body.reports) ? body.reports : [];
+    if (!body.ok || !Array.isArray(body.reports)) return { ok: false };
+    return { ok: true, rows: body.reports };
   } catch {
-    return [];
+    return { ok: false };
   }
 }
 
@@ -75,7 +76,7 @@ export default async function AdminReportsPage({
 }) {
   const query = await searchParams;
   const message = notice(query.done);
-  const rows = await loadReports();
+  const loaded = await loadReports();
   return (
     <main className="ds-page" style={{ maxWidth: "40rem", width: "100%", background: "var(--surface)", color: "var(--ink)" }}>
       <p>
@@ -86,9 +87,9 @@ export default async function AdminReportsPage({
       <h1 style={{ fontFamily: "var(--display)", fontSize: 24 }}>Event reports</h1>
       <p className="muted">Open reports are listed first. Closing or dismissing one needs your authenticator app and a written reason.</p>
       {message ? <p role="status">{message}</p> : null}
-      {rows.length === 0 ? <p>No reports yet.</p> : null}
+      {loaded.ok ? (loaded.rows.length === 0 ? <p>No reports yet.</p> : null) : <p role="alert">Reports did not load. Try again.</p>}
       <ul style={{ listStyle: "none", padding: 0 }}>
-        {rows.map((row) => (
+        {(loaded.ok ? loaded.rows : []).map((row) => (
           <li key={row.id} style={{ borderTop: "1px solid var(--field-border)", padding: "16px 0" }}>
             <p>
               <strong>{TYPE_LABEL[row.report_type] ?? row.report_type}</strong>

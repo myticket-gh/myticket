@@ -94,7 +94,7 @@ export function ReportEventForm({
           <label htmlFor="report-type" style={{ minHeight: 44, display: "flex", alignItems: "center" }}>
             What is wrong?
           </label>
-          <select id="report-type" name="type" required defaultValue="scam" style={controlStyle}>
+          <select id="report-type" name="type" required defaultValue="scam" aria-describedby="report-error" style={controlStyle}>
             {TYPES.map((type) => (
               <option key={type.value} value={type.value}>
                 {type.label}
@@ -106,20 +106,18 @@ export function ReportEventForm({
           <label htmlFor="report-details" style={{ minHeight: 44, display: "flex", alignItems: "center" }}>
             Details
           </label>
-          <textarea id="report-details" name="details" required minLength={1} rows={4} style={controlStyle} />
+          <textarea id="report-details" name="details" required minLength={1} rows={4} aria-describedby="report-error" style={controlStyle} />
         </div>
         <div style={fieldStyle}>
           <label htmlFor="report-contact" style={{ minHeight: 44, display: "flex", alignItems: "center" }}>
             How can we reach you? (optional)
           </label>
-          <input id="report-contact" name="contact" type="text" autoComplete="off" style={controlStyle} />
+          <input id="report-contact" name="contact" type="text" autoComplete="off" aria-describedby="report-error" style={controlStyle} />
         </div>
         <ReportTurnstile siteKey={siteKey} resetKey={widgetNonce} />
-        {state === "error" ? (
-          <p role="alert" style={{ color: "var(--danger)" }}>
-            {message}
-          </p>
-        ) : null}
+        <p id="report-error" role="alert" hidden={state !== "error"} style={{ color: "var(--danger)" }}>
+          {state === "error" ? message : ""}
+        </p>
         <button type="submit" disabled={pending} style={{ ...controlStyle, marginTop: 16, fontWeight: 700, background: "var(--btn-bg)", color: "var(--btn-fg)", border: 0 }}>
           {pending ? "Sending" : "Send report"}
         </button>

@@ -51,6 +51,10 @@ describe("017 public report form", () => {
     expect(sent).toContain("Report sent");
     expect(sent.toLowerCase()).not.toContain("sales hold");
     expect(sent.toLowerCase()).not.toContain("other reports");
+    const form = readFileSync("src/components/event/ReportEventForm.tsx", "utf8");
+    expect(form).toContain('id="report-error"');
+    expect(form).toContain('aria-describedby="report-error"');
+    expect(form.match(/aria-describedby="report-error"/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -86,6 +90,8 @@ describe("017 admin reports and sales holds", () => {
       createElement("div", null, await ReportsPage({ searchParams: Promise.resolve({ done: "forbidden" }) })),
     );
     expect(forbidden).toContain("Only the owner can change this.");
+    expect(reportsHtml).toContain("Reports did not load. Try again.");
+    expect(reportsHtml).not.toContain("No reports yet.");
     const { default: HoldsPage } = await import("@/app/admin/sales-holds/page");
     const holdsHtml = renderToStaticMarkup(
       createElement("div", null, await HoldsPage({ searchParams: Promise.resolve({ done: "mfa_required" }) })),

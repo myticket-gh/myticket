@@ -92,4 +92,24 @@ describe("017 report submit gate", () => {
     expect(calls).toHaveLength(5);
     expect(fourth.body.error).toBe("rate_limit");
   });
+
+  it("shows a distinct message when the contact is too long", async () => {
+    const mod = await loadSubmit();
+    expect(mod, "submit helper").not.toBeNull();
+    const result = await mod!.submitEventReport({
+      eventId: "11111111-1111-4111-8111-111111111111",
+      type: "scam",
+      details: "They asked for MoMo outside the app.",
+      contact: "x".repeat(201),
+      turnstileToken: "local-turnstile-ok",
+      remoteIp: "203.0.113.10",
+      environment: "local",
+      secret: undefined,
+      rpc: async () => ({ ok: false, error: "contact_too_long" }),
+    });
+    expect(result.status).toBe(422);
+    expect(result.body.error).toBe("contact_too_long");
+    expect(result.body.message.toLowerCase()).toContain("200");
+    expect(result.body.message.toLowerCase()).not.toContain("details");
+  });
 });

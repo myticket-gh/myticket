@@ -25,12 +25,13 @@ alter table public.reports
     or (
       status in ('closed', 'dismissed')
       and resolved_at is not null
+      and resolved_by is not null
       and resolved_reason is not null
       and length(pg_catalog.btrim(resolved_reason)) > 0
     )
   );
 
-create index reports_event_id_idx on public.reports (event_id);
+create index reports_event_id_idx on public.reports (event_id, created_at);
 create index reports_organizer_id_idx on public.reports (organizer_id);
 create index reports_organizer_open_idx on public.reports (organizer_id) where status = 'open';
 create index reports_resolved_by_idx on public.reports (resolved_by);
@@ -142,7 +143,22 @@ begin
 
   v_contact := nullif(pg_catalog.btrim(coalesce(p_contact, '')), '');
   if v_contact is not null and pg_catalog.length(v_contact) > 200 then
-    return pg_catalog.jsonb_build_object('ok', false, 'error', 'details_required');
+    return pg_catalog.jsonb_build_object('ok', false, 'error', 'contact_too_long');
+  end if;
+
+  -- Serialize filings for this event. Three in an hour, or twenty in 24 hours, is rate_limit.
+  perform 1 from public.events where id = v_event.id for update;
+  if (
+    select count(*)::int from public.reports r
+    where r.event_id = v_event.id
+      and r.created_at > pg_catalog.now() - interval '1 hour'
+  ) >= 3
+  or (
+    select count(*)::int from public.reports r
+    where r.event_id = v_event.id
+      and r.created_at > pg_catalog.now() - interval '24 hours'
+  ) >= 20 then
+    return pg_catalog.jsonb_build_object('ok', false, 'error', 'rate_limit');
   end if;
 
   insert into public.reports (event_id, organizer_id, report_type, details, contact, status)
@@ -376,7 +392,7 @@ revoke all on function public.resolve_event_report(uuid, text, text) from public
 revoke all on function public.set_sales_hold(uuid, uuid, text) from public, anon, authenticated, service_role;
 revoke all on function public.lift_sales_hold(uuid, uuid, text) from public, anon, authenticated, service_role;
 
-grant execute on function public.submit_event_report(uuid, text, text, text) to anon, authenticated;
+grant execute on function public.submit_event_report(uuid, text, text, text) to service_role;
 grant execute on function public.list_event_reports() to authenticated;
 grant execute on function public.resolve_event_report(uuid, text, text) to authenticated;
 grant execute on function public.set_sales_hold(uuid, uuid, text) to authenticated;
@@ -780,13 +796,13 @@ begin
   if v_org is null then
     return jsonb_build_object('ok', false, 'error', 'needs_fix');
   end if;
-  if private.sales_held(v_org, p_event_id) then
-    return jsonb_build_object('ok', false, 'error', 'sales_held');
-  end if;
   v_role := coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), session_user::text);
   if v_role not in ('postgres', 'service_role')
      and v_org not in (select private.organizer_ids_for_profile()) then
     raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if private.sales_held(v_org, p_event_id) then
+    return jsonb_build_object('ok', false, 'error', 'sales_held');
   end if;
 
   v_quote := private.quote_order_fees(jsonb_build_array(jsonb_build_object(
@@ -837,3 +853,166 @@ begin
   );
 end;
 $pack$;
+
+-- Replace only the success-audit labels. The GH¢10,000 cap, 30-day window, batch of 5,
+-- skip locked, pending guard, and cap writes stay as 016b wrote them. Grants stay service_role.
+create or replace function private.auto_approve_limit_requests(p_limit int default 5)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_enabled boolean;
+  v_limit int;
+  v_req public.limit_requests%rowtype;
+  v_reasons text[];
+  v_updated uuid;
+  v_graduated boolean;
+  v_email text;
+  v_approved jsonb := '[]'::jsonb;
+  v_pending jsonb := '[]'::jsonb;
+  v_checks text[];
+begin
+  select coalesce((
+    select c.limit_auto_approve_enabled
+    from public.payout_release_controls c
+    where c.id = 1
+  ), false)
+  into v_enabled;
+
+  if not v_enabled then
+    return pg_catalog.jsonb_build_object(
+      'ok', true,
+      'enabled', false,
+      'approved', '[]'::jsonb,
+      'pending', '[]'::jsonb
+    );
+  end if;
+
+  v_limit := least(5, case when p_limit is null or p_limit < 1 then 5 else p_limit end);
+
+  for v_req in
+    select *
+    from public.limit_requests
+    where status = 'pending'
+      and asked_pesewas <= 1000000
+    order by created_at, id
+    limit v_limit
+    for update skip locked
+  loop
+    v_reasons := '{}'::text[];
+    if v_req.asked_pesewas <= private.effective_sales_cap(v_req.organizer_id, v_req.event_id) then
+      v_reasons := pg_catalog.array_append(v_reasons, 'not_a_raise');
+    end if;
+    if exists (
+      select 1 from public.organizer_debts d where d.organizer_id = v_req.organizer_id
+    ) then
+      v_reasons := pg_catalog.array_append(v_reasons, 'organizer_debt');
+    end if;
+    if exists (
+      select 1
+      from public.limit_requests prev
+      where prev.organizer_id = v_req.organizer_id
+        and prev.decision_source = 'system'
+        and prev.status = 'approved'
+        and prev.decided_at > pg_catalog.now() - interval '30 days'
+        and prev.id is distinct from v_req.id
+    ) then
+      v_reasons := pg_catalog.array_append(v_reasons, 'auto_within_30_days');
+    end if;
+    v_reasons := v_reasons || coalesce(
+      private.limit_auto_data_reasons(v_req.organizer_id, v_req.event_id, v_req.asked_pesewas),
+      array['reports_unavailable', 'freeze_unavailable']::text[]
+    );
+
+    if coalesce(pg_catalog.array_length(v_reasons, 1), 0) > 0 then
+      v_pending := v_pending || pg_catalog.jsonb_build_array(
+        pg_catalog.jsonb_build_object('id', v_req.id, 'reasons', pg_catalog.to_jsonb(v_reasons))
+      );
+      continue;
+    end if;
+
+    v_updated := null;
+    update public.limit_requests
+    set status = 'approved',
+        decided_at = pg_catalog.now(),
+        decided_by = null,
+        decision_source = 'system'
+    where id = v_req.id
+      and status = 'pending'
+    returning id into v_updated;
+    if v_updated is null then
+      continue;
+    end if;
+
+    v_graduated := private.organiser_graduated(v_req.organizer_id);
+    if v_graduated then
+      update public.events
+      set sales_cap_pesewas = v_req.asked_pesewas
+      where id = v_req.event_id;
+    else
+      update public.organizers
+      set sales_cap_pesewas = v_req.asked_pesewas
+      where id = v_req.organizer_id;
+    end if;
+
+    v_checks := array[
+      case when 'names_unverified' = any (v_reasons) then 'names_unverified' else 'names_match' end,
+      case when 'open_report' = any (v_reasons) then 'open_report' else 'no_open_report' end,
+      case when 'sales_held' = any (v_reasons) then 'sales_held' else 'no_sales_hold' end,
+      case when 'organizer_debt' = any (v_reasons) then 'organizer_debt' else 'no_debt' end,
+      case when 'account_too_new' = any (v_reasons) then 'account_too_new' else 'account_age' end,
+      case
+        when 'tier_data_missing' = any (v_reasons) then 'tier_data_missing'
+        when 'above_capacity' = any (v_reasons) then 'above_capacity'
+        else 'within_capacity'
+      end,
+      case when 'no_past_event' = any (v_reasons) then 'no_past_event' else 'past_event' end
+    ];
+    perform private.audit_log_insert_svc(
+      null,
+      'system',
+      'limit_request.auto_approve',
+      'limit_request',
+      pg_catalog.jsonb_build_object(
+        'actor', 'System',
+        'id', v_req.id,
+        'asked_pesewas', v_req.asked_pesewas,
+        'event_id', v_req.event_id,
+        'checks', pg_catalog.to_jsonb(v_checks)
+      )
+    );
+
+    select u.email into v_email
+    from public.organizers o
+    join public.profiles p on p.id = o.owner_profile_id
+    join auth.users u on u.id = p.user_id
+    where o.id = v_req.organizer_id;
+
+    insert into public.outbox_messages (channel, template_id, payload)
+    values (
+      'email',
+      'limit_decision',
+      pg_catalog.jsonb_build_object(
+        'to', coalesce(v_email, ''),
+        'subject', 'Your sales limit was raised',
+        'text', 'Your request to raise the sales limit was approved. The new limit is on your organiser dashboard.'
+      )
+    );
+
+    v_approved := v_approved || pg_catalog.jsonb_build_array(pg_catalog.to_jsonb(v_req.id));
+  end loop;
+
+  return pg_catalog.jsonb_build_object(
+    'ok', true,
+    'enabled', true,
+    'approved', v_approved,
+    'pending', v_pending
+  );
+end;
+$fn$;
+
+
+revoke all on function private.auto_approve_limit_requests(int) from public, anon, authenticated, service_role;
+grant execute on function private.auto_approve_limit_requests(int) to service_role;

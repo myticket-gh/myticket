@@ -600,6 +600,9 @@ suite(() => {
         anon_helper: boolean;
         auth_helper: boolean;
         service_helper: boolean;
+        anon_submit: boolean;
+        auth_submit: boolean;
+        service_submit: boolean;
       }[]>`
         select
           has_table_privilege('anon', 'public.reports', 'SELECT') as anon_reports,
@@ -610,7 +613,10 @@ suite(() => {
           has_function_privilege('anon', 'public.set_sales_hold(uuid,uuid,text)', 'EXECUTE') as anon_set,
           has_function_privilege('anon', 'private.sales_held(uuid,uuid)', 'EXECUTE') as anon_helper,
           has_function_privilege('authenticated', 'private.sales_held(uuid,uuid)', 'EXECUTE') as auth_helper,
-          has_function_privilege('service_role', 'private.sales_held(uuid,uuid)', 'EXECUTE') as service_helper
+          has_function_privilege('service_role', 'private.sales_held(uuid,uuid)', 'EXECUTE') as service_helper,
+          has_function_privilege('anon', 'public.submit_event_report(uuid,text,text,text)', 'EXECUTE') as anon_submit,
+          has_function_privilege('authenticated', 'public.submit_event_report(uuid,text,text,text)', 'EXECUTE') as auth_submit,
+          has_function_privilege('service_role', 'public.submit_event_report(uuid,text,text,text)', 'EXECUTE') as service_submit
       `;
       expect(priv).toEqual({
         anon_reports: false,
@@ -622,7 +628,24 @@ suite(() => {
         anon_helper: false,
         auth_helper: false,
         service_helper: false,
+        anon_submit: false,
+        auth_submit: false,
+        service_submit: true,
       });
+      for (const role of ["anon", "authenticated"] as const) {
+        let denied = false;
+        try {
+          await sql.begin(async (tx) => {
+            await tx.unsafe(`set local role ${role}`);
+            await tx`
+              select public.submit_event_report(${EVENT}::uuid, 'scam'::text, 'A direct call'::text, null::text)
+            `;
+          });
+        } catch (error) {
+          denied = /permission denied/i.test(String(error));
+        }
+        expect(denied, role).toBe(true);
+      }
       const stranger = await asUser(sql, USER_A, "aal2", async (tx) => {
         const [row] = await tx<{ result: Json }[]>`
           select public.resolve_event_report('99999999-9999-4999-8999-999999999999'::uuid, 'closed'::text, 'no'::text) as result
@@ -630,6 +653,163 @@ suite(() => {
         return row.result;
       });
       expect(stranger.error).toBe("forbidden");
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 180_000);
+
+  it("stops a fourth report on the same event within an hour, and a twenty-first within a day", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seed(sql);
+      for (let i = 0; i < 3; i += 1) {
+        const filed = await fileReport(sql, EVENT, "scam", `Report ${i} with enough detail`, null);
+        expect(filed.ok, JSON.stringify(filed)).toBe(true);
+      }
+      const blocked = await fileReport(sql, EVENT, "pay_outside", "A fourth report in the same hour", null);
+      expect(blocked).toEqual({ ok: false, error: "rate_limit" });
+      const [hourCount] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.reports where event_id = ${EVENT}::uuid
+      `;
+      expect(hourCount.n).toBe(3);
+
+      await sql`delete from public.reports where event_id = ${EVENT}::uuid`;
+      await sql`
+        insert into public.reports (event_id, organizer_id, report_type, details, status, created_at)
+        select ${EVENT}::uuid, ${ORG}::uuid, 'didnt_happen', 'An older report', 'open',
+          pg_catalog.now() - interval '2 hours'
+        from pg_catalog.generate_series(1, 20)
+      `;
+      const day = await fileReport(sql, EVENT, "didnt_happen", "One more after twenty in a day", null);
+      expect(day).toEqual({ ok: false, error: "rate_limit" });
+      const [dayCount] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.reports where event_id = ${EVENT}::uuid
+      `;
+      expect(dayCount.n).toBe(20);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 180_000);
+
+  it("refuses a contact longer than 200 characters as contact_too_long", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seed(sql);
+      const filed = await fileReport(sql, EVENT, "scam", "They asked for money outside the app", "c".repeat(201));
+      expect(filed).toEqual({ ok: false, error: "contact_too_long" });
+      const [count] = await sql<{ n: number }[]>`select count(*)::int as n from public.reports`;
+      expect(count.n).toBe(0);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 180_000);
+
+  it("requires a resolver when a report is closed or dismissed", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seed(sql);
+      const filed = await fileReport(sql, EVENT, "scam", "They asked for money outside the app", null);
+      expect(filed.ok).toBe(true);
+      const reportId = filed.id ?? "";
+      await expect(
+        sql`
+          update public.reports
+          set status = 'closed', resolved_at = pg_catalog.now(), resolved_reason = 'Closed without a person'
+          where id = ${reportId}::uuid
+        `,
+      ).rejects.toThrow(/reports_resolved_chk/);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 180_000);
+
+  it("declines a held organiser's limit request without changing the cap", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seed(sql);
+      const filed = await asUser(sql, USER_A, "aal2", async (tx) => {
+        const [row] = await tx<{ result: Json }[]>`
+          select public.submit_limit_request(${EVENT}::uuid, 800000, 'Needs a higher limit') as result
+        `;
+        return row.result;
+      });
+      expect(filed.ok, JSON.stringify(filed)).toBe(true);
+      const filedId = filed.id ?? "";
+      await asUser(sql, USER_OWNER, "aal2", async (tx) => {
+        await tx`select public.set_sales_hold(${ORG}::uuid, null::uuid, 'Hold the organiser')`;
+      });
+      const decided = await asUser(sql, USER_ADMIN, "aal2", async (tx) => {
+        const [row] = await tx<{ result: Json }[]>`
+          select public.decide_limit_request(${filedId}::uuid, false) as result
+        `;
+        return row.result;
+      });
+      expect(decided).toMatchObject({ ok: true });
+      const [cap] = await sql<{ sales_cap_pesewas: number; status: string }[]>`
+        select o.sales_cap_pesewas, r.status
+        from public.organizers o
+        join public.limit_requests r on r.id = ${filedId}::uuid
+        where o.id = ${ORG}::uuid
+      `;
+      expect(cap).toEqual({ sales_cap_pesewas: 300000, status: "declined" });
+      const [audits] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.audit_log where action = 'limit_request.decide'
+      `;
+      expect(audits.n).toBe(1);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 180_000);
+
+  it("replays a checkout hold after a sales hold is set and does not open a second order", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seed(sql);
+      const [first] = await sql<{ create_hold: { ok?: boolean; order_id?: string; error?: string } }[]>`
+        select public.create_hold(${EVENT}::uuid, ${TIER}::uuid, 1, 'hold-key-replay-0001') as create_hold
+      `;
+      expect(first.create_hold.ok, JSON.stringify(first.create_hold)).toBe(true);
+      const orderId = first.create_hold.order_id ?? "";
+      expect(orderId).not.toBe("");
+      await asUser(sql, USER_OWNER, "aal2", async (tx) => {
+        await tx`select public.set_sales_hold(null::uuid, ${EVENT}::uuid, 'Hold this event after the hold exists')`;
+      });
+      const [replay] = await sql<{ create_hold: { ok?: boolean; order_id?: string; error?: string } }[]>`
+        select public.create_hold(${EVENT}::uuid, ${TIER}::uuid, 1, 'hold-key-replay-0001') as create_hold
+      `;
+      expect(replay.create_hold.error).toBeUndefined();
+      expect(replay.create_hold.ok).toBe(true);
+      expect(replay.create_hold.order_id).toBe(orderId);
+      const [orders] = await sql<{ n: number }[]>`
+        select count(*)::int as n from public.orders where event_id = ${EVENT}::uuid
+      `;
+      expect(orders.n).toBe(1);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 180_000);
+
+  it("checks the organiser role before a pack sales hold", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seed(sql);
+      await asUser(sql, USER_OWNER, "aal2", async (tx) => {
+        await tx`select public.set_sales_hold(null::uuid, ${EVENT}::uuid, 'Hold this event')`;
+      });
+      await expect(
+        asUser(sql, USER_ADMIN, "aal2", async (tx) => {
+          await tx.unsafe(`select set_config('request.jwt.claim.role', 'authenticated', true)`);
+          await tx`
+            select private.start_pack_payment(${EVENT}::uuid, 50, 'pack-role-before-hold') as start_pack_payment
+          `;
+        }),
+      ).rejects.toThrow(/forbidden/);
     } finally {
       await sql.end({ timeout: 2 });
     }

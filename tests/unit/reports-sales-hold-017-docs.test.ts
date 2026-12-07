@@ -25,6 +25,8 @@ describe("017 reports and sales holds docs", () => {
     expect(d194).toContain("Locked (owner 2026-12-07)");
     expect(d194).toContain("D-195");
     expect(d194).toContain("off by default");
+    expect(d194).not.toContain("has no organiser or open-state columns");
+    expect(d194).not.toContain("those two checks fail closed");
     expect(decision("D-129")).not.toContain("built in this slice");
     expect(decision("D-129")).toContain("D-129");
   });

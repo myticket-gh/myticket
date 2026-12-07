@@ -728,8 +728,8 @@ suite(() => {
       expect(audit.metadata.actor).toBe("System");
       expect(audit.metadata.checks).toEqual([
         "names_match",
-        "reports_unavailable",
-        "freeze_unavailable",
+        "no_open_report",
+        "no_sales_hold",
         "no_debt",
         "account_age",
         "within_capacity",

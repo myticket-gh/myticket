@@ -425,9 +425,9 @@ select ok(
     and to_regprocedure('public.set_sales_hold(uuid,uuid,text)') is not null
     and to_regprocedure('public.lift_sales_hold(uuid,uuid,text)') is not null
     and to_regprocedure('private.sales_held(uuid,uuid)') is not null
-    and has_function_privilege('anon', 'public.submit_event_report(uuid,text,text,text)', 'EXECUTE')
-    and has_function_privilege('authenticated', 'public.submit_event_report(uuid,text,text,text)', 'EXECUTE')
-    and not has_function_privilege('service_role', 'public.submit_event_report(uuid,text,text,text)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.submit_event_report(uuid,text,text,text)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.submit_event_report(uuid,text,text,text)', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.submit_event_report(uuid,text,text,text)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.list_event_reports()', 'EXECUTE')
     and has_function_privilege('authenticated', 'public.list_event_reports()', 'EXECUTE')
     and not has_function_privilege('service_role', 'public.list_event_reports()', 'EXECUTE')
