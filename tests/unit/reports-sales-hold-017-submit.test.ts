@@ -1,0 +1,95 @@
+import { describe, expect, it, beforeEach } from "vitest";
+
+import { resetRateLimits } from "@/lib/rate-limit/memory";
+
+type Rpc = (name: string, args: Record<string, unknown>) => Promise<{ ok?: boolean; error?: string }>;
+
+async function loadSubmit() {
+  try {
+    return await import("@/lib/reports/submit");
+  } catch {
+    return null;
+  }
+}
+
+describe("017 report submit gate", () => {
+  beforeEach(() => {
+    resetRateLimits();
+  });
+
+  it("refuses a missing or failed Turnstile token and does not insert", async () => {
+    const mod = await loadSubmit();
+    expect(mod, "submit helper").not.toBeNull();
+    const calls: unknown[] = [];
+    const rpc: Rpc = async (_name, args) => {
+      calls.push(args);
+      return { ok: true };
+    };
+    const missing = await mod!.submitEventReport({
+      eventId: "11111111-1111-4111-8111-111111111111",
+      type: "scam",
+      details: "They asked for MoMo outside the app.",
+      contact: null,
+      turnstileToken: null,
+      remoteIp: "203.0.113.8",
+      environment: "local",
+      secret: undefined,
+      rpc,
+    });
+    expect(missing.status).toBe(422);
+    expect(missing.body.error).toBe("turnstile");
+    expect(calls).toHaveLength(0);
+    const failed = await mod!.submitEventReport({
+      eventId: "11111111-1111-4111-8111-111111111111",
+      type: "scam",
+      details: "They asked for MoMo outside the app.",
+      contact: null,
+      turnstileToken: "nope",
+      remoteIp: "203.0.113.8",
+      environment: "local",
+      secret: undefined,
+      rpc,
+    });
+    expect(failed.status).toBe(422);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("returns 429 after a burst and stops inserting", async () => {
+    const mod = await loadSubmit();
+    expect(mod, "submit helper").not.toBeNull();
+    const calls: unknown[] = [];
+    const rpc: Rpc = async (_name, args) => {
+      calls.push(args);
+      return { ok: true };
+    };
+    const eventA = "11111111-1111-4111-8111-111111111111";
+    const eventB = "11111111-1111-4111-8111-111111111112";
+    const base = {
+      type: "didnt_happen",
+      details: "The venue was closed.",
+      contact: null,
+      turnstileToken: "local-turnstile-ok",
+      remoteIp: "203.0.113.9",
+      environment: "local" as const,
+      secret: undefined,
+      rpc,
+      nowMs: Date.UTC(2026, 11, 7, 12, 0, 0),
+    };
+    const statuses: number[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      const result = await mod!.submitEventReport({ ...base, eventId: eventA });
+      statuses.push(result.status);
+    }
+    const fourth = await mod!.submitEventReport({ ...base, eventId: eventA });
+    statuses.push(fourth.status);
+    const other = await mod!.submitEventReport({ ...base, eventId: eventB });
+    const more = await mod!.submitEventReport({ ...base, eventId: eventB });
+    const overIp = await mod!.submitEventReport({ ...base, eventId: eventB });
+    expect(statuses).toEqual([200, 200, 200, 429]);
+    expect(other.status).toBe(200);
+    expect(more.status).toBe(200);
+    expect(overIp.status).toBe(429);
+    expect(calls).toHaveLength(5);
+    expect(fourth.body.error).toBe("rate_limit");
+  });
+});
