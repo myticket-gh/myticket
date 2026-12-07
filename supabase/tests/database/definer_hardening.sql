@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(27);
 
 create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -298,6 +298,53 @@ select ok(
       and p.proname = 'claim_email_outbox'
   ),
   'email outbox claim stays a service_role invoker and does not widen grants'
+);
+
+select ok(
+  case
+    when to_regprocedure('private.claim_refund_details_outbox(text,int,text)') is null then false
+    when to_regprocedure('public.claim_refund_details_outbox(text,int,text)') is null then false
+    when to_regprocedure('private.finish_refund_details_outbox(uuid,boolean,text,text)') is null then false
+    when to_regprocedure('public.finish_refund_details_outbox(uuid,boolean,text,text)') is null then false
+    else (
+      not has_function_privilege('anon', 'private.claim_refund_details_outbox(text,int,text)', 'EXECUTE')
+      and not has_function_privilege('authenticated', 'private.claim_refund_details_outbox(text,int,text)', 'EXECUTE')
+      and has_function_privilege('service_role', 'private.claim_refund_details_outbox(text,int,text)', 'EXECUTE')
+      and not has_function_privilege('anon', 'public.claim_refund_details_outbox(text,int,text)', 'EXECUTE')
+      and not has_function_privilege('authenticated', 'public.claim_refund_details_outbox(text,int,text)', 'EXECUTE')
+      and has_function_privilege('service_role', 'public.claim_refund_details_outbox(text,int,text)', 'EXECUTE')
+      and not has_function_privilege('anon', 'private.finish_refund_details_outbox(uuid,boolean,text,text)', 'EXECUTE')
+      and not has_function_privilege('authenticated', 'private.finish_refund_details_outbox(uuid,boolean,text,text)', 'EXECUTE')
+      and has_function_privilege('service_role', 'private.finish_refund_details_outbox(uuid,boolean,text,text)', 'EXECUTE')
+      and not has_function_privilege('anon', 'public.finish_refund_details_outbox(uuid,boolean,text,text)', 'EXECUTE')
+      and not has_function_privilege('authenticated', 'public.finish_refund_details_outbox(uuid,boolean,text,text)', 'EXECUTE')
+      and has_function_privilege('service_role', 'public.finish_refund_details_outbox(uuid,boolean,text,text)', 'EXECUTE')
+      and (
+        select count(*) = 4
+          and bool_and(
+            case
+              when n.nspname = 'private' and p.proname = 'claim_refund_details_outbox' then p.prosecdef
+              else not p.prosecdef
+            end
+          )
+          and bool_and(
+            exists (
+              select 1 from unnest(coalesce(p.proconfig, '{}'::text[])) cfg
+              where cfg in ('search_path=', 'search_path=""')
+            )
+          )
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where (n.nspname, p.proname) in (
+          ('private', 'claim_refund_details_outbox'),
+          ('public', 'claim_refund_details_outbox'),
+          ('private', 'finish_refund_details_outbox'),
+          ('public', 'finish_refund_details_outbox')
+        )
+      )
+    )
+  end,
+  'refund details outbox claim and finish are service_role only with an empty search_path'
 );
 
 select _rls_test_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1');

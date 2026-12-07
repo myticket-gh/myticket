@@ -71,7 +71,7 @@ export type PaystackBalanceView = {
   balance_pesewas?: number | null;
   held_pesewas?: number | null;
   open_refund_pesewas?: number | null;
-  low?: boolean;
+  low?: boolean | null;
 };
 
 async function loadRpc<T>(fn: string): Promise<T | null> {
