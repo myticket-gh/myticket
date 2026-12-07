@@ -575,9 +575,12 @@ suite(() => {
           left`select public.claim_refund_details_outbox('email', 5, 'owner-aaaa-016a') as result`,
           right`select public.claim_refund_details_outbox('email', 5, 'owner-bbbb-016a') as result`,
         ]);
-        const ids = [a, b]
-          .flatMap((result) => (Array.isArray(result[0]?.result) ? (result[0].result as ClaimRow[]) : []))
-          .map((row) => row.id);
+        const claimed = [a, b].map((result) =>
+          Array.isArray(result[0]?.result) ? (result[0].result as ClaimRow[]) : [],
+        );
+        expect(claimed[0]).toHaveLength(1);
+        expect(claimed[1]).toHaveLength(1);
+        const ids = claimed.flat().map((row) => row.id);
         expect(ids).toHaveLength(2);
         expect(new Set(ids).size).toBe(2);
       } finally {

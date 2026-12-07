@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -184,5 +185,61 @@ describe("016a refund-details sender switch", () => {
     expect(body.text?.body).toBe("notice");
     expect(body.to).toBe("233200000000");
     expect(rpc.calls[1]?.args).toMatchObject({ p_ok: true });
+  });
+
+  it("does not store a 32-hex provider name in the finish error", async () => {
+    const sender = await loadSender();
+    expect(sender).not.toBeNull();
+    if (!sender) return;
+    const token = `a${randomBytes(16).toString("hex").slice(1)}`;
+    vi.stubEnv("REFUND_DETAILS_SEND_ENABLED", "true");
+    vi.stubEnv("RESEND_API_KEY", "re_" + "test_example");
+    vi.stubEnv("RESEND_FROM", "tickets@example.test");
+    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "EAAG" + "testtoken");
+    vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
+
+    const email = client([emailRow]);
+    await sender.deliverRefundDetailsNotices(email, async (input) => {
+      if (String(input).includes("graph.facebook.com")) return new Response("{}", { status: 200 });
+      return new Response(JSON.stringify({ name: token }), { status: 422 });
+    });
+    const emailError = String(email.calls.find((call) => call.fn === "finish_refund_details_outbox")?.args?.p_error ?? "");
+    expect(emailError).toBe("422 resend_error");
+    expect(emailError.includes(token)).toBe(false);
+
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("RESEND_FROM", "");
+    const whatsapp = client([whatsappRow]);
+    await sender.deliverRefundDetailsNotices(whatsapp, async (input) => {
+      if (!String(input).includes("graph.facebook.com")) return new Response("{}", { status: 200 });
+      return new Response(JSON.stringify({ error: { type: token } }), { status: 400 });
+    });
+    const whatsappError = String(whatsapp.calls.find((call) => call.fn === "finish_refund_details_outbox")?.args?.p_error ?? "");
+    expect(whatsappError).toBe("400 graph_error");
+    expect(whatsappError.includes(token)).toBe(false);
+  });
+
+  it("aborts a provider call after 8 seconds and records the exception name only", async () => {
+    const sender = await loadSender();
+    expect(sender).not.toBeNull();
+    if (!sender) return;
+    const token = `b${randomBytes(16).toString("hex").slice(1)}`;
+    vi.stubEnv("REFUND_DETAILS_SEND_ENABLED", "true");
+    vi.stubEnv("RESEND_API_KEY", "re_" + "test_example");
+    vi.stubEnv("RESEND_FROM", "tickets@example.test");
+    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "");
+    vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "");
+    const rpc = client([emailRow]);
+    let signal: AbortSignal | null = null;
+    await sender.deliverRefundDetailsNotices(rpc, async (_input, init) => {
+      signal = init?.signal ?? null;
+      const error = new Error(token);
+      error.name = "TimeoutError";
+      throw error;
+    });
+    expect(signal).toBeInstanceOf(AbortSignal);
+    const recorded = String(rpc.calls[1]?.args?.p_error ?? "");
+    expect(recorded).toBe("send_exception TimeoutError");
+    expect(recorded.includes(token)).toBe(false);
   });
 });
