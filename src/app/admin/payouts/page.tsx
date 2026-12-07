@@ -3,9 +3,13 @@ import Link from "next/link";
 import { formatCedis } from "@/lib/fees/quote";
 import { getPaystackTransferLimits } from "@/lib/payments/paystack-transfer-limits";
 import {
+  loadPaystackBalance,
   loadPayoutSnapshot,
+  loadRefundAttention,
+  type PaystackBalanceView,
   type PayoutFreezeRow,
   type PayoutTransferRow,
+  type RefundAttention,
 } from "@/lib/admin/payout-controls";
 
 export const dynamic = "force-dynamic";
@@ -102,7 +106,7 @@ function FreezeForm({ control, reasonKey }: { control: FreezeControl; reasonKey:
       <input type="hidden" name="action" value={control.action} />
       <input type="hidden" name="organizer_id" value={control.organizerId} />
       {control.eventId ? <input type="hidden" name="event_id" value={control.eventId} /> : null}
-      <label htmlFor={reasonId}>Reason</label>
+      <label htmlFor={reasonId}>{`Reason for ${control.action === "freeze" ? "freezing" : "unfreezing"} ${control.label.replace(/^(Freeze|Unfreeze) /, "")}`}</label>
       <textarea id={reasonId} name="reason" required style={controlStyle} />
       <button type="submit" className={control.action === "freeze" ? "btn btn-secondary" : "btn btn-quiet"}>
         {control.label}
@@ -140,6 +144,8 @@ export default async function AdminPayoutsPage({
 }) {
   const query = await searchParams;
   const snapshot = await loadPayoutSnapshot();
+  const refunds = await loadRefundAttention();
+  const balance = await loadPaystackBalance();
   const limits = getPaystackTransferLimits();
   const transfers = snapshot?.transfers ?? [];
   const freezes = snapshot?.freezes ?? [];
@@ -163,7 +169,15 @@ export default async function AdminPayoutsPage({
                 ? "That freeze is lifted."
                 : query.done === "failed"
                   ? "That payout change did not save."
-                  : null;
+                  : query.done === "link_sent"
+                    ? "A details link is queued. Nothing is emailed until mail is connected."
+                    : query.done === "link_already"
+                      ? "A details link is already waiting for that refund."
+                      : query.done === "details_approved"
+                        ? "Those details are approved. No money was sent."
+                        : query.done === "details_rejected"
+                          ? "Those details were rejected. No money was sent."
+                          : null;
   return (
     <main className="ds-page" style={{ maxWidth: "40rem", width: "100%" }}>
       <p>
@@ -182,6 +196,7 @@ export default async function AdminPayoutsPage({
       <p>
         Today&apos;s transfers: {money(snapshot?.sent_today_pesewas)} of {money(limits.dailyMaxPesowas)}.
       </p>
+      <BalanceBanner view={balance} />
       <section>
         <h2>Waiting</h2>
         <PayoutList rows={rows(transfers, "pending")} empty="Nothing waiting." freezes={freezes} controls={canFreeze} listKey="waiting" />
@@ -222,8 +237,9 @@ export default async function AdminPayoutsPage({
       {canFreeze ? (
         <>
           <OpenFreezes freezes={orphanFreezes(freezes, subjects)} />
+          <RefundDetails refunds={refunds} />
           <form action="/api/admin/payout-release" method="post" style={fieldStyle}>
-            <label htmlFor="release-reason">Reason</label>
+            <label htmlFor="release-reason">Reason for releasing the hold</label>
             <textarea id="release-reason" name="reason" required style={controlStyle} />
             <button type="submit" style={buttonStyle}>
               Release hold
@@ -233,6 +249,127 @@ export default async function AdminPayoutsPage({
       ) : null}
     </main>
   );
+}
+
+function BalanceBanner({ view }: { view: PaystackBalanceView | null }) {
+  if (!view?.ok || !view.state || view.state === "none") return null;
+  const balance = money(view.balance_pesewas);
+  const held = money(view.held_pesewas);
+  const open = money(view.open_refund_pesewas);
+  if (view.state === "failed") {
+    return <p role="status">The Paystack balance check failed today.</p>;
+  }
+  if (view.state === "low") {
+    return (
+      <section role="alert" style={{ background: "var(--note-danger)", color: "var(--danger)", borderRadius: 8, padding: 12 }}>
+        <p style={{ margin: 0 }}>
+          Paystack balance is low. Balance {balance}. Held for organisers {held}. Open refunds {open}.
+        </p>
+      </section>
+    );
+  }
+  if (view.state === "unknown" || view.state === "stale") {
+    return (
+      <p role="status">
+        {view.state === "stale"
+          ? "The Paystack balance check is stale. The last good check is older than 26 hours."
+          : "Paystack balance is unknown."}
+      </p>
+    );
+  }
+  return (
+    <p role="status">
+      Paystack balance is fine. Balance {balance}. Held for organisers {held}. Open refunds {open}.
+    </p>
+  );
+}
+
+function RefundDetails({ refunds }: { refunds: RefundAttention | null }) {
+  const waiting = refunds?.ok ? (refunds.refunds ?? []) : [];
+  const submitted = refunds?.ok ? (refunds.submissions ?? []) : [];
+  if (waiting.length === 0 && submitted.length === 0) return null;
+  return (
+    <section>
+      <h2>Refunds that need a new number</h2>
+      <p>
+        The name entered on the form is compared with the name on the order. Approving records that check. It does not send money.
+      </p>
+      {waiting.map((row, index) => (
+        <article key={`refund-${index}`}>
+          <p>
+            <strong>{row.event_title ?? "Event"}</strong>
+            {" · "}
+            {row.buyer_name ?? "Buyer"}
+            {" · "}
+            {money(row.amount_pesewas)}
+          </p>
+          {row.link === "live" ? (
+            <p>A details link is already waiting.</p>
+          ) : (
+            <form action="/api/admin/refund-details-link" method="post" style={fieldStyle}>
+              <input type="hidden" name="refund_id" value={row.refund_id} />
+              <label htmlFor={`refund-link-reason-${index}`}>
+                {`Reason for sending a details link to ${row.buyer_name ?? "the buyer"}`}
+              </label>
+              <textarea id={`refund-link-reason-${index}`} name="reason" required maxLength={500} style={controlStyle} />
+              <button type="submit" className="btn btn-secondary">
+                Send details link
+              </button>
+            </form>
+          )}
+        </article>
+      ))}
+      {submitted.map((row, index) => (
+        <article key={`submission-${index}`}>
+          <p>
+            {networkLabel(row.network)}
+            {" · "}
+            {row.phone_masked ?? "•••"}
+            {" · "}
+            {money(row.amount_pesewas)}
+          </p>
+          <p>
+            Entered name {row.account_name ?? "—"}. Order name {row.order_name ?? "—"}.{" "}
+            {row.name_matches ? "Name matches the order." : "Name does not match the order."}
+          </p>
+          <DecisionForm index={index} submissionId={row.submission_id} decision="approve" label="Approve" />
+          <DecisionForm index={index} submissionId={row.submission_id} decision="reject" label="Reject" />
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function DecisionForm({
+  index,
+  submissionId,
+  decision,
+  label,
+}: {
+  index: number;
+  submissionId: string;
+  decision: "approve" | "reject";
+  label: string;
+}) {
+  const field = `refund-${decision}-reason-${index}`;
+  return (
+    <form action="/api/admin/refund-details-decision" method="post" style={fieldStyle}>
+      <input type="hidden" name="submission_id" value={submissionId} />
+      <input type="hidden" name="decision" value={decision} />
+      <label htmlFor={field}>{`Reason to ${label.toLowerCase()} these refund details`}</label>
+      <textarea id={field} name="reason" required maxLength={500} style={controlStyle} />
+      <button type="submit" className={decision === "approve" ? "btn btn-primary" : "btn btn-secondary"}>
+        {label}
+      </button>
+    </form>
+  );
+}
+
+function networkLabel(code: string | null): string {
+  if (code === "mtn") return "MTN";
+  if (code === "telecel") return "Telecel";
+  if (code === "at") return "AT";
+  return "Network";
 }
 
 function OpenFreezes({ freezes }: { freezes: PayoutFreezeRow[] }) {

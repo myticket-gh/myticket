@@ -67,6 +67,14 @@ describe("sanitizeUrlForAnalytics", () => {
     expect(isSecretTicketPath("/c/mt_secretvalue")).toBe(true);
     expect(isSecretTicketPath("/pass/abcdEFGHijklMNOP")).toBe(true);
     expect(isSecretTicketPath("/e/example-listening")).toBe(false);
+    expect(sanitizeUrlForAnalytics("https://myticket.gh/refund-details/abc")).toBe(
+      "https://myticket.gh/refund-details/[redacted]",
+    );
+    expect(sanitizeUrlForAnalytics("/refund-details/0123456789abcdef0123456789abcdef")).toBe(
+      "/refund-details/[redacted]",
+    );
+    expect(isSecretTicketPath("/refund-details/abc")).toBe(true);
+    expect(isSecretTicketPath("/refunds")).toBe(false);
   });
 
   it("redacts reference, ref, and pass, and ticket values anywhere in the URL", () => {

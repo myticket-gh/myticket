@@ -115,8 +115,8 @@ export async function settleRefund(input: {
 
 type PostReleaseStop = "opened" | "continue" | "blocked" | "retry";
 
-// The live Paystack balance is not known here, so the call passes null.
-// The database then uses the ticket price and the GH¢2,000 room only.
+// The stored daily balance is not passed here (D-192, proposed). A figure older
+// than a day could push part of a refund into needs_attention. Null keeps today's rule.
 async function openPostReleaseRefund(input: { reference: string; amountPesewas?: number }): Promise<PostReleaseStop> {
   if (isLocalPreview()) return "continue";
   const supabase = createServiceClient();

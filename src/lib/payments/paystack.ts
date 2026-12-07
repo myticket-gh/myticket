@@ -337,6 +337,40 @@ export async function refundTestCharge(
   };
 }
 
+export type PaystackBalance = { ok: true; balancePesewas: number } | { ok: false };
+
+/** Reads the GHS balance in pesewas. A missing row or a bad response is unknown, never zero. */
+export async function fetchPaystackBalance(
+  secret: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<PaystackBalance> {
+  const key = assertPaystackTestSecret(secret);
+  let response: Response;
+  try {
+    response = await fetchImpl("https://api.paystack.co/balance", {
+      headers: { Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    return { ok: false };
+  }
+  if (!response.ok) return { ok: false };
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    return { ok: false };
+  }
+  const data = body && typeof body === "object" && "data" in body ? (body as { data?: unknown }).data : null;
+  const rows = Array.isArray(data) ? data : [];
+  const ghs = rows.find(
+    (row) => row && typeof row === "object" && (row as { currency?: unknown }).currency === "GHS",
+  ) as { balance?: unknown } | undefined;
+  const balance = ghs?.balance;
+  if (typeof balance !== "number" || !Number.isInteger(balance) || balance < 0) return { ok: false };
+  return { ok: true, balancePesewas: balance };
+}
+
 export function networkToProvider(network: string): "mtn" | "atl" | "vod" | null {
   if (network === "mtn") return "mtn";
   if (network === "telecel") return "vod";

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { verifyAndMark } from "@/lib/checkout/server";
 import { retryFailedRefunds } from "@/lib/payments/refund-retry";
+import { fetchPaystackBalance } from "@/lib/payments/paystack";
 import { isPayoutReleaseEnabled } from "@/lib/payments/paystack-transfer-limits";
 import { sendScheduledPayouts, settleStuckTransfers } from "@/lib/payments/send-transfers";
 import { bearerMatches } from "@/lib/security/bearer";
@@ -11,6 +12,54 @@ import { deliverTicketEmail } from "@/lib/tickets/mail";
 import { queueDayOfNudges } from "@/lib/tickets/nudge";
 import { deliverWhatsappOutbox } from "@/lib/whatsapp/deliver";
 import { queueHoldWarnings } from "@/lib/whatsapp/hold";
+
+type RpcClient = {
+  rpc: (
+    fn: string,
+    args?: Record<string, unknown>,
+  ) => PromiseLike<{ data?: unknown; error?: { message?: string } | null }>;
+};
+
+/** Once a day, from the cron path. A lost claim waits for the next minute. */
+async function runDailyPaystackBalanceCheck(supabase: RpcClient) {
+  try {
+    const claim = await supabase.rpc("claim_daily_paystack_balance");
+    const data = claim.data;
+    const claimed =
+      Boolean(data) &&
+      typeof data === "object" &&
+      !Array.isArray(data) &&
+      (data as { claimed?: unknown }).claimed === true;
+    if (!claimed) return;
+    const attemptId =
+      data && typeof data === "object" && !Array.isArray(data)
+        ? (data as { attempt_id?: unknown }).attempt_id
+        : null;
+    let ok = false;
+    let balance: number | null = null;
+    try {
+      const secret = process.env.PAYSTACK_SECRET_KEY;
+      if (secret) {
+        const result = await fetchPaystackBalance(secret);
+        if (result.ok) {
+          ok = true;
+          balance = result.balancePesewas;
+        }
+      }
+    } catch {
+      ok = false;
+      balance = null;
+    }
+    await supabase.rpc("finish_daily_paystack_balance", {
+      p_ok: ok,
+      p_balance_pesewas: balance,
+      p_error: ok ? null : "unknown",
+      p_attempt: typeof attemptId === "string" ? attemptId : null,
+    });
+  } catch {
+    /* The next minute claims again if this one did not finish. */
+  }
+}
 
 export async function POST(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -59,6 +108,7 @@ export async function POST(request: Request) {
       await sendScheduledPayouts();
       await settleStuckTransfers();
     }
+    await runDailyPaystackBalanceCheck(supabase);
   } catch (err) {
     const message = err instanceof Error ? err.message : "sweep_failed";
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
