@@ -24,6 +24,7 @@ export type PayoutFreezeRow = {
   event_id: string | null;
   organizer: string | null;
   event_title: string | null;
+  source?: string | null;
 };
 
 export type PayoutSnapshot = {

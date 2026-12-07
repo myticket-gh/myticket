@@ -66,6 +66,11 @@ function eventFrozen(freezes: PayoutFreezeRow[], eventId: string): boolean {
   return freezes.some((freeze) => freeze.event_id === eventId);
 }
 
+function systemPause(freezes: PayoutFreezeRow[], eventId: string | null | undefined): boolean {
+  if (!eventId) return false;
+  return freezes.some((freeze) => freeze.event_id === eventId && freeze.source === "system");
+}
+
 function controlsFor(row: PayoutSubject, freezes: PayoutFreezeRow[]): FreezeControl[] {
   if (!row.organizer_id) return [];
   const name = row.organizer ?? "Organiser";
@@ -126,6 +131,9 @@ function RowControls({
 }) {
   return (
     <>
+      {systemPause(freezes, row.event_id) ? (
+        <p style={{ overflowWrap: "anywhere", margin: "8px 0" }}>Paused automatically: daily report limit reached</p>
+      ) : null}
       {controlsFor(row, freezes).map((control) => (
         <FreezeForm
           key={`${control.action}-${control.eventId ?? "organiser"}`}
@@ -161,9 +169,15 @@ export default async function AdminPayoutsPage({
         ? "Payout tools need a signed-in owner session."
         : query.done === "forbidden"
           ? "Only the owner can change payout holds."
-          : query.done === "reason_required"
+            : query.done === "reason_required"
             ? "A written reason is required."
-            : query.done === "frozen"
+            : query.done === "mfa_required"
+              ? "Use your authenticator app, then try again."
+              : query.done === "name_required"
+                ? "Your display name has to be filled in before you record this check."
+                : query.done === "name_checked"
+                  ? "The name check is recorded. No money was sent."
+                  : query.done === "frozen"
               ? "Payouts are frozen."
               : query.done === "unfrozen"
                 ? "That freeze is lifted."
@@ -190,7 +204,7 @@ export default async function AdminPayoutsPage({
         Waiting, scheduled, held for review, paid, and flagged payouts. Release hold does not take a new recipient.
       </p>
       {notice ? (
-        <p role="status">{notice}</p>
+        <p id="admin-payout-notice" role="status">{notice}</p>
       ) : null}
       {snapshot?.ok === false ? <p role="alert">Only the owner can see payouts after the authenticator step.</p> : null}
       <p>
@@ -237,6 +251,17 @@ export default async function AdminPayoutsPage({
       {canFreeze ? (
         <>
           <OpenFreezes freezes={orphanFreezes(freezes, subjects)} />
+          <NameCheckForm
+            describedBy={
+              query.done === "reason_required" ||
+              query.done === "mfa_required" ||
+              query.done === "forbidden" ||
+              query.done === "name_required"
+                ? "admin-payout-notice"
+                : undefined
+            }
+            organisers={organisersForNameCheck(subjects, freezes)}
+          />
           <RefundDetails refunds={refunds} />
           <form action="/api/admin/payout-release" method="post" style={fieldStyle}>
             <label htmlFor="release-reason">Reason for releasing the hold</label>
@@ -372,6 +397,97 @@ function networkLabel(code: string | null): string {
   return "Network";
 }
 
+function organisersForNameCheck(
+  subjects: PayoutSubject[],
+  freezes: PayoutFreezeRow[],
+): { id: string; name: string }[] {
+  const seen = new Map<string, string>();
+  for (const row of subjects) {
+    if (!row.organizer_id || seen.has(row.organizer_id)) continue;
+    seen.set(row.organizer_id, row.organizer?.trim() || "Organiser");
+  }
+  for (const freeze of freezes) {
+    if (!freeze.organizer_id || seen.has(freeze.organizer_id)) continue;
+    seen.set(freeze.organizer_id, freeze.organizer?.trim() || "Organiser");
+  }
+  return [...seen.entries()].map(([id, name]) => ({ id, name }));
+}
+
+function NameCheckForm({
+  describedBy,
+  organisers,
+}: {
+  describedBy?: string;
+  organisers: { id: string; name: string }[];
+}) {
+  if (organisers.length === 0) {
+    return (
+      <section>
+        <h2>Ghana Card name check</h2>
+        <p>No organiser is listed here yet.</p>
+      </section>
+    );
+  }
+  return (
+    <section>
+      <h2>Ghana Card name check</h2>
+      <p className="muted">
+        Records who checked the organiser name. It does not store a card photo.
+      </p>
+      <form action="/api/admin/name-check" method="post" style={fieldStyle}>
+        <label htmlFor="name-check-organiser">Organiser for the Ghana Card name check</label>
+        <select
+          id="name-check-organiser"
+          name="organiser_index"
+          required
+          aria-describedby={describedBy}
+          style={controlStyle}
+        >
+          {organisers.map((organiser, index) => (
+            <option key={organiser.id} value={String(index)}>
+              {organiser.name}
+            </option>
+          ))}
+        </select>
+        {organisers.map((organiser, index) => (
+          <input key={organiser.id} type="hidden" name={`organiser_${index}`} value={organiser.id} />
+        ))}
+        <fieldset style={{ border: 0, margin: 0, padding: 0, minWidth: 0, width: "100%" }}>
+          <legend>Does the name match?</legend>
+          <label htmlFor="name-check-matches">The name matches</label>
+          <input
+            id="name-check-matches"
+            type="radio"
+            name="name_matches"
+            value="yes"
+            required
+            style={{ minHeight: 44, minWidth: 44 }}
+          />
+          <label htmlFor="name-check-differs">The name does not match</label>
+          <input
+            id="name-check-differs"
+            type="radio"
+            name="name_matches"
+            value="no"
+            style={{ minHeight: 44, minWidth: 44 }}
+          />
+        </fieldset>
+        <label htmlFor="name-check-reason">Reason for recording the name check</label>
+        <textarea
+          id="name-check-reason"
+          name="reason"
+          required
+          aria-describedby={describedBy}
+          style={controlStyle}
+        />
+        <button type="submit" style={buttonStyle}>
+          Record the name check
+        </button>
+      </form>
+    </section>
+  );
+}
+
 function OpenFreezes({ freezes }: { freezes: PayoutFreezeRow[] }) {
   if (freezes.length === 0) return null;
   return (
@@ -395,6 +511,11 @@ function OpenFreezes({ freezes }: { freezes: PayoutFreezeRow[] }) {
           return (
             <li key={`${freeze.organizer ?? "freeze"}-${freeze.event_title ?? "organiser"}-${index}`}>
               {freeze.event_id ? freeze.event_title ?? "Event" : freeze.organizer ?? "Organiser"}
+              {freeze.source === "system" ? (
+                <p style={{ overflowWrap: "anywhere", margin: "8px 0" }}>
+                  Paused automatically: daily report limit reached
+                </p>
+              ) : null}
               <FreezeForm control={control} reasonKey={`open-${index}`} />
             </li>
           );

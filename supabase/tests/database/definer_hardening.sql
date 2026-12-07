@@ -1,5 +1,5 @@
 begin;
-select plan(31);
+select plan(33);
 
 create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -463,6 +463,40 @@ select ok(
       )
     ),
   '017 report and sales-hold functions keep an empty search_path and the intended grants'
+);
+
+select ok(
+  to_regprocedure('public.record_organizer_name_check(uuid,boolean,text)') is not null
+    and to_regprocedure('private.pause_event_payout_for_daily_reports(uuid,uuid)') is not null
+    and not has_function_privilege('anon', 'public.record_organizer_name_check(uuid,boolean,text)', 'EXECUTE')
+    and has_function_privilege('authenticated', 'public.record_organizer_name_check(uuid,boolean,text)', 'EXECUTE')
+    and not has_function_privilege('service_role', 'public.record_organizer_name_check(uuid,boolean,text)', 'EXECUTE')
+    and not has_function_privilege('anon', 'private.pause_event_payout_for_daily_reports(uuid,uuid)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'private.pause_event_payout_for_daily_reports(uuid,uuid)', 'EXECUTE')
+    and not has_function_privilege('service_role', 'private.pause_event_payout_for_daily_reports(uuid,uuid)', 'EXECUTE')
+    and (
+      select count(*) = 2
+        and bool_and(p.prosecdef)
+        and bool_and(
+          exists (
+            select 1 from unnest(coalesce(p.proconfig, '{}'::text[])) cfg
+            where cfg in ('search_path=', 'search_path=""')
+          )
+        )
+      from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+      where (n.nspname, p.proname) in (
+        ('public', 'record_organizer_name_check'),
+        ('private', 'pause_event_payout_for_daily_reports')
+      )
+    ),
+  '018 pause and name-check functions keep an empty search_path and the intended grants'
+);
+
+select ok(
+  has_function_privilege('authenticated', 'public.admin_payout_snapshot()', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.admin_payout_snapshot()', 'EXECUTE'),
+  '018 authenticated can execute admin_payout_snapshot and anon cannot'
 );
 
 select _rls_test_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1');
