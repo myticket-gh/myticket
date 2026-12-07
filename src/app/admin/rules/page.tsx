@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { loadPayoutSnapshot } from "@/lib/admin/payout-controls";
+import { loadLimitAutoRule, loadPayoutSnapshot } from "@/lib/admin/payout-controls";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +42,7 @@ export default async function AdminRulesPage({
 }) {
   const query = await searchParams;
   const snapshot = await loadPayoutSnapshot();
+  const rule = await loadLimitAutoRule();
   const message = notice(query.done);
   return (
     <main className="ds-page" style={{ maxWidth: "40rem", width: "100%" }}>
@@ -62,7 +63,7 @@ export default async function AdminRulesPage({
         <h2>Payout release</h2>
         <form action="/api/admin/payout-rules" method="post" style={fieldStyle}>
           <input type="hidden" name="action" value="release_on" />
-          <label htmlFor="release-on-reason">Reason</label>
+          <label htmlFor="release-on-reason">Reason for turning payout release on</label>
           <textarea id="release-on-reason" name="reason" required style={controlStyle} />
           <button type="submit" style={buttonStyle}>
             Turn payout release on
@@ -70,7 +71,7 @@ export default async function AdminRulesPage({
         </form>
         <form action="/api/admin/payout-rules" method="post" style={fieldStyle}>
           <input type="hidden" name="action" value="release_off" />
-          <label htmlFor="release-off-reason">Reason</label>
+          <label htmlFor="release-off-reason">Reason for turning payout release off</label>
           <textarea id="release-off-reason" name="reason" required style={controlStyle} />
           <button type="submit" style={buttonStyle}>
             Turn payout release off
@@ -81,7 +82,7 @@ export default async function AdminRulesPage({
         <h2>Pause all payouts</h2>
         <form action="/api/admin/payout-rules" method="post" style={fieldStyle}>
           <input type="hidden" name="action" value="pause" />
-          <label htmlFor="pause-reason">Reason</label>
+          <label htmlFor="pause-reason">Reason for pausing all payouts</label>
           <textarea id="pause-reason" name="reason" required style={controlStyle} />
           <button type="submit" style={buttonStyle}>
             Pause all payouts
@@ -89,10 +90,33 @@ export default async function AdminRulesPage({
         </form>
         <form action="/api/admin/payout-rules" method="post" style={fieldStyle}>
           <input type="hidden" name="action" value="unpause" />
-          <label htmlFor="unpause-reason">Reason</label>
+          <label htmlFor="unpause-reason">Reason for resuming payouts</label>
           <textarea id="unpause-reason" name="reason" required style={controlStyle} />
           <button type="submit" style={buttonStyle}>
             Resume payouts
+          </button>
+        </form>
+      </section>
+      <section>
+        <h2>Automatic limit approval</h2>
+        <p className="muted">
+          This stays off until you turn it on. It can approve a request up to GH¢10,000 when every check passes. It does not decline a request, and it does not send money.
+        </p>
+        <p>Automatic limit approval is {rule.enabled ? "on" : "off"}.</p>
+        <form action="/api/admin/payout-rules" method="post" style={fieldStyle}>
+          <input type="hidden" name="action" value="limit_auto_on" />
+          <label htmlFor="limit-auto-on-reason">Reason for turning automatic limit approval on</label>
+          <textarea id="limit-auto-on-reason" name="reason" required style={controlStyle} />
+          <button type="submit" style={buttonStyle}>
+            Turn automatic limit approval on
+          </button>
+        </form>
+        <form action="/api/admin/payout-rules" method="post" style={fieldStyle}>
+          <input type="hidden" name="action" value="limit_auto_off" />
+          <label htmlFor="limit-auto-off-reason">Reason for turning automatic limit approval off</label>
+          <textarea id="limit-auto-off-reason" name="reason" required style={controlStyle} />
+          <button type="submit" style={buttonStyle}>
+            Turn automatic limit approval off
           </button>
         </form>
       </section>

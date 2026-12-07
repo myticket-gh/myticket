@@ -87,6 +87,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
   }
 
+  let sweepError: string | null = null;
   try {
     await sweepExpiredOutboxLeases((fn) => supabase.rpc(fn));
     await supabase.rpc("expire_checkout_holds");
@@ -116,8 +117,22 @@ export async function POST(request: Request) {
       /* A sender failure must not fail the minute or hide the heartbeat. */
     }
   } catch (err) {
-    const message = err instanceof Error ? err.message : "sweep_failed";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    sweepError = err instanceof Error ? err.message : "sweep_failed";
+  }
+
+  try {
+    await supabase.rpc("auto_approve_limit_requests", { p_limit: 5 });
+  } catch {
+    /* A limit-rule failure must not fail the minute or hide the heartbeat. */
+  }
+  try {
+    await supabase.rpc("queue_limit_auto_daily_summary");
+  } catch {
+    /* The daily summary waits for the next minute. */
+  }
+
+  if (sweepError) {
+    return NextResponse.json({ ok: false, error: sweepError }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true, heartbeatId: data.id });

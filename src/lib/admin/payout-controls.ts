@@ -90,6 +90,21 @@ export function loadPaystackBalance(): Promise<PaystackBalanceView | null> {
   return loadRpc<PaystackBalanceView>("admin_paystack_balance_view");
 }
 
+export type LimitAutoRule = {
+  ok: boolean;
+  enabled: boolean;
+  error?: string;
+};
+
+export async function loadLimitAutoRule(): Promise<LimitAutoRule> {
+  if (isLocalPreview()) return { ok: false, enabled: false };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("limit_auto_rule_view");
+  if (error || !data || typeof data !== "object") return { ok: false, enabled: false };
+  const row = data as { ok?: boolean; enabled?: boolean };
+  return { ok: row.ok === true, enabled: row.ok === true && row.enabled === true };
+}
+
 export async function loadPayoutSnapshot(): Promise<PayoutSnapshot | null> {
   if (isLocalPreview()) return null;
   const supabase = await createClient();

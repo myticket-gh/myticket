@@ -27,7 +27,11 @@ export async function POST(request: Request) {
           ? supabase.rpc("set_payout_release_enabled", { p_enabled: true, p_reason: reason })
           : action === "release_off"
             ? supabase.rpc("set_payout_release_enabled", { p_enabled: false, p_reason: reason })
-            : null;
+            : action === "limit_auto_on"
+              ? supabase.rpc("set_limit_auto_approve_enabled", { p_enabled: true, p_reason: reason })
+              : action === "limit_auto_off"
+                ? supabase.rpc("set_limit_auto_approve_enabled", { p_enabled: false, p_reason: reason })
+                : null;
   if (!call) redirect("/admin/rules?done=failed");
   const { data, error } = await call;
   const result = data && typeof data === "object" ? (data as { ok?: boolean; error?: string }) : null;
