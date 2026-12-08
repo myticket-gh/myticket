@@ -24,7 +24,6 @@ export function EventCard({ event, layout }: { event: HomeEvent; layout: Layout 
         ) : (
           <span className="hm-poster-fallback" />
         )}
-        <span className="hm-example-badge">{event.exampleLabel}</span>
       </span>
       <span className="hm-card-body">
         <span className="hm-when">{layout === "list" ? event.timeLabel : event.whenLabel}</span>

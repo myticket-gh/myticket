@@ -203,16 +203,6 @@ body:has(.hm-root) {
   margin-bottom: 16px;
 }
 
-.hm-strip {
-  width: min(100%, calc(var(--hm-content) + 2 * var(--hm-gutter)));
-  margin-inline: auto;
-  padding: 6px max(var(--hm-gutter), env(safe-area-inset-right)) 0 max(var(--hm-gutter), env(safe-area-inset-left));
-  text-align: right;
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--hm-text-2);
-}
-
 .hm-nav-wrap {
   position: sticky;
   top: 0;
@@ -705,19 +695,6 @@ body:has(.hm-root) {
   display: block;
 }
 
-.hm-example-badge {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: var(--hm-btn);
-  color: var(--hm-btn-text);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
 .hm-card-body {
   display: flex;
   flex-direction: column;
@@ -1132,12 +1109,6 @@ body:has(.hm-root) {
   color: var(--hm-text);
 }
 
-.hm-sheet-note {
-  margin-top: 16px;
-  font-size: 13px;
-  color: var(--hm-text-2);
-}
-
 @media (min-width: 430px) {
   .hm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .hm-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -1267,7 +1238,6 @@ body:has(.hm-root) {
   .hm-hero-copy .hm-btn { min-height: 44px; padding: 0 16px; font-size: 16px; }
   .hm-hero-h { font-size: 28px; }
   .hm-nav-wrap { padding-top: 4px; }
-  .hm-strip { padding-top: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

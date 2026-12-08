@@ -71,7 +71,6 @@ async function expectHomeLayout(page: Page, size: Size) {
       logoWeight: logoStyle.fontWeight,
       logoFamily: logoStyle.fontFamily,
       underline: cityStyle.textDecorationColor,
-      stripAlign: getComputedStyle(document.querySelector(".hm-strip")!).textAlign,
       searchFill: getComputedStyle(document.querySelector(".hm-search-open")!).backgroundColor,
     };
   });
@@ -81,7 +80,6 @@ async function expectHomeLayout(page: Page, size: Size) {
   expect(Number(type?.headingWeight), size.label).toBe(600);
   expect(Number(type?.logoWeight), size.label).toBeGreaterThanOrEqual(600);
   expect(type?.logoFamily, size.label).toContain("Inter Home");
-  expect(type?.stripAlign, size.label).toBe("right");
   expect(type?.underline, size.label).not.toBe("rgb(17, 17, 17)");
   expect(type?.searchFill, size.label).not.toBe("rgba(0, 0, 0, 0)");
   await expect(page.locator(".hm-nav-sell"), size.label).toBeVisible();
@@ -151,7 +149,10 @@ test.describe("homepage", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    await expect(page.getByText("Example events. Not real.")).toBeVisible();
+    await expect(page.getByText("Example events. Not real.")).toHaveCount(0);
+    await expect(page.locator(".hm-strip")).toHaveCount(0);
+    const first = await page.evaluate(() => document.querySelector(".hm-root")?.firstElementChild?.tagName);
+    expect(first).toBe("HEADER");
     await expect(page.getByText("Prices include all fees.").first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Featured" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "This weekend" })).toBeVisible();
@@ -174,9 +175,9 @@ test.describe("homepage", () => {
     const cards = page.locator(".hm-card");
     const cardCount = await cards.count();
     expect(cardCount).toBeGreaterThan(0);
-    for (let index = 0; index < cardCount; index += 1) {
-      await expect(cards.nth(index).getByText("Example", { exact: true })).toBeAttached();
-    }
+    await expect(page.locator(".hm-example-badge")).toHaveCount(0);
+    await expect(page.getByText("Example", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Example events", { exact: true })).toHaveCount(0);
     const hrefs = await page.locator(".hm-root a[href]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")));
     for (const href of hrefs) expect(href ?? "", href ?? "").toMatch(allowedHref);
     await page.goto("/e/example-highlife");
@@ -266,6 +267,7 @@ test.describe("homepage", () => {
     ]) {
       await page.setViewportSize(size);
       await page.goto("/");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await page.evaluate(() => {
         const title = document.querySelector(".hm-title");
         if (title) {

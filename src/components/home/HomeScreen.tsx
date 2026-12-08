@@ -81,7 +81,6 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
 
   return (
     <div className="hm-root">
-      <p className="hm-strip">Example events. Not real.</p>
       <SiteHeader
         signedIn={signedIn}
         query={query}
@@ -254,7 +253,6 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
             }}
           />
         </form>
-        <p className="hm-sheet-note">Example events</p>
         <div className="hm-sheet-nav">
           {(query.trim() ? suggestions.filter((event) => matchesTitle(event, query)) : suggestions).map((event) => (
             <button

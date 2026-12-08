@@ -76,7 +76,6 @@ export type HomeEvent = {
   timeLabel: string;
   dayLabel: string;
   dayKey: string;
-  exampleLabel: "Example";
   href: string | null;
 };
 
@@ -547,7 +546,6 @@ function toEvent(seed: Seed, starts: Date): HomeEvent {
     timeLabel,
     dayLabel,
     dayKey: dayKey(starts),
-    exampleLabel: "Example",
     href: seed.href ?? null,
   };
 }

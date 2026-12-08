@@ -43,7 +43,6 @@ function event(partial: Partial<HomeEvent> & Pick<HomeEvent, "id" | "startsAt">)
     whenLabel: partial.whenLabel ?? "Fri 11 Dec · 7:00 PM",
     timeLabel: partial.timeLabel ?? "7:00 PM",
     dayLabel: partial.dayLabel ?? "Fri 11 Dec",
-    exampleLabel: "Example",
     href: partial.href ?? null,
     dayKey: partial.dayKey ?? "2026-12-12",
     startsAt: partial.startsAt,
@@ -52,13 +51,12 @@ function event(partial: Partial<HomeEvent> & Pick<HomeEvent, "id" | "startsAt">)
 }
 
 describe("example loader", () => {
-  it("returns a labelled future set with at most three featured events", () => {
+  it("returns a future set with at most three featured events", () => {
     const events = loadExampleEvents(WEDNESDAY);
     expect(events.length).toBeGreaterThan(0);
     expect(events.filter((item) => item.featured).length).toBeLessThanOrEqual(3);
     expect(events.filter((item) => item.featured).length).toBeGreaterThan(0);
     for (const item of events) {
-      expect(item.exampleLabel).toBe("Example");
       expect(new Date(item.startsAt).getTime()).toBeGreaterThan(WEDNESDAY.getTime());
       expect(item.priceLabel === "Free" || item.priceLabel.includes("\u00a0")).toBe(true);
     }
@@ -159,7 +157,7 @@ describe("event card worst cases", () => {
       }),
     );
     expect(longHtml).toContain(longTitle);
-    expect(longHtml).toContain("Example");
+    expect(longHtml).not.toContain("hm-example-badge");
     expect(longHtml).toContain("From GH¢\u00a012,500.00");
     expect(longHtml).not.toContain("<a ");
     expect(longHtml).toContain("hm-poster-fallback");
@@ -207,6 +205,9 @@ describe("event card worst cases", () => {
     }
     expect(html).toContain('href="/organizer"');
     expect(html).toContain('href="/find"');
-    expect(html).toContain("Example events. Not real.");
+    expect(html).not.toContain("Example events. Not real.");
+    expect(html).not.toContain("hm-strip");
+    expect(html).not.toContain("hm-example-badge");
+    expect(html).not.toContain(">Example<");
   });
 });
