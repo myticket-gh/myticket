@@ -1,0 +1,111 @@
+.mt-consent {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  z-index: 30;
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 16px;
+  border: 1px solid #e3e3e3;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #111111;
+  font-family: -apple-system, BlinkMacSystemFont, "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.mt-consent p { margin: 0 0 12px; }
+
+.mt-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mt-consent-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #111111;
+  background: #ffffff;
+  color: #111111;
+  font: 600 16px/1.2 -apple-system, BlinkMacSystemFont, "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  cursor: pointer;
+}
+
+.mt-consent-allow {
+  background: #111111;
+  color: #ffffff;
+}
+
+.mt-consent-btn:focus-visible {
+  outline: 3px solid #111111;
+  outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mt-consent {
+    background: #292929;
+    color: #ffffff;
+    border-color: #333333;
+  }
+
+  :root:not([data-theme="light"]) .mt-consent-btn {
+    border-color: #ffffff;
+    background: #292929;
+    color: #ffffff;
+  }
+
+  :root:not([data-theme="light"]) .mt-consent-allow {
+    background: #ffffff;
+    color: #111111;
+  }
+
+  :root:not([data-theme="light"]) .mt-consent-btn:focus-visible {
+    outline-color: #ffffff;
+  }
+}
+
+:root[data-theme="dark"] .mt-consent {
+  background: #292929;
+  color: #ffffff;
+  border-color: #333333;
+}
+
+:root[data-theme="dark"] .mt-consent-btn {
+  border-color: #ffffff;
+  background: #292929;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .mt-consent-allow {
+  background: #ffffff;
+  color: #111111;
+}
+
+:root[data-theme="dark"] .mt-consent-btn:focus-visible {
+  outline-color: #ffffff;
+}
+
+:root[data-theme="light"] .mt-consent {
+  background: #ffffff;
+  color: #111111;
+  border-color: #e3e3e3;
+}
+
+:root[data-theme="light"] .mt-consent-btn {
+  border-color: #111111;
+  background: #ffffff;
+  color: #111111;
+}
+
+:root[data-theme="light"] .mt-consent-allow {
+  background: #111111;
+  color: #ffffff;
+}
