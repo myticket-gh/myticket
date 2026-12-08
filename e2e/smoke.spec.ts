@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test.describe("foundations smoke", () => {
   test("home page", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "My Ticket" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What's on in Accra" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
   });
 

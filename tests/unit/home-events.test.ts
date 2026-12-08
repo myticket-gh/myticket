@@ -1,0 +1,203 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { EventCard } from "@/components/home/EventCard";
+import { HomeScreen } from "@/components/home/HomeScreen";
+import {
+  buildHome,
+  eventCountLabel,
+  eventMatches,
+  loadExampleEvents,
+  priceBand,
+  type HomeEvent,
+  type HomeFilters,
+} from "@/lib/events/home";
+
+const WEDNESDAY = new Date("2026-12-09T12:00:00.000Z");
+
+function filters(partial: Partial<HomeFilters> = {}): HomeFilters {
+  return {
+    city: "Accra",
+    when: { kind: "any" },
+    category: "any",
+    price: "any",
+    query: "",
+    ...partial,
+  };
+}
+
+function event(partial: Partial<HomeEvent> & Pick<HomeEvent, "id" | "startsAt">): HomeEvent {
+  return {
+    title: partial.title ?? "Sample",
+    venue: partial.venue ?? "Example Hall",
+    city: partial.city ?? "Accra",
+    category: partial.category ?? "music",
+    pricePesewas: partial.pricePesewas ?? 25000,
+    priceLabel: partial.priceLabel ?? "GH¢\u00a0250.00",
+    fromPrice: partial.fromPrice ?? false,
+    poster: partial.poster === undefined ? "/home/posters/p01.jpg" : partial.poster,
+    posterWidth: 800,
+    posterHeight: 800,
+    featured: partial.featured ?? false,
+    whenLabel: partial.whenLabel ?? "Fri 11 Dec · 7:00 PM",
+    timeLabel: partial.timeLabel ?? "7:00 PM",
+    dayLabel: partial.dayLabel ?? "Fri 11 Dec",
+    exampleLabel: "Example",
+    href: partial.href ?? null,
+    dayKey: partial.dayKey ?? "2026-12-12",
+    startsAt: partial.startsAt,
+    id: partial.id,
+  };
+}
+
+describe("example loader", () => {
+  it("returns a labelled future set with at most three featured events", () => {
+    const events = loadExampleEvents(WEDNESDAY);
+    expect(events.length).toBeGreaterThan(0);
+    expect(events.filter((item) => item.featured).length).toBeLessThanOrEqual(3);
+    expect(events.filter((item) => item.featured).length).toBeGreaterThan(0);
+    for (const item of events) {
+      expect(item.exampleLabel).toBe("Example");
+      expect(new Date(item.startsAt).getTime()).toBeGreaterThan(WEDNESDAY.getTime());
+      expect(item.priceLabel === "Free" || item.priceLabel.includes("\u00a0")).toBe(true);
+    }
+  });
+
+  it("links only the two example event pages that exist", () => {
+    const events = loadExampleEvents(WEDNESDAY);
+    const linked = events.filter((item) => item.href);
+    expect(linked.map((item) => item.href).sort()).toEqual(["/e/example-highlife", "/e/example-listening"]);
+  });
+
+  it("drops events whose start has passed", () => {
+    const events = loadExampleEvents(new Date("2028-01-01T00:00:00.000Z"));
+    expect(events.find((item) => item.href === "/e/example-highlife")).toBeUndefined();
+  });
+});
+
+describe("home groups and filters", () => {
+  it("derives weekend, coming up, and counts from the dates", () => {
+    const home = buildHome(WEDNESDAY);
+    expect(home.featured.length).toBeGreaterThan(0);
+    expect(home.featured.length).toBeLessThanOrEqual(3);
+    expect(home.weekend.length).toBeGreaterThan(0);
+    expect(home.comingUp.length).toBeGreaterThan(0);
+    const listed = [...home.weekend, ...home.comingUp.flatMap((day) => day.events)];
+    expect(listed.some((item) => item.featured)).toBe(false);
+    const accra = home.cityCounts.find((city) => city.city === "Accra");
+    expect(accra?.count).toBe(home.events.filter((item) => item.city === "Accra").length);
+    const music = home.categoryCounts.find((category) => category.id === "music");
+    expect(music?.count).toBe(
+      home.events.filter((item) => item.city === "Accra" && item.category === "music").length,
+    );
+    expect(home.cityCounts.find((city) => city.city === "Kumasi")?.count).toBe(0);
+  });
+
+  it("filters by when, category, and price", () => {
+    const home = buildHome(WEDNESDAY);
+    const sample = home.weekend[0];
+    expect(sample).toBeTruthy();
+    expect(eventMatches(sample, filters({ when: { kind: "weekend" } }), WEDNESDAY)).toBe(true);
+    expect(eventMatches(sample, filters({ category: "sport" }), WEDNESDAY)).toBe(sample.category === "sport");
+    expect(priceBand(0)).toBe("free");
+    expect(priceBand(5000)).toBe("under-100");
+    expect(priceBand(25000)).toBe("100-to-500");
+    expect(priceBand(1_250_000)).toBe("over-500");
+    expect(eventMatches(sample, filters({ price: "free" }), WEDNESDAY)).toBe(sample.pricePesewas === 0);
+    const priced = event({ id: "p", startsAt: "2026-12-12T12:00:00.000Z", pricePesewas: 1_250_000 });
+    expect(eventMatches(priced, filters({ price: "over-500" }), WEDNESDAY)).toBe(true);
+    expect(eventMatches(priced, filters({ query: "no-such-title" }), WEDNESDAY)).toBe(false);
+    expect(eventCountLabel(0)).toBe("0 events");
+    expect(eventCountLabel(1)).toBe("1 event");
+    expect(eventCountLabel(2)).toBe("2 events");
+  });
+
+  it("treats a city with no events as empty and offers one action", () => {
+    const home = buildHome(WEDNESDAY);
+    const kumasi = home.events.filter((item) => item.city === "Kumasi");
+    expect(kumasi).toEqual([]);
+    const listed = [...home.weekend, ...home.comingUp.flatMap((day) => day.events)].filter(
+      (item) => eventMatches(item, filters({ city: "Kumasi" }), WEDNESDAY),
+    );
+    expect(listed).toEqual([]);
+    const html = renderToStaticMarkup(
+      createElement(HomeScreen, {
+        home: { ...home, city: "Kumasi", featured: [], weekend: [], comingUp: [], events: [] },
+        signedIn: false,
+      }),
+    );
+    expect(html).toContain("Show Accra events");
+    expect(html).toContain("No example events in Kumasi");
+  });
+});
+
+describe("event card worst cases", () => {
+  it("renders a long title, a one-word title, a missing poster, and a large price", () => {
+    const longTitle = "Accra Food and Wine Festival weekend with twelve chefs and a live highlife band tonight";
+    expect(longTitle.length).toBeGreaterThanOrEqual(80);
+    const longHtml = renderToStaticMarkup(
+      createElement(EventCard, {
+        event: event({
+          id: "long",
+          startsAt: "2026-12-12T12:00:00.000Z",
+          title: longTitle,
+          pricePesewas: 1_250_000,
+          priceLabel: "From GH¢\u00a012,500.00",
+          poster: null,
+        }),
+        layout: "grid",
+      }),
+    );
+    expect(longHtml).toContain(longTitle);
+    expect(longHtml).toContain("Example");
+    expect(longHtml).toContain("From GH¢\u00a012,500.00");
+    expect(longHtml).not.toContain("<a ");
+    expect(longHtml).toContain("hm-poster-fallback");
+
+    const shortHtml = renderToStaticMarkup(
+      createElement(EventCard, {
+        event: event({ id: "jo", startsAt: "2026-12-12T12:00:00.000Z", title: "Jo", href: "/e/example-listening" }),
+        layout: "grid",
+      }),
+    );
+    expect(shortHtml).toContain(">Jo<");
+    expect(shortHtml).toContain('href="/e/example-listening"');
+  });
+
+  it("renders zero featured as hero content only and three featured in a row", () => {
+    const none = buildHome(WEDNESDAY);
+    const empty = { ...none, featured: [] };
+    const html = renderToStaticMarkup(createElement(HomeScreen, { home: empty, signedIn: false }));
+    expect(html).not.toContain("hm-featured");
+    expect(html).toMatch(/What(?:&#x27;|')s on in/);
+
+    const three = none.events.filter((item) => item.featured).slice(0, 3);
+    expect(three.length).toBe(3);
+    const withThree = renderToStaticMarkup(
+      createElement(HomeScreen, { home: { ...none, featured: three }, signedIn: false }),
+    );
+    expect(withThree.match(/hm-featured-card/g)?.length).toBe(3);
+  });
+
+  it("shows Your ticket when signed in and Sign in when signed out", () => {
+    const home = buildHome(WEDNESDAY);
+    const out = renderToStaticMarkup(createElement(HomeScreen, { home, signedIn: false }));
+    expect(out).toContain("Sign in");
+    expect(out).toContain('href="/auth/sign-in"');
+    expect(out).not.toContain("Your ticket");
+    const inn = renderToStaticMarkup(createElement(HomeScreen, { home, signedIn: true }));
+    expect(inn).toContain("Your ticket");
+    expect(inn).not.toContain('href="/auth/sign-in"');
+  });
+
+  it("does not link to pages that do not exist", () => {
+    const html = renderToStaticMarkup(createElement(HomeScreen, { home: buildHome(WEDNESDAY), signedIn: false }));
+    for (const path of ["/help", "/explore", "/about", "/terms", "/privacy", "/cookies", "/report"]) {
+      expect(html).not.toContain(`href="${path}"`);
+    }
+    expect(html).toContain('href="/organizer"');
+    expect(html).toContain('href="/find"');
+    expect(html).toContain("Example events. Not real.");
+  });
+});
