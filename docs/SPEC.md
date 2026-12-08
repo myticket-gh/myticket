@@ -464,7 +464,7 @@ Rules:
 - **No Paystack reserve or rolling hold** on the account (D-168). This is separate from My Ticket's internal **`refund_reserve` ledger** (D-160).
 - **API Transfers** with **transfer confirmation off** need no per-transfer OTP when the **transfer approval URL** is on (D-157, D-168).
 - **Transfers work in test mode in cedis** (sandbox simulation, D-168).
-- Transfers cost **GH¢1** (MoMo) or **GH¢8** (bank), paid by My Ticket (D-146). Minimum **GH¢10**. Default batching limits: **GH¢50,000** per transfer, **GH¢250,000** per hour, **GH¢500,000** per day — **unverified, pending Paystack (D-168)**; loaded from env (`PAYSTACK_TRANSFER_MAX_PESOWAS`, `PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS`, `PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS`), not hardcoded in application logic.
+- Transfers cost **GH¢1** (MoMo) or **GH¢8** (bank), paid by My Ticket (D-146). Minimum **GH¢10**. Default batching limits: **GH¢50,000** per transfer, **GH¢250,000** per hour, **GH¢500,000** per day — **unverified, pending Paystack (D-168)**; loaded from env (`MYTICKET_PAYSTACK_TRANSFER_MAX_PESOWAS`, `MYTICKET_PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS`, `MYTICKET_PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS`), not hardcoded in application logic.
 - Paystack does **not** refund its **1.95%** processing fee.
 
 | Topic | Rule |
@@ -641,7 +641,7 @@ With only a web page, two phones that are both offline **cannot tell each other*
 
 The third mobile-money network is named **AT Money** everywhere buyers and organisers pick a network or see it named (D-143). Never "AirtelTigo". Footer payment-logo badges may still show the brand mark "AT", like "VISA".
 
-**My Ticket's own Meta app and WhatsApp Business Account** (test number now; production number, display name, and business verification later). **Never shared with SokoChat.** Secret names only: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_TEST_ALLOWLIST`.
+**My Ticket's own Meta app and WhatsApp Business Account** (test number now; production number, display name, and business verification later). **Never shared with SokoChat.** The Meta app id is `2324112311765572` (D-197). Secret names only: `MYTICKET_WHATSAPP_ACCESS_TOKEN`, `MYTICKET_WHATSAPP_APP_SECRET`, `MYTICKET_WHATSAPP_PHONE_NUMBER_ID`, `MYTICKET_WHATSAPP_VERIFY_TOKEN`, `MYTICKET_WHATSAPP_TEST_ALLOWLIST`. Outside local, a money or messaging route answers `config_missing` when its required `MYTICKET_*` secret is missing. There is no fallback to `PAYSTACK_*`, `WHATSAPP_*`, or `META_*`.
 
 | Message | When | Notes |
 |---|---|---|

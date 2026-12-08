@@ -18,6 +18,19 @@ jobs:
           ! git grep -nE 'sk_live_|sb_secret_' -- ':!*.md' ':!package-lock.json' ':!.github/workflows/ci.yml' || \
             (echo "Likely secret pattern found" && exit 1)
 
+  env-names:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail on old Paystack, WhatsApp, and Meta env reads
+        run: |
+          ! git grep -nE 'process\.env\.(PAYSTACK_|WHATSAPP_|META_)|process\.env\[['\''"](PAYSTACK_|WHATSAPP_|META_)|env\.(PAYSTACK_|WHATSAPP_|META_)|readPesowasEnv\(['\''"](PAYSTACK_|WHATSAPP_|META_)' -- src cloudflare tests wrangler.jsonc playwright.config.ts open-next.config.ts || \
+            (echo "Old Paystack, WhatsApp, or Meta env read found" && exit 1)
+      - name: Fail on old Paystack, WhatsApp, and Meta names in env examples
+        run: |
+          ! git grep -nE '^(PAYSTACK_|WHATSAPP_|META_)' -- .env.example .dev.vars.example || \
+            (echo "Old Paystack, WhatsApp, or Meta env name in an example file" && exit 1)
+
   lint:
     runs-on: ubuntu-latest
     steps:

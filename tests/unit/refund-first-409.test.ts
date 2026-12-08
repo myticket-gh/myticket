@@ -47,7 +47,7 @@ function refundBodies(status: number) {
 describe("the first refund call", () => {
   it("reads a failed duplicate on the webhook refund and does not mark it sent", async () => {
     vi.stubEnv("ENVIRONMENT", "production");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
     const stable = "rf-row-1";
@@ -105,7 +105,7 @@ describe("the first refund call", () => {
   it("does not invent a Paystack refund when the checkout server has no rf- reference", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     vi.stubEnv("NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY", "pk_test_unit");
     const held = await placeHold({
       eventId: "e-highlife",
@@ -141,7 +141,7 @@ describe("the first refund call", () => {
   it("sends the same rf- reference on the first call that a later retry sends", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     const bodies = refundBodies(500);
     await settleRefund({
       reference: "mt_stable_retry",

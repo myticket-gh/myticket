@@ -96,9 +96,9 @@ describe("Paystack test transfers", () => {
   });
 
   it("splits a payout above the env per-transfer cap and stops at the hourly cap", () => {
-    vi.stubEnv("PAYSTACK_TRANSFER_MAX_PESOWAS", "5000000");
-    vi.stubEnv("PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", "6000000");
-    vi.stubEnv("PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", "50000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_MAX_PESOWAS", "5000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", "6000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", "50000000");
     expect(
       planTransferChunks({ amountPesewas: 12_000_000, sentThisHourPesewas: 0, sentTodayPesewas: 0 }),
     ).toEqual({ now: [5_000_000, 1_000_000], remainder: 6_000_000 });
@@ -139,9 +139,9 @@ describe("Paystack test transfers", () => {
 
   it("releases a claimed transfer when the cap has no room", async () => {
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
-    vi.stubEnv("PAYSTACK_TRANSFER_MAX_PESOWAS", "5000000");
-    vi.stubEnv("PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", "6000000");
-    vi.stubEnv("PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", "50000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_MAX_PESOWAS", "5000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", "6000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", "50000000");
     const prepare = vi.fn(async () => undefined);
     const fetchImpl = vi.fn();
     const result = await sendScheduledPayouts({
@@ -167,9 +167,9 @@ describe("Paystack test transfers", () => {
 
   it("does not send a later chunk when another sender already claimed it", async () => {
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
-    vi.stubEnv("PAYSTACK_TRANSFER_MAX_PESOWAS", "5000000");
-    vi.stubEnv("PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", "25000000");
-    vi.stubEnv("PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", "50000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_MAX_PESOWAS", "5000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", "25000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", "50000000");
     const posts: string[] = [];
     let claimed = false;
     const claimChunk = async () => {
@@ -198,9 +198,9 @@ describe("Paystack test transfers", () => {
 
   it("stores the remainder for the next window", async () => {
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
-    vi.stubEnv("PAYSTACK_TRANSFER_MAX_PESOWAS", "5000000");
-    vi.stubEnv("PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", "6000000");
-    vi.stubEnv("PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", "50000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_MAX_PESOWAS", "5000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", "6000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", "50000000");
     const prepare = vi.fn(async () => undefined);
     await sendScheduledPayouts({
       claim: async () => [
@@ -228,7 +228,7 @@ describe("Paystack test transfers", () => {
 
   it("settles a stuck sending transfer from Paystack without sending it again", async () => {
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     const apply = vi.fn(async () => undefined);
     const sent = vi.fn();
     const result = await settleStuckTransfers({
@@ -244,7 +244,7 @@ describe("Paystack test transfers", () => {
 
   it("leaves a stuck transfer pending when Paystack still has not decided", async () => {
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     const apply = vi.fn(async () => undefined);
     const result = await settleStuckTransfers({
       list: async () => [{ reference: "po-wait", amountPesewas: 40_000 }],
@@ -257,7 +257,7 @@ describe("Paystack test transfers", () => {
 
   it("counts a pending verify as one stuck failure and does not send or apply it", async () => {
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     const noteFailure = vi.fn(async () => undefined);
     const apply = vi.fn(async () => undefined);
     const send = vi.fn(async () => undefined);
@@ -277,7 +277,7 @@ describe("Paystack test transfers", () => {
 
   it("counts an unrecognised verify status as one stuck failure and does not send or apply it", async () => {
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     const noteFailure = vi.fn(async () => undefined);
     const apply = vi.fn(async () => undefined);
     const send = vi.fn(async () => undefined);
@@ -297,7 +297,7 @@ describe("Paystack test transfers", () => {
 
   it("does not send again when Paystack cannot verify a stuck transfer", async () => {
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     const noteFailure = vi.fn(async () => undefined);
     const send = vi.fn();
     const apply = vi.fn(async () => undefined);

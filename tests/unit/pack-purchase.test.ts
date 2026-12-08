@@ -29,7 +29,7 @@ describe("pack purchase", () => {
 
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     const labelled = await startPackPurchase({
       eventId: "e-highlife",
       size: 50,
@@ -44,7 +44,7 @@ describe("pack purchase", () => {
     expect(labelled.label).toMatch(/test/i);
     expect(packTickets("e-highlife")).toBe(0);
 
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
     const bodies: { url: string; amount?: number }[] = [];
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
       const payload = init?.body ? (JSON.parse(String(init.body)) as { amount?: number }) : {};

@@ -1,3 +1,5 @@
+import { ConfigMissingError, readWhatsappSender } from "@/lib/env/myticket";
+
 type RpcClient = {
   rpc: (
     fn: string,
@@ -24,7 +26,9 @@ function emailReady(): boolean {
 }
 
 function whatsappReady(): boolean {
-  return Boolean(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
+  const read = readWhatsappSender();
+  if (read.state === "missing") throw new ConfigMissingError();
+  return read.state === "set";
 }
 
 function safeName(value: unknown, fallback: string): string {
@@ -120,8 +124,9 @@ async function deliverChannel(
           "resend_error",
         );
       } else {
-        const token = process.env.WHATSAPP_ACCESS_TOKEN ?? "";
-        const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID ?? "";
+        const sender = readWhatsappSender();
+        const token = sender.state === "set" ? sender.token : "";
+        const phoneId = sender.state === "set" ? sender.phoneNumberId : "";
         const digits = to.replace(/\D/g, "");
         if (!digits) {
           result = { ok: false, error: "malformed_payload" };

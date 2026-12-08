@@ -67,7 +67,7 @@ describe("transfer webhook route", () => {
         { status: 200, headers: { "content-type": "application/json" } },
       );
     });
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     const body = JSON.stringify({
       event: "transfer.success",
       data: { id: 91, reference: "po-route-1", status: "success", amount: 40000 },
@@ -97,7 +97,7 @@ describe("transfer webhook route", () => {
         { status: 200, headers: { "content-type": "application/json" } },
       );
     });
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     const body = JSON.stringify({
       event: "transfer.failed",
       data: { id: 92, reference: "po-retry", status: "failed", amount: 40000 },
@@ -124,7 +124,7 @@ describe("transfer webhook route", () => {
         { status: 200, headers: { "content-type": "application/json" } },
       ),
     );
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     const body = JSON.stringify({
       event: "transfer.success",
       data: { id: 93, reference: "po-amt", status: "success", amount: 1 },
@@ -152,7 +152,7 @@ describe("transfer webhook route", () => {
         { status: 200, headers: { "content-type": "application/json" } },
       ),
     );
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     const body = JSON.stringify({
       event: "transfer.success",
       data: { id: 94, reference: "po-otp", status: "otp", amount: 40_000 },
@@ -172,7 +172,7 @@ describe("transfer webhook route", () => {
 
 describe("transfer approval route", () => {
   it("approves Paystack's nested body and alerts on an unparseable body", async () => {
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     const body = JSON.stringify({
       event: "transferrequest.approval-required",
       data: { reference: "po-route-1", amount: 40000, recipient: { recipient_code: "RCP_test_momo" } },
@@ -206,7 +206,7 @@ describe("transfer approval route", () => {
   });
 
   it("sends the owner one email when an approval does not match", async () => {
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     const body = JSON.stringify({
       data: { reference: "po-mismatch", amount: 40_000, recipient: { recipient_code: "RCP_test_momo" } },
     });

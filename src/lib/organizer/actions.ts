@@ -5,6 +5,7 @@ import { cedisToPesewas } from "@/lib/checkout/phone";
 import { isLocalPreview, memoryStore, type MemoryEvent } from "@/lib/checkout/memory";
 import { PACK_FACE_PESEWAS, quotePack } from "@/lib/checkout/packs";
 import { recordLocalPackTest, startPackPurchase } from "@/lib/checkout/server";
+import { ConfigMissingError, readPaystackSecret } from "@/lib/env/myticket";
 import { createTestRecipient } from "@/lib/payments/paystack";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
@@ -38,6 +39,7 @@ const NOTICES: Record<string, string> = {
   "pack-pending": "Paystack test payment started. The tickets are added when Paystack confirms it.",
   "pack-mismatch": "The amount did not match, so the tickets were not added. The payment is being refunded.",
   paystack_missing: "Buying a pack needs the Paystack test key. Nothing was saved.",
+  config_missing: "Payments are not configured yet. Nothing was saved.",
 };
 
 export const FREE_PACKS = [50, 100, 150, 250].map((size) => {
@@ -295,7 +297,10 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
       idempotencyKey: String(form.get("idempotencyKey") ?? ""),
       callbackUrl: await packCallback(eventId),
     });
-    if (!started.ok) go(`/organizer/events/${eventId}`, started.error === "paystack_missing" ? "paystack_missing" : "needs_fix");
+    if (!started.ok) {
+      if (started.error === "config_missing") throw new ConfigMissingError();
+      go(`/organizer/events/${eventId}`, started.error === "paystack_missing" ? "paystack_missing" : "needs_fix");
+    }
     if (started.mode === "local-stub") {
       recordLocalPackTest(started.reference);
       go(`/organizer/events/${eventId}`, "pack");
@@ -408,7 +413,10 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
       email: user.user.email ?? undefined,
       callbackUrl: await packCallback(eventId),
     });
-    if (!started.ok) go(`/organizer/events/${eventId}`, started.error === "paystack_missing" ? "paystack_missing" : "needs_fix");
+    if (!started.ok) {
+      if (started.error === "config_missing") throw new ConfigMissingError();
+      go(`/organizer/events/${eventId}`, started.error === "paystack_missing" ? "paystack_missing" : "needs_fix");
+    }
     if ("authorizationUrl" in started && started.authorizationUrl) redirect(started.authorizationUrl);
     go(`/organizer/events/${eventId}`, "pack-pending");
   }
@@ -428,7 +436,9 @@ async function saveRemoteRecipient(organizerId: string, displayName: string, for
   const accountNumber = String(form.get("accountNumber") ?? "").replace(/\s/g, "");
   const mismatch = accountName.toLowerCase() !== displayName.trim().toLowerCase();
   const service = createServiceClient();
-  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const paystack = readPaystackSecret();
+  if (!mismatch && paystack.state === "missing") throw new ConfigMissingError();
+  const secret = paystack.state === "set" ? paystack.value : undefined;
   let status: "pending" | "verified" | "needs_fix" = mismatch ? "needs_fix" : "pending";
   let code: string | null = null;
   if (!mismatch && secret && service) {

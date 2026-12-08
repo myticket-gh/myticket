@@ -58,7 +58,7 @@ describe("review fixes", () => {
   it("does not send Paystack when a mismatched local charge has no rf- reference", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
     const store = memoryStore();
     const held = await store.createHold("e-highlife", "t-100", 1, "review-hold-key-0001");
     expect(held.ok).toBe(true);

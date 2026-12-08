@@ -22,26 +22,26 @@ afterEach(() => {
 describe("whatsapp sender allowlist", () => {
   it("rejects every sender outside local dev when the allowlist is empty", () => {
     vi.stubEnv("ENVIRONMENT", "production");
-    vi.stubEnv("WHATSAPP_TEST_ALLOWLIST", "");
-    vi.stubEnv("WHATSAPP_ACCEPT_ALL_SENDERS", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_TEST_ALLOWLIST", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_ACCEPT_ALL_SENDERS", "");
     expect(whatsappSenderAllowed("233244000000")).toBe(false);
   });
 
   it("accepts a listed sender, and every sender only when the explicit switch is on", () => {
     vi.stubEnv("ENVIRONMENT", "production");
-    vi.stubEnv("WHATSAPP_ACCEPT_ALL_SENDERS", "");
-    vi.stubEnv("WHATSAPP_TEST_ALLOWLIST", "233244000000");
+    vi.stubEnv("MYTICKET_WHATSAPP_ACCEPT_ALL_SENDERS", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_TEST_ALLOWLIST", "233244000000");
     expect(whatsappSenderAllowed("233244000000")).toBe(true);
     expect(whatsappSenderAllowed("233200000000")).toBe(false);
-    vi.stubEnv("WHATSAPP_TEST_ALLOWLIST", "");
-    vi.stubEnv("WHATSAPP_ACCEPT_ALL_SENDERS", "true");
+    vi.stubEnv("MYTICKET_WHATSAPP_TEST_ALLOWLIST", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_ACCEPT_ALL_SENDERS", "true");
     expect(whatsappSenderAllowed("233200000000")).toBe(true);
   });
 
   it("accepts senders in local dev when the allowlist is empty", () => {
     vi.stubEnv("ENVIRONMENT", "local");
-    vi.stubEnv("WHATSAPP_TEST_ALLOWLIST", "");
-    vi.stubEnv("WHATSAPP_ACCEPT_ALL_SENDERS", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_TEST_ALLOWLIST", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_ACCEPT_ALL_SENDERS", "");
     expect(whatsappSenderAllowed("233244000000")).toBe(true);
   });
 });
@@ -49,7 +49,7 @@ describe("whatsapp sender allowlist", () => {
 describe("the word PAID", () => {
   it("does not mark an order paid in production just because the Paystack secret is missing", async () => {
     vi.stubEnv("ENVIRONMENT", "production");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     expect(paidWordAllowed()).toBe(false);
     const session: WaSession = {
@@ -75,7 +75,7 @@ describe("the word PAID", () => {
 
   it("still allows the local test word when local dev has no Paystack secret", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     expect(paidWordAllowed()).toBe(true);
     const event = memoryStore().getEvent("example-highlife");

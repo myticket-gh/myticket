@@ -15,7 +15,7 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
   },
   webServer: {
-    command: `env -u SUPABASE_SERVICE_ROLE_KEY -u PAYSTACK_SECRET_KEY npx next start -p ${PORT}`,
+    command: `env -u SUPABASE_SERVICE_ROLE_KEY -u MYTICKET_PAYSTACK_SECRET_KEY npx next start -p ${PORT}`,
     url: `http://127.0.0.1:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
@@ -23,7 +23,7 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "e2e-anon-key",
       SUPABASE_SERVICE_ROLE_KEY: "",
-      PAYSTACK_SECRET_KEY: "",
+      MYTICKET_PAYSTACK_SECRET_KEY: "",
       TURNSTILE_SITE_KEY: PASS_SITE,
       TURNSTILE_SECRET_KEY: PASS_SECRET,
       ENVIRONMENT: "local",

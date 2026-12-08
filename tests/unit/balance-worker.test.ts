@@ -44,7 +44,7 @@ describe("daily Paystack balance check", () => {
   it("runs from the minute worker when payout release is off, and only after a daily claim", async () => {
     vi.stubEnv("CRON_SECRET", "test-secret");
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
     const fetchImpl = vi.fn(async () =>
       new Response(JSON.stringify({ data: [{ currency: "GHS", balance: 250_000 }] }), {
         status: 200,
@@ -72,7 +72,7 @@ describe("daily Paystack balance check", () => {
   it("records unknown and does not call Paystack when the claim is not won", async () => {
     vi.stubEnv("CRON_SECRET", "test-secret");
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
     claim.claimed = false;
     const fetchImpl = vi.fn(async () => new Response("no", { status: 500 }));
     vi.stubGlobal("fetch", fetchImpl);
@@ -86,7 +86,7 @@ describe("daily Paystack balance check", () => {
   it("records an unknown balance by finishing the same claim attempt", async () => {
     vi.stubEnv("CRON_SECRET", "test-secret");
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
     claim.claimed = true;
     claim.attemptId = "11111111-1111-4111-8111-111111111111";
     const fetchImpl = vi.fn(async () => new Response("no", { status: 500 }));

@@ -1,3 +1,4 @@
+import { requirePaystackSecret } from "@/lib/env/myticket";
 import { initiateTestTransfer, verifyTransfer } from "@/lib/payments/paystack";
 import { getPaystackTransferLimits, isPayoutReleaseEnabled } from "@/lib/payments/paystack-transfer-limits";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -78,7 +79,7 @@ function gateAllowsSend(gate: ReleaseGate | null): boolean {
 
 async function sendOnce(deps: SendDeps = {}): Promise<{ sent: number }> {
   if (!isPayoutReleaseEnabled()) return { sent: 0 };
-  const secret = deps.secret ?? process.env.PAYSTACK_SECRET_KEY;
+  const secret = deps.secret ?? requirePaystackSecret();
   if (!secret) return { sent: 0 };
   // An injected claim is the unit seam used by chunk tests. Production reads the gate once, before the claim.
   // A row the claim already returned is posted. A second read would leave it 'sending' with nothing sent.
@@ -158,7 +159,7 @@ export function sendScheduledPayouts(deps: SendDeps = {}): Promise<{ sent: numbe
 /** Re-check transfers left in 'sending'. Verifies with Paystack and does not send a second Transfer. */
 export async function settleStuckTransfers(deps: StuckDeps = {}): Promise<{ settled: number }> {
   if (!isPayoutReleaseEnabled()) return { settled: 0 };
-  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const secret = deps.verify ? undefined : requirePaystackSecret();
   if (!secret && !deps.verify) return { settled: 0 };
   const rows = deps.list ? await deps.list() : await listStuckFromDatabase();
   let settled = 0;

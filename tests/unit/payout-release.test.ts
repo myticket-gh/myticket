@@ -74,9 +74,10 @@ async function postWorker() {
 
 describe("payout release flag and transfer webhooks", () => {
   it("does not run release or post a transfer when the flag is off", async () => {
+    vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "");
     vi.stubEnv("CRON_SECRET", "test-secret");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     const res = await POST(
       new Request("http://localhost/api/internal/minute-worker", {
         method: "POST",
@@ -88,9 +89,10 @@ describe("payout release flag and transfer webhooks", () => {
   });
 
   it("runs release when the flag is on", async () => {
+    vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
     vi.stubEnv("CRON_SECRET", "test-secret");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     const res = await POST(
       new Request("http://localhost/api/internal/minute-worker", {
         method: "POST",
@@ -102,9 +104,10 @@ describe("payout release flag and transfer webhooks", () => {
   });
 
   it("asks the release job to queue the daily owner transfer email", async () => {
+    vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
     vi.stubEnv("CRON_SECRET", "test-secret");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     expect((await postWorker()).status).toBe(200);
     const queued = rpcCalls.filter((fn) => fn === "queue_daily_transfer_email");
     const mailed = outboxInserts.filter(

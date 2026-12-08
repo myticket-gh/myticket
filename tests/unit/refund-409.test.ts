@@ -29,7 +29,7 @@ describe("an already-used refund reference", () => {
     expect(result).toMatchObject({ outcome: "provider_failed", providerStatus: "failed" });
 
     vi.stubEnv("ENVIRONMENT", "local");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     recordRefundFailure("mt_409_once", 2500, "event_cancelled", Date.now(), "rf-already-used");
     const bodies: Record<string, unknown>[] = [];

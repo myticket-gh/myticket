@@ -82,7 +82,8 @@ export async function POST(request: Request, context: { params: Promise<{ action
         remoteIp: ip,
         callbackOrigin: new URL(request.url).origin,
       });
-      return NextResponse.json(result, { status: result.ok ? 200 : 422 });
+      const status = result.ok ? 200 : result.error === "config_missing" ? 503 : 422;
+      return NextResponse.json(result, { status });
     }
     if (action === "simulate") {
       const result = await simulateLocalPayment(text(body.reference));

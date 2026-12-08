@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { verifyAndMark } from "@/lib/checkout/server";
+import { isConfigMissing, readPaystackSecret } from "@/lib/env/myticket";
 import { retryFailedRefunds } from "@/lib/payments/refund-retry";
 import { fetchPaystackBalance } from "@/lib/payments/paystack";
 import { isPayoutReleaseEnabled } from "@/lib/payments/paystack-transfer-limits";
@@ -22,7 +23,7 @@ type RpcClient = {
 };
 
 /** Once a day, from the cron path. A lost claim waits for the next minute. */
-async function runDailyPaystackBalanceCheck(supabase: RpcClient) {
+async function runDailyPaystackBalanceCheck(supabase: RpcClient, secret: string | undefined) {
   try {
     const claim = await supabase.rpc("claim_daily_paystack_balance");
     const data = claim.data;
@@ -39,7 +40,6 @@ async function runDailyPaystackBalanceCheck(supabase: RpcClient) {
     let ok = false;
     let balance: number | null = null;
     try {
-      const secret = process.env.PAYSTACK_SECRET_KEY;
       if (secret) {
         const result = await fetchPaystackBalance(secret);
         if (result.ok) {
@@ -63,17 +63,27 @@ async function runDailyPaystackBalanceCheck(supabase: RpcClient) {
 }
 
 export async function POST(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!bearerMatches(request.headers.get("authorization"), secret)) {
+  const cronSecret = process.env.CRON_SECRET;
+  if (!bearerMatches(request.headers.get("authorization"), cronSecret)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
+  const paystack = readPaystackSecret();
+  const paystackSecret = paystack.state === "set" ? paystack.value : undefined;
+  const configMissing = () => NextResponse.json({ error: "config_missing" }, { status: 503 });
+
   const supabase = createServiceClient();
   if (!supabase) {
-    await queueHoldWarnings();
-    await queueDayOfNudges();
-    await deliverTicketEmail();
-    await deliverWhatsappOutbox();
+    try {
+      await queueHoldWarnings();
+      await queueDayOfNudges();
+      await deliverTicketEmail();
+      await deliverWhatsappOutbox();
+    } catch (error) {
+      if (isConfigMissing(error)) return configMissing();
+      throw error;
+    }
+    if (paystack.state === "missing") return configMissing();
     return NextResponse.json({ ok: true, heartbeatId: "dry-run-no-db" });
   }
 
@@ -95,11 +105,11 @@ export async function POST(request: Request) {
     const refs = Array.isArray(pending.data) ? pending.data : [];
     for (const row of refs) {
       const reference = typeof row === "string" ? row : row && typeof row === "object" && "reference" in row ? String(row.reference) : "";
-      if (!reference || !process.env.PAYSTACK_SECRET_KEY) continue;
+      if (!reference || !paystackSecret) continue;
       await verifyAndMark(reference);
     }
     await supabase.rpc("close_expired_date_change_windows");
-    await retryFailedRefunds();
+    if (paystackSecret) await retryFailedRefunds();
     await queueHoldWarnings();
     await queueDayOfNudges();
     await deliverTicketEmail();
@@ -107,16 +117,20 @@ export async function POST(request: Request) {
     if (isPayoutReleaseEnabled()) {
       await supabase.rpc("release_due_payouts");
       await supabase.rpc("queue_daily_transfer_email");
-      await sendScheduledPayouts();
-      await settleStuckTransfers();
+      if (paystackSecret) {
+        await sendScheduledPayouts();
+        await settleStuckTransfers();
+      }
     }
-    await runDailyPaystackBalanceCheck(supabase);
+    if (paystackSecret) await runDailyPaystackBalanceCheck(supabase, paystackSecret);
     try {
       await deliverRefundDetailsNotices(supabase);
-    } catch {
+    } catch (error) {
+      if (isConfigMissing(error)) throw error;
       /* A sender failure must not fail the minute or hide the heartbeat. */
     }
   } catch (err) {
+    if (isConfigMissing(err)) return configMissing();
     sweepError = err instanceof Error ? err.message : "sweep_failed";
   }
 
@@ -131,6 +145,7 @@ export async function POST(request: Request) {
     /* The daily summary waits for the next minute. */
   }
 
+  if (paystack.state === "missing") return configMissing();
   if (sweepError) {
     return NextResponse.json({ ok: false, error: sweepError }, { status: 500 });
   }

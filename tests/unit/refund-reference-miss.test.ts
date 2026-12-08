@@ -40,7 +40,7 @@ function captureRefunds(status = 409) {
 
 function production() {
   vi.stubEnv("ENVIRONMENT", "production");
-  vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+  vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
 }
@@ -48,7 +48,7 @@ function production() {
 function localPreview() {
   vi.stubEnv("ENVIRONMENT", "local");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-  vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+  vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
 }
 
 function notedResults() {

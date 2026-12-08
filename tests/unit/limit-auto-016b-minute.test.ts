@@ -99,6 +99,7 @@ describe("016b minute hook", () => {
   });
 
   it("runs the rule when payout release is off, and an error still returns the heartbeat", async () => {
+    vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("CRON_SECRET", "test-secret");
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "false");
     const res = await POST(authorized());

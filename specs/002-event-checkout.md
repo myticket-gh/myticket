@@ -141,7 +141,7 @@ Set these in `.env.local` or the Cloudflare dashboard. Do not put the values in 
 
 | Name | Why |
 |---|---|
-| `PAYSTACK_SECRET_KEY` | Paystack **test** secret. Live keys are refused. |
+| `MYTICKET_PAYSTACK_SECRET_KEY` | Paystack **test** secret. Live keys are refused. |
 | `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` | Paystack **test** public key for the card popup. |
 | `TURNSTILE_SECRET_KEY` | Server check for the bot widget. |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | The widget on checkout and free claim. |

@@ -1,3 +1,5 @@
+import { readPesowasEnv } from "@/lib/env/myticket";
+
 /** D-146 / D-168: Paystack transfer batching limits (unverified defaults; override via env). */
 export type PaystackTransferLimits = {
   maxPesowas: number;
@@ -11,21 +13,14 @@ const UNVERIFIED_DEFAULTS: PaystackTransferLimits = {
   dailyMaxPesowas: 50_000_000,
 };
 
-function readPesowasEnv(name: string): number | undefined {
-  const raw = process.env[name]?.trim();
-  if (!raw) return undefined;
-  const value = Number.parseInt(raw, 10);
-  return Number.isFinite(value) && value > 0 ? value : undefined;
-}
-
 export function getPaystackTransferLimits(): PaystackTransferLimits {
   return {
-    maxPesowas: readPesowasEnv("PAYSTACK_TRANSFER_MAX_PESOWAS") ?? UNVERIFIED_DEFAULTS.maxPesowas,
+    maxPesowas: readPesowasEnv("MYTICKET_PAYSTACK_TRANSFER_MAX_PESOWAS") ?? UNVERIFIED_DEFAULTS.maxPesowas,
     hourlyMaxPesowas:
-      readPesowasEnv("PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS") ??
+      readPesowasEnv("MYTICKET_PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS") ??
       UNVERIFIED_DEFAULTS.hourlyMaxPesowas,
     dailyMaxPesowas:
-      readPesowasEnv("PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS") ?? UNVERIFIED_DEFAULTS.dailyMaxPesowas,
+      readPesowasEnv("MYTICKET_PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS") ?? UNVERIFIED_DEFAULTS.dailyMaxPesowas,
   };
 }
 

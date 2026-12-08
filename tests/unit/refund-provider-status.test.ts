@@ -96,7 +96,7 @@ describe("Paystack refund status", () => {
 
   it("puts a Paystack 4xx other than 409 on the admin list and does not post it again", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     const posts: string[] = [];
     vi.stubGlobal(
@@ -122,7 +122,7 @@ describe("Paystack refund status", () => {
 
   it.each([408, 429])("retries a Paystack %s and does not mark it needs attention", async (status) => {
     vi.stubEnv("ENVIRONMENT", "local");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     const reference = `mt_retry_${status}`;
     const posts: string[] = [];
@@ -192,7 +192,7 @@ describe("Paystack refund status", () => {
 
   it("settles a provider failure through apply_refund_event and does not mark it sent", async () => {
     vi.stubEnv("ENVIRONMENT", "production");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
     rpc.mockImplementation(async (name: string) => {
@@ -226,7 +226,7 @@ describe("Paystack refund status", () => {
 
   it("does not post a refund whose provider status is already failed", async () => {
     vi.stubEnv("ENVIRONMENT", "production");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
     rpc.mockImplementation(async (name: string) => {
@@ -266,7 +266,7 @@ describe("Paystack refund status", () => {
   it("stores a provider-failed duplicate as needs attention in local preview", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     recordRefundFailure("mt_local_failed", 1000, "event_cancelled", Date.now(), "rf-local-failed");
     vi.stubGlobal(
       "fetch",

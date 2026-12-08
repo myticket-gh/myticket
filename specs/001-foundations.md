@@ -94,7 +94,7 @@ Runs on **pull_request** and **push** to `spec/master-spec` and `cursor/**` (bud
 | Environment | App host | Database | Payments / chat | Who uses it |
 |-------------|----------|----------|-----------------|-------------|
 | **Local** | `next dev` (optional `wrangler dev` smoke) | Supabase local **or** dedicated staging DB URL in `.env.local` (gitignored) | Paystack **test** keys optional; no real sends | Builders |
-| **Staging** | Cloudflare **preview** Worker per PR + named **staging** Worker | Supabase **staging** (London) | Paystack test; WhatsApp **test** number + `WHATSAPP_TEST_ALLOWLIST` | Agents, owner review |
+| **Staging** | Cloudflare **preview** Worker per PR + named **staging** Worker | Supabase **staging** (London) | Paystack test; WhatsApp **test** number + `MYTICKET_WHATSAPP_TEST_ALLOWLIST` | Agents, owner review |
 | **Production** | Cloudflare production Worker | Supabase **prod** | Live keys | **Locked** until owner written approval (§4.6) |
 
 **Staging Worker (OpenNext):** Build via Workers Builds (`opennextjs-cloudflare build`). In `wrangler.jsonc`: set `keep_vars: true`, `preview_urls: false`, `workers_dev: true`; only `ENVIRONMENT=staging` in `vars` (dashboard runtime vars are not overwritten). **Runtime vars** (Cloudflare dashboard / Workers Builds): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, optional `NEXT_PUBLIC_POSTHOG_KEY`. **Worker secrets** (names only, §14): `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `ADMIN_ALLOWLIST_EMAILS`, etc. Local Wrangler: copy `.dev.vars.example` → `.dev.vars` (gitignored). Non-production branch preview builds are **disabled** in Cloudflare (preview URLs off; owner policy).
@@ -429,13 +429,14 @@ Set per environment on **Cloudflare Worker** (and local `.env.local` gitignored)
 | `SUPABASE_SERVICE_ROLE_KEY` | Server/worker only; staging value for agents |
 | `CRON_SECRET` | Minute worker auth |
 | `RESEND_API_KEY` | Email (Slice 1+) |
-| `PAYSTACK_SECRET_KEY` | Test on staging; **live never on staging** (D-157) |
+| `MYTICKET_PAYSTACK_SECRET_KEY` | Test on staging; **live never on staging** (D-157) |
 | `PAYSTACK_PUBLIC_KEY` | Client checkout |
-| `WHATSAPP_ACCESS_TOKEN` | Meta API |
-| `WHATSAPP_APP_SECRET` | Webhook HMAC |
-| `WHATSAPP_PHONE_NUMBER_ID` | Sender |
-| `WHATSAPP_VERIFY_TOKEN` | Webhook verify |
-| `WHATSAPP_TEST_ALLOWLIST` | Comma-separated E.164 for staging |
+| `MYTICKET_WHATSAPP_ACCESS_TOKEN` | Meta API |
+| `MYTICKET_WHATSAPP_APP_SECRET` | Webhook HMAC |
+| `MYTICKET_WHATSAPP_PHONE_NUMBER_ID` | Sender |
+| `MYTICKET_WHATSAPP_VERIFY_TOKEN` | Webhook verify |
+| `MYTICKET_WHATSAPP_TEST_ALLOWLIST` | Comma-separated E.164 for staging |
+| Meta app id `2324112311765572` | My Ticket's Meta app (D-197). A constant, not an env read. |
 | `TURNSTILE_SECRET_KEY` | Bot check (Slice 1+) |
 | `OPENAI_API_KEY` | Moderation (Slice 1+) |
 | `TICKET_SIGNING_PRIVATE_KEY` | Ed25519 server key (Slice 2+) |

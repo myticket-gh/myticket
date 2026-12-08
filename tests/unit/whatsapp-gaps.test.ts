@@ -92,7 +92,7 @@ describe("whatsapp gaps", () => {
   it("applies a coupon with the existing checkout function and rejects a bad code", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     memoryStore().upsertCoupon({ eventId: "e-highlife", code: "SAVE10", kind: "percent", percentOff: 10, uses: 0, active: true });
     const reviewed = await reachReview();
     const bad = await takeTurn(reviewed.session, { phone, text: "NOPE" }, deps());
@@ -109,7 +109,7 @@ describe("whatsapp gaps", () => {
   it("sends the prompt to a second MoMo number", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     const reviewed = await reachReview();
     const payPhone = { value: "" };
     const local = deps(payPhone);
@@ -125,11 +125,11 @@ describe("whatsapp gaps", () => {
   it("returns one Paystack test link and does not initialize a second time", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     const reviewed = await reachReview();
     const started = await takeTurn(reviewed.session, { phone, text: "PAY" }, deps());
     await takeTurn(started.session, { phone, text: "MTN" }, deps());
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_example");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "sk_test_example");
     let calls = 0;
     vi.stubGlobal("fetch", async () => {
       calls += 1;
@@ -169,7 +169,7 @@ describe("whatsapp gaps", () => {
   it("resends the same ticket link without a second order", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     const reviewed = await reachReview();
     const paying = await takeTurn(reviewed.session, { phone, text: "PAY" }, deps());
     const waiting = await takeTurn(paying.session, { phone, text: "MTN" }, deps());
@@ -184,7 +184,7 @@ describe("whatsapp gaps", () => {
   it("simulates decline, timeout, and insufficient funds without taking money", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     const reviewed = await reachReview();
     const paying = await takeTurn(reviewed.session, { phone, text: "PAY" }, deps());
     const waiting = await takeTurn(paying.session, { phone, text: "MTN" }, deps());
@@ -199,7 +199,7 @@ describe("whatsapp gaps", () => {
   it("does not say tickets are held when the hold has already expired", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     const session: WaSession = {
       phone,
       optedIn: true,
@@ -221,7 +221,7 @@ describe("whatsapp gaps", () => {
 
   it("does not mention typing PAID when the test word is off", async () => {
     vi.stubEnv("ENVIRONMENT", "production");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_example");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "sk_test_example");
     const session: WaSession = {
       phone,
       optedIn: true,

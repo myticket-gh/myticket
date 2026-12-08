@@ -12,7 +12,7 @@ describe("016a minute hook", () => {
   it("calls the refund-details sender after the balance check, inside its own try, and not on the dry-run path", () => {
     const source = readFileSync("src/app/api/internal/minute-worker/route.ts", "utf8");
     const dry = source.indexOf('heartbeatId: "dry-run-no-db"');
-    const balance = source.indexOf("runDailyPaystackBalanceCheck(supabase)");
+    const balance = source.indexOf("runDailyPaystackBalanceCheck(supabase, paystackSecret)");
     const sender = source.indexOf("deliverRefundDetailsNotices(supabase)");
     const dryStart = source.indexOf("if (!supabase)");
     expect(dry).toBeGreaterThan(0);
