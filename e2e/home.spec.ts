@@ -268,7 +268,7 @@ test.describe("homepage", () => {
       await page.setViewportSize(size);
       await page.goto("/");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await page.evaluate(() => {
+      const measured = await page.evaluate(() => {
         const title = document.querySelector(".hm-title");
         if (title) {
           const long = "Accra Food and Wine Festival weekend with twelve chefs and a live highlife band tonight";
@@ -280,11 +280,14 @@ test.describe("homepage", () => {
         const city = document.querySelector(".hm-city-name");
         if (city) city.textContent = "A very long city name that should stay inside the screen";
         document.querySelector(".hm-poster img")?.remove();
+        const box = document.querySelector("h1")?.getBoundingClientRect();
+        return {
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          y: box ? box.y : null,
+        };
       });
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(overflow, `${size.width}`).toBeLessThanOrEqual(1);
-      const title = await page.getByRole("heading", { level: 1 }).boundingBox();
-      expect(title && title.y >= 0 && title.y < size.height, `${size.width} title`).toBeTruthy();
+      expect(measured.overflow, `${size.width}`).toBeLessThanOrEqual(1);
+      expect(measured.y !== null && measured.y >= 0 && measured.y < size.height, `${size.width} title`).toBeTruthy();
     }
   });
 
