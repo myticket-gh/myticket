@@ -70,13 +70,20 @@ async function expectHomeLayout(page: Page, size: Size) {
       cityWeight: cityStyle.fontWeight,
       logoWeight: logoStyle.fontWeight,
       logoFamily: logoStyle.fontFamily,
+      underline: cityStyle.textDecorationColor,
+      stripAlign: getComputedStyle(document.querySelector(".hm-strip")!).textAlign,
+      searchFill: getComputedStyle(document.querySelector(".hm-search-open")!).backgroundColor,
     };
   });
   expect(type, size.label).not.toBeNull();
   expect(type?.citySize, size.label).toBe(type?.headingSize);
   expect(type?.cityWeight, size.label).toBe(type?.headingWeight);
+  expect(Number(type?.headingWeight), size.label).toBe(600);
   expect(Number(type?.logoWeight), size.label).toBeGreaterThanOrEqual(600);
   expect(type?.logoFamily, size.label).toContain("Inter Home");
+  expect(type?.stripAlign, size.label).toBe("right");
+  expect(type?.underline, size.label).not.toBe("rgb(17, 17, 17)");
+  expect(type?.searchFill, size.label).not.toBe("rgba(0, 0, 0, 0)");
   await expect(page.locator(".hm-nav-sell"), size.label).toBeVisible();
   if (size.width < 768) {
     await expect(page.locator(".hm-nav-signin"), size.label).toBeHidden();
