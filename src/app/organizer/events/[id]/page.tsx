@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { OrganiserChrome } from "@/components/organizer/Chrome";
 import { verifyAndMark } from "@/lib/checkout/server";
+import { isConfigMissing } from "@/lib/env/myticket";
 import { formatCedis } from "@/lib/fees/quote";
 import { FREE_PACKS, loadCoupons, loadOrganiser } from "@/lib/organizer/actions";
 
@@ -18,11 +19,16 @@ export default async function EventEditor({
   let notice = query.notice;
   const returned = query.reference || query.trxref;
   if (returned?.startsWith("pk_")) {
-    const settled = await verifyAndMark(returned);
-    const result = settled && "marked" in settled ? settled.marked.result : "";
-    if (result === "pack_recorded" || result === "duplicate_noop") notice = "pack-paid";
-    else if (result === "amount_mismatch") notice = "pack-mismatch";
-    else notice = notice ?? "pack-pending";
+    try {
+      const settled = await verifyAndMark(returned);
+      const result = settled && "marked" in settled ? settled.marked.result : "";
+      if (result === "pack_recorded" || result === "duplicate_noop") notice = "pack-paid";
+      else if (result === "amount_mismatch") notice = "pack-mismatch";
+      else notice = notice ?? "pack-pending";
+    } catch (error) {
+      if (!isConfigMissing(error)) throw error;
+      notice = "config_missing";
+    }
   }
   const data = await loadOrganiser();
   const event = data.events.find((item) => item.id === id);

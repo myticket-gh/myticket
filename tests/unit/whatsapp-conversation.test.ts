@@ -77,7 +77,7 @@ describe("whatsapp buying", () => {
   it("reviews GH¢109.64, holds once, and sends one ticket link after the test payment", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     const opened = await say(null, "example-highlife");
     expect(opened.replies.join(" ")).toMatch(/YES/i);
     const agreed = await say(opened.session, "YES");

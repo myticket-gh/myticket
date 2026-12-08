@@ -49,6 +49,6 @@ Live QR, ticket email, Find my tickets, day-of reminders, refunds, payouts, sign
 - **wa14 waitlist.** Deferred. Slice 1's include line (SPEC §4.1) cites D-56–D-58 and does not include the waitlist. `specs/002-event-checkout.md` lines 62 and 128 also leave the waitlist out of this slice, and `waitlist_entries` is still an empty stub (`specs/001-foundations.md`). Sold out says a waitlist is not open in this chat. D-59 still wants it later.
 - **Poster thumbnail.** An `https://` poster is sent as the image link. A site-relative poster such as `/posters/…` is not uploaded to Meta. The public media host is not set yet.
 - **Paystack MoMo Charge** on our account is still an open check (D-57). The code calls the existing test charge. LINK falls back to the stored `https://checkout.paystack.com/` page.
-- **Stand-in email** `WHATSAPP_CHARGE_EMAIL` stays configurable. The default `buyer@messages.myticket.test` still needs Paystack's confirmation (S25).
+- **Stand-in email** `MYTICKET_WHATSAPP_CHARGE_EMAIL` stays configurable. The default `buyer@messages.myticket.test` still needs Paystack's confirmation (S25).
 - **Telecel and AT Money** handset steps are still unconfirmed in SPEC §3.1. The waiting copy says "Approve the prompt on your phone."
 - **wa11 / wa12** in a deployed environment still come from Paystack, not from the buyer typing a word. DECLINED, TIMEOUT, and INSUFFICIENT are local/test simulations only. They take no money. The website's late-refund path is unchanged.

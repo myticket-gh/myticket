@@ -156,7 +156,7 @@ describe("015a payout leftovers", () => {
 
   it("counts an unrecognised Paystack status as one stuck failure and does not hold it", async () => {
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "true");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", secret);
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>

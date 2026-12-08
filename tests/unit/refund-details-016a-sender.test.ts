@@ -69,8 +69,8 @@ describe("016a refund-details sender switch", () => {
       else vi.stubEnv("REFUND_DETAILS_SEND_ENABLED", value);
       vi.stubEnv("RESEND_API_KEY", "re_" + "test_example");
       vi.stubEnv("RESEND_FROM", "tickets@example.test");
-      vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "EAAG" + "testtoken");
-      vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
+      vi.stubEnv("MYTICKET_WHATSAPP_ACCESS_TOKEN", "EAAG" + "testtoken");
+      vi.stubEnv("MYTICKET_WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
       const rpc = client([emailRow, whatsappRow]);
       await sender.deliverRefundDetailsNotices(rpc, fetchImpl);
       expect(rpc.calls).toEqual([]);
@@ -93,9 +93,10 @@ describe("016a refund-details sender switch", () => {
     const sender = await loadSender();
     expect(sender).not.toBeNull();
     if (!sender) return;
+    vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("REFUND_DETAILS_SEND_ENABLED", "true");
-    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "EAAG" + "testtoken");
-    vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
+    vi.stubEnv("MYTICKET_WHATSAPP_ACCESS_TOKEN", "EAAG" + "testtoken");
+    vi.stubEnv("MYTICKET_WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
     vi.stubEnv("RESEND_API_KEY", "");
     vi.stubEnv("RESEND_FROM", "tickets@example.test");
     const rpc = client([whatsappRow]);
@@ -108,7 +109,7 @@ describe("016a refund-details sender switch", () => {
     expect(urls.some((url) => url.includes("api.resend.com"))).toBe(false);
     expect(urls.some((url) => url.includes("graph.facebook.com"))).toBe(true);
 
-    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_ACCESS_TOKEN", "");
     vi.stubEnv("RESEND_API_KEY", "re_" + "test_example");
     const mail = client([emailRow]);
     await sender.deliverRefundDetailsNotices(mail, async () => new Response("{}", { status: 200 }));
@@ -119,11 +120,12 @@ describe("016a refund-details sender switch", () => {
     const sender = await loadSender();
     expect(sender).not.toBeNull();
     if (!sender) return;
+    vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("REFUND_DETAILS_SEND_ENABLED", "true");
     vi.stubEnv("RESEND_API_KEY", "re_" + "test_example");
     vi.stubEnv("RESEND_FROM", "tickets@example.test");
-    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "");
-    vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_ACCESS_TOKEN", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_PHONE_NUMBER_ID", "");
 
     const okRpc = client([emailRow]);
     let posted = "";
@@ -169,8 +171,8 @@ describe("016a refund-details sender switch", () => {
     vi.stubEnv("REFUND_DETAILS_SEND_ENABLED", "true");
     vi.stubEnv("RESEND_API_KEY", "");
     vi.stubEnv("RESEND_FROM", "");
-    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "EAAG" + "testtoken");
-    vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
+    vi.stubEnv("MYTICKET_WHATSAPP_ACCESS_TOKEN", "EAAG" + "testtoken");
+    vi.stubEnv("MYTICKET_WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
     const rpc = client([whatsappRow]);
     let posted = "";
     let url = "";
@@ -195,8 +197,8 @@ describe("016a refund-details sender switch", () => {
     vi.stubEnv("REFUND_DETAILS_SEND_ENABLED", "true");
     vi.stubEnv("RESEND_API_KEY", "re_" + "test_example");
     vi.stubEnv("RESEND_FROM", "tickets@example.test");
-    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "EAAG" + "testtoken");
-    vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
+    vi.stubEnv("MYTICKET_WHATSAPP_ACCESS_TOKEN", "EAAG" + "testtoken");
+    vi.stubEnv("MYTICKET_WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
 
     const email = client([emailRow]);
     await sender.deliverRefundDetailsNotices(email, async (input) => {
@@ -224,11 +226,12 @@ describe("016a refund-details sender switch", () => {
     expect(sender).not.toBeNull();
     if (!sender) return;
     const token = `b${randomBytes(16).toString("hex").slice(1)}`;
+    vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("REFUND_DETAILS_SEND_ENABLED", "true");
     vi.stubEnv("RESEND_API_KEY", "re_" + "test_example");
     vi.stubEnv("RESEND_FROM", "tickets@example.test");
-    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "");
-    vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_ACCESS_TOKEN", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_PHONE_NUMBER_ID", "");
     const rpc = client([emailRow]);
     let signal: AbortSignal | null = null;
     await sender.deliverRefundDetailsNotices(rpc, async (_input, init) => {

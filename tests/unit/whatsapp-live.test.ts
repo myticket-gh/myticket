@@ -444,12 +444,12 @@ describe.skipIf(!ready)("whatsapp live database", () => {
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
     vi.stubEnv("SUPABASE_URL", "http://127.0.0.1:54321");
-    vi.stubEnv("WHATSAPP_APP_SECRET", secret);
-    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "test-token");
-    vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "109876543210");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
-    vi.stubEnv("WHATSAPP_TEST_ALLOWLIST", "");
-    vi.stubEnv("WHATSAPP_ACCEPT_ALL_SENDERS", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_APP_SECRET", secret);
+    vi.stubEnv("MYTICKET_WHATSAPP_ACCESS_TOKEN", "test-token");
+    vi.stubEnv("MYTICKET_WHATSAPP_PHONE_NUMBER_ID", "109876543210");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_TEST_ALLOWLIST", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_ACCEPT_ALL_SENDERS", "");
     vi.stubEnv("CRON_SECRET", "cron-test-secret");
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -484,7 +484,7 @@ describe.skipIf(!ready)("whatsapp live database", () => {
   });
 
   it("sends the whole buy conversation, keeps the session, and does not send a replay twice", async () => {
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_example");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "sk_test_example");
     const phone = "233244001111";
     const opened = await post(phone, "wamid.live.buy.code.0001", "live-night");
     expect(opened.status).toBe(200);

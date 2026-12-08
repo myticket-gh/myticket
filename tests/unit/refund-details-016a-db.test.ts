@@ -721,8 +721,8 @@ suite(() => {
       vi.stubEnv("REFUND_DETAILS_SEND_ENABLED", "false");
       vi.stubEnv("RESEND_API_KEY", "re_" + "test_example");
       vi.stubEnv("RESEND_FROM", "tickets@example.test");
-      vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "EAAG" + "testtoken");
-      vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
+      vi.stubEnv("MYTICKET_WHATSAPP_ACCESS_TOKEN", "EAAG" + "testtoken");
+      vi.stubEnv("MYTICKET_WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
       await sender.deliverRefundDetailsNotices(dbClient(sql, calls), async () => {
         fetched += 1;
         return new Response("{}", { status: 200 });
@@ -771,8 +771,8 @@ suite(() => {
       vi.stubEnv("REFUND_DETAILS_SEND_ENABLED", "true");
       vi.stubEnv("RESEND_API_KEY", "re_" + "test_example");
       vi.stubEnv("RESEND_FROM", "tickets@example.test");
-      vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "EAAG" + "testtoken");
-      vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
+      vi.stubEnv("MYTICKET_WHATSAPP_ACCESS_TOKEN", "EAAG" + "testtoken");
+      vi.stubEnv("MYTICKET_WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
       const calls: string[] = [];
       const urls: string[] = [];
       await sender.deliverRefundDetailsNotices(dbClient(sql, calls), async (input) => {

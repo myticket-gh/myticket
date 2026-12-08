@@ -79,7 +79,7 @@ describe("date-change review", () => {
 
   it("settles every refund in the choice, not only the first", async () => {
     vi.stubEnv("ENVIRONMENT", "production");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
     const bodies: Record<string, unknown>[] = [];

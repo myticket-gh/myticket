@@ -19,6 +19,7 @@ export const CHECKOUT_COPY: Record<string, string> = {
   needs_payout: "Paid events need Get paid before they can go live. Free events can publish now.",
   turnstile: "The bot check didn't pass. Try again.",
   paystack_missing: "Paystack test keys aren't set yet, so this payment can't be sent.",
+  config_missing: "Payments are not configured yet, so this payment can't be sent.",
   amount_mismatch: "The payment amount didn't match the order. No ticket was issued.",
   not_found: "We couldn't find that.",
 };

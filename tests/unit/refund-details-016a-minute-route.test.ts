@@ -66,6 +66,7 @@ describe("016a minute route", () => {
   });
 
   it("calls the sender when payout release is off, and a sender error still returns the heartbeat", async () => {
+    vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("CRON_SECRET", "test-secret");
     vi.stubEnv("PAYOUT_RELEASE_ENABLED", "false");
     vi.stubEnv("REFUND_DETAILS_SEND_ENABLED", "true");

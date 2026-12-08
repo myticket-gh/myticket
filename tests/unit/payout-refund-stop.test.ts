@@ -57,7 +57,7 @@ afterEach(() => {
 function production() {
   vi.stubEnv("APP_ENV", "production");
   vi.stubEnv("ENVIRONMENT", "production");
-  vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
+  vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
 }
 
 function stopNotes() {

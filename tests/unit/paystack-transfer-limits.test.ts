@@ -7,9 +7,9 @@ import {
 
 describe("paystack transfer limits", () => {
   it("reads limits from PAYSTACK_TRANSFER_*_PESOWAS env", () => {
-    vi.stubEnv("PAYSTACK_TRANSFER_MAX_PESOWAS", "4000000");
-    vi.stubEnv("PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", "20000000");
-    vi.stubEnv("PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", "45000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_MAX_PESOWAS", "4000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", "20000000");
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", "45000000");
     expect(getPaystackTransferLimits()).toEqual({
       maxPesowas: 4_000_000,
       hourlyMaxPesowas: 20_000_000,

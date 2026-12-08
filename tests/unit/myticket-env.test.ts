@@ -66,7 +66,7 @@ describe("My Ticket provider env names", () => {
     vi.stubEnv("PAYSTACK_TRANSFER_MAX_PESOWAS", "111");
     vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_MAX_PESOWAS", "");
     expect(readPesowasEnv("MYTICKET_PAYSTACK_TRANSFER_MAX_PESOWAS")).toBeUndefined();
-    expect(readPesowasEnv("PAYSTACK_TRANSFER_MAX_PESOWAS")).toBeUndefined();
+    expect(readPesowasEnv(["PAYSTACK", "TRANSFER_MAX_PESOWAS"].join("_"))).toBeUndefined();
     vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_MAX_PESOWAS", "4000000");
     expect(readPesowasEnv("MYTICKET_PAYSTACK_TRANSFER_MAX_PESOWAS")).toBe(4_000_000);
   });

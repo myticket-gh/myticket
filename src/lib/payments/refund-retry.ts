@@ -1,4 +1,5 @@
 import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
+import { requirePaystackSecret } from "@/lib/env/myticket";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
 import { refundTestCharge, type RefundProviderOutcome } from "./paystack";
@@ -57,7 +58,7 @@ export async function chargeRefund(input: {
     lastError: null,
   };
   if (!refundReference) return { ...empty, refundReference: null, outcome: "no_reference" };
-  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const secret = requirePaystackSecret();
   if (!secret) return { ...empty, refundReference, outcome: "transport_failed" };
   try {
     const result = await refundTestCharge(
@@ -91,7 +92,7 @@ export async function settleRefund(input: {
   providerRefundId?: string | null;
   reason?: string;
 }): Promise<ChargedRefund["outcome"] | "skipped"> {
-  if (!process.env.PAYSTACK_SECRET_KEY) return "skipped";
+  if (!requirePaystackSecret()) return "skipped";
   if (input.providerStatus && KNOWN_PROVIDER.has(input.providerStatus)) return "skipped";
   const stop = await openPostReleaseRefund(input);
   if (stop === "blocked") {
@@ -289,7 +290,7 @@ export function recordRefundFailure(
 }
 
 export async function retryFailedRefunds(now = Date.now()) {
-  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const secret = requirePaystackSecret();
   if (!secret) return { retried: 0 };
   if (isLocalPreview()) {
     let retried = 0;

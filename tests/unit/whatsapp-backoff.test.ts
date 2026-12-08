@@ -20,8 +20,8 @@ afterEach(() => {
 function production() {
   vi.stubEnv("ENVIRONMENT", "production");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test");
-  vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "test-token");
-  vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "phone-id");
+  vi.stubEnv("MYTICKET_WHATSAPP_ACCESS_TOKEN", "test-token");
+  vi.stubEnv("MYTICKET_WHATSAPP_PHONE_NUMBER_ID", "phone-id");
 }
 
 describe("WhatsApp outbox errors", () => {

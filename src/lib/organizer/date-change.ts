@@ -1,7 +1,8 @@
 "use server";
 
-import { deliverTicketEmail } from "@/lib/tickets/mail";
+import { isConfigMissing } from "@/lib/env/myticket";
 import { settleRefund } from "@/lib/payments/refund-retry";
+import { deliverTicketEmail } from "@/lib/tickets/mail";
 import { createClient } from "@/lib/supabase/server";
 
 type RefundSettle = {
@@ -125,7 +126,8 @@ export async function chooseDateChange(
       });
     }
     return { ok: Boolean(result.ok), error: result.error, recorded: rows.length > 0 };
-  } catch {
+  } catch (error) {
+    if (isConfigMissing(error)) return { ok: false, error: "config_missing" };
     return { ok: false, error: "unavailable" };
   }
 }

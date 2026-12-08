@@ -3,6 +3,7 @@ import { quoteOrder } from "@/lib/fees/quote";
 import { verifyTransaction, chargeTestMobileMoney, initializeTestTransaction, networkToProvider, assertPaystackTestSecret, allowedPaystackUrl } from "@/lib/payments/paystack";
 import { settleRefund } from "@/lib/payments/refund-retry";
 import { quotePack } from "@/lib/checkout/packs";
+import { readPaystackSecret, requirePaystackSecret } from "@/lib/env/myticket";
 import { appEnvironment } from "@/lib/runtime-env";
 import { turnstileOk } from "@/lib/turnstile/verify";
 
@@ -147,12 +148,14 @@ export async function startPayment(input: {
 
   if (!created.ok) return { ...created, message: message(created.error) };
 
-  const secret = process.env.PAYSTACK_SECRET_KEY;
-  const localStub = appEnvironment() === "local" && !secret;
-  if (localStub) {
+  const paystack = readPaystackSecret();
+  if (paystack.state === "missing") {
+    return { ok: false as const, error: "config_missing", message: message("config_missing") };
+  }
+  if (paystack.state === "local_stub") {
     return { ...created, mode: "local-stub" as const, phone };
   }
-  if (!secret) return { ok: false as const, error: "paystack_missing", message: message("paystack_missing") };
+  const secret = paystack.value;
   if (input.channel === "card") {
     try {
       assertPaystackTestSecret(secret);
@@ -209,8 +212,10 @@ export async function checkoutLinkForOrder(orderId: string, email: string) {
     if (typeof data.authorization_url === "string" && allowedPaystackUrl(data.authorization_url)) {
       return { ok: true as const, authorizationUrl: data.authorization_url };
     }
-    const secret = process.env.PAYSTACK_SECRET_KEY;
-    if (!secret) return { ok: false as const };
+    const paystack = readPaystackSecret();
+    if (paystack.state === "missing") return { ok: false as const, error: "config_missing" };
+    if (paystack.state !== "set") return { ok: false as const };
+    const secret = paystack.value;
     const charged = await initializeTestTransaction(
       { email, amountPesewas: Number(data.amount_pesewas), reference: String(data.reference) },
       secret,
@@ -225,8 +230,10 @@ export async function checkoutLinkForOrder(orderId: string, email: string) {
   if (payment.authorizationUrl && allowedPaystackUrl(payment.authorizationUrl)) {
     return { ok: true as const, authorizationUrl: payment.authorizationUrl };
   }
-  const secret = process.env.PAYSTACK_SECRET_KEY;
-  if (!secret) return { ok: false as const };
+  const paystack = readPaystackSecret();
+  if (paystack.state === "missing") return { ok: false as const, error: "config_missing" };
+  if (paystack.state !== "set") return { ok: false as const };
+  const secret = paystack.value;
   const charged = await initializeTestTransaction(
     { email, amountPesewas: payment.amountPesewas, reference: payment.reference },
     secret,
@@ -304,7 +311,7 @@ export async function claimFree(input: {
 export async function paymentStatus(reference: string, alreadyVerified = false): Promise<Record<string, unknown> | null> {
   if (isLocalPreview()) {
     const current = memoryStore().status(reference);
-    if (!alreadyVerified && current?.payment?.status === "pending" && process.env.PAYSTACK_SECRET_KEY) {
+    if (!alreadyVerified && current?.payment?.status === "pending" && readPaystackSecret().state === "set") {
       await verifyAndMark(reference);
       return paymentStatus(reference, true);
     }
@@ -350,7 +357,7 @@ export async function paymentStatus(reference: string, alreadyVerified = false):
     .eq("reference", reference)
     .maybeSingle();
   if (!data) return null;
-  if (!alreadyVerified && data.status === "pending" && process.env.PAYSTACK_SECRET_KEY) {
+  if (!alreadyVerified && data.status === "pending" && readPaystackSecret().state === "set") {
     await verifyAndMark(reference);
     return paymentStatus(reference, true);
   }
@@ -421,14 +428,16 @@ export async function startPackPurchase(input: {
   if (isLocalPreview()) {
     const started = memoryStore().startPack(input.eventId, input.size, input.idempotencyKey, quote);
     if (!started.ok) return started;
-    const secret = process.env.PAYSTACK_SECRET_KEY;
-    if (!secret) {
+    const paystack = readPaystackSecret();
+    if (paystack.state === "missing") return { ok: false as const, error: "config_missing" };
+    if (paystack.state === "local_stub") {
       return {
         ...started,
         mode: "local-stub" as const,
         label: "Test payment on this computer. No money moves.",
       };
     }
+    const secret = paystack.value;
     if (!started.replay) {
       try {
         assertPaystackTestSecret(secret);
@@ -468,8 +477,9 @@ export async function startPackPurchase(input: {
   if (data.ok !== true) return { ok: false as const, error: String(data.error ?? "needs_fix") };
   const amountPesewas = Number(data.amount_pesewas);
   const reference = String(data.reference);
-  const secret = process.env.PAYSTACK_SECRET_KEY;
-  if (!secret) return { ok: false as const, error: "paystack_missing" };
+  const paystack = readPaystackSecret();
+  if (paystack.state !== "set") return { ok: false as const, error: "config_missing" };
+  const secret = paystack.value;
   if (data.replay !== true) {
     try {
       assertPaystackTestSecret(secret);
@@ -497,14 +507,14 @@ export async function startPackPurchase(input: {
 
 /** Completes a pack only in local preview, through the same mark function a verified payment uses. */
 export function recordLocalPackTest(reference: string) {
-  if (appEnvironment() !== "local" || process.env.PAYSTACK_SECRET_KEY) return { ok: false as const, error: "not_found" };
+  if (appEnvironment() !== "local" || readPaystackSecret().state === "set") return { ok: false as const, error: "not_found" };
   const payment = memoryStore().packPayments.find((item) => item.reference === reference);
   if (!payment) return { ok: false as const, error: "not_found" };
   return memoryStore().markPackPaid(reference, payment.buyerTotalPesewas, "GHS");
 }
 
 async function refundRecordedCharge(reference: string, marked: Marked) {
-  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const secret = requirePaystackSecret();
   if (!secret) return;
   const refundable =
     marked.result === "late_refund" ||
@@ -520,7 +530,7 @@ async function refundRecordedCharge(reference: string, marked: Marked) {
 }
 
 export async function verifyAndMark(reference: string) {
-  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const secret = requirePaystackSecret();
   if (!secret) return null;
   let verified;
   try {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
+import { readPaystackSecret } from "@/lib/env/myticket";
 import { markPaidFromVerify } from "@/lib/checkout/server";
 import { handlePaystackWebhook } from "@/lib/payments/webhook";
 import { verifyTransaction, verifyTransfer } from "@/lib/payments/paystack";
@@ -8,6 +9,11 @@ import { chargeRefund, settleRefund } from "@/lib/payments/refund-retry";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
+  const paystack = readPaystackSecret();
+  if (paystack.state === "missing") {
+    return NextResponse.json({ error: "config_missing" }, { status: 503 });
+  }
+  const secret = paystack.state === "set" ? paystack.value : undefined;
   const rawBody = await request.text();
   const signature = request.headers.get("x-paystack-signature");
   let inboxId = "";
@@ -15,7 +21,7 @@ export async function POST(request: Request) {
   const result = await handlePaystackWebhook({
     rawBody,
     signature,
-    secret: process.env.PAYSTACK_SECRET_KEY,
+    secret,
     remember: async (providerEventId) => {
       inboxId = providerEventId;
       if (isLocalPreview()) {
@@ -36,7 +42,7 @@ export async function POST(request: Request) {
       if (error) throw new Error(error.message);
       return "new";
     },
-    verify: (reference) => verifyTransaction(reference, process.env.PAYSTACK_SECRET_KEY ?? ""),
+    verify: (reference) => verifyTransaction(reference, secret ?? ""),
     verifyTransfer: async (reference) => {
       const supabase = createServiceClient();
       let expected: { amountPesewas: number } | undefined;
@@ -44,11 +50,11 @@ export async function POST(request: Request) {
         const { data } = await supabase.rpc("transfer_expected_amount", { p_reference: reference });
         if (typeof data === "number") expected = { amountPesewas: data };
       }
-      return verifyTransfer(reference, process.env.PAYSTACK_SECRET_KEY ?? "", fetch, expected);
+      return verifyTransfer(reference, secret ?? "", fetch, expected);
     },
     markPaid: (reference, amount, currency) => markPaidFromVerify(reference, amount, currency),
     refund: async (reference, amountPesewas) => {
-      if (!process.env.PAYSTACK_SECRET_KEY) return;
+      if (!secret) return;
       if (isLocalPreview()) {
         await chargeRefund({ reference, amountPesewas });
         return;

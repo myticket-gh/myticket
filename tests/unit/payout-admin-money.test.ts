@@ -132,9 +132,9 @@ describe("014b admin money tools", () => {
 
   it("posts a claimed row and a claimed chunk after the gate would now refuse", async () => {
     const cap = 5_000_000;
-    vi.stubEnv("PAYSTACK_TRANSFER_MAX_PESOWAS", String(cap));
-    vi.stubEnv("PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", String(cap * 5));
-    vi.stubEnv("PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", String(cap * 10));
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_MAX_PESOWAS", String(cap));
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_HOURLY_MAX_PESOWAS", String(cap * 5));
+    vi.stubEnv("MYTICKET_PAYSTACK_TRANSFER_DAILY_MAX_PESOWAS", String(cap * 10));
     const amount = cap + 1_000_000;
     const reference = "po-014b-send";
     const plan = planTransferChunks({ amountPesewas: amount, sentThisHourPesewas: 0, sentTodayPesewas: 0 });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { checkoutLinkForOrder, claimFree, placeHold, redeemCoupon, simulateLocalPayment, startPayment } from "@/lib/checkout/server";
+import { isConfigMissing, readWhatsappAppSecret, readWhatsappChargeEmail, readWhatsappVerifyToken } from "@/lib/env/myticket";
 import { memoryStore } from "@/lib/checkout/memory";
 import { quoteOrder } from "@/lib/fees/quote";
 import { allowAction } from "@/lib/rate-limit/memory";
@@ -27,8 +28,10 @@ export async function GET(request: Request) {
   const mode = url.searchParams.get("hub.mode");
   const token = url.searchParams.get("hub.verify_token");
   const challenge = url.searchParams.get("hub.challenge");
-  const expected = process.env.WHATSAPP_VERIFY_TOKEN;
-  if (mode !== "subscribe" || !challenge || !(await sameSecret(token ?? "", expected ?? ""))) {
+  const verify = readWhatsappVerifyToken();
+  if (verify.state === "missing") return NextResponse.json({ error: "config_missing" }, { status: 503 });
+  const expected = verify.state === "set" ? verify.value : "";
+  if (mode !== "subscribe" || !challenge || !(await sameSecret(token ?? "", expected))) {
     return new NextResponse("Forbidden", { status: 403 });
   }
   return new NextResponse(challenge, { status: 200 });
@@ -37,8 +40,10 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const limited = await readWebhookBody(request);
   if (!limited.ok) return NextResponse.json({ ok: false, error: "too_large" }, { status: 413 });
+  const appSecret = readWhatsappAppSecret();
+  if (appSecret.state === "missing") return NextResponse.json({ error: "config_missing" }, { status: 503 });
   const raw = limited.raw;
-  const ok = await whatsappSignatureOk(raw, request.headers.get("x-hub-signature-256"), process.env.WHATSAPP_APP_SECRET);
+  const ok = await whatsappSignatureOk(raw, request.headers.get("x-hub-signature-256"), appSecret.state === "set" ? appSecret.value : undefined);
   if (!ok) return NextResponse.json({ ok: false }, { status: 401 });
 
   let payload: unknown = {};
@@ -71,7 +76,8 @@ export async function POST(request: Request) {
   }
   try {
     await deliverWhatsappOutbox();
-  } catch {
+  } catch (error) {
+    if (isConfigMissing(error)) return NextResponse.json({ error: "config_missing" }, { status: 503 });
     // A send failure leaves the row pending for the next minute. The turn itself is already saved.
   }
   return NextResponse.json({ ok: true, replay });
@@ -178,7 +184,7 @@ function depsFor(phone: string, messageId: string) {
         network: picked,
         name,
         phone: momoPhone || e164,
-        email: process.env.WHATSAPP_CHARGE_EMAIL || "buyer@messages.myticket.test",
+        email: readWhatsappChargeEmail() || "buyer@messages.myticket.test",
         turnstileToken: null,
         remoteIp: null,
         humanCheck: "whatsapp",
@@ -202,7 +208,7 @@ function depsFor(phone: string, messageId: string) {
       return redeemCoupon(orderId, code);
     },
     payLink(orderId: string) {
-      return checkoutLinkForOrder(orderId, process.env.WHATSAPP_CHARGE_EMAIL || "buyer@messages.myticket.test");
+      return checkoutLinkForOrder(orderId, readWhatsappChargeEmail() || "buyer@messages.myticket.test");
     },
     markLocal(reference: string) {
       return simulateLocalPayment(reference);

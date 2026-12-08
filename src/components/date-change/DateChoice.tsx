@@ -31,7 +31,15 @@ export function DateChoice({
     }
     const result = await chooseDateChange(ticketIds, choice);
     if (!result.ok) {
-      setNotice(result.error === "nothing_to_refund" ? "There is nothing to refund on this ticket." : result.error === "choice_closed" ? "That choice is closed." : "That choice could not be saved.");
+      setNotice(
+        result.error === "nothing_to_refund"
+          ? "There is nothing to refund on this ticket."
+          : result.error === "choice_closed"
+            ? "That choice is closed."
+            : result.error === "config_missing"
+              ? "Payments are not configured yet, so this refund can't be sent."
+              : "That choice could not be saved.",
+      );
       return;
     }
     setRecorded(Boolean(result.recorded));

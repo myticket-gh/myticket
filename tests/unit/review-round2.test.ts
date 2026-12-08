@@ -113,7 +113,7 @@ describe("review round 2", () => {
   it("sends the organiser to the Paystack test page and does not add pack tickets first", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
     const calls = paystackFetch(2856, "https://checkout.paystack.com/pack-test");
     const started = await startPackPurchase({
       eventId: "e-highlife",
@@ -142,7 +142,7 @@ describe("review round 2", () => {
   it("initialises a card charge from the stored hold amount and still refunds a mismatch", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
     vi.stubEnv("NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY", "pk_test_unit");
     const held = await placeHold({
       eventId: "e-highlife",
@@ -183,7 +183,7 @@ describe("review round 2", () => {
   it("records a failed Paystack refund and retries it later", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "sk_test_unit_placeholder");
     vi.stubGlobal("fetch", async (url: string) => {
       if (String(url).includes("/refund")) return new Response("{}", { status: 500 });
       return new Response("{}", { status: 200 });

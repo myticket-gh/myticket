@@ -46,8 +46,8 @@ describe("whatsapp webhook", () => {
   });
 
   it("answers the verify handshake and rejects a bad signature", async () => {
-    vi.stubEnv("WHATSAPP_VERIFY_TOKEN", "verify-test-token");
-    vi.stubEnv("WHATSAPP_APP_SECRET", secret);
+    vi.stubEnv("MYTICKET_WHATSAPP_VERIFY_TOKEN", "verify-test-token");
+    vi.stubEnv("MYTICKET_WHATSAPP_APP_SECRET", secret);
     const url = "http://127.0.0.1/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=verify-test-token&hub.challenge=12345";
     const handshake = await GET(new Request(url));
     expect(handshake.status).toBe(200);
@@ -66,8 +66,8 @@ describe("whatsapp webhook", () => {
   it("treats the same message id as a no-op", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("WHATSAPP_APP_SECRET", secret);
-    vi.stubEnv("PAYSTACK_SECRET_KEY", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_APP_SECRET", secret);
+    vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     const body = payload("wamid.once", "YES");
     const first = await POST(signed(body));
     const second = await POST(signed(body));
@@ -80,9 +80,9 @@ describe("whatsapp webhook", () => {
   it("sends the slow-down message once when a phone goes over the limit", async () => {
     vi.stubEnv("ENVIRONMENT", "local");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-    vi.stubEnv("WHATSAPP_APP_SECRET", secret);
-    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "test-token");
-    vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "109876543210");
+    vi.stubEnv("MYTICKET_WHATSAPP_APP_SECRET", secret);
+    vi.stubEnv("MYTICKET_WHATSAPP_ACCESS_TOKEN", "test-token");
+    vi.stubEnv("MYTICKET_WHATSAPP_PHONE_NUMBER_ID", "109876543210");
     const sent: string[] = [];
     vi.stubGlobal("fetch", async (_url: unknown, init?: RequestInit) => {
       sent.push(String(init?.body ?? ""));

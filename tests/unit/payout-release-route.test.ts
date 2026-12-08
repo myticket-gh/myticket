@@ -46,7 +46,9 @@ import { POST } from "@/app/api/admin/payout-release/route";
 
 async function post(reason: string): Promise<string> {
   const previous = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const previousPaystack = process.env.MYTICKET_PAYSTACK_SECRET_KEY;
   process.env.SUPABASE_SERVICE_ROLE_KEY = "test-role";
+  process.env.MYTICKET_PAYSTACK_SECRET_KEY = "sk_test_unit_placeholder";
   const body = new FormData();
   body.set("reason", reason);
   try {
@@ -57,6 +59,8 @@ async function post(reason: string): Promise<string> {
   } finally {
     if (previous === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     else process.env.SUPABASE_SERVICE_ROLE_KEY = previous;
+    if (previousPaystack === undefined) delete process.env.MYTICKET_PAYSTACK_SECRET_KEY;
+    else process.env.MYTICKET_PAYSTACK_SECRET_KEY = previousPaystack;
   }
 }
 

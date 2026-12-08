@@ -1,6 +1,8 @@
+import { NextResponse } from "next/server";
 import { redirect } from "next/navigation";
 
 import { adminMfaRedirectPath, needsAdminAal2 } from "@/lib/auth/admin-mfa";
+import { readPaystackSecret } from "@/lib/env/myticket";
 import { isLocalPreview } from "@/lib/checkout/memory";
 import { sendScheduledPayouts } from "@/lib/payments/send-transfers";
 import { createClient } from "@/lib/supabase/server";
@@ -33,6 +35,9 @@ export async function POST(request: Request) {
   if (noteError || note?.ok !== true) {
     const done = note?.error === "reason_required" ? "reason_required" : "forbidden";
     redirect(`/admin/payouts?done=${done}`);
+  }
+  if (readPaystackSecret().state === "missing") {
+    return NextResponse.json({ error: "config_missing" }, { status: 503 });
   }
   const result = await sendScheduledPayouts();
   redirect(result.sent > 0 ? "/admin/payouts?done=sent" : "/admin/payouts?done=none");
