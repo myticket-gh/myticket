@@ -70,9 +70,18 @@ describe("example loader", () => {
     expect(linked.map((item) => item.href).sort()).toEqual(["/e/example-highlife", "/e/example-listening"]);
   });
 
-  it("drops events whose start has passed", () => {
-    const events = loadExampleEvents(new Date("2028-01-01T00:00:00.000Z"));
-    expect(events.find((item) => item.href === "/e/example-highlife")).toBeUndefined();
+  it("keeps the linked example pages on a rolling offset and drops events that have started", () => {
+    const later = new Date("2028-01-01T00:00:00.000Z");
+    const events = loadExampleEvents(later);
+    for (const href of ["/e/example-highlife", "/e/example-listening"]) {
+      const item = events.find((event) => event.href === href);
+      expect(item, href).toBeDefined();
+      expect(new Date(item?.startsAt ?? 0).getTime()).toBeGreaterThan(later.getTime());
+    }
+    const sundayEvening = new Date("2026-12-13T18:00:00.000Z");
+    const evening = loadExampleEvents(sundayEvening);
+    expect(evening.find((item) => item.id === "jazz")).toBeUndefined();
+    expect(evening.find((item) => item.href === "/e/example-highlife")).toBeDefined();
   });
 });
 

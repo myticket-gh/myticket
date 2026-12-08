@@ -71,10 +71,12 @@ export function Sheet({ open, title, from, onClose, sheetId, children }: Props) 
       const first = items[0];
       const last = items[items.length - 1];
       if (!first || !last) return;
-      if (event.shiftKey && (document.activeElement === first || !root.contains(document.activeElement))) {
+      const active = document.activeElement;
+      const onTitle = active instanceof HTMLElement && active.hasAttribute("data-autofocus") && !items.includes(active);
+      if (event.shiftKey && (active === first || onTitle || !root.contains(active))) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || !root.contains(document.activeElement))) {
+      } else if (!event.shiftKey && (active === last || !root.contains(active))) {
         event.preventDefault();
         first.focus();
       }

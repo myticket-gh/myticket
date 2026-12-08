@@ -40,8 +40,7 @@ export type HomeFilters = {
 type Schedule =
   | { kind: "weekend"; day: "fri" | "sat" | "sun"; hour: number; minute: number }
   | { kind: "afterWeekend"; days: number; hour: number; minute: number }
-  | { kind: "offset"; days: number; hour: number; minute: number }
-  | { kind: "absolute"; iso: string };
+  | { kind: "offset"; days: number; hour: number; minute: number };
 
 type Seed = {
   id: string;
@@ -369,7 +368,7 @@ const SEEDS: Seed[] = [
     posterWidth: 800,
     posterHeight: 1000,
     featured: false,
-    schedule: { kind: "absolute", iso: "2027-03-20T19:00:00.000Z" },
+    schedule: { kind: "offset", days: 30, hour: 19, minute: 0 },
     href: "/e/example-highlife",
   },
   {
@@ -384,7 +383,7 @@ const SEEDS: Seed[] = [
     posterWidth: 800,
     posterHeight: 1000,
     featured: false,
-    schedule: { kind: "absolute", iso: "2027-04-04T16:00:00.000Z" },
+    schedule: { kind: "offset", days: 45, hour: 16, minute: 0 },
     href: "/e/example-listening",
   },
 ];
@@ -446,7 +445,6 @@ function friday(now: Date): { year: number; month: number; day: number } {
 }
 
 function resolve(schedule: Schedule, now: Date): Date | null {
-  if (schedule.kind === "absolute") return new Date(schedule.iso);
   if (schedule.kind === "offset") {
     const today = stampOf(now);
     const day = addDays(today.year, today.month, today.day, schedule.days);

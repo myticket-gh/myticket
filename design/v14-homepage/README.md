@@ -2,6 +2,8 @@
 
 This folder is a reference for the homepage build. It is **not** app code. Nothing here is served by the site.
 
+The 3D images in `assets/3d/owner/` were created by the owner (Outer Space) for My Ticket.
+
 ## How to view the approved homepage
 
 Open `index-v3.html` with **`?hero=h`** in the URL, for example:

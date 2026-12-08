@@ -109,3 +109,68 @@
   background: #111111;
   color: #ffffff;
 }
+
+@media (max-height: 500px), (max-width: 430px) {
+  .mt-consent {
+    left: 8px;
+    right: 8px;
+    bottom: env(safe-area-inset-bottom);
+    padding: 4px 8px;
+  }
+
+  .mt-consent p {
+    margin: 0 0 4px;
+    line-height: 1.2;
+  }
+
+  .mt-consent-actions {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .mt-consent-btn {
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 480px) {
+  .mt-consent {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+  }
+
+  .mt-consent p {
+    margin: 0;
+    flex: 1 1 auto;
+  }
+
+  .mt-consent-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .mt-consent-btn {
+    padding: 0 10px;
+  }
+}
+
+/* Portrait phones: the hero lede sits low, and a home-indicator inset
+   leaves under 100px beneath it. Three 16px lines plus one 44px row fit. */
+@media (max-width: 430px) {
+  .mt-consent {
+    left: 0;
+    right: 0;
+    bottom: env(safe-area-inset-bottom);
+    padding: 0 8px;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .mt-consent p {
+    margin: 0 0 2px;
+    line-height: 1;
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 
 import {
   CATEGORIES,
@@ -76,7 +77,11 @@ export function FilterBar({
   const priceButton = useRef<HTMLButtonElement>(null);
   const filtersButton = useRef<HTMLButtonElement>(null);
   const dateId = useId();
+  const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
   const closeSheet = useCallback(() => setSheetOpen(false), []);
+  useEffect(() => {
+    setPortalHost(document.querySelector<HTMLElement>(".hm-root"));
+  }, []);
   const active = when.kind !== "any" || category !== "any" || price !== "any" || query.trim() !== "";
 
   useEffect(() => {
@@ -204,30 +209,35 @@ export function FilterBar({
           </button>
         </div>
       ) : null}
-      <Sheet open={sheetOpen} title="Filters" from="bottom" sheetId="hm-filter-sheet" onClose={closeSheet}>
-        <div className="hm-sheet-body">
-          <h3>When</h3>
-          <div className="hm-choice-wrap">
-            <WhenChoices name="hm-when-sheet" when={when} dateId={`${dateId}-sheet`} onWhen={onWhen} />
-          </div>
-          <h3>Category</h3>
-          <div className="hm-choice-wrap">
-            <CategoryChoices name="hm-cat-sheet" category={category} onCategory={onCategory} />
-          </div>
-          <h3>Price</h3>
-          <div className="hm-choice-wrap">
-            <PriceChoices name="hm-price-sheet" price={price} onPrice={onPrice} />
-          </div>
-        </div>
-        <div className="hm-sheet-foot">
-          <button type="button" className="hm-clear" onClick={onClear}>
-            Clear all
-          </button>
-          <button type="button" className="hm-btn" onClick={() => setSheetOpen(false)}>
-            Show {eventCountLabel(count)}
-          </button>
-        </div>
-      </Sheet>
+      {portalHost
+        ? createPortal(
+            <Sheet open={sheetOpen} title="Filters" from="bottom" sheetId="hm-filter-sheet" onClose={closeSheet}>
+              <div className="hm-sheet-body">
+                <h3>When</h3>
+                <div className="hm-choice-wrap">
+                  <WhenChoices name="hm-when-sheet" when={when} dateId={`${dateId}-sheet`} onWhen={onWhen} />
+                </div>
+                <h3>Category</h3>
+                <div className="hm-choice-wrap">
+                  <CategoryChoices name="hm-cat-sheet" category={category} onCategory={onCategory} />
+                </div>
+                <h3>Price</h3>
+                <div className="hm-choice-wrap">
+                  <PriceChoices name="hm-price-sheet" price={price} onPrice={onPrice} />
+                </div>
+              </div>
+              <div className="hm-sheet-foot">
+                <button type="button" className="hm-clear" onClick={onClear}>
+                  Clear all
+                </button>
+                <button type="button" className="hm-btn" onClick={() => setSheetOpen(false)}>
+                  Show {eventCountLabel(count)}
+                </button>
+              </div>
+            </Sheet>,
+            portalHost,
+          )
+        : null}
     </div>
   );
 }

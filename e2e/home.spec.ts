@@ -173,9 +173,9 @@ test.describe("homepage", () => {
     await filters.click();
     const filterDialog = page.getByRole("dialog", { name: "Filters" });
     await expect(filterDialog).toBeVisible();
-    await page.keyboard.press("Tab");
-    const filterInside = await page.evaluate(() => document.querySelector("#hm-filter-sheet")?.contains(document.activeElement) ?? false);
-    expect(filterInside).toBe(true);
+    await expect(filterDialog.getByRole("heading", { name: "Filters" })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expectSheetTrap(page, "#hm-filter-sheet");
     await page.keyboard.press("Escape");
     await expect(filterDialog).toBeHidden();
     await expect(filters).toBeFocused();
@@ -184,9 +184,11 @@ test.describe("homepage", () => {
     await menu.click();
     const menuDialog = page.getByRole("dialog", { name: "Menu" });
     await expect(menuDialog).toBeVisible();
+    await expect(menuDialog.getByRole("heading", { name: "Menu" })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expectSheetTrap(page, "#hm-menu-sheet");
     await page.keyboard.press("Tab");
-    const menuInside = await page.evaluate(() => document.querySelector("#hm-menu-sheet")?.contains(document.activeElement) ?? false);
-    expect(menuInside).toBe(true);
+    await expectSheetTrap(page, "#hm-menu-sheet");
     await page.keyboard.press("Escape");
     await expect(menuDialog).toBeHidden();
     await expect(menu).toBeFocused();
@@ -195,6 +197,9 @@ test.describe("homepage", () => {
     await city.click();
     const cityDialog = page.getByRole("dialog", { name: "Choose a city" });
     await expect(cityDialog).toBeVisible();
+    await expect(cityDialog.getByRole("heading", { name: "Choose a city" })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expectSheetTrap(page, "#hm-city-sheet");
     await page.keyboard.press("Escape");
     await expect(cityDialog).toBeHidden();
     await expect(city).toBeFocused();
@@ -260,25 +265,96 @@ test.describe("homepage", () => {
   });
 });
 
+const bannerSizes: Size[] = [
+  { width: 568, height: 320, label: "568x320" },
+  { width: 320, height: 568, label: "320x568" },
+  { width: 390, height: 844, label: "390x844" },
+];
+
+async function expectSheetTrap(page: Page, sheetId: string) {
+  const trap = await page.evaluate((id) => {
+    const sheet = document.querySelector(id);
+    const active = document.activeElement;
+    const hero = document.querySelector(".hm-hero-copy .hm-btn");
+    return {
+      inside: Boolean(sheet && active && sheet.contains(active)),
+      heroInert: Boolean(hero && hero.closest("[inert]")),
+    };
+  }, sheetId);
+  expect(trap.inside, sheetId).toBe(true);
+  expect(trap.heroInert, `${sheetId} leaves the hero active`).toBe(true);
+}
+
+async function expectBannerClear(page: Page, label: string) {
+  const banner = page.getByRole("dialog", { name: "Privacy choices" });
+  await expect(banner).toBeVisible();
+  await expect(banner.getByRole("button", { name: "Essential only" })).toBeVisible();
+  await expect(banner.getByRole("button", { name: "Allow analytics" })).toBeVisible();
+  const covered = await page.evaluate(() => {
+    const dialog = document.querySelector(".mt-consent")?.getBoundingClientRect();
+    const heading = document.querySelector("h1")?.getBoundingClientRect();
+    const lede = document.querySelector(".hm-lede")?.getBoundingClientRect();
+    if (!dialog || !heading || !lede) return { heading: true, lede: true, headingBox: null, ledeBox: null, bannerBox: null };
+    const hits = (box: DOMRect) =>
+      box.bottom > dialog.top + 0.5 && box.top < dialog.bottom - 0.5 && box.right > dialog.left && box.left < dialog.right;
+    const box = (node: DOMRect) => ({ top: Math.round(node.top), bottom: Math.round(node.bottom) });
+    return { heading: hits(heading), lede: hits(lede), headingBox: box(heading), ledeBox: box(lede), bannerBox: box(dialog) };
+  });
+  expect(covered.heading, `${label} heading ${JSON.stringify(covered)}`).toBe(false);
+  expect(covered.lede, `${label} lede ${JSON.stringify(covered)}`).toBe(false);
+  const bannerFit = await page.evaluate(() => {
+    const dialog = document.querySelector(".mt-consent");
+    if (!dialog) return { left: -1, right: 9999, view: 0, inner: 99 };
+    const box = dialog.getBoundingClientRect();
+    return {
+      left: box.left,
+      right: box.right,
+      view: document.documentElement.clientWidth,
+      inner: dialog.scrollWidth - dialog.clientWidth,
+    };
+  });
+  expect(bannerFit.left, label).toBeGreaterThanOrEqual(-1);
+  expect(bannerFit.right, label).toBeLessThanOrEqual(bannerFit.view + 1);
+  expect(bannerFit.inner, label).toBeLessThanOrEqual(1);
+  await expectAccessible(page);
+}
+
 test.describe("homepage consent banner", () => {
   for (const scheme of ["light", "dark"] as const) {
-    test(`does not cover the heading ${scheme}`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
+    test(`does not cover the heading or lede ${scheme}`, async ({ page }) => {
+      test.setTimeout(120_000);
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto("/");
-      const banner = page.getByRole("dialog", { name: "Privacy choices" });
-      await expect(banner).toBeVisible();
-      const overlap = await page.evaluate(() => {
-        const heading = document.querySelector("h1")?.getBoundingClientRect();
-        const dialog = document.querySelector(".mt-consent")?.getBoundingClientRect();
-        if (!heading || !dialog) return true;
-        return heading.bottom > dialog.top && heading.top < dialog.bottom;
-      });
-      expect(overlap).toBe(false);
-      const results = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-        .analyze();
-      expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+      for (const size of bannerSizes) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await page.goto("/");
+        await expectBannerClear(page, `${scheme} ${size.label}`);
+      }
     });
   }
+
+  test("does not cover the hero when a safe-area inset is set", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "safe-area override is a Chromium emulation");
+    test.setTimeout(120_000);
+    const client = await page.context().newCDPSession(page);
+    await client.send("Emulation.setSafeAreaInsetsOverride", {
+      insets: { top: 0, right: 47, bottom: 34, left: 47 },
+    });
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of bannerSizes) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await page.goto("/");
+        const inset = await page.evaluate(() => {
+          const probe = document.createElement("div");
+          probe.style.paddingBottom = "env(safe-area-inset-bottom)";
+          document.body.appendChild(probe);
+          const value = getComputedStyle(probe).paddingBottom;
+          probe.remove();
+          return value;
+        });
+        expect(inset, `${scheme} ${size.label}`).toBe("34px");
+        await expectBannerClear(page, `${scheme} ${size.label} safe area`);
+      }
+    }
+  });
 });
