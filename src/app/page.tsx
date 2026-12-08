@@ -7,7 +7,7 @@ import "@/styles/home.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "What's on in Accra",
+  title: "What’s on in Accra",
 };
 
 export const viewport: Viewport = {

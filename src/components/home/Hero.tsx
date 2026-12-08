@@ -37,8 +37,12 @@ export function Hero({ city, cityOpen, onOpenCity }: { city: string; cityOpen: b
               <img src="/home/3d/pass.webp" alt="" width={502} height={800} decoding="async" loading="eager" draggable={false} />
             </picture>
             <div className="hm-hero-copy">
-              <h1 id="hm-hero-heading" className="hm-hero-h">
-                What{"'"}s on in{" "}
+              <h1 id="hm-hero-heading" className="hm-hero-h" aria-labelledby="hm-hero-words hm-city-name">
+                <span id="hm-hero-words">
+                  What’s on
+                  <br />
+                  in
+                </span>{" "}
                 <button
                   type="button"
                   className="hm-city-btn"
@@ -48,7 +52,7 @@ export function Hero({ city, cityOpen, onOpenCity }: { city: string; cityOpen: b
                   aria-label={`${city}, change city`}
                   onClick={onOpenCity}
                 >
-                  <span className="hm-city-name">{city}</span>
+                  <span id="hm-city-name" className="hm-city-name">{city}</span>
                   <ChevronIcon />
                 </button>
               </h1>

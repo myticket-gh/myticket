@@ -50,8 +50,39 @@ async function expectAccessible(page: Page) {
 async function expectHomeLayout(page: Page, size: Size) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, size.label).toBeLessThanOrEqual(1);
-  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+  const heading = page.getByRole("heading", { level: 1, name: "What’s on in Accra", exact: true });
+  await expect(heading, size.label).toBeVisible();
+  const title = await heading.boundingBox();
   expect(title && title.y >= 0 && title.y + title.height <= size.height + 1, `${size.label} title`).toBeTruthy();
+  const type = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const h1 = document.querySelector("h1");
+    const city = document.querySelector(".hm-city-name");
+    const logo = document.querySelector(".hm-logo");
+    if (!h1 || !city || !logo) return null;
+    const headingStyle = getComputedStyle(h1);
+    const cityStyle = getComputedStyle(city);
+    const logoStyle = getComputedStyle(logo);
+    return {
+      headingSize: headingStyle.fontSize,
+      citySize: cityStyle.fontSize,
+      headingWeight: headingStyle.fontWeight,
+      cityWeight: cityStyle.fontWeight,
+      logoWeight: logoStyle.fontWeight,
+      logoFamily: logoStyle.fontFamily,
+    };
+  });
+  expect(type, size.label).not.toBeNull();
+  expect(type?.citySize, size.label).toBe(type?.headingSize);
+  expect(type?.cityWeight, size.label).toBe(type?.headingWeight);
+  expect(Number(type?.logoWeight), size.label).toBeGreaterThanOrEqual(600);
+  expect(type?.logoFamily, size.label).toContain("Inter Home");
+  await expect(page.locator(".hm-nav-sell"), size.label).toBeVisible();
+  if (size.width < 768) {
+    await expect(page.locator(".hm-nav-signin"), size.label).toBeHidden();
+  } else {
+    await expect(page.locator(".hm-nav-signin"), size.label).toBeVisible();
+  }
   const edges = await page.evaluate(() => {
     const heading = document.querySelector("h1");
     if (!heading) return false;

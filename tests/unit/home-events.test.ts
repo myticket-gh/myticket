@@ -179,7 +179,7 @@ describe("event card worst cases", () => {
     const empty = { ...none, featured: [] };
     const html = renderToStaticMarkup(createElement(HomeScreen, { home: empty, signedIn: false }));
     expect(html).not.toContain("hm-featured");
-    expect(html).toMatch(/What(?:&#x27;|')s on in/);
+    expect(html).toMatch(/What’s on<br\/>in|What&#x2019;s on<br\/>in/);
 
     const three = none.events.filter((item) => item.featured).slice(0, 3);
     expect(three.length).toBe(3);
