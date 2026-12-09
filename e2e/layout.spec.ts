@@ -54,7 +54,13 @@ async function expectLayout(page: Page, size: Size) {
     const organiser = await page.locator("main.screen").first().evaluate((el) => el.classList.contains("organiser"));
     expect(column, size.label).toBeLessThanOrEqual(organiser ? 1200 : 960);
   }
-  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+  const heading = page.getByRole("heading", { level: 1 });
+  let title = await heading.boundingBox();
+  // The poster is 4:5, so on a short window the title starts below the fold and must still scroll into view.
+  if (title && (title.y < 0 || title.y >= size.height)) {
+    await heading.scrollIntoViewIfNeeded();
+    title = await heading.boundingBox();
+  }
   expect(title && title.y >= 0 && title.y < size.height, `${size.label} title`).toBeTruthy();
 }
 
