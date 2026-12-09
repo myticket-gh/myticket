@@ -658,6 +658,7 @@
 .sc-back svg { width: 20px; height: 20px; }
 
 .sc-form-help { margin: 16px 0 0; }
+.sc-form-help .sc-text { min-width: 44px; justify-content: flex-start; }
 
 .sc-stack { display: grid; gap: 12px; }
 .sc-narrow { max-width: 360px; }
@@ -750,6 +751,8 @@ fieldset.sc-stack legend { font-weight: 600; padding: 0; }
 
 .hm-root .sc-btn-quiet:disabled,
 .hm-root .sc-btn-danger:disabled { background: transparent; }
+
+.hm-root a.sc-back { font-weight: 600; }
 
 .hm-root button.sc-text {
   padding: 0 2px;

@@ -109,6 +109,52 @@ test.describe("shared components", () => {
     expect(toastMotion.duration).toBe("0s");
     expect(toastMotion.animation).toBe("none");
   });
+
+  test("Help is at least 44 by 44 and the back control stays semibold", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/preview/components");
+    const help = page.locator(".sc-form-help a");
+    const box = await help.boundingBox();
+    expect(box, "Help link box").not.toBeNull();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    const weight = await page.locator(".sc-back").evaluate((node) => getComputedStyle(node).fontWeight);
+    expect(weight).toBe("600");
+    const venue = page.locator(".sc-related-meta[title='Pavilion, Accra']");
+    await expect(venue.first()).toHaveText("Pavilion, Accra");
+  });
+
+  test("Escape on the preview alert returns focus to the opener", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/preview/components");
+    const opener = page.getByRole("button", { name: "Review cancel hold" });
+    await opener.click();
+    await expect(page.getByRole("alertdialog", { name: "Cancel this hold?" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+
+  test("Escape and Close on checkout return focus to Get tickets", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("myticket_consent", "declined");
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/e/example-highlife");
+    const opener = page.getByRole("button", { name: "Get tickets" });
+    await opener.click();
+    const dialog = page.getByRole("dialog", { name: "Checkout" });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+
+    await opener.click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
 });
 
 test.describe("step 021 leftovers", () => {

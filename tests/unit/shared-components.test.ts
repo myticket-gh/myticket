@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { cityFromUrl, cityLinkTarget, prefetchTarget } from "@/lib/nav/public-links";
+import { applyAppearance } from "@/lib/ui/appearance";
 import { formatCountdown, holdWarns } from "@/lib/ui/countdown";
 import { moneyLabel } from "@/lib/ui/money";
 import { QUANTITY_MAX, QUANTITY_MIN, stepQuantity } from "@/lib/ui/quantity";
@@ -47,6 +48,38 @@ describe("countdown", () => {
     expect(holdWarns(119_999)).toBe(true);
     expect(holdWarns(120_000)).toBe(false);
     expect(holdWarns(0)).toBe(false);
+  });
+});
+
+describe("appearance", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("sets data-theme even when storage throws", () => {
+    const attributes = new Map<string, string>();
+    vi.stubGlobal("document", {
+      documentElement: {
+        setAttribute(name: string, value: string) {
+          attributes.set(name, value);
+        },
+        removeAttribute(name: string) {
+          attributes.delete(name);
+        },
+      },
+    });
+    vi.stubGlobal("localStorage", {
+      setItem() {
+        throw new Error("blocked");
+      },
+    });
+
+    applyAppearance("dark");
+    expect(attributes.get("data-theme")).toBe("dark");
+    applyAppearance("light");
+    expect(attributes.get("data-theme")).toBe("light");
+    applyAppearance("system");
+    expect(attributes.has("data-theme")).toBe(false);
   });
 });
 

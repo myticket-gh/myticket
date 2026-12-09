@@ -27,17 +27,25 @@ export function AlertDialog({
   const titleId = useId();
   const layerRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
 
   useEffect(() => {
     if (!open) return;
+    const current = document.activeElement;
+    const back = current instanceof HTMLElement ? current : null;
     const layer = layerRef.current;
-    if (!layer) return;
+    if (!layer) {
+      return () => {
+        back?.focus();
+      };
+    }
     const release = parkOutside(layer);
     cancelRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onCancel();
+        onCancelRef.current();
         return;
       }
       const panel = layer.querySelector<HTMLElement>("[role='alertdialog']");
@@ -47,8 +55,9 @@ export function AlertDialog({
     return () => {
       document.removeEventListener("keydown", onKey, true);
       release();
+      back?.focus();
     };
-  }, [open, onCancel]);
+  }, [open]);
 
   if (!open) return null;
 

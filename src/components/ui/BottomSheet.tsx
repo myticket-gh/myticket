@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { motionInstant, parkOutside, trapTab } from "./overlay";
 
@@ -9,7 +9,7 @@ type Props = {
   onClose: () => void;
   title: string;
   children: ReactNode;
-  openerRef?: RefObject<HTMLElement | null>;
+  openerRef?: { readonly current: HTMLElement | null };
 };
 
 export function BottomSheet({ open, onClose, title, children, openerRef }: Props) {
@@ -17,8 +17,10 @@ export function BottomSheet({ open, onClose, title, children, openerRef }: Props
   const layerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
   const [mounted, setMounted] = useState(open);
   const [visible, setVisible] = useState(false);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (open) {
@@ -34,15 +36,19 @@ export function BottomSheet({ open, onClose, title, children, openerRef }: Props
   }, [open, openerRef]);
 
   useEffect(() => {
+    if (!visible) return;
+    closeRef.current?.focus();
+  }, [visible]);
+
+  useEffect(() => {
     if (!mounted) return;
     const layer = layerRef.current;
     if (!layer) return;
     const release = parkOutside(layer);
-    if (visible) closeRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       const panel = layer.querySelector<HTMLElement>("[role='dialog']");
@@ -52,14 +58,10 @@ export function BottomSheet({ open, onClose, title, children, openerRef }: Props
     return () => {
       document.removeEventListener("keydown", onKey, true);
       release();
+      const back = returnFocus.current;
+      returnFocus.current = null;
+      back?.focus();
     };
-  }, [mounted, visible, onClose]);
-
-  useEffect(() => {
-    if (mounted) return;
-    const back = returnFocus.current;
-    returnFocus.current = null;
-    back?.focus();
   }, [mounted]);
 
   if (!mounted) return null;

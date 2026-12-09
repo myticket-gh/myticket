@@ -20,7 +20,7 @@ export function applyAppearance(value: Appearance): void {
   try {
     localStorage.setItem(APPEARANCE_KEY, value);
   } catch {
-    return;
+    /* Storage can be blocked. The page still follows the choice. */
   }
   if (value === "system") document.documentElement.removeAttribute("data-theme");
   else document.documentElement.setAttribute("data-theme", value);

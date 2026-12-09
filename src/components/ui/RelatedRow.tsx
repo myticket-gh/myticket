@@ -36,7 +36,9 @@ export function RelatedRow({
             <span className="sc-related-body">
               <span className="sc-related-meta">{event.when}</span>
               <span className="sc-related-title">{event.title}</span>
-              <span className="sc-related-meta">{event.venue}</span>
+              <span className="sc-related-meta" title={event.venue}>
+                {event.venue}
+              </span>
               <MoneyText pesewas={event.pesewas} />
             </span>
           </SiteLink>

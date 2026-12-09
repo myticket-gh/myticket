@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
 
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { formatCountdown, holdWarns } from "@/lib/ui/countdown";
@@ -53,13 +53,14 @@ export function CheckoutFlow({
   open,
   onClose,
   siteKey: siteKeyProp,
+  openerRef,
 }: {
   event: PublicEvent;
   open: boolean;
   onClose: () => void;
   siteKey?: string;
+  openerRef?: RefObject<HTMLButtonElement | null>;
 }) {
-  const opener = useRef<HTMLButtonElement>(null);
   const [tierId, setTierId] = useState(event.tiers.find((tier) => tier.remaining > 0)?.id ?? event.tiers[0]?.id ?? "");
   const [quantity, setQuantity] = useState(1);
   const [hold, setHold] = useState<Hold | null>(null);
@@ -305,7 +306,7 @@ export function CheckoutFlow({
   const clock = formatCountdown(leftMs);
 
   return (
-    <BottomSheet open={open} onClose={onClose} title={free ? "Free ticket" : "Checkout"} openerRef={opener}>
+    <BottomSheet open={open} onClose={onClose} title={free ? "Free ticket" : "Checkout"} openerRef={openerRef}>
       {error ? (
         <p id={errorId} className="note note-danger" role="alert">
           {error}

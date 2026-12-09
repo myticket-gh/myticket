@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { PublicEvent } from "@/lib/events/types";
 
@@ -12,6 +12,7 @@ const CheckoutFlow = dynamic(() => import("./CheckoutFlow").then((mod) => mod.Ch
 export function BuyBar({ event, siteKey }: { event: PublicEvent; siteKey?: string }) {
   const [open, setOpen] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
 
   function refreshBanner() {
     const hold = readHold(event.slug);
@@ -36,6 +37,7 @@ export function BuyBar({ event, siteKey }: { event: PublicEvent; siteKey?: strin
       <div className="thumb-bar">
         <div className="inner">
           <button
+            ref={openerRef}
             className="btn btn-primary"
             type="button"
             disabled={blocked}
@@ -52,6 +54,7 @@ export function BuyBar({ event, siteKey }: { event: PublicEvent; siteKey?: strin
         <CheckoutFlow
           event={event}
           siteKey={siteKey}
+          openerRef={openerRef}
           open={open}
           onClose={() => {
             setOpen(false);
