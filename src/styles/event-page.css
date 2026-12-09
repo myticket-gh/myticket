@@ -313,6 +313,10 @@
 }
 
 @media (max-height: 480px) {
+  .hm-root:has(.ev-card-action) .sc-related {
+    grid-template-columns: 1fr;
+  }
+
   .hm-root:has(.ev-card-action) .sc-related a {
     flex-direction: row;
     align-items: center;
@@ -354,6 +358,8 @@
   .ev-card { grid-column: 2; grid-row: 1 / span 2; }
   .ev-rest { grid-column: 1; grid-row: 2; }
   .ev-like { grid-column: 1 / -1; }
+  .ev-rest .sc-related { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ev-rest .sc-related > a:only-child { grid-column: 1 / -1; }
 }
 
 @media (min-width: 768px) and (min-height: 760px) {

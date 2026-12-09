@@ -244,7 +244,9 @@ test.describe("event page", () => {
 
   test("Highlife Night shows more from its organiser", async ({ page }) => {
     await page.goto("/e/example-highlife");
-    await expect(page.getByRole("heading", { name: "More from Accra Collective" })).toBeVisible();
+    const row = page.getByRole("region", { name: "More from Accra Collective" });
+    await expect(row.getByRole("heading", { name: "More from Accra Collective" })).toBeVisible();
+    await expect(row.getByRole("link", { name: /Free Listening Session/ })).toBeVisible();
   });
 
   for (const consent of ["dismissed", "shown"] as const) {
@@ -253,6 +255,8 @@ test.describe("event page", () => {
         { width: 390, height: 844 },
         { width: 320, height: 568 },
         { width: 844, height: 390 },
+        { width: 1024, height: 600 },
+        { width: 568, height: 320 },
       ]) {
         test(`focused controls stay above the ticket bar at ${size.width}x${size.height} ${scheme} consent ${consent}`, async ({ page }) => {
           test.setTimeout(60_000);
