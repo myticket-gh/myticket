@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-
 import { headerHref } from "@/lib/nav/public-links";
+
+import { SiteLink } from "./SiteLink";
 
 import { MenuIcon, SearchIcon } from "../home/icons";
 
@@ -24,13 +24,13 @@ export function SiteHeader({
   return (
     <header className="hm-nav-wrap">
       <div className="hm-nav">
-        <Link className="hm-logo" href="/">
+        <SiteLink className="hm-logo" href="/">
           My Ticket
-        </Link>
+        </SiteLink>
         <nav className="hm-nav-links" aria-label="Primary">
-          <Link href={headerHref.explore}>Explore</Link>
-          <Link href="/organizer">For organisers</Link>
-          <Link href={headerHref.help}>Help</Link>
+          <SiteLink href={headerHref.explore}>Explore</SiteLink>
+          <SiteLink href="/organizer">For organisers</SiteLink>
+          <SiteLink href={headerHref.help}>Help</SiteLink>
         </nav>
         <form className="hm-search" role="search" action="/search" method="get">
           <label className="hm-sr" htmlFor="hm-search">
@@ -52,17 +52,17 @@ export function SiteHeader({
           <SearchIcon />
         </button>
         {signedIn ? (
-          <Link className="hm-ticket" href={headerHref.ticket}>
+          <SiteLink className="hm-ticket" href={headerHref.ticket}>
             Your ticket
-          </Link>
+          </SiteLink>
         ) : null}
-        <Link className="hm-btn hm-nav-sell" href="/#sell">
+        <SiteLink className="hm-btn hm-nav-sell" href="/#sell">
           Sell tickets
-        </Link>
+        </SiteLink>
         {signedIn ? null : (
-          <Link className="hm-btn hm-btn-soft hm-nav-signin" href="/auth/sign-in">
+          <SiteLink className="hm-btn hm-btn-soft hm-nav-signin" href="/auth/sign-in">
             Sign in
-          </Link>
+          </SiteLink>
         )}
         <button
           type="button"

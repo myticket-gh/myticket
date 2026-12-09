@@ -1,75 +1,87 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+
+import { motionInstant, parkOutside, trapTab } from "./overlay";
 
 type Props = {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
-  openerRef?: React.RefObject<HTMLElement | null>;
+  openerRef?: RefObject<HTMLElement | null>;
 };
 
 export function BottomSheet({ open, onClose, title, children, openerRef }: Props) {
   const titleId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const [mounted, setMounted] = useState(open);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
-    const openerEl = openerRef?.current ?? null;
-    closeRef.current?.focus();
+    if (open) {
+      const current = document.activeElement;
+      returnFocus.current = openerRef?.current ?? (current instanceof HTMLElement ? current : null);
+      setMounted(true);
+      const frame = window.setTimeout(() => setVisible(true), motionInstant() ? 0 : 20);
+      return () => window.clearTimeout(frame);
+    }
+    setVisible(false);
+    const frame = window.setTimeout(() => setMounted(false), motionInstant() ? 0 : 280);
+    return () => window.clearTimeout(frame);
+  }, [open, openerRef]);
 
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      if (e.key === "Tab" && panelRef.current) {
-        const focusable = panelRef.current.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-        );
-        if (focusable.length === 0) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
+  useEffect(() => {
+    if (!mounted) return;
+    const layer = layerRef.current;
+    if (!layer) return;
+    const release = parkOutside(layer);
+    if (visible) closeRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
       }
+      const panel = layer.querySelector<HTMLElement>("[role='dialog']");
+      if (panel) trapTab(event, panel);
     };
-
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
     return () => {
-      document.removeEventListener("keydown", onKey);
-      (openerEl ?? prev)?.focus();
+      document.removeEventListener("keydown", onKey, true);
+      release();
     };
-  }, [open, onClose, openerRef]);
+  }, [mounted, visible, onClose]);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (mounted) return;
+    const back = returnFocus.current;
+    returnFocus.current = null;
+    back?.focus();
+  }, [mounted]);
+
+  if (!mounted) return null;
 
   return (
-    <>
-      <button type="button" className="sheet-scrim" aria-label="Close" onClick={onClose} />
+    <div className="sc-layer" ref={layerRef} aria-hidden={visible ? undefined : true}>
+      <div className="sc-scrim" onClick={onClose} />
       <div
-        ref={panelRef}
-        className="sheet"
+        className="sc-panel sc-sheet"
+        data-open={visible ? "true" : "false"}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <div className="sheet-head">
+        <div className="sc-sheet-head sheet-head">
           <h2 id={titleId}>{title}</h2>
-          <button ref={closeRef} type="button" className="btn btn-quiet sheet-close" onClick={onClose}>
+          <button ref={closeRef} type="button" className="sc-btn sc-btn-quiet sheet-close" onClick={onClose}>
             Close
           </button>
         </div>
         <div className="sheet-body">{children}</div>
-        <p className="muted" style={{ fontSize: 13, padding: "0 16px 16px", display: "none" }}>
-          <span className="ds-dialog-note" />
-        </p>
       </div>
-    </>
+    </div>
   );
 }

@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { SiteHeader } from "@/components/shell/SiteHeader";
+import { SiteLink } from "@/components/shell/SiteLink";
 import { headerHref } from "@/lib/nav/public-links";
 import {
   CITIES,
@@ -219,14 +219,14 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
       <SiteFooter counts={cityCounts} onCity={chooseCity} />
       <Sheet open={menuOpen} title="Menu" from="top" sheetId="hm-menu-sheet" onClose={closeMenu}>
         <nav className="hm-sheet-nav" aria-label="Menu">
-          {signedIn ? <Link href={headerHref.ticket}>Your ticket</Link> : <Link href="/auth/sign-in">Sign in</Link>}
-          <Link href="/#sell" onClick={closeMenu}>
+          {signedIn ? <SiteLink href={headerHref.ticket}>Your ticket</SiteLink> : <SiteLink href="/auth/sign-in">Sign in</SiteLink>}
+          <SiteLink href="/#sell" onClick={closeMenu}>
             Sell tickets
-          </Link>
-          <Link href="/organizer">For organisers</Link>
-          <Link href="/find">Find my tickets</Link>
-          <Link href={headerHref.explore}>Explore</Link>
-          <Link href={headerHref.help}>Help</Link>
+          </SiteLink>
+          <SiteLink href="/organizer">For organisers</SiteLink>
+          <SiteLink href="/find">Find my tickets</SiteLink>
+          <SiteLink href={headerHref.explore}>Explore</SiteLink>
+          <SiteLink href={headerHref.help}>Help</SiteLink>
         </nav>
       </Sheet>
       <Sheet open={cityOpen} title="Choose a city" from="bottom" sheetId="hm-city-sheet" onClose={closeCity}>

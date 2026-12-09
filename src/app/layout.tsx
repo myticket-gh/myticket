@@ -3,6 +3,7 @@ import "./globals.css";
 
 import { AnalyticsProvider } from "@/components/consent/AnalyticsProvider";
 import { ConsentBanner } from "@/components/consent/ConsentBanner";
+import { appearanceBootScript } from "@/lib/ui/appearance";
 
 export const metadata: Metadata = {
   title: "My Ticket",
@@ -25,7 +26,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: appearanceBootScript }} />
+      </head>
       <body>
         <a className="skip-link" href="#content">
           Skip to content

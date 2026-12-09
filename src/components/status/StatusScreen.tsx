@@ -1,13 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useState, type ReactNode } from "react";
 
 import { Sheet } from "@/components/home/Sheet";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { SiteHeader } from "@/components/shell/SiteHeader";
-import { buildHome, type CityCount } from "@/lib/events/home";
-import { headerHref } from "@/lib/nav/public-links";
+import { SiteLink } from "@/components/shell/SiteLink";
+import { buildHome, type CityCount, type CityId } from "@/lib/events/home";
+import { cityFromUrl, cityLinkTarget, headerHref } from "@/lib/nav/public-links";
 
 export function StatusScreen({
   heading,
@@ -42,17 +42,23 @@ export function StatusScreen({
           <div className="hm-status-actions">{actions}</div>
         </div>
       </main>
-      <SiteFooter counts={counts} onCity={() => window.location.assign("/")} />
+      <SiteFooter
+        counts={counts}
+        onCity={(city: CityId) => {
+          const known = cityFromUrl(window.location.search, window.location.pathname);
+          window.location.assign(cityLinkTarget(city, known));
+        }}
+      />
       <Sheet open={menuOpen} title="Menu" from="top" sheetId="hm-menu-sheet" onClose={closeMenu}>
         <nav className="hm-sheet-nav" aria-label="Menu">
-          <Link href="/auth/sign-in">Sign in</Link>
-          <Link href="/#sell" onClick={closeMenu}>
+          <SiteLink href="/auth/sign-in">Sign in</SiteLink>
+          <SiteLink href="/#sell" onClick={closeMenu}>
             Sell tickets
-          </Link>
-          <Link href="/organizer">For organisers</Link>
-          <Link href="/find">Find my tickets</Link>
-          <Link href={headerHref.explore}>Explore</Link>
-          <Link href={headerHref.help}>Help</Link>
+          </SiteLink>
+          <SiteLink href="/organizer">For organisers</SiteLink>
+          <SiteLink href="/find">Find my tickets</SiteLink>
+          <SiteLink href={headerHref.explore}>Explore</SiteLink>
+          <SiteLink href={headerHref.help}>Help</SiteLink>
         </nav>
       </Sheet>
       <Sheet open={searchOpen} title="Search" from="top" sheetId="hm-search-sheet" onClose={closeSearch}>

@@ -1059,6 +1059,11 @@ body:has(.hm-root) {
   background: var(--hm-soft);
 }
 
+.hm-foot a,
+.hm-foot button {
+  scroll-margin-bottom: calc(var(--mt-consent-reserve, 0px) + 12px);
+}
+
 .hm-fees { font-weight: 600; }
 
 .hm-pay {

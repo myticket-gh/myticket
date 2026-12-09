@@ -50,7 +50,7 @@ export function PayoutFailedScreen() {
         </Link>
       </p>
       <p>
-        <Link className="btn btn-quiet" href="/help">
+        <Link className="btn btn-quiet" href="/help" prefetch={false}>
           Contact support
         </Link>
       </p>

@@ -53,6 +53,54 @@ const uiPairs: Array<[string, string, string]> = [
   ["dark focus on paper", "#F3EDE3", "#14110E"],
 ];
 
+/** Homepage palette used by the shared components. Body text needs 4.5; focus rings and borders need 3. */
+const homeBody: Array<[string, string, string]> = [
+  ["home ink on page", "#111111", "#F7F7F7"],
+  ["home ink on card", "#111111", "#FFFFFF"],
+  ["home ink on soft", "#111111", "#EFEFEF"],
+  ["home white on page", "#FFFFFF", "#111111"],
+  ["home white on card", "#FFFFFF", "#1D1D1D"],
+  ["home white on menu", "#FFFFFF", "#292929"],
+  ["home muted on card", "#5C5C5C", "#FFFFFF"],
+  ["home muted on page", "#5C5C5C", "#F7F7F7"],
+  ["home muted on soft", "#5C5C5C", "#EFEFEF"],
+  ["home dark muted on page", "#A8A8A8", "#111111"],
+  ["home dark muted on card", "#A8A8A8", "#1D1D1D"],
+  ["home dark muted on menu", "#A8A8A8", "#292929"],
+  ["home button label", "#FFFFFF", "#111111"],
+  ["home dark button label", "#111111", "#FFFFFF"],
+  ["home danger on page", "#9c1c14", "#F7F7F7"],
+  ["home danger on card", "#9c1c14", "#FFFFFF"],
+  ["home dark danger on page", "#ff8a80", "#111111"],
+  ["home dark danger on card", "#ff8a80", "#1D1D1D"],
+  ["home dark danger on menu", "#ff8a80", "#292929"],
+];
+
+const homeUi: Array<[string, string, string]> = [
+  ["home focus on page", "#111111", "#F7F7F7"],
+  ["home focus on card", "#111111", "#FFFFFF"],
+  ["home dark focus on page", "#FFFFFF", "#111111"],
+  ["home dark focus on card", "#FFFFFF", "#1D1D1D"],
+  ["home field on page", "#858585", "#F7F7F7"],
+  ["home field on card", "#858585", "#FFFFFF"],
+  ["home dark field on page", "#7A7A7A", "#111111"],
+  ["home dark field on card", "#7A7A7A", "#1D1D1D"],
+];
+
+describe("shared component contrast", () => {
+  it("keeps homepage text pairs at 4.5:1", () => {
+    for (const [name, fg, bg] of homeBody) {
+      expect(contrast(fg, bg), `${name} ${contrast(fg, bg).toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps homepage focus rings and field borders at 3:1", () => {
+    for (const [name, fg, bg] of homeUi) {
+      expect(contrast(fg, bg), `${name} ${contrast(fg, bg).toFixed(2)}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
 describe("theme contrast WCAG 2.2 AA", () => {
   it("keeps body text at 4.5:1 in light and dark", () => {
     for (const [name, fg, bg] of bodyPairs) {

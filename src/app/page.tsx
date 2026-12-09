@@ -1,14 +1,23 @@
 import type { Metadata, Viewport } from "next";
 
 import { HomeScreen } from "@/components/home/HomeScreen";
-import { buildHome } from "@/lib/events/home";
+import { buildHome, type CityId } from "@/lib/events/home";
+import { cityFromUrl } from "@/lib/nav/public-links";
 import "@/styles/home.css";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "What’s on in Accra",
-};
+type Search = { city?: string | string[] };
+
+function requestedCity(value: string | string[] | undefined): CityId | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return cityFromUrl(raw ? `?city=${encodeURIComponent(raw)}` : "") ?? undefined;
+}
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Search> }): Promise<Metadata> {
+  const city = requestedCity((await searchParams).city) ?? "Accra";
+  return { title: `What’s on in ${city}` };
+}
 
 export const viewport: Viewport = {
   themeColor: [
@@ -17,6 +26,7 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function HomePage() {
-  return <HomeScreen home={buildHome(new Date())} signedIn={false} />;
+export default async function HomePage({ searchParams }: { searchParams: Promise<Search> }) {
+  const city = requestedCity((await searchParams).city);
+  return <HomeScreen home={buildHome(new Date(), city)} signedIn={false} />;
 }
