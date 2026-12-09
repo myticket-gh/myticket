@@ -162,6 +162,7 @@ export function BuyBar({
           openerRef={openerRef}
           open={open}
           tierWindows={preview?.tierWindows}
+          previewId={preview?.checkout}
           onClose={() => {
             setOpen(false);
             refreshHold();

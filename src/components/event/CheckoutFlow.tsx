@@ -6,28 +6,36 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { MoneyText } from "@/components/ui/MoneyText";
 import { QuantityStepper } from "@/components/ui/QuantityStepper";
-import { formatCountdown, holdWarns } from "@/lib/ui/countdown";
 import { ticketQuantityCap } from "@/lib/ui/quantity";
-import { checkoutMessage, NO_MONEY_YET, REFUND_RULE } from "@/lib/checkout/copy";
+import { CheckoutPay } from "@/components/checkout/CheckoutPay";
+import { PreviewPay } from "@/components/checkout/preview-pay";
+import { checkoutMessage, extendMessage, EXTEND_COPY, PAY_COPY } from "@/lib/checkout/copy";
 import { PHONE_HINT } from "@/lib/checkout/phone";
-import { formatCedis } from "@/lib/fees/quote";
+import {
+  classifyPayProblem,
+  livePayScreen,
+  paystackCheckoutUrl,
+  priceLines,
+  promptAnnouncement,
+  promptRemaining,
+  type CheckoutPreviewId,
+  type PayNetwork,
+  type PayProblem,
+} from "@/lib/checkout/pay-ui";
 import { tierBuyerPesewas } from "@/lib/events/price";
+import { ghanaWhen } from "@/lib/events/when";
 import type { TierWindow } from "@/lib/events/preview";
 import type { PublicEvent, PublicTier } from "@/lib/events/types";
+import { holdWarns } from "@/lib/ui/countdown";
 
 import { bindTurnstile } from "@/lib/turnstile/widget";
 
-import { readHold, writeHold, type StoredHold } from "./hold";
+import { dropHeldCheckout, payAttemptKey, readHold, reserveStorageKey, writeHold, type StoredHold } from "./hold";
 
 type Hold = StoredHold;
 
-function money(quote: Record<string, number | undefined> | undefined, camel: string, snake: string): string | null {
-  const value = quote?.[camel] ?? quote?.[snake];
-  return typeof value === "number" ? formatCedis(value) : null;
-}
-
 function keyFor(eventId: string, tierId: string, quantity: number): string {
-  const storageKey = `myticket-key:${eventId}:${tierId}:${quantity}`;
+  const storageKey = reserveStorageKey(eventId, tierId, quantity);
   const existing = sessionStorage.getItem(storageKey);
   if (existing) return existing;
   const created = crypto.randomUUID();
@@ -61,6 +69,7 @@ export function CheckoutFlow({
   siteKey: siteKeyProp,
   openerRef,
   tierWindows,
+  previewId,
 }: {
   event: PublicEvent;
   open: boolean;
@@ -68,6 +77,7 @@ export function CheckoutFlow({
   siteKey?: string;
   openerRef?: RefObject<HTMLButtonElement | null>;
   tierWindows?: Record<string, TierWindow>;
+  previewId?: CheckoutPreviewId;
 }) {
   const [tierId, setTierId] = useState(
     event.tiers.find((item) => item.remaining > 0 && !tierWindows?.[item.id])?.id ??
@@ -86,10 +96,21 @@ export function CheckoutFlow({
   const [coupon, setCoupon] = useState("");
   const [network, setNetwork] = useState("mtn");
   const [channel, setChannel] = useState<"momo" | "card">("momo");
-  const [leftMs, setLeftMs] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const [announced, setAnnounced] = useState("");
   const [waiting, setWaiting] = useState<{ reference: string; mode: string } | null>(null);
   const [turnstileNonce, setTurnstileNonce] = useState(0);
+  const [couponOpen, setCouponOpen] = useState(false);
+  const [couponError, setCouponError] = useState("");
+  const [extendNote, setExtendNote] = useState("");
+  const [fieldError, setFieldError] = useState<{ name?: string; phone?: string; email?: string }>({});
+  const [problem, setProblem] = useState<PayProblem | null>(null);
+  const [replayNotice, setReplayNotice] = useState(false);
+  const [promptStarted, setPromptStarted] = useState<number | null>(null);
+  const [promptSaid, setPromptSaid] = useState("");
+  const [statusPending, setStatusPending] = useState(true);
+  const [payBusy, setPayBusy] = useState(false);
+  const lastPay = useRef<Record<string, string> | null>(null);
   const errorId = useId();
   const siteKey = siteKeyProp || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const tier = event.tiers.find((item) => item.id === tierId);
@@ -107,26 +128,33 @@ export function CheckoutFlow({
   }, [maxQty]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || previewId) return;
     const saved = readHold(event.slug);
     if (saved) setHold(saved);
-  }, [open, event.slug]);
+  }, [open, event.slug, previewId]);
+
+  useEffect(() => {
+    if (previewId || (!hold && !waiting)) return;
+    const id = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, [hold, waiting, previewId]);
+
+  const leftMs = hold ? Math.max(0, new Date(hold.expiresAt).getTime() - now) : 0;
+  const promptLeft = promptStarted == null ? 180_000 : promptRemaining(promptStarted, now);
 
   useEffect(() => {
     if (!hold) return;
-    const tick = () => {
-      const left = new Date(hold.expiresAt).getTime() - Date.now();
-      setLeftMs(Math.max(0, left));
-      const seconds = Math.ceil(left / 1000);
-      if (seconds === 120 || seconds === 60 || seconds === 30) {
-        setAnnounced(`${seconds} seconds left on this hold.`);
-      }
-      if (seconds <= 0) setAnnounced("That hold has ended. Choose the tickets again.");
-    };
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, [hold]);
+    const seconds = Math.ceil(leftMs / 1000);
+    if (seconds === 120 || seconds === 60 || seconds === 30) {
+      setAnnounced(`${seconds} seconds left on this hold.`);
+    }
+    if (seconds <= 0) setAnnounced(PAY_COPY.holdEnded);
+  }, [hold, leftMs]);
+
+  useEffect(() => {
+    const note = promptAnnouncement(promptLeft);
+    if (note) setPromptSaid(note);
+  }, [promptLeft]);
 
   function humanToken(): string {
     return (
@@ -175,6 +203,7 @@ export function CheckoutFlow({
       expiresAt: body.expiresAt,
       tierId: tier.id,
       tierName: tier.name,
+      quantity: nextQty,
       buyerTotalPesewas: body.buyerTotalPesewas ?? 0,
       quote: body.quote,
     };
@@ -185,84 +214,165 @@ export function CheckoutFlow({
   async function applyCoupon() {
     if (!hold || !coupon.trim()) return;
     setBusy(true);
-    setError("");
-    const response = await fetch("/api/checkout/coupon", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ orderId: hold.orderId, code: coupon }),
-    });
-    const body = (await response.json()) as { ok?: boolean; message?: string; buyerTotalPesewas?: number };
-    setBusy(false);
-    if (!body.ok) {
-      setError(body.message || "That coupon isn't valid for this event.");
-      return;
+    setCouponError("");
+    setProblem(null);
+    try {
+      const response = await fetch("/api/checkout/coupon", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ orderId: hold.orderId, code: coupon }),
+      });
+      const body = (await response.json()) as { ok?: boolean; error?: string; code?: string; buyerTotalPesewas?: number };
+      setBusy(false);
+      if (response.status === 429 || response.status === 503) {
+        setProblem(classifyPayProblem({ status: response.status, error: body.error }));
+        return;
+      }
+      if (!body.ok) {
+        setCouponError(checkoutMessage(body.error));
+        return;
+      }
+      const next = {
+        ...hold,
+        buyerTotalPesewas: body.buyerTotalPesewas ?? hold.buyerTotalPesewas,
+        couponCode: body.code || coupon.trim(),
+      };
+      setHold(next);
+      writeHold(event.slug, next);
+    } catch {
+      setBusy(false);
+      setProblem(classifyPayProblem({ status: 0 }));
     }
-    const next = { ...hold, buyerTotalPesewas: body.buyerTotalPesewas ?? hold.buyerTotalPesewas };
-    setHold(next);
-    writeHold(event.slug, next);
   }
 
   async function extend() {
     if (!hold) return;
     setBusy(true);
-    const response = await fetch("/api/checkout/extend", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ holdId: hold.holdId }),
-    });
-    const body = (await response.json()) as { ok?: boolean; expiresAt?: string };
-    setBusy(false);
-    if (body.ok && body.expiresAt) {
-      const next = { ...hold, expiresAt: body.expiresAt };
-      setHold(next);
-      writeHold(event.slug, next);
+    setExtendNote("");
+    try {
+      const response = await fetch("/api/checkout/extend", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ holdId: hold.holdId }),
+      });
+      const body = (await response.json()) as { ok?: boolean; error?: string; expiresAt?: string };
+      setBusy(false);
+      if (response.status === 429 || response.status === 503) {
+        setProblem(classifyPayProblem({ status: response.status, error: body.error }));
+        return;
+      }
+      if (body.ok && body.expiresAt) {
+        const next = { ...hold, expiresAt: body.expiresAt };
+        setHold(next);
+        writeHold(event.slug, next);
+        setNow(Date.now());
+        return;
+      }
+      if (body.error === "not_active") {
+        setProblem({ kind: "ended" });
+        return;
+      }
+      setExtendNote(extendMessage(body.error));
+    } catch {
+      setBusy(false);
+      setProblem(classifyPayProblem({ status: 0 }));
     }
   }
 
-  async function pay(eventForm: FormEvent) {
-    eventForm.preventDefault();
+  async function submitPay(payload: Record<string, string>) {
     if (!hold) return;
+    lastPay.current = payload;
     setBusy(true);
+    setPayBusy(true);
     setError("");
-    const token = humanToken();
-    const payKey = sessionStorage.getItem(`myticket-pay:${hold.orderId}`) ?? crypto.randomUUID();
-    sessionStorage.setItem(`myticket-pay:${hold.orderId}`, payKey);
-    const response = await fetch("/api/checkout/pay", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        orderId: hold.orderId,
-        idempotencyKey: payKey,
-        channel,
-        network,
-        name,
-        phone,
-        email,
-        turnstileToken: token,
-      }),
-    });
-    const body = (await response.json()) as {
+    setProblem(null);
+    setFieldError({});
+    const payKey = payAttemptKey(sessionStorage, hold.orderId, () => crypto.randomUUID());
+    let response: Response;
+    try {
+      response = await fetch("/api/checkout/pay", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...payload, idempotencyKey: payKey, turnstileToken: humanToken() }),
+      });
+    } catch {
+      setBusy(false);
+      setPayBusy(false);
+      setProblem(classifyPayProblem({ status: 0 }));
+      return;
+    }
+    const body = (await response.json().catch(() => ({}))) as {
       ok?: boolean;
-      message?: string;
+      error?: string;
       reference?: string;
       mode?: string;
       authorizationUrl?: string;
+      replay?: boolean;
     };
     setBusy(false);
-    if (!body.ok || !body.reference) {
+    setPayBusy(false);
+    if (!response.ok || !body.ok || !body.reference) {
+      const next = classifyPayProblem({ status: response.ok ? 422 : response.status, error: body.error });
       setTurnstileNonce((value) => value + 1);
-      setError(body.message || "Something went wrong. Try again in a moment.");
+      if (next.kind === "field") {
+        setFieldError({ [next.field]: next.message });
+        return;
+      }
+      setProblem(next);
       return;
     }
     if (body.mode === "card") {
-      if (!body.authorizationUrl?.startsWith("https://checkout.paystack.com/")) {
-        setError("The card payment could not be opened. No charge was started.");
+      const url = paystackCheckoutUrl(body.authorizationUrl);
+      if (!url) {
+        setProblem({ kind: "alert", message: PAY_COPY.cardClosed });
         return;
       }
-      window.location.assign(body.authorizationUrl);
+      window.location.assign(url);
       return;
     }
+    if (body.mode === "local-stub") {
+      setWaiting({ reference: body.reference, mode: "local-stub" });
+      return;
+    }
+    setPromptStarted(Date.now());
+    setReplayNotice(body.replay === true);
+    setStatusPending(true);
     setWaiting({ reference: body.reference, mode: body.mode ?? "paystack" });
+  }
+
+  function sendPay() {
+    if (!hold) return;
+    void submitPay({
+      orderId: hold.orderId,
+      channel,
+      network,
+      name,
+      phone,
+      email,
+    });
+  }
+
+  function startAgain() {
+    if (hold) {
+      dropHeldCheckout(sessionStorage, {
+        slug: event.slug,
+        eventId: event.id,
+        tierId: hold.tierId,
+        quantity: hold.quantity ?? quantity,
+        orderId: hold.orderId,
+      });
+    }
+    setHold(null);
+    setWaiting(null);
+    setProblem(null);
+    setError("");
+    setCoupon("");
+    setCouponOpen(false);
+    setCouponError("");
+    setExtendNote("");
+    setFieldError({});
+    setReplayNotice(false);
+    setPromptStarted(null);
   }
 
   async function claim(eventForm: FormEvent) {
@@ -313,11 +423,16 @@ export function CheckoutFlow({
     if (!waiting || waiting.mode === "local-stub") return;
     let stop = false;
     const look = async () => {
-      const response = await fetch(`/api/checkout/status?reference=${encodeURIComponent(waiting.reference)}`);
-      if (stop || !response.ok) return;
-      const body = (await response.json()) as { paymentStatus?: string; orderStatus?: string };
-      const pending = body.paymentStatus === "pending" || body.orderStatus === "pending_payment";
-      if (!pending && body.paymentStatus) window.location.assign(`/c/${waiting.reference}`);
+      try {
+        const response = await fetch(`/api/checkout/status?reference=${encodeURIComponent(waiting.reference)}`);
+        if (stop || !response.ok) return;
+        const body = (await response.json()) as { paymentStatus?: string; orderStatus?: string };
+        const pending = body.paymentStatus === "pending" || body.orderStatus === "pending_payment" || !body.paymentStatus;
+        setStatusPending(pending);
+        if (!pending && body.paymentStatus) window.location.assign(`/c/${waiting.reference}`);
+      } catch {
+        /* A missed poll is not a declined payment. The next one tries again. */
+      }
     };
     void look();
     const id = window.setInterval(() => void look(), 4000);
@@ -327,10 +442,55 @@ export function CheckoutFlow({
     };
   }, [waiting]);
 
-  const clock = formatCountdown(leftMs);
+  async function checkStatus() {
+    if (!waiting) return;
+    try {
+      const response = await fetch(`/api/checkout/status?reference=${encodeURIComponent(waiting.reference)}`);
+      if (!response.ok) return;
+      const body = (await response.json()) as { paymentStatus?: string; orderStatus?: string };
+      const pending = body.paymentStatus === "pending" || body.orderStatus === "pending_payment" || !body.paymentStatus;
+      setStatusPending(pending);
+      if (!pending && body.paymentStatus) window.location.assign(`/c/${waiting.reference}`);
+    } catch {
+      setProblem(classifyPayProblem({ status: 0 }));
+    }
+  }
+
+  const when = ghanaWhen(event.startsAt);
+  const couponCode = hold?.couponCode ?? null;
+  const blocked = problem?.kind === "blocked" ? problem.code : null;
+  const screen = livePayScreen({
+    waiting: Boolean(waiting),
+    localStub: waiting?.mode === "local-stub",
+    replayNotice,
+    promptEnded: promptLeft <= 0,
+    pending: statusPending,
+    blocked,
+    holdEnded: problem?.kind === "ended" || (Boolean(hold) && leftMs <= 0),
+    turnstile: problem?.kind === "turnstile",
+    freeClaim: problem?.kind === "free" || Boolean(couponCode && hold && hold.buyerTotalPesewas === 0),
+  });
+  const payNetwork: PayNetwork = network === "telecel" || network === "at" ? network : "mtn";
+
+  if (previewId) {
+    const previewTitle = previewId === "s05" || previewId === "s05c" || previewId === "s05g" ? "Payment" : "Pay";
+    return (
+      <BottomSheet open={open} onClose={onClose} title={previewTitle} openerRef={openerRef} panelClassName="sc-checkout">
+        <PreviewPay id={previewId} event={event} />
+      </BottomSheet>
+    );
+  }
+
+  const paying = Boolean(hold || waiting);
 
   return (
-    <BottomSheet open={open} onClose={onClose} title={hold ? "Checkout" : free ? "Free ticket" : "Choose tickets"} openerRef={openerRef}>
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      title={paying ? (waiting ? "Payment" : "Pay") : free ? "Free ticket" : "Choose tickets"}
+      openerRef={openerRef}
+      panelClassName={paying ? "sc-checkout" : undefined}
+    >
       {error ? (
         <p id={errorId} className="note note-danger" role="alert">
           {error}
@@ -411,96 +571,70 @@ export function CheckoutFlow({
           )}
         </form>
       ) : null}
-      {hold && !waiting ? (
-        <form className="form-stack" onSubmit={pay}>
-          <div className="sheet-scroll">
-          <p>
-            <span className="timer" aria-label="Time left on this hold">
-              {clock}
-            </span>{" "}
-            left on {hold.tierName}. Closing this panel keeps the hold.
-          </p>
-          {holdWarns(leftMs) ? (
-            <>
-              <p role="status">Less than 2 minutes left. You can add 5 minutes once.</p>
-              <button className="btn btn-quiet" type="button" onClick={() => void extend()} disabled={busy}>
-                Add 5 minutes
-              </button>
-            </>
-          ) : null}
-          <p className="price">{formatCedis(hold.buyerTotalPesewas)} all in</p>
-          <ul>
-            {money(hold.quote, "ticketPesewas", "ticket_pesewas") ? <li>Tickets {money(hold.quote, "ticketPesewas", "ticket_pesewas")}</li> : null}
-            {money(hold.quote, "bookingFeePesewas", "booking_fee_pesewas") ? <li>Booking fee {money(hold.quote, "bookingFeePesewas", "booking_fee_pesewas")}</li> : null}
-            {money(hold.quote, "paymentFeePesewas", "payment_fee_pesewas") ? <li>Payment fee {money(hold.quote, "paymentFeePesewas", "payment_fee_pesewas")}</li> : null}
-          </ul>
-          <p>{NO_MONEY_YET}</p>
-          <p>{REFUND_RULE}</p>
-          <GuestFields name={name} setName={setName} phone={phone} setPhone={setPhone} email={email} setEmail={setEmail} errorId={errorId} />
-          <label>
-            Coupon
-            <input value={coupon} onChange={(event) => setCoupon(event.target.value)} autoComplete="off" aria-label="Coupon code" />
-          </label>
-          <button className="btn btn-quiet" type="button" onClick={() => void applyCoupon()} disabled={busy || !coupon.trim()}>
-            Apply coupon
-          </button>
-          <fieldset>
-            <legend>How do you want to pay?</legend>
-            <label className="choice">
-              <input type="radio" name="channel" checked={channel === "momo"} onChange={() => setChannel("momo")} />
-              Mobile Money
-            </label>
-            <label className="choice">
-              <input type="radio" name="channel" checked={channel === "card"} onChange={() => setChannel("card")} />
-              Card
-            </label>
-          </fieldset>
-          {channel === "momo" ? (
-            <fieldset>
-              <legend>Network</legend>
-              {(
-                [
-                  ["mtn", "MTN"],
-                  ["telecel", "Telecel"],
-                  ["at", "AT Money"],
-                ] as const
-              ).map(([value, label]) => (
-                <label className="choice" key={value}>
-                  <input type="radio" name="network" value={value} checked={network === value} onChange={() => setNetwork(value)} />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
-          ) : null}
-          <Turnstile siteKey={siteKey} resetKey={turnstileNonce} />
-          </div>
-          <div className="sheet-action">
-            <button className="btn btn-primary" type="submit" disabled={busy} aria-busy={busy}>
-              Pay {formatCedis(hold.buyerTotalPesewas)}
-            </button>
-          </div>
-        </form>
-      ) : null}
-      {waiting ? (
-        <div className="form-stack">
-          <h3>Waiting for Mobile Money</h3>
-          <p>About 3 minutes to approve.</p>
-          {network === "mtn" ? (
-            <p>Approve the prompt on your phone, or dial *170#, then My Wallet, then My Approvals.</p>
-          ) : (
-            <p>Approve the prompt on your phone. The exact steps for this network still need confirming.</p>
-          )}
-          {waiting.mode === "local-stub" ? (
-            <>
-              <p className="note note-warn">This is a test payment on this computer. No money moves.</p>
-              <button className="btn btn-primary" type="button" onClick={() => void simulate()} disabled={busy} aria-busy={busy}>
-                Mark test payment successful
-              </button>
-            </>
-          ) : (
-            <p>Keep this page open. This page checks the payment again every few seconds.</p>
-          )}
-        </div>
+      {hold || waiting ? (
+        <CheckoutPay
+          screen={screen}
+          eventTitle={event.title}
+          whenLabel={when ? `${when.day}, ${when.time}` : ""}
+          tierLabel={`${hold?.tierName ?? "Tickets"} × ${hold?.quantity ?? quantity}`}
+          totalPesewas={hold?.buyerTotalPesewas ?? 0}
+          lines={priceLines(hold?.quote, Boolean(couponCode))}
+          couponCode={couponCode}
+          couponError={couponError}
+          holdMs={leftMs}
+          canExtend={holdWarns(leftMs) && screen === "s04" && extendNote !== EXTEND_COPY.already_extended}
+          extendNote={extendNote}
+          name={name}
+          phone={phone}
+          email={email}
+          onName={(value) => {
+            setName(value);
+            setFieldError((current) => ({ ...current, name: undefined }));
+          }}
+          onPhone={(value) => {
+            setPhone(value);
+            setFieldError((current) => ({ ...current, phone: undefined }));
+          }}
+          onEmail={(value) => {
+            setEmail(value);
+            setFieldError((current) => ({ ...current, email: undefined }));
+          }}
+          fieldError={fieldError}
+          coupon={coupon}
+          couponOpen={couponOpen || Boolean(couponError)}
+          onCoupon={setCoupon}
+          onToggleCoupon={() => setCouponOpen((openCoupon) => !openCoupon)}
+          onApplyCoupon={() => void applyCoupon()}
+          method={channel}
+          network={payNetwork}
+          onMethod={setChannel}
+          onNetwork={setNetwork}
+          banner={problem?.kind === "banner" ? problem.message : null}
+          bannerOffline={problem?.kind === "banner" && problem.message === PAY_COPY.networkDown}
+          alert={problem?.kind === "alert" ? problem.message : null}
+          onRetry={() => {
+            if (lastPay.current) void submitPay(lastPay.current);
+          }}
+          onPay={sendPay}
+          payBusy={payBusy}
+          promptMs={promptLeft}
+          promptNote={promptSaid}
+          holdAlsoEnded={leftMs <= 0}
+          onCheckStatus={() => void checkStatus()}
+          onKeepWaiting={() => setReplayNotice(false)}
+          onStartAgain={startAgain}
+          onBack={onClose}
+          onExtend={() => void extend()}
+          onTurnstileRetry={() => {
+            setProblem(null);
+            setTurnstileNonce((value) => value + 1);
+          }}
+          turnstile={<Turnstile siteKey={siteKey} resetKey={turnstileNonce} />}
+          onSimulate={() => void simulate()}
+          simulateBusy={busy}
+          blockedMessage={problem?.kind === "blocked" ? problem.message : ""}
+          submit
+        />
       ) : null}
     </BottomSheet>
   );
@@ -602,49 +736,6 @@ function FreeFields({
         />
       </div>
       <p className="ev-muted">WhatsApp confirmation comes in a later update. For now, type the number twice.</p>
-    </>
-  );
-}
-
-function GuestFields({
-  name,
-  setName,
-  phone,
-  setPhone,
-  email,
-  setEmail,
-  free,
-  errorId,
-}: {
-  name: string;
-  setName: (value: string) => void;
-  phone: string;
-  setPhone: (value: string) => void;
-  email: string;
-  setEmail: (value: string) => void;
-  free?: boolean;
-  errorId: string;
-}) {
-  const hint = useId();
-  return (
-    <>
-      <label>
-        Name on ticket
-        <input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={60} required aria-describedby={errorId} />
-      </label>
-      <label>
-        Phone
-        <input value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" inputMode="tel" required aria-describedby={hint} />
-      </label>
-      <p id={hint} className="meta">
-        {PHONE_HINT}
-      </p>
-      {free ? null : (
-        <label>
-          Email
-          <input value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" inputMode="email" required aria-describedby={errorId} />
-        </label>
-      )}
     </>
   );
 }
