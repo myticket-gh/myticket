@@ -140,16 +140,12 @@ export function Confirmation({ reference }: { reference: string }) {
         cardReturnPhase(pendingSince == null ? 0 : now - pendingSince, true) === "still" ? (
           <>
             <h1>{PAY_COPY.stillCard}</h1>
+            <p className="sc-sr" role="status">
+              {PAY_COPY.stillCard}
+            </p>
             <Button type="button" onClick={() => setReloadKey((value) => value + 1)}>
               {PAY_COPY.checkAgain}
             </Button>
-            {status.slug ? (
-              <p>
-                <a className="sc-text" href={`/e/${status.slug}`}>
-                  {PAY_COPY.backEvent}
-                </a>
-              </p>
-            ) : null}
           </>
         ) : (
           <>

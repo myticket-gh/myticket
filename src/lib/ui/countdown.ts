@@ -9,5 +9,5 @@ export function formatCountdown(remainingMs: number): string {
 }
 
 export function holdWarns(remainingMs: number, warnBelowMs = HOLD_WARN_MS): boolean {
-  return remainingMs > 0 && remainingMs < warnBelowMs;
+  return remainingMs > 0 && remainingMs <= warnBelowMs;
 }

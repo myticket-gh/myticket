@@ -54,6 +54,7 @@ export const PAY_COPY = {
   backToEvent: "Back to event",
   couponAsk: "Have a coupon?",
   couponApply: "Apply coupon",
+  removeCode: "Remove code",
   couponLabel: "Coupon code",
   totalAfterCode: "Total after code",
   cardHelp: "You'll finish on Paystack's secure page",

@@ -18,6 +18,7 @@ import {
   priceLines,
   promptAnnouncement,
   promptRemaining,
+  statusPollRuns,
   type CheckoutPreviewId,
   type PayNetwork,
   type PayProblem,
@@ -141,6 +142,15 @@ export function CheckoutFlow({
 
   const leftMs = hold ? Math.max(0, new Date(hold.expiresAt).getTime() - now) : 0;
   const promptLeft = promptStarted == null ? 180_000 : promptRemaining(promptStarted, now);
+  const promptEnded = promptStarted != null && promptLeft <= 0;
+  const holdEnded = Boolean(hold) && leftMs <= 0;
+  const pollStatus = statusPollRuns({
+    open,
+    waiting: Boolean(waiting),
+    localStub: waiting?.mode === "local-stub",
+    promptEnded,
+    holdEnded,
+  });
 
   useEffect(() => {
     if (!hold) return;
@@ -243,6 +253,21 @@ export function CheckoutFlow({
       setBusy(false);
       setProblem(classifyPayProblem({ status: 0 }));
     }
+  }
+
+  function removeCoupon() {
+    if (!hold) return;
+    const quoted = hold.quote?.buyerTotalPesewas;
+    const next: Hold = {
+      ...hold,
+      buyerTotalPesewas: typeof quoted === "number" ? quoted : hold.buyerTotalPesewas,
+    };
+    delete next.couponCode;
+    setHold(next);
+    writeHold(event.slug, next);
+    setCoupon("");
+    setCouponError("");
+    setProblem((current) => (current?.kind === "free" ? null : current));
   }
 
   async function extend() {
@@ -420,16 +445,17 @@ export function CheckoutFlow({
   }
 
   useEffect(() => {
-    if (!waiting || waiting.mode === "local-stub") return;
+    if (!pollStatus || !waiting) return;
     let stop = false;
+    const reference = waiting.reference;
     const look = async () => {
       try {
-        const response = await fetch(`/api/checkout/status?reference=${encodeURIComponent(waiting.reference)}`);
+        const response = await fetch(`/api/checkout/status?reference=${encodeURIComponent(reference)}`);
         if (stop || !response.ok) return;
         const body = (await response.json()) as { paymentStatus?: string; orderStatus?: string };
         const pending = body.paymentStatus === "pending" || body.orderStatus === "pending_payment" || !body.paymentStatus;
         setStatusPending(pending);
-        if (!pending && body.paymentStatus) window.location.assign(`/c/${waiting.reference}`);
+        if (!pending && body.paymentStatus) window.location.assign(`/c/${reference}`);
       } catch {
         /* A missed poll is not a declined payment. The next one tries again. */
       }
@@ -440,7 +466,7 @@ export function CheckoutFlow({
       stop = true;
       window.clearInterval(id);
     };
-  }, [waiting]);
+  }, [pollStatus, waiting]);
 
   async function checkStatus() {
     if (!waiting) return;
@@ -466,7 +492,7 @@ export function CheckoutFlow({
     promptEnded: promptLeft <= 0,
     pending: statusPending,
     blocked,
-    holdEnded: problem?.kind === "ended" || (Boolean(hold) && leftMs <= 0),
+    holdEnded: problem?.kind === "ended" || holdEnded,
     turnstile: problem?.kind === "turnstile",
     freeClaim: problem?.kind === "free" || Boolean(couponCode && hold && hold.buyerTotalPesewas === 0),
   });
@@ -605,6 +631,7 @@ export function CheckoutFlow({
           onCoupon={setCoupon}
           onToggleCoupon={() => setCouponOpen((openCoupon) => !openCoupon)}
           onApplyCoupon={() => void applyCoupon()}
+          onRemoveCoupon={removeCoupon}
           method={channel}
           network={payNetwork}
           onMethod={setChannel}

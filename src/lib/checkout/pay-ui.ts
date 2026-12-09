@@ -233,6 +233,17 @@ export function blockedScreen(code: "sales_cap" | "sales_held" | "organizer_debt
   }
 }
 
+/** Automatic status reads run only while the sheet is open and the prompt and hold are still live. */
+export function statusPollRuns(input: {
+  open: boolean;
+  waiting: boolean;
+  localStub: boolean;
+  promptEnded: boolean;
+  holdEnded: boolean;
+}): boolean {
+  return input.open && input.waiting && !input.localStub && !input.promptEnded && !input.holdEnded;
+}
+
 export function livePayScreen(input: {
   waiting: boolean;
   localStub: boolean;

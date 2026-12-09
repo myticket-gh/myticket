@@ -8,6 +8,7 @@ import {
   promptAnnouncement,
   promptPhase,
   promptRemaining,
+  statusPollRuns,
 } from "@/lib/checkout/pay-ui";
 
 describe("payment countdown", () => {
@@ -39,6 +40,16 @@ describe("payment countdown", () => {
     expect(promptAnnouncement(58_000)).toBeNull();
     expect(promptAnnouncement(60_000)).toMatch(/60 seconds/);
     expect(promptAnnouncement(30_000)).toMatch(/30 seconds/);
+  });
+
+  it("stops automatic status reads when the sheet, prompt, or hold is finished", () => {
+    const live = { open: true, waiting: true, localStub: false, promptEnded: false, holdEnded: false };
+    expect(statusPollRuns(live)).toBe(true);
+    expect(statusPollRuns({ ...live, open: false })).toBe(false);
+    expect(statusPollRuns({ ...live, promptEnded: true })).toBe(false);
+    expect(statusPollRuns({ ...live, holdEnded: true })).toBe(false);
+    expect(statusPollRuns({ ...live, waiting: false })).toBe(false);
+    expect(statusPollRuns({ ...live, localStub: true })).toBe(false);
   });
 });
 

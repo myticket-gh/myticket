@@ -222,7 +222,9 @@ test.describe("checkout payment", () => {
         json: { ok: true, replay: false, reference: "momo-wait", amountPesewas: 10964, mode: "paystack" },
       });
     });
+    let statusCalls = 0;
     await page.route("**/api/checkout/status**", async (route) => {
+      statusCalls += 1;
       await route.fulfill({ json: { paymentStatus: "pending", orderStatus: "pending_payment" } });
     });
     await reachPay(page);
@@ -232,6 +234,150 @@ test.describe("checkout payment", () => {
     await page.clock.fastForward(180_000);
     await expect(page.getByText("We haven't heard back yet")).toBeVisible();
     await expect(page.getByRole("button", { name: "Check payment status" })).toBeVisible();
+    await expect.poll(async () => {
+      const seen = statusCalls;
+      await page.waitForTimeout(200);
+      return statusCalls === seen;
+    }).toBe(true);
+    const whileWaiting = statusCalls;
+    expect(whileWaiting).toBeGreaterThan(0);
+    await page.clock.fastForward(12_000);
+    await expect.poll(async () => {
+      const seen = statusCalls;
+      await page.waitForTimeout(200);
+      return statusCalls === seen && seen === whileWaiting;
+    }).toBe(true);
+    await page.getByRole("button", { name: "Check payment status" }).click();
+    await expect.poll(() => statusCalls).toBe(whileWaiting + 1);
+  });
+
+  test("status polling stops when the sheet closes", async ({ page }) => {
+    await page.clock.install();
+    await page.setViewportSize({ width: 390, height: 844 });
+    let statusCalls = 0;
+    await page.route("**/api/checkout/pay", async (route) => {
+      await route.fulfill({
+        json: { ok: true, replay: false, reference: "momo-close", amountPesewas: 10964, mode: "paystack" },
+      });
+    });
+    await page.route("**/api/checkout/status**", async (route) => {
+      statusCalls += 1;
+      await route.fulfill({ json: { paymentStatus: "pending", orderStatus: "pending_payment" } });
+    });
+    await reachPay(page);
+    await fillBuyer(page);
+    await page.getByRole("button", { name: /^Pay / }).click();
+    await expect.poll(() => statusCalls).toBeGreaterThan(0);
+    await expect.poll(async () => {
+      const seen = statusCalls;
+      await page.waitForTimeout(200);
+      return statusCalls === seen;
+    }).toBe(true);
+    const openCount = statusCalls;
+    await page.getByRole("button", { name: "Close" }).click();
+    await page.clock.fastForward(12_000);
+    await expect.poll(async () => {
+      const seen = statusCalls;
+      await page.waitForTimeout(200);
+      return statusCalls === seen && seen === openCount;
+    }).toBe(true);
+  });
+
+  test("a full-price coupon can be removed", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route("**/api/checkout/coupon", async (route) => {
+      await route.fulfill({ json: { ok: true, code: "FREE", buyerTotalPesewas: 0 } });
+    });
+    await reachPay(page);
+    const payLabel = await page.getByRole("button", { name: /^Pay / }).innerText();
+    await page.getByRole("button", { name: "Have a coupon?" }).click();
+    await page.getByLabel("Coupon code").fill("FREE");
+    await page.getByRole("button", { name: "Apply coupon" }).click();
+    await expect(page.getByText("free tickets from a code can't be finished yet")).toBeVisible();
+    const remove = page.getByRole("button", { name: "Remove code" });
+    await expect(remove).toBeVisible();
+    await expect(remove).toHaveClass(/sc-btn-quiet/);
+    const height = await remove.evaluate((node) => node.getBoundingClientRect().height);
+    expect(height).toBeGreaterThanOrEqual(44);
+    await expect(page.getByRole("button", { name: /^Pay / })).toHaveCount(0);
+    await remove.click();
+    await expect(page.getByRole("button", { name: payLabel })).toBeVisible();
+    await expect(page.locator(".sc-pay-lines").getByText("Tickets", { exact: true })).toBeVisible();
+    await expect(page.getByText("Total after code")).toHaveCount(0);
+  });
+
+  test("Pay stays inside the panel on a short desktop window", async ({ page }) => {
+    const sizes = [
+      { width: 1024, height: 600 },
+      { width: 1024, height: 768 },
+      { width: 1280, height: 720 },
+      { width: 1440, height: 900 },
+      { width: 1366, height: 640 },
+    ];
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await page.goto("/preview/g1/s04");
+      await expect(page.locator(".sc-checkout")).toHaveCSS("transform", "none");
+      const pay = page.getByRole("button", { name: /^Pay / });
+      const fit = await pay.evaluate((button) => {
+        const buttonBox = button.getBoundingClientRect();
+        const panel = button.closest(".sc-panel");
+        const panelBox = panel instanceof HTMLElement ? panel.getBoundingClientRect() : null;
+        const x = Math.min(Math.max(buttonBox.left + buttonBox.width / 2, 0), window.innerWidth - 1);
+        const y = Math.min(Math.max(buttonBox.top + buttonBox.height / 2, 0), window.innerHeight - 1);
+        const hit = document.elementFromPoint(x, y);
+        return {
+          insidePanel: Boolean(
+            panelBox &&
+              buttonBox.top >= panelBox.top - 1 &&
+              buttonBox.bottom <= panelBox.bottom + 1 &&
+              buttonBox.left >= panelBox.left - 1 &&
+              buttonBox.right <= panelBox.right + 1,
+          ),
+          insideView:
+            buttonBox.top >= -1 &&
+            buttonBox.bottom <= window.innerHeight + 1 &&
+            buttonBox.left >= -1 &&
+            buttonBox.right <= window.innerWidth + 1,
+          hit: hit instanceof Element && (hit === button || button.contains(hit)),
+          top: Math.round(buttonBox.top),
+          bottom: Math.round(buttonBox.bottom),
+          panelTop: panelBox ? Math.round(panelBox.top) : null,
+          panelBottom: panelBox ? Math.round(panelBox.bottom) : null,
+          view: window.innerHeight,
+        };
+      });
+      expect(fit, `${size.width}x${size.height} ${JSON.stringify(fit)}`).toMatchObject({
+        insidePanel: true,
+        insideView: true,
+        hit: true,
+      });
+    }
+  });
+
+  test("still checking is announced once without moving focus", async ({ page }) => {
+    await page.clock.install();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route("**/api/checkout/status**", async (route) => {
+      await route.fulfill({
+        json: {
+          found: true,
+          paymentStatus: "pending",
+          orderStatus: "pending_payment",
+          slug: "example-highlife",
+          title: "Harbour Highlife",
+        },
+      });
+    });
+    await page.goto("/c/pending-ref");
+    await expect(page.getByRole("heading", { name: "Checking your payment" })).toBeVisible();
+    const before = await page.evaluate(() => document.activeElement?.tagName ?? "BODY");
+    await page.clock.fastForward(30_000);
+    const status = page.getByRole("status");
+    await expect(status).toHaveText("Still checking. If you left Paystack's page before paying, no money was taken.");
+    await expect(status).toHaveCount(1);
+    const after = await page.evaluate(() => document.activeElement?.tagName ?? "BODY");
+    expect(after).toBe(before);
   });
 });
 

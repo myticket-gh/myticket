@@ -45,6 +45,7 @@ export type CheckoutPayProps = {
   onCoupon?: (value: string) => void;
   onToggleCoupon?: () => void;
   onApplyCoupon?: () => void;
+  onRemoveCoupon?: () => void;
   method?: "momo" | "card";
   network?: PayNetwork;
   onMethod?: (method: "momo" | "card") => void;
@@ -173,6 +174,7 @@ function Details(props: CheckoutPayProps) {
   const network = props.network ?? "mtn";
   const fieldError = props.fieldError ?? {};
   const freeDesign = props.screen === "m4z";
+  const covered = props.screen === "free";
   const busyLabel = method === "card" ? PAY_COPY.opening : PAY_COPY.sending;
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -242,7 +244,15 @@ function Details(props: CheckoutPayProps) {
         </div>
         <p>{NO_MONEY_YET}</p>
         <p>{REFUND_RULE}</p>
-        {props.couponCode ? null : (
+        {props.couponCode ? (
+          covered ? (
+            <p role="status">{checkoutMessage("use_free_claim")}</p>
+          ) : (
+            <Button type="button" variant="quiet" onClick={props.onRemoveCoupon}>
+              {PAY_COPY.removeCode}
+            </Button>
+          )
+        ) : (
           <div className="ck-coupon">
             <Button type="button" variant="quiet" onClick={props.onToggleCoupon}>
               {PAY_COPY.couponAsk}
@@ -264,7 +274,7 @@ function Details(props: CheckoutPayProps) {
             ) : null}
           </div>
         )}
-        {freeDesign ? null : (
+        {freeDesign || covered ? null : (
           <>
             <PayMethod
               method={method}
@@ -277,21 +287,27 @@ function Details(props: CheckoutPayProps) {
           </>
         )}
       </div>
-      <SummaryCard
-        className="sc-pay-summary"
-        title={props.eventTitle}
-        lines={summaryLines(props)}
-        totalPesewas={props.totalPesewas}
-        totalLabel={props.couponCode ? PAY_COPY.totalAfterCode : "Total"}
-      />
-      <div className="sheet-action">
-        {freeDesign ? (
-          <Button type="button">{PAY_COPY.getFree}</Button>
-        ) : (
-          <Button type={props.submit ? "submit" : "button"} busy={props.payBusy} onClick={props.submit ? undefined : props.onPay}>
-            {props.payBusy ? busyLabel : `Pay ${formatCedis(props.totalPesewas)}`}
-          </Button>
-        )}
+      <div className="sc-pay-side">
+        <SummaryCard
+          className="sc-pay-summary"
+          title={props.eventTitle}
+          lines={summaryLines(props)}
+          totalPesewas={props.totalPesewas}
+          totalLabel={props.couponCode ? PAY_COPY.totalAfterCode : "Total"}
+        />
+        <div className="sheet-action">
+          {covered ? (
+            <Button type="button" variant="quiet" onClick={props.onRemoveCoupon}>
+              {PAY_COPY.removeCode}
+            </Button>
+          ) : freeDesign ? (
+            <Button type="button">{PAY_COPY.getFree}</Button>
+          ) : (
+            <Button type={props.submit ? "submit" : "button"} busy={props.payBusy} onClick={props.submit ? undefined : props.onPay}>
+              {props.payBusy ? busyLabel : `Pay ${formatCedis(props.totalPesewas)}`}
+            </Button>
+          )}
+        </div>
       </div>
     </form>
   );
@@ -319,6 +335,7 @@ export function CheckoutPay(props: CheckoutPayProps) {
     case "tw1-nomore":
     case "nw2":
     case "m4z":
+    case "free":
       body = <Details {...props} />;
       break;
     case "tw2":
@@ -358,9 +375,6 @@ export function CheckoutPay(props: CheckoutPayProps) {
           }
         />
       );
-      break;
-    case "free":
-      body = <Notice message={checkoutMessage("use_free_claim")} action={null} />;
       break;
     case "s05":
       body = (
