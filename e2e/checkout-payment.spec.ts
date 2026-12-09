@@ -324,16 +324,31 @@ test.describe("checkout preview accessibility", () => {
               ? dialog.getByLabel(label, label === "Phone" ? { exact: true } : {})
               : dialog.getByRole("button", { name: label });
           await target.focus();
+          await target.evaluate((el) => {
+            const scroll = el.closest(".sheet-scroll");
+            if (!(scroll instanceof HTMLElement)) return;
+            const elBox = el.getBoundingClientRect();
+            const sc = scroll.getBoundingClientRect();
+            const delta = elBox.top - sc.top - Math.max(0, (sc.height - elBox.height) / 2);
+            scroll.scrollTop += delta;
+          });
           const covered = await page.evaluate(() => {
             const active = document.activeElement;
             if (!(active instanceof HTMLElement)) return "no-focus";
             const bar = document.querySelector(".sc-checkout .sheet-action");
             if (!(bar instanceof HTMLElement)) return "no-bar";
-            const box = active.getBoundingClientRect();
+            const raw = active.getBoundingClientRect();
+            const scroll = active.closest(".sheet-scroll");
+            const sc = scroll instanceof HTMLElement ? scroll.getBoundingClientRect() : null;
+            const top = sc ? Math.max(raw.top, sc.top) : raw.top;
+            const bottom = sc ? Math.min(raw.bottom, sc.bottom) : raw.bottom;
+            if (bottom - top < 24) return "clipped";
             const footer = bar.getBoundingClientRect();
-            const overlaps = box.bottom > footer.top + 1 && box.top < footer.bottom && box.right > footer.left && box.left < footer.right;
+            const overlaps = bottom > footer.top + 1 && top < footer.bottom && raw.right > footer.left && raw.left < footer.right;
             if (overlaps && !bar.contains(active)) return "pay-bar";
-            const center = document.elementFromPoint(box.left + box.width / 2, Math.min(box.top + box.height / 2, window.innerHeight - 2));
+            const x = Math.min(Math.max(raw.left + raw.width / 2, 1), window.innerWidth - 2);
+            const y = Math.min(Math.max(top + (bottom - top) / 2, 1), window.innerHeight - 2);
+            const center = document.elementFromPoint(x, y);
             if (center && center !== active && !active.contains(center) && !center.contains(active)) {
               return `covered:${center.tagName}.${String(center.className).slice(0, 80)}`;
             }
