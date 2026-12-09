@@ -58,6 +58,42 @@ async function expectAccessible(page: Page) {
   expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
 }
 
+async function coveredByBar(page: Page): Promise<{ bad: boolean; name: string; key: string }> {
+  return page.evaluate(
+    () =>
+      new Promise<{ bad: boolean; name: string; key: string }>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const active = document.activeElement;
+            const bar = document.querySelector(".ev-card-action");
+            if (!(active instanceof HTMLElement) || !(bar instanceof HTMLElement) || active === document.body) {
+              resolve({ bad: false, name: "none", key: "" });
+              return;
+            }
+            if (!active.dataset.focusId) active.dataset.focusId = String(Math.random());
+            if (bar.contains(active)) {
+              resolve({ bad: false, name: "bar", key: active.dataset.focusId });
+              return;
+            }
+            const item = active.getBoundingClientRect();
+            const cover = bar.getBoundingClientRect();
+            const overlaps =
+              item.height > 0 &&
+              item.bottom > cover.top + 1 &&
+              item.top < cover.bottom - 1 &&
+              item.right > cover.left &&
+              item.left < cover.right;
+            const label = (active.getAttribute("aria-label") || active.textContent || active.tagName).replace(/\s+/g, " ").trim().slice(0, 40);
+            const name = overlaps
+              ? `${label} y ${Math.round(item.top)}-${Math.round(item.bottom)} bar ${Math.round(cover.top)}-${Math.round(cover.bottom)}`
+              : label;
+            resolve({ bad: overlaps, name, key: active.dataset.focusId });
+          });
+        });
+      }),
+  );
+}
+
 async function noHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
@@ -206,62 +242,49 @@ test.describe("event page", () => {
     await expect(page.getByRole("button", { name: "Get tickets" })).toBeFocused();
   });
 
-  for (const scheme of ["light", "dark"] as const) {
-    for (const size of [
-      { width: 390, height: 844 },
-      { width: 320, height: 568 },
-    ]) {
-      test(`focused controls stay above the ticket bar at ${size.width}x${size.height} ${scheme}`, async ({ page }) => {
-        await page.emulateMedia({ colorScheme: scheme });
-        await page.setViewportSize(size);
-        await page.goto("/e/example-highlife");
-        const buy = page.getByRole("button", { name: "Get tickets" });
-        await expect(buy).toBeVisible();
-        const failures: string[] = [];
-        for (let step = 0; step < 80; step += 1) {
-          await page.keyboard.press("Tab");
-          const hit = await page.evaluate(
-            () =>
-              new Promise<{ repeat: boolean; bad: boolean; name: string }>((resolve) => {
-                requestAnimationFrame(() => {
-                  requestAnimationFrame(() => {
-                    const active = document.activeElement;
-                    const bar = document.querySelector(".ev-card-action");
-                    if (!(active instanceof HTMLElement) || !(bar instanceof HTMLElement) || active === document.body) {
-                      resolve({ repeat: false, bad: false, name: "none" });
-                      return;
-                    }
-                    if (active.dataset.focusPass === "1") {
-                      resolve({ repeat: true, bad: false, name: "repeat" });
-                      return;
-                    }
-                    active.dataset.focusPass = "1";
-                    if (bar.contains(active)) {
-                      resolve({ repeat: false, bad: false, name: "bar" });
-                      return;
-                    }
-                    const item = active.getBoundingClientRect();
-                    const cover = bar.getBoundingClientRect();
-                    const overlaps =
-                      item.height > 0 &&
-                      item.bottom > cover.top + 1 &&
-                      item.top < cover.bottom - 1 &&
-                      item.right > cover.left &&
-                      item.left < cover.right;
-                    const label = (active.getAttribute("aria-label") || active.textContent || active.tagName).replace(/\s+/g, " ").trim().slice(0, 40);
-                    const name = overlaps
-                      ? `${label} y ${Math.round(item.top)}-${Math.round(item.bottom)} bar ${Math.round(cover.top)}-${Math.round(cover.bottom)}`
-                      : label;
-                    resolve({ repeat: false, bad: overlaps, name });
-                  });
-                });
-              }),
-          );
-          if (hit.repeat) break;
-          if (hit.bad) failures.push(hit.name);
-        }
-        expect(failures, failures.join(", ")).toEqual([]);
-      });
+  test("Highlife Night shows more from its organiser", async ({ page }) => {
+    await page.goto("/e/example-highlife");
+    await expect(page.getByRole("heading", { name: "More from Accra Collective" })).toBeVisible();
+  });
+
+  for (const consent of ["dismissed", "shown"] as const) {
+    for (const scheme of ["light", "dark"] as const) {
+      for (const size of [
+        { width: 390, height: 844 },
+        { width: 320, height: 568 },
+        { width: 844, height: 390 },
+      ]) {
+        test(`focused controls stay above the ticket bar at ${size.width}x${size.height} ${scheme} consent ${consent}`, async ({ page }) => {
+          test.setTimeout(60_000);
+          if (consent === "shown") {
+            await page.addInitScript(() => localStorage.removeItem("myticket_consent"));
+          }
+          await page.emulateMedia({ colorScheme: scheme });
+          await page.setViewportSize(size);
+          await page.goto("/e/example-highlife");
+          const buy = page.getByRole("button", { name: "Get tickets" });
+          await expect(buy).toBeVisible();
+          if (consent === "shown") await expect(page.getByRole("dialog", { name: "Privacy choices" })).toBeVisible();
+          const failures: string[] = [];
+          const seen = new Set<string>();
+          for (let step = 0; step < 120; step += 1) {
+            await page.keyboard.press("Tab");
+            const hit = await coveredByBar(page);
+            if (!hit.key) continue;
+            if (seen.has(hit.key)) break;
+            seen.add(hit.key);
+            if (hit.bad) failures.push(hit.name);
+          }
+          const cards = page.locator(".sc-related a");
+          expect(await cards.count()).toBeGreaterThan(0);
+          for (let index = 0; index < (await cards.count()); index += 1) {
+            await cards.nth(index).focus();
+            const hit = await coveredByBar(page);
+            if (hit.bad) failures.push(`related ${hit.name}`);
+          }
+          expect(failures, failures.join(", ")).toEqual([]);
+        });
+      }
     }
   }
 

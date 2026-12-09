@@ -44,8 +44,18 @@ function toRelated(item: HomeEvent, featured: boolean): RelatedCard {
   };
 }
 
+function startsAt(item: HomeEvent): number {
+  return new Date(item.startsAt).getTime();
+}
+
+/** Upcoming means not yet started. "More from" is not limited to 30 days. */
+function isUpcoming(item: HomeEvent, now: Date): boolean {
+  const start = startsAt(item);
+  return Number.isFinite(start) && start >= now.getTime();
+}
+
 function inNext30Days(item: HomeEvent, now: Date): boolean {
-  const start = new Date(item.startsAt).getTime();
+  const start = startsAt(item);
   return start >= now.getTime() && start <= now.getTime() + THIRTY_DAYS_MS;
 }
 
@@ -68,8 +78,10 @@ export function selectRelated(
   now: Date,
   hostBySlug: Record<string, string> = FIXED_HOST,
 ): RelatedRows {
-  const upcoming = catalog.filter((item) => item.href && inNext30Days(item, now));
-  const self = catalog.find((item) => slugOf(item.href) === event.slug);
+  const listed = catalog.filter((item) => item.href);
+  const upcoming = listed.filter((item) => isUpcoming(item, now));
+  const within30 = upcoming.filter((item) => inNext30Days(item, now));
+  const self = listed.find((item) => slugOf(item.href) === event.slug);
   const hostName = event.hostName.trim();
   const hostSource = hostName
     ? upcoming
@@ -77,7 +89,7 @@ export function selectRelated(
         .slice(0, 4)
     : [];
   const likeSource = self
-    ? upcoming.filter(
+    ? within30.filter(
         (item) => slugOf(item.href) !== event.slug && item.city === self.city && item.category === self.category,
       )
     : [];

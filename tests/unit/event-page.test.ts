@@ -232,7 +232,7 @@ describe("related rows", () => {
   const soon = "2026-12-20T19:00:00.000Z";
   const later = "2027-02-01T19:00:00.000Z";
 
-  it("follows the fixed set, the next 30 days, and two per organiser", () => {
+  it("keeps More from upcoming and limits More like this to 30 days", () => {
     const catalog = [
       homeCard({ id: "self", title: "This night", city: "Accra", category: "music", startsAt: soon, href: "/e/self", featured: true }),
       homeCard({ id: "a", title: "One", city: "Accra", category: "music", startsAt: "2026-12-12T19:00:00.000Z", href: "/e/one" }),
@@ -241,11 +241,13 @@ describe("related rows", () => {
       homeCard({ id: "far", title: "Later", city: "Accra", category: "music", startsAt: later, href: "/e/later" }),
       homeCard({ id: "other-city", title: "Kumasi", city: "Kumasi", category: "music", startsAt: soon, href: "/e/kumasi" }),
       homeCard({ id: "other-type", title: "Food", city: "Accra", category: "food", startsAt: soon, href: "/e/food" }),
+      homeCard({ id: "host-past", title: "Host past", city: "Tema", category: "talk", startsAt: "2026-12-01T19:00:00.000Z", href: "/e/host-past" }),
       homeCard({ id: "host-soon", title: "Host soon", city: "Tema", category: "talk", startsAt: soon, href: "/e/host-soon" }),
       homeCard({ id: "host-far", title: "Host later", city: "Tema", category: "talk", startsAt: later, href: "/e/host-far" }),
     ];
     const hosts = {
       self: "Accra Collective",
+      "host-past": "Accra Collective",
       "host-soon": "Accra Collective",
       "host-far": "Accra Collective",
       one: "Same Host",
@@ -255,7 +257,7 @@ describe("related rows", () => {
     const rows = selectRelated({ slug: "self", hostName: "Accra Collective" }, catalog, now, hosts);
     expect(rows.hostTitle).toBe("More from Accra Collective");
     expect(rows.likeTitle).toBe("More like this in Accra");
-    expect(rows.host.map((item) => item.title)).toEqual(["Host soon"]);
+    expect(rows.host.map((item) => item.title)).toEqual(["Host soon", "Host later"]);
     expect(rows.like.map((item) => item.title)).toEqual(["One", "Two"]);
     expect(rows.like[1]?.featured).toBe(true);
     expect(rows.like.filter((item) => item.featured)).toHaveLength(1);
