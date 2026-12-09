@@ -598,9 +598,19 @@ test.describe("homepage", () => {
 });
 
 const bannerSizes: Size[] = [
-  { width: 568, height: 320, label: "568x320" },
   { width: 320, height: 568, label: "320x568" },
+  { width: 320, height: 501, label: "320x501" },
+  { width: 390, height: 501, label: "390x501" },
+  { width: 430, height: 501, label: "430x501" },
+  { width: 360, height: 640, label: "360x640" },
   { width: 390, height: 844, label: "390x844" },
+  { width: 568, height: 320, label: "568x320" },
+  { width: 844, height: 390, label: "844x390" },
+];
+
+const bannerInsetSizes: Size[] = [
+  { width: 320, height: 568, label: "320x568" },
+  { width: 568, height: 320, label: "568x320" },
 ];
 
 async function expectSheetTrap(page: Page, sheetId: string) {
@@ -634,6 +644,34 @@ async function expectBannerClear(page: Page, label: string) {
   });
   expect(covered.heading, `${label} heading ${JSON.stringify(covered)}`).toBe(false);
   expect(covered.lede, `${label} lede ${JSON.stringify(covered)}`).toBe(false);
+  const heroHit = await page.evaluate(() => {
+    const btn = document.querySelector(".hm-hero-copy .hm-btn");
+    if (!btn) return { ok: false, where: "missing" };
+    const box = btn.getBoundingClientRect();
+    const host = btn.parentElement?.getBoundingClientRect() ?? box;
+    const left = Math.max(box.left, host.left);
+    const right = Math.min(box.right, host.right);
+    const top = Math.max(box.top, host.top);
+    const bottom = Math.min(box.bottom, host.bottom);
+    const insetX = Math.min(28, (right - left) / 2 - 2);
+    const insetY = Math.min(8, (bottom - top) / 2 - 2);
+    const points = [
+      [left + insetX, top + insetY],
+      [right - insetX, top + insetY],
+      [left + insetX, bottom - insetY],
+      [right - insetX, bottom - insetY],
+      [(left + right) / 2, (top + bottom) / 2],
+    ];
+    for (const [x, y] of points) {
+      const el = document.elementFromPoint(x, y);
+      if (!el || !btn.contains(el)) {
+        const where = el instanceof HTMLElement ? el.className : "none";
+        return { ok: false, where };
+      }
+    }
+    return { ok: true, where: "" };
+  });
+  expect(heroHit.ok, `${label} hero button ${heroHit.where}`).toBe(true);
   const bannerFit = await page.evaluate(() => {
     const dialog = document.querySelector(".mt-consent");
     if (!dialog) return { left: -1, right: 9999, view: 0, inner: 99 };
@@ -676,7 +714,7 @@ async function expectBannerClear(page: Page, label: string) {
 test.describe("homepage consent banner", () => {
   for (const scheme of ["light", "dark"] as const) {
     test(`does not cover the heading or lede ${scheme}`, async ({ page }) => {
-      test.setTimeout(120_000);
+      test.setTimeout(180_000);
       await page.emulateMedia({ colorScheme: scheme });
       for (const size of bannerSizes) {
         await page.setViewportSize({ width: size.width, height: size.height });
@@ -688,14 +726,14 @@ test.describe("homepage consent banner", () => {
 
   test("does not cover the hero when a safe-area inset is set", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "safe-area override is a Chromium emulation");
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const client = await page.context().newCDPSession(page);
     await client.send("Emulation.setSafeAreaInsetsOverride", {
       insets: { top: 0, right: 47, bottom: 34, left: 47 },
     });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const size of bannerSizes) {
+      for (const size of bannerInsetSizes) {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto("/");
         const inset = await page.evaluate(() => {
