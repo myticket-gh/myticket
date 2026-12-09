@@ -24,7 +24,7 @@ export default async function NewEvent({ searchParams }: { searchParams: Promise
         </label>
         <label>
           Description
-          <textarea name="description" rows={3} maxLength={400} defaultValue="A sample event." />
+          <textarea name="description" rows={3} maxLength={400} defaultValue="An evening listening session." />
         </label>
         <label>
           Who can see it

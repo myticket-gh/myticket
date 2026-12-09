@@ -172,6 +172,17 @@ describe("home groups and filters", () => {
     }
   });
 
+  it("describes the placeholder events without calling them samples", () => {
+    expect(memoryStore().getEvent("example-highlife")?.description).toBe("An evening of live highlife in Accra.");
+    expect(memoryStore().getEvent("example-listening")?.description).toBe("An afternoon listening session.");
+    expect(memoryStore().getEvent("example-ended")?.description).toBe("An evening in Accra.");
+    expect(memoryStore().getEvent("example-paused")?.description).toBe("Sales are paused. Buyers are not shown the numbers.");
+    for (const slug of ["example-highlife", "example-listening", "example-ended", "example-private", "example-paused"] as const) {
+      const description = memoryStore().getEvent(slug)?.description ?? "";
+      expect(description.toLowerCase()).not.toMatch(/sample|not real|\bdemo\b|placeholder|test event|try checkout/);
+    }
+  });
+
   it("clamps the featured index when the list shrinks", () => {
     expect(clampFeaturedIndex(2, 1)).toBe(0);
     expect(clampFeaturedIndex(2, 3)).toBe(2);

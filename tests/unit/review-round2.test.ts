@@ -22,7 +22,7 @@ const event: PublicEvent = {
   slug: "example-highlife",
   title: "Highlife Night",
   venue: "Pavilion, Accra",
-  description: "A sample paid event.",
+  description: "An evening of live highlife in Accra.",
   startsAt: "2027-03-20T19:00:00.000Z",
   endsAt: "2027-03-20T23:00:00.000Z",
   hostName: "Accra Collective",
