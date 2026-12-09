@@ -540,6 +540,19 @@ function formatDay(date: Date): string {
   return `${WEEKDAYS[stamp.weekday]} ${stamp.day} ${month}`;
 }
 
+/** Day-first Africa/Accra label for a yyyy-mm-dd value from the date picker. */
+export function formatPickedDay(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return "";
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = at(year, month, day, 12, 0);
+  const stamp = stampOf(date);
+  const monthName = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, month: "short" }).format(date);
+  return `${WEEKDAYS[stamp.weekday]} ${stamp.day} ${monthName} ${stamp.year}`;
+}
+
 function formatTime(date: Date): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone: TIME_ZONE,
@@ -693,7 +706,10 @@ function matchesWhen(event: HomeEvent, when: WhenFilter, now: Date): boolean {
     return sameDay(event.startsAt, next.year, next.month, next.day);
   }
   if (when.kind === "weekend") return isThisWeekend(event.startsAt, now);
-  if (when.kind === "date") return dayKey(new Date(event.startsAt)) === when.isoDate;
+  if (when.kind === "date") {
+    if (!when.isoDate) return true;
+    return dayKey(new Date(event.startsAt)) === when.isoDate;
+  }
   return unreachable(when);
 }
 

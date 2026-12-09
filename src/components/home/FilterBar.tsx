@@ -7,6 +7,7 @@ import {
   CATEGORIES,
   eventCountLabel,
   formatHomePrice,
+  formatPickedDay,
   type CategoryId,
   type PriceBand,
   type WhenFilter,
@@ -28,7 +29,7 @@ function whenLabel(when: WhenFilter): string {
   if (when.kind === "today") return "Today";
   if (when.kind === "tomorrow") return "Tomorrow";
   if (when.kind === "weekend") return "This weekend";
-  return when.isoDate;
+  return when.isoDate ? formatPickedDay(when.isoDate) : "";
 }
 
 function categoryLabel(category: CategoryId | "any"): string {
@@ -292,14 +293,16 @@ function WhenChoices({
         <span>Pick a date</span>
       </label>
       {when.kind === "date" ? (
-        <span className="hm-date-row">
-          <span className="hm-date-hint">dd/mm/yyyy</span>
+        <span className="hm-date-field">
+          <span className={when.isoDate ? "hm-date-face" : "hm-date-face hm-date-empty"} aria-hidden="true">
+            {when.isoDate ? formatPickedDay(when.isoDate) : "Choose a day"}
+          </span>
           <input
             id={dateId}
             className="hm-date"
             type="date"
             lang="en-GB"
-            aria-label="Date"
+            aria-label="Pick a date"
             value={when.isoDate}
             onChange={(event) => onWhen({ kind: "date", isoDate: event.target.value })}
           />

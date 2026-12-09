@@ -12,6 +12,7 @@ import {
   eventCountLabel,
   eventMatches,
   formatHomePrice,
+  formatPickedDay,
   liveCount,
   loadExampleEvents,
   priceBand,
@@ -125,6 +126,26 @@ describe("home groups and filters", () => {
     expect(eventCountLabel(0)).toBe("0 events");
     expect(eventCountLabel(1)).toBe("1 event");
     expect(eventCountLabel(2)).toBe("2 events");
+  });
+
+  it("does not narrow the list until a date is chosen", () => {
+    const home = buildHome(WEDNESDAY);
+    const open = displayedLists(home, filters());
+    const pending = displayedLists(home, filters({ when: { kind: "date", isoDate: "" } }));
+    const openCount = liveCount(open.featured, open.weekend, open.comingUp);
+    const pendingCount = liveCount(pending.featured, pending.weekend, pending.comingUp);
+    expect(pendingCount).toBe(openCount);
+    expect(eventCountLabel(pendingCount)).toBe(eventCountLabel(openCount));
+    expect(pendingCount).toBeGreaterThan(0);
+    const sample = home.events[0];
+    expect(sample).toBeTruthy();
+    expect(eventMatches(sample, filters({ when: { kind: "date", isoDate: "" } }), WEDNESDAY)).toBe(true);
+    const picked = displayedLists(home, filters({ when: { kind: "date", isoDate: sample.dayKey } }));
+    const pickedCount = liveCount(picked.featured, picked.weekend, picked.comingUp);
+    expect(pickedCount).toBeGreaterThan(0);
+    expect(pickedCount).toBeLessThan(openCount);
+    expect(formatPickedDay("2026-12-19")).toBe("Sat 19 Dec 2026");
+    expect(formatPickedDay("")).toBe("");
   });
 
   it("counts a featured comedy event in the live total", () => {

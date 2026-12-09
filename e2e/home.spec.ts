@@ -389,12 +389,24 @@ test.describe("homepage", () => {
       await expect(date).toHaveCount(0);
     }
     await dialog.getByRole("radio", { name: "Pick a date" }).check();
-    await expect(date).toBeVisible();
+    await expect(dialog.getByText("Choose a day")).toBeVisible();
+    await expect(dialog.getByText("mm/dd/yyyy")).toHaveCount(0);
+    await expect(dialog.getByText("dd/mm/yyyy")).toHaveCount(0);
     await expect(date).toHaveAttribute("lang", "en-GB");
-    const box = await date.boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-    const fontSize = await date.evaluate((node) => getComputedStyle(node).fontSize);
-    expect(fontSize).toBe("16px");
+    await expect(date).toHaveAttribute("aria-label", "Pick a date");
+    const presented = await date.evaluate((node) => {
+      const style = getComputedStyle(node);
+      const box = node.getBoundingClientRect();
+      const face = node.parentElement?.querySelector(".hm-date-face");
+      const faceSize = face ? getComputedStyle(face).fontSize : "";
+      return { opacity: style.opacity, fontSize: style.fontSize, height: box.height, faceSize };
+    });
+    expect(presented.opacity).toBe("0");
+    expect(presented.fontSize).toBe("16px");
+    expect(presented.faceSize).toBe("16px");
+    expect(presented.height).toBeGreaterThanOrEqual(44);
+    const show = await dialog.getByRole("button", { name: /^Show / }).innerText();
+    expect(show).not.toBe("Show 0 events");
   });
 
   for (const scheme of ["light", "dark"] as const) {
