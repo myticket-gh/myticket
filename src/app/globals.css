@@ -1,5 +1,6 @@
 @import "../styles/tokens.css";
 @import "../styles/components.css";
+@import "../styles/shared.css";
 @import "../styles/event.css";
 @import "../styles/ticket.css";
 @import "../styles/scanner.css";
@@ -36,6 +37,7 @@ html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   color-scheme: light dark;
+  scroll-padding-bottom: calc(var(--mt-consent-reserve, 0px) + 12px);
 }
 
 :root[data-theme="dark"] {
@@ -49,6 +51,7 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
+  scroll-padding-bottom: calc(var(--mt-consent-reserve, 0px) + 12px);
   background: var(--paper);
   color: var(--ink);
   font-family: var(--body);

@@ -1,7 +1,7 @@
-import Link from "next/link";
-
 import { eventCountLabel, type CityCount, type CityId } from "@/lib/events/home";
 import { footerHref } from "@/lib/nav/public-links";
+
+import { SiteLink } from "./SiteLink";
 
 import { ChevronRightIcon } from "../home/icons";
 
@@ -22,16 +22,16 @@ export function SiteFooter({
             <h2>Discover</h2>
             <ul>
               <li>
-                <Link href={footerHref.browse}>Browse events</Link>
+                <SiteLink href={footerHref.browse}>Browse events</SiteLink>
               </li>
               <li>
-                <Link href={footerHref.weekend}>This weekend</Link>
+                <SiteLink href={footerHref.weekend}>This weekend</SiteLink>
               </li>
               <li>
-                <Link href={footerHref.free}>Free events</Link>
+                <SiteLink href={footerHref.free}>Free events</SiteLink>
               </li>
               <li>
-                <Link href={footerHref.find}>Find my tickets</Link>
+                <SiteLink href={footerHref.find}>Find my tickets</SiteLink>
               </li>
             </ul>
           </div>
@@ -55,16 +55,16 @@ export function SiteFooter({
             <h2>Organisers</h2>
             <ul>
               <li>
-                <Link href="/organizer">Sell tickets</Link>
+                <SiteLink href="/organizer">Sell tickets</SiteLink>
               </li>
               <li>
-                <Link href={footerHref.pricing}>Pricing</Link>
+                <SiteLink href={footerHref.pricing}>Pricing</SiteLink>
               </li>
               <li>
-                <Link href={footerHref.featured}>Get featured</Link>
+                <SiteLink href={footerHref.featured}>Get featured</SiteLink>
               </li>
               <li>
-                <Link href={footerHref.scanner}>Gate scanner</Link>
+                <SiteLink href={footerHref.scanner}>Gate scanner</SiteLink>
               </li>
             </ul>
           </div>
@@ -72,19 +72,19 @@ export function SiteFooter({
             <h2>Help</h2>
             <ul>
               <li>
-                <Link href={footerHref.help}>Help centre</Link>
+                <SiteLink href={footerHref.help}>Help centre</SiteLink>
               </li>
               <li>
-                <Link href={footerHref.faqs}>FAQs</Link>
+                <SiteLink href={footerHref.faqs}>FAQs</SiteLink>
               </li>
               <li>
-                <Link href={footerHref.contact}>Contact us</Link>
+                <SiteLink href={footerHref.contact}>Contact us</SiteLink>
               </li>
               <li>
-                <Link href={footerHref.refunds}>Refund policy</Link>
+                <SiteLink href={footerHref.refunds}>Refund policy</SiteLink>
               </li>
               <li>
-                <Link href={footerHref.report}>Report an event</Link>
+                <SiteLink href={footerHref.report}>Report an event</SiteLink>
               </li>
             </ul>
           </div>
@@ -92,19 +92,19 @@ export function SiteFooter({
             <h2>Legal</h2>
             <ul>
               <li>
-                <Link href={footerHref.about}>About</Link>
+                <SiteLink href={footerHref.about}>About</SiteLink>
               </li>
               <li>
-                <Link href={footerHref.terms}>Terms</Link>
+                <SiteLink href={footerHref.terms}>Terms</SiteLink>
               </li>
               <li>
-                <Link href={footerHref.privacy}>Privacy</Link>
+                <SiteLink href={footerHref.privacy}>Privacy</SiteLink>
               </li>
               <li>
-                <Link href={footerHref.cookies}>Cookies</Link>
+                <SiteLink href={footerHref.cookies}>Cookies</SiteLink>
               </li>
               <li>
-                <Link href={footerHref.deleteData}>Delete my data</Link>
+                <SiteLink href={footerHref.deleteData}>Delete my data</SiteLink>
               </li>
             </ul>
           </div>

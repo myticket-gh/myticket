@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
 
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { formatCountdown, holdWarns } from "@/lib/ui/countdown";
 import { NO_MONEY_YET, REFUND_RULE } from "@/lib/checkout/copy";
 import { PHONE_HINT } from "@/lib/checkout/phone";
 import { formatCedis } from "@/lib/fees/quote";
@@ -52,13 +53,14 @@ export function CheckoutFlow({
   open,
   onClose,
   siteKey: siteKeyProp,
+  openerRef,
 }: {
   event: PublicEvent;
   open: boolean;
   onClose: () => void;
   siteKey?: string;
+  openerRef?: RefObject<HTMLButtonElement | null>;
 }) {
-  const opener = useRef<HTMLButtonElement>(null);
   const [tierId, setTierId] = useState(event.tiers.find((tier) => tier.remaining > 0)?.id ?? event.tiers[0]?.id ?? "");
   const [quantity, setQuantity] = useState(1);
   const [hold, setHold] = useState<Hold | null>(null);
@@ -301,12 +303,10 @@ export function CheckoutFlow({
     };
   }, [waiting]);
 
-  const minutes = Math.floor(leftMs / 60000);
-  const seconds = Math.floor((leftMs % 60000) / 1000);
-  const clock = `${minutes}:${seconds.toString().padStart(2, "0")}`;
+  const clock = formatCountdown(leftMs);
 
   return (
-    <BottomSheet open={open} onClose={onClose} title={free ? "Free ticket" : "Checkout"} openerRef={opener}>
+    <BottomSheet open={open} onClose={onClose} title={free ? "Free ticket" : "Checkout"} openerRef={openerRef}>
       {error ? (
         <p id={errorId} className="note note-danger" role="alert">
           {error}
@@ -397,7 +397,7 @@ export function CheckoutFlow({
             </span>{" "}
             left on {hold.tierName}. Closing this panel keeps the hold.
           </p>
-          {leftMs > 0 && leftMs < 120000 ? (
+          {holdWarns(leftMs) ? (
             <>
               <p role="status">Less than 2 minutes left. You can add 5 minutes once.</p>
               <button className="btn btn-quiet" type="button" onClick={() => void extend()} disabled={busy}>
