@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { BottomSheet } from "@/components/ui/BottomSheet";
+import { Button } from "@/components/ui/Button";
 import { bindTurnstile } from "@/lib/turnstile/widget";
 
 const TYPES = [
@@ -10,44 +12,55 @@ const TYPES = [
   { value: "didnt_happen", label: "Didn't happen" },
 ] as const;
 
-const fieldStyle = {
-  display: "flex",
-  flexDirection: "column" as const,
-  gap: 8,
-  marginTop: 12,
-};
-
-const controlStyle = {
-  minHeight: 44,
-  width: "100%",
-  background: "var(--surface)",
-  color: "var(--ink)",
-  border: "1px solid var(--field-border)",
-  borderRadius: 8,
-  padding: "10px 12px",
-};
-
 export function ReportEventForm({
   eventId,
   eventTitle,
   siteKey,
   initialState,
+  startOpen = false,
+  allowBlock = false,
+  initialBlocked = false,
 }: {
   eventId: string;
   eventTitle: string;
   siteKey?: string;
   initialState?: "form" | "sent";
+  startOpen?: boolean;
+  allowBlock?: boolean;
+  initialBlocked?: boolean;
 }) {
   const [state, setState] = useState<"form" | "sent" | "error">(initialState ?? "form");
+  const [open, setOpen] = useState(startOpen && initialState !== "sent");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const [blocked, setBlocked] = useState(initialBlocked);
   const [widgetNonce, setWidgetNonce] = useState(0);
+  const openerRef = useRef<HTMLButtonElement>(null);
 
   if (state === "sent") {
     return (
-      <section aria-label="Report this event" style={{ background: "var(--surface)", color: "var(--ink)", marginTop: 24 }}>
-        <h2 style={{ fontSize: 20 }}>Report this event</h2>
-        <p role="status">Report sent. Thank you. We have this report for {eventTitle}.</p>
+      <section className="ev-stack" aria-label="Report this event">
+        <h2 className="ev-label">Report this event</h2>
+        <p className="ev-copy" role="status">
+          Report sent. Thank you. We have this report for {eventTitle}.
+        </p>
+        {allowBlock ? (
+          blocked ? (
+            <p className="ev-copy" role="status">
+              You won&apos;t see events from this host on this device.
+            </p>
+          ) : (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                sessionStorage.setItem(`myticket-block:${eventId}`, "1");
+                setBlocked(true);
+              }}
+            >
+              Block this organiser
+            </Button>
+          )
+        ) : null}
       </section>
     );
   }
@@ -76,6 +89,7 @@ export function ReportEventForm({
         setWidgetNonce((nonce) => nonce + 1);
         return;
       }
+      setOpen(false);
       setState("sent");
     } catch {
       setState("error");
@@ -86,42 +100,43 @@ export function ReportEventForm({
   }
 
   return (
-    <section style={{ background: "var(--surface)", color: "var(--ink)", marginTop: 24 }}>
-      <h2 style={{ fontSize: 20 }}>Report this event</h2>
-      <p>Tell us what is wrong with {eventTitle}. You do not need an account.</p>
-      <form aria-label="Report this event" onSubmit={onSubmit}>
-        <div style={fieldStyle}>
-          <label htmlFor="report-type" style={{ minHeight: 44, display: "flex", alignItems: "center" }}>
-            What is wrong?
-          </label>
-          <select id="report-type" name="type" required defaultValue="scam" aria-describedby="report-error" style={controlStyle}>
+    <section className="ev-stack ev-report">
+      <Button ref={openerRef} variant="quiet" onClick={() => setOpen(true)}>
+        Report this event
+      </Button>
+      <BottomSheet open={open} onClose={() => setOpen(false)} title="Report this event" openerRef={openerRef}>
+        <form className="ev-stack" aria-label="Report this event" onSubmit={onSubmit}>
+          <p className="ev-copy">Tell us what is wrong with {eventTitle}. You do not need an account.</p>
+          <fieldset className="ev-stack" aria-describedby="report-error">
+            <legend className="ev-label">What is wrong?</legend>
             {TYPES.map((type) => (
-              <option key={type.value} value={type.value}>
-                {type.label}
-              </option>
+              <label className="sc-choice" key={type.value}>
+                <input type="radio" name="type" value={type.value} defaultChecked={type.value === "scam"} required />
+                <span>{type.label}</span>
+              </label>
             ))}
-          </select>
-        </div>
-        <div style={fieldStyle}>
-          <label htmlFor="report-details" style={{ minHeight: 44, display: "flex", alignItems: "center" }}>
-            Details
-          </label>
-          <textarea id="report-details" name="details" required minLength={1} rows={4} aria-describedby="report-error" style={controlStyle} />
-        </div>
-        <div style={fieldStyle}>
-          <label htmlFor="report-contact" style={{ minHeight: 44, display: "flex", alignItems: "center" }}>
-            How can we reach you? (optional)
-          </label>
-          <input id="report-contact" name="contact" type="text" autoComplete="off" aria-describedby="report-error" style={controlStyle} />
-        </div>
-        <ReportTurnstile siteKey={siteKey} resetKey={widgetNonce} />
-        <p id="report-error" role="alert" hidden={state !== "error"} style={{ color: "var(--danger)" }}>
-          {state === "error" ? message : ""}
-        </p>
-        <button type="submit" disabled={pending} style={{ ...controlStyle, marginTop: 16, fontWeight: 700, background: "var(--btn-bg)", color: "var(--btn-fg)", border: 0 }}>
-          {pending ? "Sending" : "Send report"}
-        </button>
-      </form>
+          </fieldset>
+          <div className="sc-field">
+            <label className="sc-field-label" htmlFor="report-details">
+              Details
+            </label>
+            <textarea id="report-details" name="details" required minLength={1} rows={4} aria-describedby="report-error" />
+          </div>
+          <div className="sc-field">
+            <label className="sc-field-label" htmlFor="report-contact">
+              How can we reach you? (optional)
+            </label>
+            <input id="report-contact" name="contact" type="text" autoComplete="off" aria-describedby="report-error" />
+          </div>
+          <ReportTurnstile siteKey={siteKey} resetKey={widgetNonce} />
+          <p id="report-error" className="ev-copy" role="alert" hidden={state !== "error"}>
+            {state === "error" ? message : ""}
+          </p>
+          <Button variant="primary" type="submit" busy={pending}>
+            {pending ? "Sending" : "Send report"}
+          </Button>
+        </form>
+      </BottomSheet>
     </section>
   );
 }
@@ -169,4 +184,17 @@ function ensureTurnstileScript(onReady: () => void): HTMLScriptElement | null {
   script.addEventListener("load", onReady);
   document.head.appendChild(script);
   return script;
+}
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        container: unknown,
+        options: { sitekey: string; "expired-callback"?: () => void; "error-callback"?: () => void },
+      ) => string;
+      reset: (id: string) => void;
+      remove: (id: string) => void;
+    };
+  }
 }

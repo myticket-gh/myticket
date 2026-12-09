@@ -24,6 +24,10 @@ export type PublicEvent = {
   whatsappSales: boolean;
   /** True after the owner has moved the date at least once. */
   postponed?: boolean;
+  /** Homepage seed shown before tickets exist. Get tickets stays off. */
+  displayOnly?: boolean;
+  listPricePesewas?: number;
+  listFrom?: boolean;
   tiers: PublicTier[];
 };
 

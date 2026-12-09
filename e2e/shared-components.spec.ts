@@ -143,7 +143,7 @@ test.describe("shared components", () => {
     await page.goto("/e/example-highlife");
     const opener = page.getByRole("button", { name: "Get tickets" });
     await opener.click();
-    const dialog = page.getByRole("dialog", { name: "Checkout" });
+    const dialog = page.getByRole("dialog", { name: "Choose tickets" });
     await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
@@ -167,7 +167,7 @@ test.describe("step 021 leftovers", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("We cannot find that event");
       await expect(page.getByText("Check the link, or ask the host to send it again.")).toBeVisible();
       await expect(page.getByRole("link", { name: "My Ticket", exact: true })).toBeVisible();
-      await expect(page.getByRole("link", { name: "See Highlife Night" })).toBeVisible();
+      await expect(page.getByRole("main").getByRole("link", { name: "Browse events" })).toBeVisible();
       await expectAccessible(page);
     }
   });

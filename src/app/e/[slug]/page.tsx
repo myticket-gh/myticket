@@ -8,7 +8,7 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ k?: st
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const event = await loadPublicEvent(slug);
+  const event = await loadPublicEvent(slug, "");
   if (!event || event.privateLocked) return { title: "Event · My Ticket" };
   return { title: `${event.title} · My Ticket`, description: event.description };
 }
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function EventPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { k } = await searchParams;
-  const event = await loadPublicEvent(slug, k);
+  const event = await loadPublicEvent(slug, k ?? "");
   if (!event) notFound();
   return <EventView event={event} />;
 }

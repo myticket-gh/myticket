@@ -70,10 +70,14 @@ describe("example loader", () => {
     }
   });
 
-  it("links only the two example event pages that exist", () => {
+  it("links every fixed-set event on a stable slug", () => {
     const events = loadExampleEvents(WEDNESDAY);
-    const linked = events.filter((item) => item.href);
-    expect(linked.map((item) => item.href).sort()).toEqual(["/e/example-highlife", "/e/example-listening"]);
+    const hrefs = events.map((item) => item.href);
+    expect(events).toHaveLength(19);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    expect(hrefs.every((href) => href?.startsWith("/e/"))).toBe(true);
+    expect(hrefs).toContain("/e/example-highlife");
+    expect(hrefs).toContain("/e/example-listening");
   });
 
   it("keeps the linked example pages on a rolling offset and drops events that have started", () => {

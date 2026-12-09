@@ -1,13 +1,19 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { Button } from "@/components/ui/Button";
+import { MoneyText } from "@/components/ui/MoneyText";
+import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { formatCountdown, holdWarns } from "@/lib/ui/countdown";
-import { NO_MONEY_YET, REFUND_RULE } from "@/lib/checkout/copy";
+import { ticketQuantityCap } from "@/lib/ui/quantity";
+import { checkoutMessage, NO_MONEY_YET, REFUND_RULE } from "@/lib/checkout/copy";
 import { PHONE_HINT } from "@/lib/checkout/phone";
 import { formatCedis } from "@/lib/fees/quote";
-import type { PublicEvent } from "@/lib/events/types";
+import { tierBuyerPesewas } from "@/lib/events/price";
+import type { TierWindow } from "@/lib/events/preview";
+import type { PublicEvent, PublicTier } from "@/lib/events/types";
 
 import { bindTurnstile } from "@/lib/turnstile/widget";
 
@@ -54,14 +60,21 @@ export function CheckoutFlow({
   onClose,
   siteKey: siteKeyProp,
   openerRef,
+  tierWindows,
 }: {
   event: PublicEvent;
   open: boolean;
   onClose: () => void;
   siteKey?: string;
   openerRef?: RefObject<HTMLButtonElement | null>;
+  tierWindows?: Record<string, TierWindow>;
 }) {
-  const [tierId, setTierId] = useState(event.tiers.find((tier) => tier.remaining > 0)?.id ?? event.tiers[0]?.id ?? "");
+  const [tierId, setTierId] = useState(
+    event.tiers.find((item) => item.remaining > 0 && !tierWindows?.[item.id])?.id ??
+      event.tiers.find((item) => item.remaining > 0)?.id ??
+      event.tiers[0]?.id ??
+      "",
+  );
   const [quantity, setQuantity] = useState(1);
   const [hold, setHold] = useState<Hold | null>(null);
   const [error, setError] = useState("");
@@ -81,10 +94,17 @@ export function CheckoutFlow({
   const siteKey = siteKeyProp || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const tier = event.tiers.find((item) => item.id === tierId);
   const free = (tier?.pricePesewas ?? 0) === 0;
-  const maxQty = useMemo(() => {
-    if (!tier) return 1;
-    return Math.max(1, Math.min(10, tier.remaining, Math.floor(10 / tier.admitsCount)));
-  }, [tier]);
+  const windowed = tier ? tierWindows?.[tier.id] : undefined;
+  const tierClosed = Boolean(windowed) || (tier?.remaining ?? 0) <= 0;
+  const maxQty = tier ? ticketQuantityCap(tier.remaining, tier.admitsCount) : 0;
+
+  useEffect(() => {
+    setQuantity((current) => {
+      if (maxQty < 1) return 0;
+      if (current < 1 || current > maxQty) return 1;
+      return current;
+    });
+  }, [maxQty]);
 
   useEffect(() => {
     if (!open) return;
@@ -116,7 +136,11 @@ export function CheckoutFlow({
   }
 
   async function reserve(nextQty = quantity) {
-    if (!tier) return;
+    if (!tier || tierClosed) return;
+    if (nextQty * tier.admitsCount > 10) {
+      setError(checkoutMessage("too_many_people"));
+      return;
+    }
     setBusy(true);
     setError("");
     const response = await fetch("/api/checkout/hold", {
@@ -306,7 +330,7 @@ export function CheckoutFlow({
   const clock = formatCountdown(leftMs);
 
   return (
-    <BottomSheet open={open} onClose={onClose} title={free ? "Free ticket" : "Checkout"} openerRef={openerRef}>
+    <BottomSheet open={open} onClose={onClose} title={hold ? "Checkout" : free ? "Free ticket" : "Choose tickets"} openerRef={openerRef}>
       {error ? (
         <p id={errorId} className="note note-danger" role="alert">
           {error}
@@ -327,46 +351,45 @@ export function CheckoutFlow({
           }}
         >
           <div className="sheet-scroll">
-          <fieldset>
-            <legend>Ticket</legend>
+          <fieldset className="ev-tier-list">
+            <legend className="sc-sr">Choose tickets</legend>
             {event.tiers.map((item) => (
-              <label className={item.remaining === 0 ? "choice tier sold-out" : "choice"} key={item.id}>
-                <input
-                  type="radio"
-                  name="tier"
-                  value={item.id}
-                  checked={tierId === item.id}
-                  disabled={item.remaining === 0}
-                  onChange={() => {
-                    setTierId(item.id);
-                    setQuantity(1);
-                  }}
-                />
-                <span>
-                  {item.name}
-                  {item.admitsCount > 1 ? ` · admits ${item.admitsCount}` : ""}
-                  {item.remaining === 0 ? " · Sold out" : ""}
-                </span>
-              </label>
+              <TierChoice
+                key={item.id}
+                item={item}
+                windowed={tierWindows?.[item.id]}
+                checked={tierId === item.id}
+                onSelect={() => {
+                  setTierId(item.id);
+                  setQuantity(1);
+                }}
+              />
             ))}
           </fieldset>
-          <div className="qty">
-            <button type="button" aria-label="Fewer tickets" onClick={() => setQuantity((value) => Math.max(1, value - 1))}>
-              −
-            </button>
-            <span aria-live="polite">{quantity}</span>
-            <button type="button" aria-label="More tickets" onClick={() => setQuantity((value) => Math.min(maxQty, value + 1))}>
-              +
-            </button>
-          </div>
+          <p className="ev-muted">Prices include all fees</p>
+          <QuantityStepper
+            value={quantity}
+            min={maxQty < 1 ? 0 : 1}
+            max={Math.max(maxQty, 0)}
+            onChange={setQuantity}
+          />
+          {tier && tier.admitsCount > 1 ? <p className="ev-muted">{checkoutMessage("too_many_people")}</p> : null}
+          {windowed === "upcoming" || windowed === "ended" ? (
+            <p className="ev-copy" role="status">
+              {checkoutMessage("not_on_sale")}
+            </p>
+          ) : null}
           {free ? (
             <>
-              <GuestFields name={name} setName={setName} phone={phone} setPhone={setPhone} email="" setEmail={() => undefined} free errorId={errorId} />
-              <label>
-                Type the phone number again
-                <input value={phoneAgain} onChange={(event) => setPhoneAgain(event.target.value)} autoComplete="tel" inputMode="tel" required aria-describedby={errorId} />
-              </label>
-              <p className="meta">WhatsApp confirmation comes in a later update. For now, type the number twice.</p>
+              <FreeFields
+                name={name}
+                setName={setName}
+                phone={phone}
+                setPhone={setPhone}
+                phoneAgain={phoneAgain}
+                setPhoneAgain={setPhoneAgain}
+                errorId={errorId}
+              />
               <Turnstile siteKey={siteKey} resetKey={turnstileNonce} />
             </>
           ) : (
@@ -375,15 +398,15 @@ export function CheckoutFlow({
           </div>
           {free ? (
             <div className="sheet-action">
-              <button className="btn btn-primary" type="submit" disabled={busy} aria-busy={busy}>
+              <Button className="btn-primary" type="submit" busy={busy} disabled={tierClosed}>
                 Claim free ticket
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="sheet-action">
-              <button className="btn btn-primary" type="submit" disabled={busy || !tier || tier.remaining === 0} aria-busy={busy}>
+              <Button className="btn-primary" type="submit" busy={busy} disabled={!tier || tierClosed || maxQty < 1}>
                 Continue
-              </button>
+              </Button>
             </div>
           )}
         </form>
@@ -480,6 +503,106 @@ export function CheckoutFlow({
         </div>
       ) : null}
     </BottomSheet>
+  );
+}
+
+function tierMeta(item: PublicTier, windowed: TierWindow | undefined): string {
+  if (windowed === "upcoming") return "Not on sale yet";
+  if (windowed === "ended") return "Sale ended for this type";
+  if (item.remaining === 0) return "Sold out";
+  if (item.admitsCount > 1) return `Admits ${item.admitsCount}`;
+  return "All fees included";
+}
+
+function TierChoice({
+  item,
+  windowed,
+  checked,
+  onSelect,
+}: {
+  item: PublicTier;
+  windowed?: TierWindow;
+  checked: boolean;
+  onSelect: () => void;
+}) {
+  const closed = Boolean(windowed) || item.remaining === 0;
+  return (
+    <label className="ev-tier">
+      <input type="radio" name="tier" value={item.id} checked={checked} disabled={closed} onChange={onSelect} />
+      <span className="sc-tier-name">{item.name}</span>
+      <span className="sc-tier-meta">{tierMeta(item, windowed)}</span>
+      <MoneyText pesewas={tierBuyerPesewas(item)} />
+    </label>
+  );
+}
+
+function FreeFields({
+  name,
+  setName,
+  phone,
+  setPhone,
+  phoneAgain,
+  setPhoneAgain,
+  errorId,
+}: {
+  name: string;
+  setName: (value: string) => void;
+  phone: string;
+  setPhone: (value: string) => void;
+  phoneAgain: string;
+  setPhoneAgain: (value: string) => void;
+  errorId: string;
+}) {
+  const hint = useId();
+  return (
+    <>
+      <div className="sc-field">
+        <label className="sc-field-label" htmlFor="free-name">
+          Name on ticket
+        </label>
+        <input
+          id="free-name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          autoComplete="name"
+          maxLength={60}
+          required
+          aria-describedby={errorId}
+        />
+      </div>
+      <div className="sc-field">
+        <label className="sc-field-label" htmlFor="free-phone">
+          Phone
+        </label>
+        <input
+          id="free-phone"
+          value={phone}
+          onChange={(event) => setPhone(event.target.value)}
+          autoComplete="tel"
+          inputMode="tel"
+          required
+          aria-describedby={hint}
+        />
+      </div>
+      <p id={hint} className="ev-muted">
+        {PHONE_HINT}
+      </p>
+      <div className="sc-field">
+        <label className="sc-field-label" htmlFor="free-phone-again">
+          Type the phone number again
+        </label>
+        <input
+          id="free-phone-again"
+          value={phoneAgain}
+          onChange={(event) => setPhoneAgain(event.target.value)}
+          autoComplete="tel"
+          inputMode="tel"
+          required
+          aria-describedby={errorId}
+        />
+      </div>
+      <p className="ev-muted">WhatsApp confirmation comes in a later update. For now, type the number twice.</p>
+    </>
   );
 }
 
