@@ -107,6 +107,34 @@ async function expectHomeLayout(page: Page, size: Size) {
       .map((node) => node.className);
   });
   expect(tight, `${size.label} touch targets ${tight.join(", ")}`).toEqual([]);
+  const overlaps = await page.evaluate(() => {
+    const targets = [...document.querySelectorAll("h1, .hm-lede, .hm-hero-copy .hm-btn")].map((node) =>
+      node.getBoundingClientRect(),
+    );
+    const hits: string[] = [];
+    for (const obj of document.querySelectorAll(".hm-o3")) {
+      if (getComputedStyle(obj).display === "none") continue;
+      const box = obj.getBoundingClientRect();
+      if (box.width < 1 || box.height < 1) continue;
+      for (const target of targets) {
+        const width = Math.min(box.right, target.right) - Math.max(box.left, target.left);
+        const height = Math.min(box.bottom, target.bottom) - Math.max(box.top, target.top);
+        if (width > 1 && height > 1) hits.push(obj.className);
+      }
+    }
+    return hits;
+  });
+  expect(overlaps, `${size.label} objects over the hero copy`).toEqual([]);
+  if (size.height <= 500) {
+    const pad = await page.evaluate(() => {
+      const panel = document.querySelector(".hm-hero-panel")?.getBoundingClientRect();
+      const heading = document.querySelector("h1")?.getBoundingClientRect();
+      const button = document.querySelector(".hm-hero-copy .hm-btn")?.getBoundingClientRect();
+      if (!panel || !heading || !button) return null;
+      return { top: heading.top - panel.top, bottom: panel.bottom - button.bottom };
+    });
+    expect(pad && pad.top >= 16 && pad.bottom >= 12, `${size.label} hero padding ${JSON.stringify(pad)}`).toBe(true);
+  }
 }
 
 test.describe("homepage", () => {
@@ -359,6 +387,28 @@ async function expectBannerClear(page: Page, label: string) {
   expect(bannerFit.left, label).toBeGreaterThanOrEqual(-1);
   expect(bannerFit.right, label).toBeLessThanOrEqual(bannerFit.view + 1);
   expect(bannerFit.inner, label).toBeLessThanOrEqual(1);
+  const bannerType = await page.evaluate(() => {
+    const banner = document.querySelector(".mt-consent");
+    const root = document.querySelector(".hm-root");
+    const button = document.querySelector(".mt-consent-btn");
+    const sell = document.querySelector(".hm-nav-sell");
+    if (!banner || !root || !button || !sell) return null;
+    const paragraph = banner.querySelector("p");
+    return {
+      banner: getComputedStyle(banner).fontFamily,
+      root: getComputedStyle(root).fontFamily,
+      paragraph: paragraph ? getComputedStyle(paragraph).fontSize : "",
+      button: getComputedStyle(button).fontSize,
+      sell: getComputedStyle(sell).fontSize,
+      buttonHeight: button.getBoundingClientRect().height,
+      sellHeight: sell.getBoundingClientRect().height,
+    };
+  });
+  expect(bannerType, label).not.toBeNull();
+  expect(bannerType?.banner, label).toBe(bannerType?.root);
+  expect(bannerType?.paragraph, label).toBe("15px");
+  expect(bannerType?.button, label).toBe(bannerType?.sell);
+  expect(bannerType && Math.abs(bannerType.buttonHeight - bannerType.sellHeight), label).toBeLessThanOrEqual(1);
   await expectAccessible(page);
 }
 

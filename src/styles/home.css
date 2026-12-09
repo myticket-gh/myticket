@@ -19,6 +19,7 @@
 body:has(.hm-root) {
   background: #f7f7f7;
   color: #111111;
+  font-family: -apple-system, BlinkMacSystemFont, "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1228,10 +1229,11 @@ body:has(.hm-root) {
 @media (max-width: 359px) {
   .hm-nav-signin { padding: 0 10px; }
   .hm-logo { font-size: 16px; }
+  .hm-s7 { left: 0; top: 102cqw; width: 14cqw; }
 }
 
 @media (max-height: 500px) {
-  .hm-stage { min-height: 0; padding: 4px 16px 8px; }
+  .hm-stage { min-height: 0; padding: 20px 16px 16px; }
   .hm-o3 { display: none; }
   .hm-hero-copy { gap: 4px; }
   .hm-lede { font-size: 14px; line-height: 1.2; }

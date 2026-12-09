@@ -12,9 +12,9 @@
   background: #ffffff;
   color: #111111;
   font-family: -apple-system, BlinkMacSystemFont, "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 400;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .mt-consent p { margin: 0 0 12px; }
@@ -35,7 +35,10 @@
   border: 1px solid #111111;
   background: #ffffff;
   color: #111111;
-  font: 600 16px/1.2 -apple-system, BlinkMacSystemFont, "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
 }
 
@@ -154,12 +157,13 @@
   }
 
   .mt-consent-btn {
-    padding: 0 10px;
+    padding: 0 16px;
+    font-size: 14px;
   }
 }
 
 /* Portrait phones: the hero lede sits low, and a home-indicator inset
-   leaves under 100px beneath it. Three 16px lines plus one 44px row fit. */
+   leaves under 100px beneath it. A short sentence plus one 44px row fit. */
 @media (max-width: 430px) {
   .mt-consent {
     left: 0;
