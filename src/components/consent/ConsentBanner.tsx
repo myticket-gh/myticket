@@ -14,7 +14,10 @@ export function ConsentBanner() {
 
   return (
     <div className="mt-consent" role="dialog" aria-label="Privacy choices">
-      <p>We use analytics to improve My Ticket. No personal details leave your device without consent.</p>
+      <p>
+        <span className="mt-consent-short">Help us improve with analytics?</span>
+        <span className="mt-consent-full">We use analytics to improve My Ticket. No personal details leave your device without consent.</span>
+      </p>
       <div className="mt-consent-actions">
         <button type="button" className="mt-consent-btn" onClick={() => setConsent("declined")}>
           Essential only

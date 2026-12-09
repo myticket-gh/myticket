@@ -613,6 +613,35 @@ const bannerInsetSizes: Size[] = [
   { width: 568, height: 320, label: "568x320" },
 ];
 
+const spacingSizes: Array<Size & { inset: boolean }> = [
+  { width: 320, height: 501, label: "320x501", inset: false },
+  { width: 390, height: 501, label: "390x501", inset: false },
+  { width: 430, height: 501, label: "430x501", inset: false },
+  { width: 320, height: 568, label: "320x568", inset: true },
+  { width: 568, height: 320, label: "568x320", inset: true },
+];
+
+const SHORT_NOTICE = "Help us improve with analytics?";
+const FULL_NOTICE = "We use analytics to improve My Ticket. No personal details leave your device without consent.";
+
+const TEXT_SPACING = `
+  .mt-consent, .mt-consent * {
+    line-height: 1.5 !important;
+    letter-spacing: 0.12em !important;
+    word-spacing: 0.16em !important;
+  }
+  .mt-consent p { margin-bottom: 2em !important; }
+`;
+
+function safeAreaInsets(size: Size) {
+  if (size.width > size.height) return { top: 0, right: 47, bottom: 34, left: 47 };
+  return { top: 34, right: 0, bottom: 34, left: 0 };
+}
+
+function compactNotice(size: { width: number; height: number }) {
+  return (size.width <= 430 && size.height < 680) || (size.height <= 500 && size.width >= 480);
+}
+
 async function expectSheetTrap(page: Page, sheetId: string) {
   const trap = await page.evaluate((id) => {
     const sheet = document.querySelector(id);
@@ -672,6 +701,31 @@ async function expectBannerClear(page: Page, label: string) {
     return { ok: true, where: "" };
   });
   expect(heroHit.ok, `${label} hero button ${heroHit.where}`).toBe(true);
+  const clearance = await page.evaluate(() => {
+    const banner = document.querySelector(".mt-consent")?.getBoundingClientRect();
+    const explore = document.querySelector(".hm-hero-copy .hm-btn")?.getBoundingClientRect();
+    if (!banner || !explore) return null;
+    return banner.top - explore.bottom;
+  });
+  expect(clearance, `${label} gap`).not.toBeNull();
+  expect(clearance ?? -1, `${label} gap ${clearance}`).toBeGreaterThanOrEqual(8);
+  const notice = await page.evaluate(() => {
+    const paragraph = document.querySelector(".mt-consent p");
+    const shown = (selector: string) => {
+      const el = document.querySelector(selector);
+      return Boolean(el && getComputedStyle(el).display !== "none");
+    };
+    return {
+      text: paragraph instanceof HTMLElement ? paragraph.innerText.trim() : "",
+      short: shown(".mt-consent-short"),
+      full: shown(".mt-consent-full"),
+    };
+  });
+  const viewport = page.viewportSize();
+  const compact = viewport ? compactNotice(viewport) : false;
+  expect(notice.short, label).toBe(compact);
+  expect(notice.full, label).toBe(!compact);
+  expect(notice.text, label).toBe(compact ? SHORT_NOTICE : FULL_NOTICE);
   const bannerFit = await page.evaluate(() => {
     const dialog = document.querySelector(".mt-consent");
     if (!dialog) return { left: -1, right: 9999, view: 0, inner: 99 };
@@ -728,25 +782,106 @@ test.describe("homepage consent banner", () => {
     test.skip(browserName !== "chromium", "safe-area override is a Chromium emulation");
     test.setTimeout(180_000);
     const client = await page.context().newCDPSession(page);
-    await client.send("Emulation.setSafeAreaInsetsOverride", {
-      insets: { top: 0, right: 47, bottom: 34, left: 47 },
-    });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       for (const size of bannerInsetSizes) {
+        const insets = safeAreaInsets(size);
+        await client.send("Emulation.setSafeAreaInsetsOverride", { insets });
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto("/");
         const inset = await page.evaluate(() => {
           const probe = document.createElement("div");
+          probe.style.paddingTop = "env(safe-area-inset-top)";
+          probe.style.paddingRight = "env(safe-area-inset-right)";
           probe.style.paddingBottom = "env(safe-area-inset-bottom)";
+          probe.style.paddingLeft = "env(safe-area-inset-left)";
           document.body.appendChild(probe);
-          const value = getComputedStyle(probe).paddingBottom;
+          const style = getComputedStyle(probe);
+          const value = {
+            top: style.paddingTop,
+            right: style.paddingRight,
+            bottom: style.paddingBottom,
+            left: style.paddingLeft,
+          };
           probe.remove();
           return value;
         });
-        expect(inset, `${scheme} ${size.label}`).toBe("34px");
+        expect(inset, `${scheme} ${size.label}`).toEqual({
+          top: `${insets.top}px`,
+          right: `${insets.right}px`,
+          bottom: `${insets.bottom}px`,
+          left: `${insets.left}px`,
+        });
         await expectBannerClear(page, `${scheme} ${size.label} safe area`);
       }
     }
+  });
+
+  test("keeps the notice readable when text spacing is raised", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "safe-area override is a Chromium emulation");
+    test.setTimeout(180_000);
+    const client = await page.context().newCDPSession(page);
+    const rows: string[] = [];
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of spacingSizes) {
+        const label = `${scheme} ${size.label}${size.inset ? " inset" : ""}`;
+        await client.send("Emulation.setSafeAreaInsetsOverride", {
+          insets: size.inset ? safeAreaInsets(size) : { top: 0, right: 0, bottom: 0, left: 0 },
+        });
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await page.goto("/");
+        await page.locator(".mt-consent").waitFor();
+        await page.addStyleTag({ content: TEXT_SPACING });
+        const reading = await page.evaluate(() => {
+          const banner = document.querySelector(".mt-consent");
+          const paragraph = banner?.querySelector("p");
+          const explore = document.querySelector(".hm-hero-copy .hm-btn")?.getBoundingClientRect();
+          if (!banner || !paragraph || !explore) return null;
+          const box = banner.getBoundingClientRect();
+          const note = paragraph.getBoundingClientRect();
+          const buttons = [...banner.querySelectorAll("button")].map((button) => {
+            const rect = button.getBoundingClientRect();
+            const onScreen = rect.top >= -1 && rect.left >= -1 && rect.bottom <= window.innerHeight + 1 && rect.right <= window.innerWidth + 1;
+            return onScreen;
+          });
+          const clipped = paragraph.scrollHeight > paragraph.clientHeight + 1 || banner.scrollHeight > banner.clientHeight + 1;
+          return {
+            text: paragraph instanceof HTMLElement ? paragraph.innerText.trim() : "",
+            clipped,
+            buttonsOnScreen: buttons.length === 2 && buttons.every(Boolean),
+            hScroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            gap: box.top - explore.bottom,
+            noteTop: note.top,
+            noteBottom: note.bottom,
+          };
+        });
+        expect(reading, label).not.toBeNull();
+        if (!reading) continue;
+        expect(reading.clipped, label).toBe(false);
+        expect(reading.hScroll, label).toBeLessThanOrEqual(1);
+        expect(reading.buttonsOnScreen, label).toBe(true);
+        expect(reading.text, label).toBe(compactNotice(size) ? SHORT_NOTICE : FULL_NOTICE);
+        expect(reading.noteTop, label).toBeGreaterThanOrEqual(-1);
+        expect(reading.noteBottom, label).toBeLessThanOrEqual((page.viewportSize()?.height ?? 0) + 1);
+        let how = "gap";
+        if (reading.gap < 8) {
+          const after = await page.evaluate(() => {
+            const explore = document.querySelector(".hm-hero-copy .hm-btn");
+            const banner = document.querySelector(".mt-consent");
+            if (!explore || !banner) return -999;
+            const need = banner.getBoundingClientRect().top - 8;
+            window.scrollBy(0, explore.getBoundingClientRect().bottom - need + 1);
+            return banner.getBoundingClientRect().top - explore.getBoundingClientRect().bottom;
+          });
+          how = after >= 8 ? "scroll" : "blocked";
+          expect(how, `${label} gap ${reading.gap}`).toBe("scroll");
+          rows.push(`${label} gap ${reading.gap.toFixed(1)} after-scroll reachable`);
+        } else {
+          rows.push(`${label} gap ${reading.gap.toFixed(1)} clear`);
+        }
+      }
+    }
+    console.log(rows.join("\n"));
   });
 });
