@@ -65,6 +65,13 @@ export function CategoryIcon({ id }: { id: CategoryId }) {
   return (
     <svg className="hm-cat-svg" viewBox="0 0 24 24" aria-hidden="true">
       <path d={CATEGORY_PATHS[id]} />
+      {id === "art" ? (
+        <>
+          <circle cx="7.5" cy="11" r="1.2" />
+          <circle cx="10.5" cy="7" r="1.2" />
+          <circle cx="15.5" cy="7.5" r="1.2" />
+        </>
+      ) : null}
     </svg>
   );
 }
