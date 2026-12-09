@@ -695,6 +695,42 @@ body:has(.hm-root) {
   aspect-ratio: 1;
   background: var(--hm-soft);
   overflow: hidden;
+  container-type: inline-size;
+}
+
+.hm-poster-line {
+  position: absolute;
+  z-index: 1;
+  left: 7%;
+  right: 7%;
+  display: flex;
+  gap: 0.4em;
+  min-width: 0;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.hm-poster[data-lines="2"] .hm-poster-line { top: 37.4%; font-size: clamp(10px, 3.2cqi, 18px); }
+.hm-poster[data-lines="3"] .hm-poster-line { top: 50.4%; font-size: clamp(10px, 3.2cqi, 18px); }
+
+.hm-poster[data-lines="fallback"] .hm-poster-line {
+  top: auto;
+  bottom: 10%;
+  color: var(--hm-text);
+  font-size: clamp(11px, 4cqi, 16px);
+}
+
+.hm-poster-date,
+.hm-poster-dot { flex: none; }
+
+.hm-poster-venue {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .hm-poster img,

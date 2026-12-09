@@ -9,6 +9,7 @@ import {
   clampFeaturedIndex,
   eventCountLabel,
   eventMatches,
+  formatHomePrice,
   loadExampleEvents,
   priceBand,
   type HomeEvent,
@@ -239,5 +240,87 @@ describe("event card worst cases", () => {
     expect(html).not.toContain("hm-strip");
     expect(html).not.toContain("hm-example-badge");
     expect(html).not.toContain(">Example<");
+    expect(html).not.toContain("example-poster.svg");
+  });
+});
+
+const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+function accraCalendar(iso: string): { year: number; month: number; day: number; weekday: number } {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Accra",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(iso));
+  const number = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  const year = number("year");
+  const month = number("month");
+  const day = number("day");
+  return { year, month, day, weekday: new Date(Date.UTC(year, month - 1, day)).getUTCDay() };
+}
+
+function spanText(html: string, className: string): string {
+  const match = html.match(new RegExp(`<span class="${className}"[^>]*>([^<]*)</span>`));
+  expect(match, className).not.toBeNull();
+  return (match?.[1] ?? "")
+    .replaceAll("&amp;", "&")
+    .replaceAll("&#x27;", "'")
+    .replaceAll("&quot;", '"');
+}
+
+describe("poster dates match the cards", () => {
+  it("uses the same day, weekday, and venue on every poster and card", () => {
+    const home = buildHome(WEDNESDAY);
+    const weekendIds = new Set(home.weekend.map((item) => item.id));
+    const comingIds = new Set(home.comingUp.flatMap((group) => group.events.map((item) => item.id)));
+    const posters = home.events.map((item) => item.poster).filter((poster): poster is string => poster !== null);
+    expect(new Set(posters).size).toBe(posters.length);
+    for (const id of ["laboma", "highlife-new-year", "photo-walk", "example-highlife", "example-listening"]) {
+      expect(home.events.find((item) => item.id === id)?.poster).toBeNull();
+    }
+
+    const today = accraCalendar(WEDNESDAY.toISOString());
+    const daysUntilFriday = today.weekday === 5 ? 0 : today.weekday === 6 ? -1 : today.weekday === 0 ? -2 : 5 - today.weekday;
+    const friday = new Date(Date.UTC(today.year, today.month - 1, today.day + daysUntilFriday));
+    const sunday = new Date(Date.UTC(today.year, today.month - 1, today.day + daysUntilFriday + 2));
+    const keyOf = (date: Date) => date.toISOString().slice(0, 10);
+
+    for (const item of home.events) {
+      const calendar = accraCalendar(item.startsAt);
+      const month = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Accra", month: "short" }).format(new Date(item.startsAt));
+      const dayLabel = `${WEEKDAY_NAMES[calendar.weekday]} ${calendar.day} ${month}`;
+      expect(item.dayLabel).toBe(dayLabel);
+      expect(WEEKDAY_NAMES[calendar.weekday]).toBe(item.dayLabel.slice(0, 3));
+      expect(item.whenLabel.startsWith(`${item.dayLabel} ·`)).toBe(true);
+      expect(item.priceLabel).toBe(formatHomePrice(item.pricePesewas, item.fromPrice));
+      expect(item.city).toBe(home.city);
+
+      const onWeekend = item.dayKey >= keyOf(friday) && item.dayKey <= keyOf(sunday);
+      if (item.featured) {
+        expect(weekendIds.has(item.id)).toBe(false);
+        expect(comingIds.has(item.id)).toBe(false);
+      } else if (onWeekend) {
+        expect(weekendIds.has(item.id)).toBe(true);
+        expect([5, 6, 0]).toContain(calendar.weekday);
+      } else {
+        expect(comingIds.has(item.id)).toBe(true);
+        expect(weekendIds.has(item.id)).toBe(false);
+      }
+
+      const layout = item.featured ? "featured" : weekendIds.has(item.id) ? "grid" : "list";
+      const html = renderToStaticMarkup(createElement(EventCard, { event: item, layout }));
+      expect(spanText(html, "hm-poster-date")).toBe(item.dayLabel);
+      expect(spanText(html, "hm-poster-venue")).toBe(item.venue);
+      expect(spanText(html, "hm-title")).toBe(item.title);
+      expect(spanText(html, "hm-where")).toBe(item.venue);
+      expect(spanText(html, "hm-price")).toBe(item.priceLabel);
+      expect(spanText(html, "hm-when")).toBe(layout === "list" ? item.timeLabel : item.whenLabel);
+    }
+
+    for (const group of home.comingUp) {
+      expect(group.label).toBe(group.events[0]?.dayLabel);
+      for (const item of group.events) expect(item.dayLabel).toBe(group.label);
+    }
   });
 });
