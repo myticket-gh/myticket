@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { allInPesewas } from "@/lib/checkout/server";
 import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
 import { displayEventFromSeed } from "@/lib/events/display";
@@ -86,24 +88,36 @@ function mapRemote(data: RemoteEvent): PublicEvent | null {
   };
 }
 
-export async function loadPublicEvent(slug: string, key?: string): Promise<PublicEvent | null> {
-  const stored = isLocalPreview() ? memoryStore().getEvent(slug, key) : await loadRemoteEvent(slug, key);
-  if (stored) return stored;
+type RemoteLookup = { status: "found"; event: PublicEvent | null } | { status: "error" };
+
+/** One lookup per request. A failed lookup is not stored as "not on sale". */
+export const loadPublicEvent = cache(fetchPublicEvent);
+
+export async function fetchPublicEvent(slug: string, key = ""): Promise<PublicEvent | null> {
+  if (isLocalPreview()) {
+    const stored = memoryStore().getEvent(slug, key);
+    if (stored) return stored;
+    return displayEventFromSeed(slug);
+  }
+  const lookup = await loadRemoteEvent(slug, key);
+  if (lookup.status === "error") throw new Error("public_event_unavailable");
+  if (lookup.event) return lookup.event;
   return displayEventFromSeed(slug);
 }
 
-async function loadRemoteEvent(slug: string, key?: string): Promise<PublicEvent | null> {
+async function loadRemoteEvent(slug: string, key = ""): Promise<RemoteLookup> {
   try {
     const supabase = await createClient();
     const { data, error } = await Promise.race([
-      supabase.rpc("public_event", { p_slug: slug, p_key: key ?? "" }),
+      supabase.rpc("public_event", { p_slug: slug, p_key: key }),
       new Promise<never>((_, reject) => {
         setTimeout(() => reject(new Error("public_event timed out")), 4000);
       }),
     ]);
-    if (error || !data) return null;
+    if (error) return { status: "error" };
+    if (!data) return { status: "found", event: null };
     const mapped = mapRemote(data as RemoteEvent);
-    if (!mapped || mapped.privateLocked || !mapped.id) return mapped;
+    if (!mapped || mapped.privateLocked || !mapped.id) return { status: "found", event: mapped };
     try {
       const flag = await Promise.race([
         supabase.rpc("event_has_date_change", { p_event_id: mapped.id }),
@@ -111,11 +125,11 @@ async function loadRemoteEvent(slug: string, key?: string): Promise<PublicEvent 
       ]);
       if (flag && typeof flag === "object" && "data" in flag && flag.data === true) mapped.postponed = true;
     } catch {
-      return mapped;
+      return { status: "found", event: mapped };
     }
-    return mapped;
+    return { status: "found", event: mapped };
   } catch {
-    return null;
+    return { status: "error" };
   }
 }
 

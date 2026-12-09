@@ -1,14 +1,23 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { checkoutMessage } from "@/lib/checkout/copy";
 import { eventIcs, googleCalendarHref } from "@/lib/events/calendar";
 import { displayEventFromSeed } from "@/lib/events/display";
+import type { HomeEvent } from "@/lib/events/home";
 import { HOMEPAGE_SLUGS, homepageSlug } from "@/lib/events/slugs";
-import { loadPublicEvent } from "@/lib/events/load";
+import { fetchPublicEvent, loadPublicEvent } from "@/lib/events/load";
 import { blockReason, buyEnabled, buyLabel } from "@/lib/events/page-state";
+import { selectRelated } from "@/lib/events/related";
 import { ghanaWhen } from "@/lib/events/when";
 import { ticketQuantityCap } from "@/lib/ui/quantity";
 import type { PublicEvent } from "@/lib/events/types";
+
+const rpc = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({ rpc }),
+  createServiceClient: () => null,
+}));
 
 const base: PublicEvent = {
   id: "e1",
@@ -120,5 +129,136 @@ describe("read-only seed pages", () => {
     expect(highlife?.displayOnly).toBeFalsy();
     expect(highlife?.tiers.some((tier) => tier.remaining > 0)).toBe(true);
     expect(buyEnabled(blockReason(highlife!))).toBe(true);
+  });
+});
+
+function remoteEnv() {
+  vi.stubEnv("APP_ENV", "staging");
+  vi.stubEnv("ENVIRONMENT", "staging");
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "present");
+}
+
+describe("public event lookup", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
+    rpc.mockReset();
+  });
+
+  it("uses the seed only when the lookup succeeded and found nothing", async () => {
+    remoteEnv();
+    rpc.mockResolvedValue({ data: { found: false }, error: null });
+    const seed = await fetchPublicEvent("detty-december-block-party", "");
+    expect(seed?.displayOnly).toBe(true);
+    expect(seed?.title).toBe("Detty December Block Party");
+  });
+
+  it("shows the error path when the lookup fails or times out, and does not cache that as not on sale", async () => {
+    remoteEnv();
+    rpc.mockResolvedValue({ data: null, error: { message: "db down" } });
+    await expect(fetchPublicEvent("example-highlife", "")).rejects.toThrow("public_event_unavailable");
+    await expect(fetchPublicEvent("example-highlife", "")).rejects.toThrow("public_event_unavailable");
+    expect(rpc).toHaveBeenCalledTimes(2);
+
+    rpc.mockImplementation(() => new Promise(() => {}));
+    vi.useFakeTimers();
+    const pending = fetchPublicEvent("example-highlife", "");
+    const failed = expect(pending).rejects.toThrow("public_event_unavailable");
+    await vi.advanceTimersByTimeAsync(4000);
+    await failed;
+  });
+
+  it("keeps a stored event when the lookup finds it", async () => {
+    remoteEnv();
+    rpc.mockImplementation(async (name: string) => {
+      if (name === "event_has_date_change") return { data: false, error: null };
+      return {
+        data: {
+          found: true,
+          id: "11111111-1111-4111-8111-111111111111",
+          slug: "example-highlife",
+          title: "Highlife Night",
+          venue: "Pavilion, Accra",
+          description: "Live highlife.",
+          starts_at: "2027-01-08T19:00:00.000Z",
+          ends_at: "2027-01-08T23:00:00.000Z",
+          host_name: "Accra Collective",
+          status: "published",
+          tiers: [{ id: "general", name: "General", price_pesewas: 10000, admits_count: 1, remaining: 40 }],
+        },
+        error: null,
+      };
+    });
+    const event = await fetchPublicEvent("example-highlife", "");
+    expect(event?.displayOnly).toBeFalsy();
+    expect(event?.title).toBe("Highlife Night");
+    expect(event?.tiers[0]?.remaining).toBe(40);
+  });
+});
+
+function homeCard(input: {
+  id: string;
+  title: string;
+  city: HomeEvent["city"];
+  category: HomeEvent["category"];
+  startsAt: string;
+  featured?: boolean;
+  href: string;
+}): HomeEvent {
+  return {
+    id: input.id,
+    title: input.title,
+    venue: "Hall",
+    city: input.city,
+    category: input.category,
+    pricePesewas: 1000,
+    priceLabel: "GH¢ 10.00",
+    fromPrice: false,
+    poster: null,
+    posterWidth: 800,
+    posterHeight: 800,
+    featured: input.featured ?? false,
+    startsAt: input.startsAt,
+    whenLabel: "Soon",
+    timeLabel: "7:00 PM",
+    dayLabel: "Soon",
+    dayKey: input.startsAt.slice(0, 10),
+    href: input.href,
+  };
+}
+
+describe("related rows", () => {
+  const now = new Date("2026-12-09T12:00:00.000Z");
+  const soon = "2026-12-20T19:00:00.000Z";
+  const later = "2027-02-01T19:00:00.000Z";
+
+  it("follows the fixed set, the next 30 days, and two per organiser", () => {
+    const catalog = [
+      homeCard({ id: "self", title: "This night", city: "Accra", category: "music", startsAt: soon, href: "/e/self", featured: true }),
+      homeCard({ id: "a", title: "One", city: "Accra", category: "music", startsAt: "2026-12-12T19:00:00.000Z", href: "/e/one" }),
+      homeCard({ id: "b", title: "Two", city: "Accra", category: "music", startsAt: "2026-12-13T19:00:00.000Z", href: "/e/two", featured: true }),
+      homeCard({ id: "c", title: "Three", city: "Accra", category: "music", startsAt: "2026-12-14T19:00:00.000Z", href: "/e/three" }),
+      homeCard({ id: "far", title: "Later", city: "Accra", category: "music", startsAt: later, href: "/e/later" }),
+      homeCard({ id: "other-city", title: "Kumasi", city: "Kumasi", category: "music", startsAt: soon, href: "/e/kumasi" }),
+      homeCard({ id: "other-type", title: "Food", city: "Accra", category: "food", startsAt: soon, href: "/e/food" }),
+      homeCard({ id: "host-soon", title: "Host soon", city: "Tema", category: "talk", startsAt: soon, href: "/e/host-soon" }),
+      homeCard({ id: "host-far", title: "Host later", city: "Tema", category: "talk", startsAt: later, href: "/e/host-far" }),
+    ];
+    const hosts = {
+      self: "Accra Collective",
+      "host-soon": "Accra Collective",
+      "host-far": "Accra Collective",
+      one: "Same Host",
+      two: "Same Host",
+      three: "Same Host",
+    };
+    const rows = selectRelated({ slug: "self", hostName: "Accra Collective" }, catalog, now, hosts);
+    expect(rows.hostTitle).toBe("More from Accra Collective");
+    expect(rows.likeTitle).toBe("More like this in Accra");
+    expect(rows.host.map((item) => item.title)).toEqual(["Host soon"]);
+    expect(rows.like.map((item) => item.title)).toEqual(["One", "Two"]);
+    expect(rows.like[1]?.featured).toBe(true);
+    expect(rows.like.filter((item) => item.featured)).toHaveLength(1);
+    expect(rows.like.some((item) => item.title === "Later" || item.title === "Kumasi" || item.title === "Food")).toBe(false);
   });
 });

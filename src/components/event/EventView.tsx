@@ -35,14 +35,19 @@ function PinIcon() {
   );
 }
 
-function Related({ event }: { event: PublicEvent }) {
+function RelatedBlocks({ event }: { event: PublicEvent }) {
   const rows = relatedRows(event);
-  return (
-    <>
-      <RelatedRow title="More from this organiser" events={rows.host} max={4} note="Prices include all fees" />
-      <RelatedRow title="More like this" events={rows.like} max={6} note="Prices include all fees" />
-    </>
-  );
+  const host =
+    rows.hostTitle && rows.host.length > 0 ? (
+      <RelatedRow title={rows.hostTitle} events={rows.host} max={4} note="Prices include all fees" />
+    ) : null;
+  const like =
+    rows.likeTitle && rows.like.length > 0 ? (
+      <div className="ev-like">
+        <RelatedRow title={rows.likeTitle} events={rows.like} max={6} note="Prices include all fees" />
+      </div>
+    ) : null;
+  return { host, like };
 }
 
 export function EventView({ event, preview }: { event: PublicEvent; preview?: EventPreview }) {
@@ -66,7 +71,7 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
   });
   const when = ghanaWhen(event.startsAt);
   const showRelatedFirst = relatedFirst(reason);
-  const related = <Related event={event} />;
+  const related = RelatedBlocks({ event });
   const about = event.description ? (
     <section className="ev-stack" aria-labelledby="ev-about">
       <h2 id="ev-about" className="ev-label">
@@ -170,7 +175,8 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
             siteKey={process.env.TURNSTILE_SITE_KEY || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
           />
           <div className="ev-rest ev-stack">
-            {showRelatedFirst ? related : null}
+            {showRelatedFirst ? related.host : null}
+            {showRelatedFirst ? related.like : null}
             {about}
             {lineup}
             {notes}
@@ -191,7 +197,7 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
             ) : null}
             <ShareActions title={event.title} slug={event.slug} />
             <CalendarActions title={event.title} startsAt={event.startsAt} endsAt={event.endsAt} venue={event.venue} />
-            {showRelatedFirst ? null : related}
+            {showRelatedFirst ? null : related.host}
             <ReportEventForm
               eventId={event.id}
               eventTitle={event.title}
@@ -203,6 +209,7 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
             />
           </div>
         </div>
+        {showRelatedFirst ? null : related.like}
       </main>
     </EventShell>
   );

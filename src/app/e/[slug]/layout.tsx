@@ -8,7 +8,7 @@ type Props = { children: ReactNode; params: Promise<{ slug: string }> };
 /** Reject an unknown slug before the page loading boundary, so the response stays a 404. */
 export default async function EventLayout({ children, params }: Props) {
   const { slug } = await params;
-  const event = await loadPublicEvent(slug);
+  const event = await loadPublicEvent(slug, "");
   if (!event) notFound();
   return children;
 }

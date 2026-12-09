@@ -17,7 +17,7 @@ const EMBER_DEEP = "#B93A19";
 
 export default async function ShareCard({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const event = await loadPublicEvent(slug);
+  const event = await loadPublicEvent(slug, "");
   const title = !event || event.privateLocked ? "My Ticket" : event.title;
   const venue = event && !event.privateLocked ? event.venue : "";
 

@@ -1,5 +1,6 @@
 import { SiteLink } from "@/components/shell/SiteLink";
 
+import { Badge } from "./Badge";
 import { MoneyText } from "./MoneyText";
 import { PosterSlot } from "./PosterSlot";
 
@@ -10,6 +11,7 @@ export type RelatedEvent = {
   venue: string;
   pesewas: number;
   poster?: string | null;
+  featured?: boolean;
 };
 
 export function RelatedRow({
@@ -34,6 +36,7 @@ export function RelatedRow({
           <SiteLink key={`${event.title}-${event.when}`} href={event.href}>
             <PosterSlot src={event.poster} alt="" />
             <span className="sc-related-body">
+              {event.featured ? <Badge tone="featured" /> : null}
               <span className="sc-related-meta">{event.when}</span>
               <span className="sc-related-title">{event.title}</span>
               <span className="sc-related-meta" title={event.venue}>

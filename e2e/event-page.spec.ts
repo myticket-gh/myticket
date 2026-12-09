@@ -26,6 +26,7 @@ const SIZES = [
   [1024, 768],
   [820, 1180],
   [1180, 820],
+  [1024, 600],
   [1024, 1366],
   [1366, 1024],
   [1280, 800],
@@ -115,6 +116,17 @@ test.describe("event page", () => {
     await expect(dialog.getByRole("radio", { name: /Crew of 4/ })).toBeVisible();
     await dialog.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByText("No money has been taken so far.")).toBeVisible();
+    const pay = page.getByRole("button", { name: /^Pay / });
+    await expect(pay).toBeVisible();
+    const payPaint = await pay.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { background: style.backgroundColor, padding: style.paddingLeft, weight: style.fontWeight };
+    });
+    expect(payPaint.background).not.toBe("rgba(0, 0, 0, 0)");
+    expect(payPaint.background).not.toBe("transparent");
+    expect(payPaint.background).toBe("rgb(185, 58, 25)");
+    expect(payPaint.padding).toBe("20px");
+    expect(payPaint.weight).toBe("700");
     await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText(/is held/)).toBeVisible();
@@ -192,5 +204,127 @@ test.describe("event page", () => {
     );
     expect(stuck).toBe(false);
     await expect(page.getByRole("button", { name: "Get tickets" })).toBeFocused();
+  });
+
+  for (const scheme of ["light", "dark"] as const) {
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 320, height: 568 },
+    ]) {
+      test(`focused controls stay above the ticket bar at ${size.width}x${size.height} ${scheme}`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.setViewportSize(size);
+        await page.goto("/e/example-highlife");
+        const buy = page.getByRole("button", { name: "Get tickets" });
+        await expect(buy).toBeVisible();
+        const failures: string[] = [];
+        for (let step = 0; step < 80; step += 1) {
+          await page.keyboard.press("Tab");
+          const hit = await page.evaluate(
+            () =>
+              new Promise<{ repeat: boolean; bad: boolean; name: string }>((resolve) => {
+                requestAnimationFrame(() => {
+                  requestAnimationFrame(() => {
+                    const active = document.activeElement;
+                    const bar = document.querySelector(".ev-card-action");
+                    if (!(active instanceof HTMLElement) || !(bar instanceof HTMLElement) || active === document.body) {
+                      resolve({ repeat: false, bad: false, name: "none" });
+                      return;
+                    }
+                    if (active.dataset.focusPass === "1") {
+                      resolve({ repeat: true, bad: false, name: "repeat" });
+                      return;
+                    }
+                    active.dataset.focusPass = "1";
+                    if (bar.contains(active)) {
+                      resolve({ repeat: false, bad: false, name: "bar" });
+                      return;
+                    }
+                    const item = active.getBoundingClientRect();
+                    const cover = bar.getBoundingClientRect();
+                    const overlaps =
+                      item.height > 0 &&
+                      item.bottom > cover.top + 1 &&
+                      item.top < cover.bottom - 1 &&
+                      item.right > cover.left &&
+                      item.left < cover.right;
+                    const label = (active.getAttribute("aria-label") || active.textContent || active.tagName).replace(/\s+/g, " ").trim().slice(0, 40);
+                    const name = overlaps
+                      ? `${label} y ${Math.round(item.top)}-${Math.round(item.bottom)} bar ${Math.round(cover.top)}-${Math.round(cover.bottom)}`
+                      : label;
+                    resolve({ repeat: false, bad: overlaps, name });
+                  });
+                });
+              }),
+          );
+          if (hit.repeat) break;
+          if (hit.bad) failures.push(hit.name);
+        }
+        expect(failures, failures.join(", ")).toEqual([]);
+      });
+    }
+  }
+
+  test("the poster stays in one column under 768 and at 1024x768", async ({ page }) => {
+    for (const size of [
+      { width: 320, height: 568 },
+      { width: 1024, height: 768 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/e/example-highlife");
+      const columns = await page.locator(".ev-intro").evaluate((node) => getComputedStyle(node).gridTemplateColumns);
+      expect(columns.trim().split(/\s+/), `${size.width}x${size.height}`).toHaveLength(1);
+    }
+  });
+
+  test("Get tickets stays reachable on a short landscape window", async ({ page }) => {
+    for (const size of [
+      { width: 844, height: 390 },
+      { width: 1024, height: 600 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/e/example-highlife");
+      const buy = page.getByRole("button", { name: "Get tickets" });
+      await buy.scrollIntoViewIfNeeded();
+      const box = await buy.boundingBox();
+      expect(box, `${size.width}x${size.height}`).toBeTruthy();
+      expect(box!.y, `${size.width}x${size.height}`).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height, `${size.width}x${size.height}`).toBeLessThanOrEqual(size.height + 1);
+    }
+  });
+
+  test("the missing-event preview stays a 404 and out of search", async ({ page }) => {
+    const response = await page.goto("/preview/g1/ev6");
+    expect(response?.status()).toBe(404);
+    const robots = await page.locator('meta[name="robots"]').evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("content") ?? "").join(" | "),
+    );
+    expect(robots).toContain("noindex");
+    expect(robots).toContain("nofollow");
+  });
+
+  test("raised text spacing does not scroll the food event sideways", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/e/accra-food-and-wine-festival");
+    await page.addStyleTag({
+      content: `
+        html { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
+        p { margin-bottom: 2em !important; }
+      `,
+    });
+    const overflow = await page.evaluate(() => {
+      const root = document.documentElement;
+      const extra = root.scrollWidth - root.clientWidth;
+      const wide: string[] = [];
+      for (const node of document.querySelectorAll<HTMLElement>("body *")) {
+        const box = node.getBoundingClientRect();
+        if (box.width > root.clientWidth + 1 || box.right > root.clientWidth + 1) {
+          wide.push(`${node.tagName}.${node.className}`.slice(0, 80));
+          if (wide.length > 8) break;
+        }
+      }
+      return { extra, wide };
+    });
+    expect(overflow.extra, overflow.wide.join(" | ")).toBeLessThanOrEqual(1);
   });
 });

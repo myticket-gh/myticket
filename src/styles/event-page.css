@@ -144,11 +144,24 @@
 .ev-tier-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 
 .ev-tier-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
   min-height: 44px;
+}
+
+.ev-tier-line > span:first-child {
+  min-width: 0;
+}
+
+.hm-root .ev-page h1,
+.ev-fact-main,
+.ev-copy,
+.ev-muted {
+  overflow-wrap: anywhere;
 }
 
 .ev-tier-line .sc-money { font-weight: 500; }
@@ -225,22 +238,28 @@
   line-height: 24px;
 }
 
-@media (max-height: 800px) {
-  .ev-intro.ev-stack {
-    grid-template-columns: minmax(96px, 42%) minmax(0, 1fr);
-    align-items: start;
+/* The fixed bar sits above the consent strip. Keep focused controls above it. */
+@media (max-width: 767px), (min-width: 768px) and (max-height: 759px) {
+  html:has(.ev-card-action) {
+    --ev-buy-bar: calc(112px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(var(--ev-buy-bar) + var(--mt-consent-reserve, 0px));
   }
 
-  .ev-intro .poster {
-    grid-column: 1;
-    grid-row: 1 / span 8;
-    align-self: start;
-    height: auto;
+  body:has(.ev-card-action) {
+    scroll-padding-bottom: calc(var(--ev-buy-bar, 112px) + var(--mt-consent-reserve, 0px));
   }
-}
 
-@media (max-width: 767px) {
-  .ev-report { scroll-margin-bottom: 96px; }
+  .hm-root:has(.ev-card-action) .hm-foot {
+    padding-bottom: calc(32px + var(--ev-buy-bar, 112px) + env(safe-area-inset-bottom) + var(--mt-consent-reserve, 0px));
+  }
+
+  .hm-root:has(.ev-card-action) a,
+  .hm-root:has(.ev-card-action) button,
+  .hm-root:has(.ev-card-action) input,
+  .hm-root:has(.ev-card-action) textarea,
+  .ev-report {
+    scroll-margin-bottom: calc(var(--ev-buy-bar, 112px) + var(--mt-consent-reserve, 0px));
+  }
 
   .ev-card-action {
     position: fixed;
@@ -268,13 +287,61 @@
     align-items: start;
   }
   .ev-intro { grid-column: 1; grid-row: 1; }
-  .ev-card { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 24px; }
+  .ev-card { grid-column: 2; grid-row: 1 / span 2; }
   .ev-rest { grid-column: 1; grid-row: 2; }
+  .ev-like { grid-column: 1 / -1; }
+}
+
+@media (min-width: 768px) and (min-height: 760px) {
+  .ev-card { position: sticky; top: 24px; }
 }
 
 @media (min-width: 1024px) {
   .ev-stack { gap: 24px; }
   .ev-grid { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 32px; row-gap: 24px; }
+}
+
+/* Checkout buttons keep the base fill. Homepage buttons are not .btn inside this sheet. */
+.hm-root .sc-sheet button.btn {
+  min-height: 56px;
+  border-radius: var(--r-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0 20px;
+  border: 0;
+  font-family: var(--body);
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hm-root .sc-sheet button.btn-primary {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+}
+
+.hm-root .sc-sheet button.btn-primary:active:not(:disabled) {
+  background: var(--btn-bg-active);
+}
+
+.hm-root .sc-sheet button.btn-quiet {
+  background: var(--sand);
+  color: var(--ink);
+  font-size: 17px;
+}
+
+.hm-root .sc-sheet button.btn:disabled {
+  background: var(--sand);
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1.5px var(--field-border);
+  cursor: not-allowed;
+}
+
+.hm-root .sc-sheet .sheet-action {
+  background: var(--hm-menu);
 }
 
 @media (prefers-reduced-motion: reduce) {

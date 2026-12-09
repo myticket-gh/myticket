@@ -352,7 +352,7 @@ export function CheckoutFlow({
         >
           <div className="sheet-scroll">
           <fieldset className="ev-tier-list">
-            <legend className="ev-label">Choose tickets</legend>
+            <legend className="sc-sr">Choose tickets</legend>
             {event.tiers.map((item) => (
               <TierChoice
                 key={item.id}

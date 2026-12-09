@@ -1,12 +1,21 @@
 import { loadExampleEvents, type HomeEvent } from "@/lib/events/home";
 
-type RelatedCard = {
+export type RelatedCard = {
   href: string;
   title: string;
   when: string;
   venue: string;
   pesewas: number;
   poster?: string | null;
+  /** The one labelled Featured card, only when the fixed set marks that event featured. */
+  featured: boolean;
+};
+
+export type RelatedRows = {
+  hostTitle: string;
+  likeTitle: string;
+  host: RelatedCard[];
+  like: RelatedCard[];
 };
 
 /** Hosts already published on the fixed set. No other organiser is invented. */
@@ -15,13 +24,15 @@ const FIXED_HOST: Record<string, string> = {
   "example-listening": "Accra Collective",
 };
 
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
 function slugOf(href: string | null): string {
   if (!href) return "";
   const parts = href.split("/");
   return parts[parts.length - 1] ?? "";
 }
 
-function toRelated(item: HomeEvent): RelatedCard {
+function toRelated(item: HomeEvent, featured: boolean): RelatedCard {
   return {
     href: item.href ?? "/",
     title: item.title,
@@ -29,24 +40,67 @@ function toRelated(item: HomeEvent): RelatedCard {
     venue: item.venue,
     pesewas: item.pricePesewas,
     poster: item.poster,
+    featured,
   };
 }
 
-export function relatedRows(
+function inNext30Days(item: HomeEvent, now: Date): boolean {
+  const start = new Date(item.startsAt).getTime();
+  return start >= now.getTime() && start <= now.getTime() + THIRTY_DAYS_MS;
+}
+
+/** Put the single featured event in slot 2 when the row has room. */
+function placeFeatured(events: HomeEvent[]): { events: HomeEvent[]; featuredId: string | null } {
+  const index = events.findIndex((item) => item.featured);
+  if (index < 0) return { events, featuredId: null };
+  if (events.length < 2) return { events, featuredId: events[0]?.id ?? null };
+  if (index === 1) return { events, featuredId: events[1]?.id ?? null };
+  const next = events.slice();
+  const [card] = next.splice(index, 1);
+  if (!card) return { events, featuredId: null };
+  next.splice(1, 0, card);
+  return { events: next, featuredId: card.id };
+}
+
+export function selectRelated(
   event: { slug: string; hostName: string },
-  now = new Date(),
-): { host: RelatedCard[]; like: RelatedCard[] } {
-  const events = loadExampleEvents(now);
-  const all = events.filter((item) => item.href && slugOf(item.href) !== event.slug);
-  const self = events.find((item) => slugOf(item.href) === event.slug);
-  const likeSource = self ? all.filter((item) => item.category === self.category) : all;
-  const like = (likeSource.length > 0 ? likeSource : all).slice(0, 6).map(toRelated);
+  catalog: HomeEvent[],
+  now: Date,
+  hostBySlug: Record<string, string> = FIXED_HOST,
+): RelatedRows {
+  const upcoming = catalog.filter((item) => item.href && inNext30Days(item, now));
+  const self = catalog.find((item) => slugOf(item.href) === event.slug);
   const hostName = event.hostName.trim();
-  const host = hostName
-    ? all
-        .filter((item) => FIXED_HOST[slugOf(item.href)] === hostName)
+  const hostSource = hostName
+    ? upcoming
+        .filter((item) => slugOf(item.href) !== event.slug && hostBySlug[slugOf(item.href)] === hostName)
         .slice(0, 4)
-        .map(toRelated)
     : [];
-  return { host, like };
+  const likeSource = self
+    ? upcoming.filter(
+        (item) => slugOf(item.href) !== event.slug && item.city === self.city && item.category === self.category,
+      )
+    : [];
+  const perHost = new Map<string, number>();
+  const likePicked: HomeEvent[] = [];
+  for (const item of likeSource) {
+    const slug = slugOf(item.href);
+    const organiser = hostBySlug[slug] ?? item.id;
+    const seen = perHost.get(organiser) ?? 0;
+    if (seen >= 2) continue;
+    perHost.set(organiser, seen + 1);
+    likePicked.push(item);
+    if (likePicked.length === 6) break;
+  }
+  const placed = placeFeatured(likePicked);
+  return {
+    hostTitle: hostName ? `More from ${hostName}` : "",
+    likeTitle: self ? `More like this in ${self.city}` : "",
+    host: hostSource.map((item) => toRelated(item, false)),
+    like: placed.events.map((item) => toRelated(item, item.id === placed.featuredId)),
+  };
+}
+
+export function relatedRows(event: { slug: string; hostName: string }, now = new Date()): RelatedRows {
+  return selectRelated(event, loadExampleEvents(now), now);
 }
