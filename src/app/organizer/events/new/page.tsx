@@ -4,16 +4,15 @@ export default async function NewEvent({ searchParams }: { searchParams: Promise
   const { notice } = await searchParams;
   return (
     <OrganiserChrome title="Create an event" notice={notice}>
-      <p className="badge">Example</p>
       <form className="form-stack" action="/api/organizer" method="post">
         <input type="hidden" name="action" value="event" />
         <label>
           Event name
-          <input name="title" required maxLength={80} defaultValue="Example listening night" />
+          <input name="title" required maxLength={80} defaultValue="Listening night" />
         </label>
         <label>
           Venue
-          <input name="venue" required maxLength={80} defaultValue="Example Pavilion, Accra" />
+          <input name="venue" required maxLength={80} defaultValue="Pavilion, Accra" />
         </label>
         <label>
           Starts
@@ -25,7 +24,7 @@ export default async function NewEvent({ searchParams }: { searchParams: Promise
         </label>
         <label>
           Description
-          <textarea name="description" rows={3} maxLength={400} defaultValue="A sample event." />
+          <textarea name="description" rows={3} maxLength={400} defaultValue="An evening listening session." />
         </label>
         <label>
           Who can see it

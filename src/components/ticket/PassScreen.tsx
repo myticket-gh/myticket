@@ -5,7 +5,6 @@ export type PassTicketRow = { token: string; holderName: string };
 export function PassScreen({
   heading,
   title,
-  example = false,
   tickets,
   selected,
   onSelect,
@@ -17,7 +16,6 @@ export function PassScreen({
 }: {
   heading: "h1" | "h2";
   title: string;
-  example?: boolean;
   tickets: PassTicketRow[];
   selected: number;
   onSelect?: (index: number) => void;
@@ -35,7 +33,6 @@ export function PassScreen({
 
   return (
     <div className="pass-screen">
-      {example ? <p className="badge">Example</p> : null}
       <Title>{title}</Title>
       {current ? (
         <div className="pass-grid">

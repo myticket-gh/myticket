@@ -16,8 +16,7 @@ export default async function EventList() {
           {data.events.map((event) => (
             <li key={event.id}>
               <Link href={`/organizer/events/${event.id}`}>
-                {event.title}
-                {event.isExample ? " · Example" : ""} · {event.status}
+                {event.title} · {event.status}
               </Link>
             </li>
           ))}

@@ -59,10 +59,10 @@ export default function DesignSystemPage() {
       <section className="ds-section" aria-labelledby="field-heading">
         <h2 id="field-heading">Field</h2>
         <label className="field focused" style={{ display: "block" }}>
-          <span style={{ color: "var(--ph)" }}>you@example.com</span>
+          <span style={{ color: "var(--ph)" }}>you@email.com</span>
         </label>
         <div role="alert" className="field-error">
-          Example error message
+          Check this field
         </div>
       </section>
 
@@ -77,7 +77,7 @@ export default function DesignSystemPage() {
         <BottomSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
-          title="Example sheet"
+          title="Sheet"
           openerRef={openBtnRef}
         >
           <p>Focus stays inside until you close. Swipe-friendly overscroll is contained.</p>
@@ -87,7 +87,7 @@ export default function DesignSystemPage() {
       <section className="ds-section" aria-labelledby="toast-heading">
         <h2 id="toast-heading">Toast</h2>
         <div className="toast" role="status">
-          Saved — Example only
+          Saved
         </div>
       </section>
 

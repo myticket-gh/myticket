@@ -12,7 +12,6 @@ export default async function SalesPage({ params }: { params: Promise<{ id: stri
   const sales = await loadSales(id);
   return (
     <OrganiserChrome title={`Sales · ${event.title}`}>
-      {event.isExample ? <p className="badge">Example</p> : null}
       <p>Guest phone numbers and emails are not shown here.</p>
       <ul>
         <li>Tickets sold: {sales.ticketsSold}</li>

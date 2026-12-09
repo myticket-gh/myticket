@@ -8,9 +8,6 @@ export default async function OrganiserHome({ searchParams }: { searchParams: Pr
   const data = await loadOrganiser();
   return (
     <OrganiserChrome title="Your events" notice={notice}>
-      {"local" in data && data.local ? (
-        <p className="badge">Example</p>
-      ) : null}
       {!data.signedIn ? (
         <p>
           <Link href="/auth/sign-in?next=/organizer">Sign in</Link> to create an event. This preview can also be used without an account when it is running locally.

@@ -39,7 +39,8 @@ test.describe("slice 1 checkout", () => {
   test("paid checkout on an example event", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/e/example-highlife");
-    await expect(page.getByText("Example", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Highlife Night" })).toBeVisible();
+    await expect(page.getByText("Example", { exact: true })).toHaveCount(0);
     await expect(page.getByText(/GH¢\s*109\.64/).first()).toBeVisible();
     await noHorizontalScroll(page);
     await expectAccessible(page);

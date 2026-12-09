@@ -208,7 +208,7 @@ describe("whatsapp gaps", () => {
       tierId: "t-100",
       quantity: 1,
       pendingCode: "example-highlife",
-      eventTitle: "Example Highlife",
+      eventTitle: "Highlife Night",
     };
     const past = new Date(Date.now() - 60_000).toISOString();
     const result = await takeTurn(session, { phone, text: "Ama Mensah" }, {
@@ -251,7 +251,7 @@ describe("whatsapp gaps", () => {
     enqueueTicketLink({
       reference: "mt_poster",
       to: phone,
-      title: "Example",
+      title: "Highlife Night",
       path: "/c/mt_poster",
       imageUrl: "https://cdn.example.com/poster.jpg",
     });

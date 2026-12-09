@@ -1,4 +1,5 @@
 import { quoteOrder, type FeeQuote } from "@/lib/fees/quote";
+import { loadExampleEvents } from "@/lib/events/home";
 import type { PublicEvent, PublicTier, SalesSummary } from "@/lib/events/types";
 import { appEnvironment } from "@/lib/runtime-env";
 
@@ -84,19 +85,28 @@ export type MemoryEvent = {
 };
 
 const POSTER = "/posters/example-poster.svg";
+const HOST = "Accra Collective";
+
+function shownTimes(event: MemoryEvent, now = new Date()): { startsAt: string; endsAt: string } {
+  const linked = loadExampleEvents(now).find((item) => item.href === `/e/${event.slug}`);
+  if (!linked) return { startsAt: event.startsAt, endsAt: event.endsAt };
+  const start = new Date(linked.startsAt);
+  const duration = new Date(event.endsAt).getTime() - new Date(event.startsAt).getTime();
+  return { startsAt: start.toISOString(), endsAt: new Date(start.getTime() + duration).toISOString() };
+}
 
 function seedEvents(): MemoryEvent[] {
   return [
     {
       id: "e-highlife",
       slug: "example-highlife",
-      title: "Example: Highlife Night",
-      venue: "Example Pavilion, Accra",
-      description: "A sample paid event so you can try checkout. Nothing here is a real show.",
+      title: "Highlife Night",
+      venue: "Pavilion, Accra",
+      description: "An evening of live highlife in Accra.",
       startsAt: "2027-03-20T19:00:00.000Z",
       endsAt: "2027-03-20T23:00:00.000Z",
-      hostName: "Example Collective",
-      posterUrl: POSTER,
+      hostName: HOST,
+      posterUrl: "/home/posters/p17.jpg",
       isExample: true,
       status: "published",
       visibility: "public",
@@ -110,13 +120,13 @@ function seedEvents(): MemoryEvent[] {
     {
       id: "e-free",
       slug: "example-listening",
-      title: "Example: Free Listening Session",
-      venue: "Example Yard, Accra",
-      description: "A sample free event. Claim a ticket with your phone.",
+      title: "Free Listening Session",
+      venue: "Yard, Accra",
+      description: "An afternoon listening session.",
       startsAt: "2027-04-04T16:00:00.000Z",
       endsAt: "2027-04-04T18:00:00.000Z",
-      hostName: "Example Collective",
-      posterUrl: POSTER,
+      hostName: HOST,
+      posterUrl: "/home/posters/p18.jpg",
       isExample: true,
       status: "published",
       visibility: "public",
@@ -126,13 +136,13 @@ function seedEvents(): MemoryEvent[] {
     {
       id: "e-ended",
       slug: "example-ended",
-      title: "Example: Sales ended",
-      venue: "Example Hall, Accra",
-      description: "Sample of an event whose sales have ended.",
+      title: "Sales ended",
+      venue: "Hall, Accra",
+      description: "An evening in Accra.",
       startsAt: "2026-01-01T19:00:00.000Z",
       endsAt: "2026-01-01T23:00:00.000Z",
-      hostName: "Example Collective",
-      posterUrl: POSTER,
+      hostName: HOST,
+      posterUrl: "/home/posters/p11.jpg",
       isExample: true,
       status: "published",
       visibility: "public",
@@ -142,13 +152,13 @@ function seedEvents(): MemoryEvent[] {
     {
       id: "e-private",
       slug: "example-private",
-      title: "Example: Private listening",
-      venue: "Example Room, Accra",
+      title: "Private listening",
+      venue: "Room, Accra",
       description: "Only people with the private link should see the tickets.",
       startsAt: "2027-05-01T19:00:00.000Z",
       endsAt: "2027-05-01T22:00:00.000Z",
-      hostName: "Example Collective",
-      posterUrl: POSTER,
+      hostName: HOST,
+      posterUrl: "/home/posters/p08.jpg",
       isExample: true,
       status: "published",
       visibility: "private",
@@ -159,13 +169,13 @@ function seedEvents(): MemoryEvent[] {
     {
       id: "e-paused",
       slug: "example-paused",
-      title: "Example: Sales paused",
-      venue: "Example Pavilion, Accra",
-      description: "A sample event whose organiser is at the sales limit. Buyers are not shown the numbers.",
+      title: "Sales paused",
+      venue: "Pavilion, Accra",
+      description: "Sales are paused. Buyers are not shown the numbers.",
       startsAt: "2027-06-12T16:00:00.000Z",
       endsAt: "2027-06-12T22:00:00.000Z",
-      hostName: "Example Collective",
-      posterUrl: POSTER,
+      hostName: HOST,
+      posterUrl: "/home/posters/p06.jpg",
       isExample: true,
       status: "published",
       visibility: "public",
@@ -177,15 +187,16 @@ function seedEvents(): MemoryEvent[] {
 }
 
 function toPublic(event: MemoryEvent, tiers: PublicTier[], capBlocked: boolean): PublicEvent {
-  const ended = new Date(event.endsAt).getTime() < Date.now();
+  const times = shownTimes(event);
+  const ended = new Date(times.endsAt).getTime() < Date.now();
   return {
     id: event.id,
     slug: event.slug,
     title: event.title,
     venue: event.venue,
     description: event.description,
-    startsAt: event.startsAt,
-    endsAt: event.endsAt,
+    startsAt: times.startsAt,
+    endsAt: times.endsAt,
     hostName: event.hostName,
     posterUrl: event.posterUrl,
     isExample: event.isExample,
@@ -198,7 +209,7 @@ function toPublic(event: MemoryEvent, tiers: PublicTier[], capBlocked: boolean):
 }
 
 class MemoryStore {
-  organiser = { id: "org-example", name: "Example Collective", whatsapp: "", payoutReady: false, cap: 300000 };
+  organiser = { id: "org-example", name: HOST, whatsapp: "", payoutReady: false, cap: 300000 };
   events: MemoryEvent[] = seedEvents();
   holds: Hold[] = [];
   orders: Order[] = [];

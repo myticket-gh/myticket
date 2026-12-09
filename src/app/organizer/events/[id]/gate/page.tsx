@@ -58,7 +58,6 @@ export default async function OrganiserGatePage({ params }: { params: Promise<{ 
       <ul>
         <li className="staff-row">
           <span>{LONG_NAME}</span>
-          <span className="badge">Example</span>
         </li>
         {["Akosua Adwoa Ọkọ", "فاطمة", "王伟"].map((name) => (
           <li key={name} className="staff-row">

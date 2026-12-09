@@ -5,6 +5,7 @@ import { cedisToPesewas } from "@/lib/checkout/phone";
 import { isLocalPreview, memoryStore, type MemoryEvent } from "@/lib/checkout/memory";
 import { PACK_FACE_PESEWAS, quotePack } from "@/lib/checkout/packs";
 import { recordLocalPackTest, startPackPurchase } from "@/lib/checkout/server";
+import { STAND_IN_POSTER } from "@/lib/events/load";
 import { ConfigMissingError, readPaystackSecret } from "@/lib/env/myticket";
 import { createTestRecipient } from "@/lib/payments/paystack";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -23,14 +24,14 @@ export type OrganiserEvent = {
   tiers: { id: string; name: string; pricePesewas: number; quantity: number; admitsCount: number }[];
 };
 
-const POSTER = "/posters/example-poster.svg";
+const POSTER = STAND_IN_POSTER;
 
 const NOTICES: Record<string, string> = {
   "needs_payout": "Paid events need Get paid before they can go live. Free events can publish now.",
   "needs_fix": "The account name doesn't match the organiser name, so nothing was sent to Paystack.",
   pending: "Saved as pending. Paid events stay unpublished until a Paystack test recipient is verified.",
   verified: "Test recipient saved. You can publish paid events.",
-  "poster-stub": "Poster checked. File storage isn't configured, so the example poster is shown instead.",
+  "poster-stub": "Poster checked. File storage isn't configured, so a stand-in poster is shown instead.",
   "poster-type": "Use a JPG, PNG, or WebP poster under 5 MB.",
   saved: "Saved.",
   published: "The event is live.",
@@ -255,7 +256,7 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
       go("/organizer/events/new", "needs_fix");
     }
     const event = store.createEvent({
-      title: String(form.get("title") ?? "Example event"),
+      title: String(form.get("title") ?? "Event"),
       venue: String(form.get("venue") ?? ""),
       startsAt: String(form.get("starts") ?? new Date().toISOString()),
       endsAt: String(form.get("ends") ?? new Date().toISOString()),

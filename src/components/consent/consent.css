@@ -1,0 +1,232 @@
+.mt-consent {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  z-index: 30;
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 16px;
+  border: 1px solid #e3e3e3;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #111111;
+  font-family: -apple-system, BlinkMacSystemFont, "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.mt-consent p { margin: 0 0 12px; }
+
+.mt-consent-short { display: none; }
+
+.mt-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mt-consent-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #111111;
+  background: #ffffff;
+  color: #111111;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.mt-consent-allow {
+  background: #111111;
+  color: #ffffff;
+}
+
+.mt-consent-btn:focus-visible {
+  outline: 3px solid #111111;
+  outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mt-consent {
+    background: #292929;
+    color: #ffffff;
+    border-color: #333333;
+  }
+
+  :root:not([data-theme="light"]) .mt-consent-btn {
+    border-color: #ffffff;
+    background: #292929;
+    color: #ffffff;
+  }
+
+  :root:not([data-theme="light"]) .mt-consent-allow {
+    background: #ffffff;
+    color: #111111;
+  }
+
+  :root:not([data-theme="light"]) .mt-consent-btn:focus-visible {
+    outline-color: #ffffff;
+  }
+}
+
+:root[data-theme="dark"] .mt-consent {
+  background: #292929;
+  color: #ffffff;
+  border-color: #333333;
+}
+
+:root[data-theme="dark"] .mt-consent-btn {
+  border-color: #ffffff;
+  background: #292929;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .mt-consent-allow {
+  background: #ffffff;
+  color: #111111;
+}
+
+:root[data-theme="dark"] .mt-consent-btn:focus-visible {
+  outline-color: #ffffff;
+}
+
+:root[data-theme="light"] .mt-consent {
+  background: #ffffff;
+  color: #111111;
+  border-color: #e3e3e3;
+}
+
+:root[data-theme="light"] .mt-consent-btn {
+  border-color: #111111;
+  background: #ffffff;
+  color: #111111;
+}
+
+:root[data-theme="light"] .mt-consent-allow {
+  background: #111111;
+  color: #ffffff;
+}
+
+@media (max-height: 500px) {
+  .mt-consent {
+    left: 8px;
+    right: 8px;
+    bottom: env(safe-area-inset-bottom);
+    padding: 4px 8px;
+  }
+
+  .mt-consent p {
+    margin: 0 0 4px;
+    line-height: 1.2;
+  }
+
+  .mt-consent-actions {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .mt-consent-btn {
+    padding: 0 8px;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 480px) {
+  .mt-consent {
+    /* A 44px control plus a 34px inset does not fit 8px under the hero
+       button in a 320px-tall window (36px is left), so the bar stays on
+       the bottom edge instead of being lifted by the inset. */
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+  }
+
+  .mt-consent p {
+    margin: 0;
+    flex: 1 1 auto;
+  }
+
+  .mt-consent-short { display: inline; }
+  .mt-consent-full { display: none; }
+
+  .mt-consent-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .mt-consent-btn {
+    padding: 0 16px;
+    font-size: 14px;
+  }
+}
+
+/* Phones shorter than 680px use the short notice. The long sentence
+   wraps the buttons and covers Explore events. */
+@media (max-width: 430px) and (max-height: 679px) {
+  .mt-consent {
+    left: 12px;
+    right: 12px;
+    bottom: env(safe-area-inset-bottom);
+    padding: 8px 12px;
+    border-radius: 16px;
+  }
+
+  .mt-consent p {
+    margin: 0 0 6px;
+    line-height: 1.2;
+  }
+
+  .mt-consent-short { display: inline; }
+  .mt-consent-full { display: none; }
+
+  .mt-consent-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mt-consent-btn {
+    padding: 0 12px;
+  }
+}
+
+/* At 430×501 the padded card is 86px and covers the hero button.
+   Dropping the vertical padding is what leaves 8px. */
+@media (max-width: 430px) and (min-width: 390px) and (max-height: 530px) {
+  .mt-consent { padding: 0 12px; }
+  .mt-consent p { margin: 0; }
+}
+
+/* Tall phones have room under the hero, so the banner keeps the same
+   padding, radius and gap as the base card and only docks to the safe area. */
+@media (max-width: 430px) and (min-height: 680px) {
+  .mt-consent {
+    left: 16px;
+    right: 16px;
+    bottom: env(safe-area-inset-bottom);
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .mt-consent p {
+    margin: 0 0 12px;
+    line-height: 1.35;
+  }
+
+  .mt-consent-actions {
+    gap: 8px;
+  }
+
+  .mt-consent-btn {
+    padding: 0 16px;
+  }
+}

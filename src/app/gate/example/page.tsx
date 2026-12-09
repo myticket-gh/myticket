@@ -1,5 +1,6 @@
 import { backupCodeHash } from "@/lib/scanner/backup";
 import { ScannerApp } from "@/components/scanner/ScannerApp";
+import { loadExampleEvents } from "@/lib/events/home";
 import { bytesToBase64Url, timeWindow } from "@/lib/tickets/codec";
 import { newTicketKey, signWindow } from "@/lib/tickets/keys";
 
@@ -14,10 +15,14 @@ export default async function ExampleGatePage() {
   const wrongText = signWindow(otherKey.privateKey, crypto.getRandomValues(new Uint8Array(16)), timeWindow(nowMs, 0), 0);
   const backupCode = "ABCD2345";
   const publicToken = bytesToBase64Url(token);
+  const home = loadExampleEvents(new Date()).find((item) => item.href === "/e/example-highlife");
+  const endsAt = home
+    ? new Date(new Date(home.startsAt).getTime() + 4 * 60 * 60 * 1000).toISOString()
+    : "2027-03-20T23:00:00.000Z";
   const pack = {
     eventId: "e-highlife",
-    title: "Example: Highlife Night",
-    endsAt: "2027-03-20T23:00:00.000Z",
+    title: "Highlife Night",
+    endsAt,
     tickets: [
       {
         token: publicToken,

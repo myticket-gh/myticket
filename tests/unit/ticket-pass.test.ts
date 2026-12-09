@@ -25,8 +25,7 @@ describe("ticket pass screen", () => {
     const html = renderToStaticMarkup(
       createElement(PassScreen, {
         heading: "h1",
-        title: "Example: Long Name Night",
-        example: true,
+        title: "Long Name Night",
         tickets: WORST_TICKET_NAMES.map((holderName, index) => ({ token: `token-${index}`, holderName })),
         selected: 0,
         svg,
@@ -36,7 +35,8 @@ describe("ticket pass screen", () => {
         googleWalletUrl: null,
       }),
     );
-    expect(html).toContain("Example");
+    expect(html).toContain("Long Name Night");
+    expect(html).not.toContain(">Example<");
     expect(html).toContain("A".repeat(60));
     expect(html).toContain("阿梅");
     expect(html).toContain("🎉");
@@ -47,7 +47,7 @@ describe("ticket pass screen", () => {
     const withWallet = renderToStaticMarkup(
       createElement(PassScreen, {
         heading: "h1",
-        title: "Example: Long Name Night",
+        title: "Long Name Night",
         tickets: [{ token: "token-0", holderName: "Ama Mensah" }],
         selected: 0,
         svg,

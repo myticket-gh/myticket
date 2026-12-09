@@ -36,7 +36,6 @@ export function EventView({ event }: { event: PublicEvent }) {
 
   return (
     <main className="screen">
-      {event.isExample ? <p className="badge">Example</p> : null}
       <h1>{event.title}</h1>
       <p className="meta">
         {event.hostName}
