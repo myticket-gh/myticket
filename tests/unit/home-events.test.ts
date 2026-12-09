@@ -8,11 +8,15 @@ import { HomeScreen } from "@/components/home/HomeScreen";
 import {
   buildHome,
   clampFeaturedIndex,
+  displayedLists,
   eventCountLabel,
   eventMatches,
   formatHomePrice,
+  liveCount,
   loadExampleEvents,
   priceBand,
+  projectHome,
+  searchSuggestions,
   type HomeEvent,
   type HomeFilters,
 } from "@/lib/events/home";
@@ -121,6 +125,30 @@ describe("home groups and filters", () => {
     expect(eventCountLabel(0)).toBe("0 events");
     expect(eventCountLabel(1)).toBe("1 event");
     expect(eventCountLabel(2)).toBe("2 events");
+  });
+
+  it("counts a featured comedy event in the live total", () => {
+    const home = buildHome(WEDNESDAY);
+    const lists = displayedLists(home, filters({ category: "comedy" }));
+    const catalogue = projectHome(
+      home.events.filter((event) => event.city === "Accra"),
+      "Accra",
+      WEDNESDAY,
+    );
+    const tile = catalogue.categoryCounts.find((item) => item.id === "comedy")?.count ?? 0;
+    const live = liveCount(lists.featured, lists.weekend, lists.comingUp);
+    expect(lists.featured.map((item) => item.title)).toContain("Kwaku’s Comedy Night");
+    expect(live).toBe(tile);
+    expect(live).toBeGreaterThan(0);
+  });
+
+  it("suggests Highlife Night from the full list", () => {
+    const home = buildHome(WEDNESDAY);
+    const firstSix = home.events.filter((event) => event.city === "Accra").slice(0, 6);
+    expect(firstSix.map((item) => item.title)).not.toContain("Highlife Night");
+    const matches = searchSuggestions(home.events, "Accra", "Highlife");
+    expect(matches.map((item) => item.title)).toContain("Highlife Night");
+    expect(matches.length).toBeLessThanOrEqual(6);
   });
 
   it("treats a city with no events as empty and offers one action", () => {

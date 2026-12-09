@@ -713,6 +713,21 @@ export function listCount(weekend: HomeEvent[], comingUp: DayGroup[]): number {
   return weekend.length + comingUp.reduce((sum, day) => sum + day.events.length, 0);
 }
 
+/** Featured rows are on the page, so the live total includes them. */
+export function liveCount(featured: HomeEvent[], weekend: HomeEvent[], comingUp: DayGroup[]): number {
+  return featured.length + listCount(weekend, comingUp);
+}
+
+/** Searches the whole city list, then keeps the first matches. */
+export function searchSuggestions(events: HomeEvent[], city: CityId, query: string, limit = 6): HomeEvent[] {
+  const inCity = events.filter((event) => event.city === city);
+  const needle = query.trim().toLowerCase();
+  const matched = needle
+    ? inCity.filter((event) => `${event.title} ${event.venue}`.toLowerCase().includes(needle))
+    : inCity;
+  return matched.slice(0, limit);
+}
+
 /** Uses the supplied groups when the city and filters are still the ones the page was built with. */
 export function displayedLists(
   home: HomeModel,

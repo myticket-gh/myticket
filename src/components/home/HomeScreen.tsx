@@ -9,11 +9,11 @@ import {
   CITIES,
   displayedLists,
   eventCountLabel,
-  listCount,
+  liveCount,
   projectHome,
+  searchSuggestions,
   weekCountLabel,
   type CityId,
-  type HomeEvent,
   type HomeModel,
   type PriceBand,
   type WhenFilter,
@@ -50,12 +50,12 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
     city: name,
     count: home.events.filter((event) => event.city === name).length,
   }));
-  const count = listCount(lists.weekend, lists.comingUp);
+  const count = liveCount(lists.featured, lists.weekend, lists.comingUp);
   const filtered =
     when.kind !== "any" || category !== "any" || price !== "any" || query.trim() !== "";
   const nothingListed = lists.featured.length === 0 && count === 0;
   const visibleDays = showMore ? lists.comingUp : lists.comingUp.slice(0, 3);
-  const suggestions = home.events.filter((event) => event.city === city).slice(0, 6);
+  const suggestions = searchSuggestions(home.events, city, query);
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const closeCity = useCallback(() => setCityOpen(false), []);
@@ -254,7 +254,7 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
           />
         </form>
         <div className="hm-sheet-nav">
-          {(query.trim() ? suggestions.filter((event) => matchesTitle(event, query)) : suggestions).map((event) => (
+          {suggestions.map((event) => (
             <button
               key={event.id}
               type="button"
@@ -271,8 +271,4 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
       </Sheet>
     </div>
   );
-}
-
-function matchesTitle(event: HomeEvent, query: string): boolean {
-  return `${event.title} ${event.venue}`.toLowerCase().includes(query.trim().toLowerCase());
 }

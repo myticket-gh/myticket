@@ -48,24 +48,28 @@ begin
   values
     ('a1111111-1111-4111-8111-111111111111', '44444444-4444-4444-4444-444444444444',
      'Highlife Night', 'example-highlife', 'published',
-     '2027-03-20 19:00:00+00', '2027-03-20 23:00:00+00', 'Pavilion, Accra',
+     (date_trunc('day', now() at time zone 'Africa/Accra') + interval '30 days' + time '19:00') at time zone 'Africa/Accra',
+     (date_trunc('day', now() at time zone 'Africa/Accra') + interval '30 days' + time '23:00') at time zone 'Africa/Accra',
+     'Pavilion, Accra',
      'An evening of live highlife in Accra.',
-     '/posters/example-poster.svg', true, 'public', null, now()),
+     '/home/posters/p17.jpg', true, 'public', null, now()),
     ('a2222222-2222-4222-8222-222222222222', '44444444-4444-4444-4444-444444444444',
      'Free Listening Session', 'example-listening', 'published',
-     '2027-04-04 16:00:00+00', '2027-04-04 18:00:00+00', 'Yard, Accra',
+     (date_trunc('day', now() at time zone 'Africa/Accra') + interval '45 days' + time '16:00') at time zone 'Africa/Accra',
+     (date_trunc('day', now() at time zone 'Africa/Accra') + interval '45 days' + time '18:00') at time zone 'Africa/Accra',
+     'Yard, Accra',
      'An afternoon listening session.',
-     '/posters/example-poster.svg', true, 'public', null, now()),
+     '/home/posters/p18.jpg', true, 'public', null, now()),
     ('a3333333-3333-4333-8333-333333333333', '44444444-4444-4444-4444-444444444444',
      'Sales ended', 'example-ended', 'published',
      '2026-01-01 19:00:00+00', '2026-01-01 23:00:00+00', 'Hall, Accra',
      'An evening in Accra.',
-     '/posters/example-poster.svg', true, 'public', null, now()),
+     '/home/posters/p11.jpg', true, 'public', null, now()),
     ('a4444444-4444-4444-8444-444444444444', '44444444-4444-4444-4444-444444444444',
      'Private listening', 'example-private', 'published',
      '2027-05-01 19:00:00+00', '2027-05-01 22:00:00+00', 'Room, Accra',
      'Only people with the private link should see the tickets.',
-     '/posters/example-poster.svg', true, 'private', 'example-private-key', now())
+     '/home/posters/p08.jpg', true, 'private', 'example-private-key', now())
   on conflict (id) do nothing;
   perform set_config('myticket.allow_publish', 'off', true);
 

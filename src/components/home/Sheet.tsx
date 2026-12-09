@@ -57,7 +57,10 @@ export function Sheet({ open, title, from, onClose, sheetId, children }: Props) 
     }
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    if (visible) root.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    if (visible) {
+      const field = root.querySelector<HTMLElement>("input[data-autofocus], textarea[data-autofocus]");
+      (field ?? root.querySelector<HTMLElement>("[data-autofocus]"))?.focus();
+    }
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();

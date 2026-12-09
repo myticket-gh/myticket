@@ -423,7 +423,7 @@ body:has(.hm-root) {
 }
 
 .hm-lede {
-  font-size: clamp(16px, 4.4cqw, 22px);
+  font-size: 16px;
   font-weight: 400;
   max-width: 34ch;
   color: #1f1f1f;
@@ -1160,7 +1160,6 @@ body:has(.hm-root) {
   .hm-stage { min-height: 0; padding: 10.6vw 0 2.4vw; }
   .hm-hero-copy { max-width: 62cqw; }
   .hm-hero-h { font-size: 8.67cqw; }
-  .hm-lede { font-size: clamp(15px, 1.45cqw, 20px); }
   .hm-hero-copy .hm-btn {
     min-height: clamp(46px, 4.7cqw, 60px);
     font-size: clamp(15px, 1.5cqw, 19px);
@@ -1274,7 +1273,7 @@ body:has(.hm-root) {
   .hm-stage { min-height: 0; padding: 20px 16px 16px; }
   .hm-o3 { display: none; }
   .hm-hero-copy { gap: 4px; }
-  .hm-lede { font-size: 14px; line-height: 1.2; }
+  .hm-lede { font-size: 16px; line-height: 1.2; }
   .hm-hero-copy .hm-btn { min-height: 44px; padding: 0 16px; font-size: 16px; }
   .hm-hero-h { font-size: 28px; }
   .hm-nav-wrap { padding-top: 4px; }
