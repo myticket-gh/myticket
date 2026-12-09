@@ -67,7 +67,9 @@ begin
      '/home/posters/p11.jpg', true, 'public', null, now()),
     ('a4444444-4444-4444-8444-444444444444', '44444444-4444-4444-4444-444444444444',
      'Private listening', 'example-private', 'published',
-     '2027-05-01 19:00:00+00', '2027-05-01 22:00:00+00', 'Room, Accra',
+     (date_trunc('day', now() at time zone 'Africa/Accra') + interval '60 days' + time '19:00') at time zone 'Africa/Accra',
+     (date_trunc('day', now() at time zone 'Africa/Accra') + interval '60 days' + time '22:00') at time zone 'Africa/Accra',
+     'Room, Accra',
      'Only people with the private link should see the tickets.',
      '/home/posters/p08.jpg', true, 'private', 'example-private-key', now())
   on conflict (id) do nothing;

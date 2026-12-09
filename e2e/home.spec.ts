@@ -269,12 +269,17 @@ test.describe("homepage", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     const next = page.getByRole("button", { name: "Next featured event" });
+    const previous = page.getByRole("button", { name: "Previous featured event" });
+    await expect(previous).toHaveAttribute("aria-disabled", "true");
+    await expect(next).toHaveAttribute("aria-disabled", "false");
     await next.click();
     await next.click();
     await expect(page.locator(".hm-f-count")).toHaveText("3 of 3");
+    await expect(page.getByRole("button", { name: "Previous featured event" })).toHaveAttribute("aria-disabled", "false");
+    await expect(page.getByRole("button", { name: "Next featured event" })).toHaveAttribute("aria-disabled", "true");
     await page.getByRole("button", { name: "Filters" }).click();
     await page.getByRole("dialog", { name: "Filters" }).getByRole("radio", { name: "Music" }).check();
-    await expect(page.locator(".hm-f-count")).toHaveText("1 of 1");
+    await expect(page.locator(".hm-f-controls")).toBeHidden();
   });
 
   test("filter choice shows a focus ring on the pill", async ({ page, browserName }) => {
@@ -369,6 +374,27 @@ test.describe("homepage", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.locator("#hm-search-sheet-input")).toBeFocused();
+  });
+
+  test("date field stays hidden until pick a date", async ({ page, browserName }) => {
+    test.skip(browserName !== "webkit", "the date field is checked on WebKit");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Filters" }).click();
+    const dialog = page.getByRole("dialog", { name: "Filters" });
+    const date = dialog.locator("input[type=date]");
+    await expect(date).toHaveCount(0);
+    for (const name of ["Today", "Tomorrow", "This weekend", "Any day"]) {
+      await dialog.getByRole("radio", { name }).check();
+      await expect(date).toHaveCount(0);
+    }
+    await dialog.getByRole("radio", { name: "Pick a date" }).check();
+    await expect(date).toBeVisible();
+    await expect(date).toHaveAttribute("lang", "en-GB");
+    const box = await date.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    const fontSize = await date.evaluate((node) => getComputedStyle(node).fontSize);
+    expect(fontSize).toBe("16px");
   });
 
   for (const scheme of ["light", "dark"] as const) {

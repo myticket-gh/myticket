@@ -497,6 +497,13 @@ body:has(.hm-root) {
   margin-top: 12px;
 }
 
+.hm-f-controls[hidden] { display: none; }
+
+.hm-f-controls .hm-icon-btn[aria-disabled="true"] {
+  opacity: 0.38;
+  cursor: default;
+}
+
 .hm-f-controls div { display: flex; gap: 8px; }
 
 .hm-f-count {
@@ -530,6 +537,14 @@ body:has(.hm-root) {
 
 .hm-filter-btn svg,
 .hm-pill svg { width: 18px; height: 18px; }
+
+.hm-filter-btn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 .hm-pill-value {
   font-weight: 500;
@@ -573,12 +588,12 @@ body:has(.hm-root) {
   margin-top: 12px;
 }
 
-.hm-chip {
+.hm-root button.hm-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  padding: 0 10px 0 12px;
+  padding: 0 16px;
   border-radius: 999px;
   background: var(--hm-soft);
   font-size: 14px;
@@ -656,16 +671,33 @@ body:has(.hm-root) {
 
 .hm-choice { position: relative; }
 
+.hm-date-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 0 100%;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.hm-date-hint {
+  flex: none;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
 .hm-date {
   display: block;
+  flex: 1;
   width: 100%;
+  min-width: 0;
   min-height: 44px;
-  margin-top: 8px;
   padding: 0 12px;
   border-radius: 12px;
   border: 1px solid var(--hm-field);
   background: var(--hm-card);
   color: var(--hm-text);
+  font-size: 16px;
 }
 
 .hm-grid {
@@ -760,6 +792,14 @@ body:has(.hm-root) {
   overflow: hidden;
   overflow-wrap: break-word;
   min-height: 0;
+}
+
+.hm-card-featured .hm-title {
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
 }
 
 .hm-price {
@@ -1238,6 +1278,7 @@ body:has(.hm-root) {
 }
 
 @media (min-width: 1024px) {
+  .hm-card-featured .hm-title { font-size: 20px; }
   .hm-sec h2 { font-size: 28px; margin-bottom: 20px; }
   .hm-hero-panel { border-radius: 48px; }
   .hm-cats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }

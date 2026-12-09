@@ -177,31 +177,27 @@ export function FilterBar({
       {active ? (
         <div className="hm-chips">
           {when.kind !== "any" ? (
-            <button type="button" className="hm-chip" onClick={() => onWhen({ kind: "any" })}>
-              {whenLabel(when)}
+            <button type="button" className="hm-chip" aria-label={`Remove ${whenLabel(when) || "date"} filter`} onClick={() => onWhen({ kind: "any" })}>
+              {whenLabel(when) || "Date"}
               <CloseIcon />
-              <span className="hm-sr">Remove when filter</span>
             </button>
           ) : null}
           {category !== "any" ? (
-            <button type="button" className="hm-chip" onClick={() => onCategory("any")}>
+            <button type="button" className="hm-chip" aria-label={`Remove ${categoryLabel(category)} filter`} onClick={() => onCategory("any")}>
               {categoryLabel(category)}
               <CloseIcon />
-              <span className="hm-sr">Remove category filter</span>
             </button>
           ) : null}
           {price !== "any" ? (
-            <button type="button" className="hm-chip" onClick={() => onPrice("any")}>
+            <button type="button" className="hm-chip" aria-label={`Remove ${priceLabel(price)} filter`} onClick={() => onPrice("any")}>
               {priceLabel(price)}
               <CloseIcon />
-              <span className="hm-sr">Remove price filter</span>
             </button>
           ) : null}
           {query.trim() ? (
-            <button type="button" className="hm-chip" onClick={onClearQuery}>
+            <button type="button" className="hm-chip" aria-label={`Remove ${query.trim()} filter`} onClick={onClearQuery}>
               {query.trim()}
               <CloseIcon />
-              <span className="hm-sr">Remove search</span>
             </button>
           ) : null}
           <button type="button" className="hm-clear" onClick={onClear}>
@@ -295,14 +291,20 @@ function WhenChoices({
         <input type="radio" name={name} checked={when.kind === "date"} onChange={() => onWhen({ kind: "date", isoDate: when.kind === "date" ? when.isoDate : "" })} />
         <span>Pick a date</span>
       </label>
-      <input
-        id={dateId}
-        className="hm-date"
-        type="date"
-        aria-label="Date"
-        value={when.kind === "date" ? when.isoDate : ""}
-        onChange={(event) => onWhen({ kind: "date", isoDate: event.target.value })}
-      />
+      {when.kind === "date" ? (
+        <span className="hm-date-row">
+          <span className="hm-date-hint">dd/mm/yyyy</span>
+          <input
+            id={dateId}
+            className="hm-date"
+            type="date"
+            lang="en-GB"
+            aria-label="Date"
+            value={when.isoDate}
+            onChange={(event) => onWhen({ kind: "date", isoDate: event.target.value })}
+          />
+        </span>
+      ) : null}
     </>
   );
 }
