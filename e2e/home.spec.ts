@@ -363,6 +363,14 @@ test.describe("homepage", () => {
     await expect(city).toBeFocused();
   });
 
+  test("phone search focuses the field", async ({ page, browserName }) => {
+    test.skip(browserName !== "webkit", "phone search runs on WebKit");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(page.locator("#hm-search-sheet-input")).toBeFocused();
+  });
+
   for (const scheme of ["light", "dark"] as const) {
     test(`open city and filter sheets stay on screen ${scheme}`, async ({ page, browserName }) => {
       test.setTimeout(180_000);

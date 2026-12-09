@@ -151,6 +151,24 @@ describe("home groups and filters", () => {
     expect(matches.length).toBeLessThanOrEqual(6);
   });
 
+  it("suggests Beach Yoga when the query matches its category", () => {
+    const home = buildHome(WEDNESDAY);
+    const suggestions = searchSuggestions(home.events, "Accra", "sport");
+    expect(suggestions.map((item) => item.title)).toContain("Beach Yoga at Sunrise");
+    const listed = displayedLists(home, filters({ query: "sport" }));
+    const titles = [...listed.featured, ...listed.weekend, ...listed.comingUp.flatMap((day) => day.events)].map(
+      (item) => item.title,
+    );
+    expect(titles).toContain("Beach Yoga at Sunrise");
+  });
+
+  it("keeps this Monday's Beach Yoga class when 06:00 is still ahead", () => {
+    const early = buildHome(new Date("2026-12-14T05:00:00.000Z"));
+    expect(early.events.find((item) => item.id === "yoga")?.startsAt).toBe("2026-12-14T06:00:00.000Z");
+    const later = buildHome(new Date("2026-12-14T06:30:00.000Z"));
+    expect(later.events.find((item) => item.id === "yoga")?.startsAt).toBe("2026-12-21T06:00:00.000Z");
+  });
+
   it("treats a city with no events as empty and offers one action", () => {
     const home = buildHome(WEDNESDAY);
     const kumasi = home.events.filter((item) => item.city === "Kumasi");

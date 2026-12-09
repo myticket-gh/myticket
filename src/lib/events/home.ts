@@ -473,8 +473,19 @@ function resolve(schedule: Schedule, now: Date): Date | null {
     }
     case "afterWeekend": {
       const start = friday(now);
-      const sunday = addDays(start.year, start.month, start.day, 2 + schedule.days);
-      return at(sunday.year, sunday.month, sunday.day, schedule.hour, schedule.minute);
+      const day = addDays(start.year, start.month, start.day, 2 + schedule.days);
+      const candidate = at(day.year, day.month, day.day, schedule.hour, schedule.minute);
+      const previous = addDays(day.year, day.month, day.day, -7);
+      const earlier = at(previous.year, previous.month, previous.day, schedule.hour, schedule.minute);
+      const today = stampOf(now);
+      const earlierDay = stampOf(earlier);
+      const stillAheadToday =
+        schedule.days === 1 &&
+        earlier.getTime() > now.getTime() &&
+        earlierDay.year === today.year &&
+        earlierDay.month === today.month &&
+        earlierDay.day === today.day;
+      return stillAheadToday ? earlier : candidate;
     }
     case "weekdayAfterOffset": {
       const today = stampOf(now);
@@ -720,12 +731,7 @@ export function liveCount(featured: HomeEvent[], weekend: HomeEvent[], comingUp:
 
 /** Searches the whole city list, then keeps the first matches. */
 export function searchSuggestions(events: HomeEvent[], city: CityId, query: string, limit = 6): HomeEvent[] {
-  const inCity = events.filter((event) => event.city === city);
-  const needle = query.trim().toLowerCase();
-  const matched = needle
-    ? inCity.filter((event) => `${event.title} ${event.venue}`.toLowerCase().includes(needle))
-    : inCity;
-  return matched.slice(0, limit);
+  return events.filter((event) => event.city === city && matchesQuery(event, query)).slice(0, limit);
 }
 
 /** Uses the supplied groups when the city and filters are still the ones the page was built with. */
