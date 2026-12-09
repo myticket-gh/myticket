@@ -62,6 +62,13 @@
   hyphens: manual;
 }
 
+.ck-status h1,
+.ck-status p {
+  font-family: var(--sc-font);
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
 .kicker,
 .badge {
   display: inline-flex;

@@ -160,9 +160,9 @@ test.describe("event page", () => {
     });
     expect(payPaint.background).not.toBe("rgba(0, 0, 0, 0)");
     expect(payPaint.background).not.toBe("transparent");
-    expect(payPaint.background).toBe("rgb(185, 58, 25)");
-    expect(payPaint.padding).toBe("20px");
-    expect(payPaint.weight).toBe("700");
+    expect(payPaint.background).toBe("rgb(17, 17, 17)");
+    expect(payPaint.padding).toBe("16px");
+    expect(payPaint.weight).toBe("600");
     await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText(/is held/)).toBeVisible();

@@ -19,11 +19,84 @@ export const CHECKOUT_COPY: Record<string, string> = {
   idempotency_conflict: "That checkout was already used for a different phone. Start again.",
   needs_payout: "Paid events need Get paid before they can go live. Free events can publish now.",
   turnstile: "The bot check didn't pass. Try again.",
-  paystack_missing: "Paystack test keys aren't set yet, so this payment can't be sent.",
+  paystack_missing: "Payments aren't working right now. Nothing was charged. Try again in a moment.",
   config_missing: "Payments are not configured yet, so this payment can't be sent.",
   amount_mismatch: "The payment amount didn't match the order. No ticket was issued.",
   not_found: "We couldn't find that.",
+  not_active: "This code isn't working right now.",
+  bad_channel: "Choose Mobile Money or card.",
+  use_free_claim:
+    "This code covers the full price, so there's nothing to pay here. Start again without the code to pay for a ticket.",
+  rate_limit: "Too many attempts. Wait a few minutes and try again.",
 };
+
+export const EXTEND_COPY = {
+  not_active: "Your tickets are no longer held.",
+  not_yet: "You can add more time in the last 2 minutes.",
+  already_extended: "You've already added 5 minutes once.",
+} as const;
+
+export function extendMessage(code: string | undefined): string {
+  switch (code) {
+    case "not_active":
+    case "not_yet":
+    case "already_extended":
+      return EXTEND_COPY[code];
+    default:
+      return "Something went wrong. Try again in a moment.";
+  }
+}
+
+export const PAY_COPY = {
+  holdEnded: "Your tickets are no longer held",
+  startAgain: "Start again",
+  notCharged: "Nothing was charged.",
+  backToEvent: "Back to event",
+  couponAsk: "Have a coupon?",
+  couponApply: "Apply coupon",
+  couponLabel: "Coupon code",
+  totalAfterCode: "Total after code",
+  cardHelp: "You'll finish on Paystack's secure page",
+  sending: "Sending prompt…",
+  opening: "Opening Paystack…",
+  keepOpen: "Keep this page open",
+  promptOpen: "A payment prompt is already open on your phone",
+  keepWaiting: "OK, keep waiting",
+  stillHeard:
+    "We haven't heard back yet. If you approved, your ticket will appear here. If you didn't, no money was taken.",
+  checkStatus: "Check payment status",
+  holdAlsoEnded: "Your tickets are no longer held. If the payment goes through and tickets are left, you still get them.",
+  tryAgain: "Try again",
+  payByCard: "Pay by card instead",
+  sendPrompt: "Send a new prompt",
+  payWithMomo: "Pay with MoMo",
+  getFree: "Get free ticket",
+  loading: "Loading…",
+  checking: "Checking your payment",
+  checkingSoon: "This usually takes a moment.",
+  stillCard: "Still checking. If you left Paystack's page before paying, no money was taken.",
+  checkAgain: "Check again",
+  backEvent: "Back to the event",
+  networkDown: "We couldn't reach My Ticket. Nothing was charged.",
+  declined: "That payment was not approved. Nothing was charged.",
+  timedOut: "The prompt timed out. Nothing was charged.",
+  offlinePrompt: "Look for the payment prompt on your phone and approve it.",
+  otpLabel: "Approval code",
+  otpHelp: "Your network asked for a code before the PIN.",
+  otherWay: "Pay another way",
+  cardFailed: "The card payment did not go through. Nothing was charged.",
+  waitlist: "A ticket is being held for you. Pay within this hour.",
+  waitlistEnded: "This offer has ended.",
+  momoApprove: "Approve the prompt on your phone, or follow these steps.",
+  otherNetwork: "Look for the payment prompt on your phone and enter your PIN.",
+  stubNote: "This is a test payment on this computer. No money moves.",
+  stubButton: "Mark test payment successful",
+  cardClosed: "The card payment could not be opened. No charge was started.",
+  offlineConfirm: "You're offline",
+  offlineBody: "Open this link once while you have internet. After that, the ticket stays on this phone.",
+  missingConfirm: "We could not find that payment",
+  missingBody: "Check the link from your checkout page.",
+} as const;
 
 export const REFUND_RULE =
   "If this event is cancelled you get the ticket price back. Fees are not refunded.";

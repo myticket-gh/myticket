@@ -371,47 +371,162 @@
   .ev-grid { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 32px; row-gap: 24px; }
 }
 
-/* Checkout buttons keep the base fill. Homepage buttons are not .btn inside this sheet. */
-.hm-root .sc-sheet button.btn {
-  min-height: 56px;
-  border-radius: var(--r-full);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  padding: 0 20px;
-  border: 0;
-  font-family: var(--body);
-  font-size: 19px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.hm-root .sc-sheet button.btn-primary {
-  background: var(--btn-bg);
-  color: var(--btn-fg);
-}
-
-.hm-root .sc-sheet button.btn-primary:active:not(:disabled) {
-  background: var(--btn-bg-active);
-}
-
-.hm-root .sc-sheet button.btn-quiet {
-  background: var(--sand);
-  color: var(--ink);
-  font-size: 17px;
-}
-
-.hm-root .sc-sheet button.btn:disabled {
-  background: var(--sand);
-  color: var(--ink-2);
-  box-shadow: inset 0 0 0 1.5px var(--field-border);
-  cursor: not-allowed;
-}
-
 .hm-root .sc-sheet .sheet-action {
   background: var(--hm-menu);
+}
+
+.sc-checkout .form-stack label.sc-choice {
+  flex-direction: row;
+  align-items: center;
+}
+
+.sc-checkout .form-stack .sc-field input {
+  min-height: 44px;
+  font-size: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--hm-field);
+  background: var(--hm-card);
+  color: var(--hm-text);
+  padding: 0 12px;
+}
+
+.sc-checkout .sheet-scroll {
+  scroll-padding-top: 8px;
+  scroll-padding-bottom: 12px;
+}
+
+.sc-checkout .sheet-scroll input,
+.sc-checkout .sheet-scroll button,
+.sc-checkout .sheet-scroll a,
+.sc-checkout .sheet-scroll .sc-choice,
+.sc-checkout .sheet-scroll .sc-chip {
+  scroll-margin-top: 8px;
+  scroll-margin-bottom: 12px;
+}
+
+.sc-checkout .sc-pay-summary { display: none; }
+
+.sc-checkout .sc-pay-form { min-width: 0; }
+
+.sc-checkout .sc-pay-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sc-checkout .sheet-body { min-height: 0; }
+
+@media (max-width: 1023px) {
+  .sc-panel.sc-sheet.sc-checkout:has(.sc-pay-form) {
+    top: 0;
+    bottom: 0;
+    height: auto;
+    max-height: none;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  .sc-panel.sc-sheet.sc-checkout:has(.sc-pay-form) .sheet-body > .ck-pay {
+    flex: 1 1 0px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sc-checkout .ck-pay > .sc-pay-form {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+.ck-event { margin: 0; font-weight: 600; }
+
+.ck-lines,
+.ck-steps { margin: 0; padding: 0; list-style: none; }
+
+.ck-lines li,
+.ck-steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+
+.ck-notice,
+.ck-wait-block,
+.ck-coupon,
+.ck-banner { display: grid; gap: 12px; min-width: 0; }
+
+.ck-wait { display: flex; align-items: center; gap: 8px; margin: 0; }
+
+@media (min-width: 1024px) {
+  .sc-panel.sc-sheet.sc-checkout {
+    width: min(960px, calc(100% - 48px));
+    max-height: min(90dvh, 840px);
+  }
+
+  .sc-panel.sc-sheet.sc-checkout:has(.sc-pay-form) {
+    height: min(90dvh, 840px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sc-panel.sc-sheet.sc-checkout:has(.sc-pay-form) .sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .sc-panel.sc-sheet.sc-checkout:has(.sc-pay-form) .sheet-body > .ck-pay {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sc-checkout .sc-pay-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: 24px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .sc-checkout .sheet-scroll {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 0;
+  }
+
+  .sc-checkout .sc-pay-side {
+    grid-column: 2;
+    grid-row: 1;
+    overflow: hidden;
+  }
+
+  .sc-checkout .sc-pay-summary {
+    display: grid;
+    position: static;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .sc-checkout .sc-pay-side .sheet-action {
+    flex: none;
+  }
+
+  .sc-checkout .sc-pay-inline,
+  .sc-checkout .sc-pay-lines { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
