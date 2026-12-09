@@ -32,7 +32,7 @@ const desktops: Size[] = [
 ];
 
 const allowedHref =
-  /^(?:\/|\/organizer|\/auth\/sign-in|\/find|\/e\/example-highlife|\/e\/example-listening|#sell|#events|#weekend)$/;
+  /^(?:\/|\/organizer|\/auth\/sign-in|\/find|\/e\/example-highlife|\/e\/example-listening|#events|\/#sell|\/#weekend|\/events|\/help|\/free|\/pricing|\/featured|\/gate\/example|\/faqs|\/contact|\/refunds|\/report|\/about|\/terms|\/privacy|\/cookies|\/delete-my-data)$/;
 
 function channel(value: number): number {
   const unit = value / 255;
@@ -615,6 +615,19 @@ const bannerSizes: Size[] = [
   { width: 390, height: 680, label: "390x680" },
   { width: 393, height: 501, label: "393x501" },
   { width: 394, height: 501, label: "394x501" },
+  { width: 389, height: 501, label: "389x501" },
+  { width: 431, height: 501, label: "431x501" },
+  { width: 480, height: 501, label: "480x501" },
+  { width: 600, height: 501, label: "600x501" },
+  { width: 767, height: 843, label: "767x843" },
+  { width: 767, height: 844, label: "767x844" },
+  { width: 768, height: 501, label: "768x501" },
+  { width: 900, height: 649, label: "900x649" },
+  { width: 900, height: 650, label: "900x650" },
+  { width: 1133, height: 711, label: "1133x711" },
+  { width: 1133, height: 712, label: "1133x712" },
+  { width: 2560, height: 914, label: "2560x914" },
+  { width: 2560, height: 915, label: "2560x915" },
 ];
 
 const bannerInsetSizes: Size[] = [
@@ -777,7 +790,7 @@ async function expectBannerClear(page: Page, label: string) {
 test.describe("homepage consent banner", () => {
   for (const scheme of ["light", "dark"] as const) {
     test(`does not cover the heading or lede ${scheme}`, async ({ page }) => {
-      test.setTimeout(180_000);
+      test.setTimeout(360_000);
       await page.emulateMedia({ colorScheme: scheme });
       for (const size of bannerSizes) {
         await page.setViewportSize({ width: size.width, height: size.height });

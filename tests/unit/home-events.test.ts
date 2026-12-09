@@ -315,16 +315,37 @@ describe("event card worst cases", () => {
     expect(out).not.toContain("Your ticket");
     const inn = renderToStaticMarkup(createElement(HomeScreen, { home, signedIn: true }));
     expect(inn).toContain("Your ticket");
+    expect(inn).toContain('href="/find"');
     expect(inn).not.toContain('href="/auth/sign-in"');
   });
 
-  it("does not link to pages that do not exist", () => {
+  it("links header and footer items to real paths", () => {
     const html = renderToStaticMarkup(createElement(HomeScreen, { home: buildHome(WEDNESDAY), signedIn: false }));
-    for (const path of ["/help", "/explore", "/about", "/terms", "/privacy", "/cookies", "/report"]) {
-      expect(html).not.toContain(`href="${path}"`);
+    for (const path of [
+      "/events",
+      "/help",
+      "/free",
+      "/pricing",
+      "/featured",
+      "/gate/example",
+      "/faqs",
+      "/contact",
+      "/refunds",
+      "/report",
+      "/about",
+      "/terms",
+      "/privacy",
+      "/cookies",
+      "/delete-my-data",
+      "/organizer",
+      "/find",
+      "/#sell",
+      "/#weekend",
+    ]) {
+      expect(html, path).toContain(`href="${path}"`);
     }
-    expect(html).toContain('href="/organizer"');
-    expect(html).toContain('href="/find"');
+    expect(html).not.toContain('href="#"');
+    expect(html).not.toContain('href="/explore"');
     expect(html).not.toContain("Example events. Not real.");
     expect(html).not.toContain("hm-strip");
     expect(html).not.toContain("hm-example-badge");

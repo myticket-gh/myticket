@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { SiteHeader } from "@/components/shell/SiteHeader";
+import { headerHref } from "@/lib/nav/public-links";
 import {
   CITIES,
   displayedLists,
@@ -218,14 +219,14 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
       <SiteFooter counts={cityCounts} onCity={chooseCity} />
       <Sheet open={menuOpen} title="Menu" from="top" sheetId="hm-menu-sheet" onClose={closeMenu}>
         <nav className="hm-sheet-nav" aria-label="Menu">
-          {signedIn ? <span className="hm-plain">Your ticket</span> : <Link href="/auth/sign-in">Sign in</Link>}
-          <a href="#sell" onClick={closeMenu}>
+          {signedIn ? <Link href={headerHref.ticket}>Your ticket</Link> : <Link href="/auth/sign-in">Sign in</Link>}
+          <Link href="/#sell" onClick={closeMenu}>
             Sell tickets
-          </a>
+          </Link>
           <Link href="/organizer">For organisers</Link>
           <Link href="/find">Find my tickets</Link>
-          <span className="hm-plain">Explore</span>
-          <span className="hm-plain">Help</span>
+          <Link href={headerHref.explore}>Explore</Link>
+          <Link href={headerHref.help}>Help</Link>
         </nav>
       </Sheet>
       <Sheet open={cityOpen} title="Choose a city" from="bottom" sheetId="hm-city-sheet" onClose={closeCity}>
@@ -238,12 +239,13 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
         </div>
       </Sheet>
       <Sheet open={searchOpen} title="Search" from="top" sheetId="hm-search-sheet" onClose={closeSearch}>
-        <form className="hm-sheet-search" role="search" onSubmit={(event) => event.preventDefault()}>
+        <form className="hm-sheet-search" role="search" action="/search" method="get">
           <label className="hm-sr" htmlFor="hm-search-sheet-input">
             Search events
           </label>
           <input
             id="hm-search-sheet-input"
+            name="q"
             type="search"
             enterKeyHint="search"
             placeholder="Search events"
