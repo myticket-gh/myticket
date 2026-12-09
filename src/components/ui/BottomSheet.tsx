@@ -68,7 +68,7 @@ export function BottomSheet({ open, onClose, title, children, openerRef }: Props
     <div className="sc-layer" ref={layerRef} aria-hidden={visible ? undefined : true}>
       <div className="sc-scrim" onClick={onClose} />
       <div
-        className="sc-panel sc-sheet"
+        className="sc-panel sc-sheet sheet"
         data-open={visible ? "true" : "false"}
         role="dialog"
         aria-modal="true"
