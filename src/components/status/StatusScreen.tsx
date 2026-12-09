@@ -15,7 +15,7 @@ export function StatusScreen({
   actions,
 }: {
   heading: string;
-  line: string;
+  line: ReactNode;
   actions: ReactNode;
 }) {
   const [query, setQuery] = useState("");
@@ -27,7 +27,6 @@ export function StatusScreen({
 
   return (
     <div className="hm-root">
-      <title>{heading}</title>
       <SiteHeader
         signedIn={false}
         query={query}

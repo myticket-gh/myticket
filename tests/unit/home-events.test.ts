@@ -322,7 +322,7 @@ describe("event card worst cases", () => {
   it("links header and footer items to real paths", () => {
     const html = renderToStaticMarkup(createElement(HomeScreen, { home: buildHome(WEDNESDAY), signedIn: false }));
     for (const path of [
-      "/events",
+      "/search",
       "/help",
       "/free",
       "/pricing",

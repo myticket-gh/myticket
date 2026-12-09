@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { missingQueryLine, previewErrorAction, searchResultsHref } from "@/lib/nav/public-links";
+import { footerHref, headerHref, missingQueryLine, previewErrorAction, searchResultsHref } from "@/lib/nav/public-links";
 
 describe("public links", () => {
   it("keeps the search query in the results path", () => {
     expect(searchResultsHref("  Highlife Night  ")).toBe("/search?q=Highlife%20Night");
     expect(searchResultsHref("a&b=<c>")).toBe("/search?q=a%26b%3D%3Cc%3E");
     expect(searchResultsHref("   ")).toBe("/search");
+    expect(headerHref.explore).toBe("/search");
+    expect(footerHref.browse).toBe("/search");
   });
 
   it("shows the query only when one was asked for", () => {

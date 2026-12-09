@@ -93,10 +93,31 @@ test.describe("homepage links and search", () => {
 });
 
 test.describe("not-found page", () => {
+  test("Explore and Browse events open search results", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Explore", exact: true }).click();
+    await expect(page).toHaveURL(/\/search$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toHaveCount(0);
+    await expect(page.getByText(/We couldn't find a page for/)).toHaveCount(0);
+
+    await page.goto("/");
+    await page.getByRole("link", { name: "Browse events", exact: true }).click();
+    await expect(page).toHaveURL(/\/search$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toHaveCount(0);
+
+    for (const path of ["/search", "/search?q=", "/search?q=%20"]) {
+      await page.goto(path);
+      await expect(page, path).toHaveURL(/\/search/);
+      await expect(page.getByRole("heading", { level: 1, name: "Page not found" }), path).toHaveCount(0);
+      await expect(page.getByText(/We couldn't find a page for/), path).toHaveCount(0);
+    }
+  });
+
   test("returns 404 and stays clean in light and dark", async ({ page }) => {
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
-      const response = await page.goto("/events");
+      const response = await page.goto("/help");
       expect(response?.status(), scheme).toBe(404);
       await expect(page).toHaveTitle("Page not found");
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);

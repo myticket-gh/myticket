@@ -1,13 +1,19 @@
 import type { AppEnvironment } from "@/lib/runtime-env";
 
+export function searchResultsHref(query: string): string {
+  const q = query.trim();
+  if (!q) return "/search";
+  return `/search?q=${encodeURIComponent(q)}`;
+}
+
 export const headerHref = {
-  explore: "/events",
+  explore: searchResultsHref(""),
   help: "/help",
   ticket: "/find",
 } as const;
 
 export const footerHref = {
-  browse: "/events",
+  browse: searchResultsHref(""),
   weekend: "/#weekend",
   free: "/free",
   find: "/find",
@@ -25,12 +31,6 @@ export const footerHref = {
   cookies: "/cookies",
   deleteData: "/delete-my-data",
 } as const;
-
-export function searchResultsHref(query: string): string {
-  const q = query.trim();
-  if (!q) return "/search";
-  return `/search?q=${encodeURIComponent(q)}`;
-}
 
 export function missingQueryLine(query: string | null | undefined): string {
   const q = query?.trim() ?? "";
