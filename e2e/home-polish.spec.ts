@@ -181,6 +181,37 @@ test.describe("consent focus and nav spacing", () => {
     console.log(rows.join("\n"));
   });
 
+  test("the footer clears the consent banner at the end of the page", async ({ page }) => {
+    test.setTimeout(60_000);
+    const sizes = [
+      { width: 320, height: 501, label: "320x501" },
+      { width: 390, height: 501, label: "390x501" },
+      { width: 390, height: 844, label: "390x844" },
+      { width: 431, height: 501, label: "431x501" },
+      { width: 844, height: 390, label: "844x390" },
+      { width: 1024, height: 768, label: "1024x768" },
+      { width: 1440, height: 900, label: "1440x900" },
+    ];
+    for (const path of ["/", "/events"]) {
+      for (const size of sizes) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await page.goto(path);
+        await page.locator(".mt-consent").waitFor();
+        await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--mt-consent-reserve").trim() !== "");
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const gap = await page.evaluate(() => {
+          const links = [...document.querySelectorAll(".hm-foot a")];
+          const last = links[links.length - 1];
+          const banner = document.querySelector(".mt-consent");
+          if (!last || !banner) return null;
+          return banner.getBoundingClientRect().top - last.getBoundingClientRect().bottom;
+        });
+        expect(gap, `${path} ${size.label}`).not.toBeNull();
+        expect(gap ?? -1, `${path} ${size.label} gap ${gap}`).toBeGreaterThanOrEqual(8);
+      }
+    }
+  });
+
   test("320px nav does not scroll sideways under text spacing", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "text spacing is checked in one browser");
     await page.setViewportSize({ width: 320, height: 568 });

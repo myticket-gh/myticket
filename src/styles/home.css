@@ -1055,7 +1055,7 @@ body:has(.hm-root) {
 
 .hm-foot {
   margin-top: 56px;
-  padding: 32px 0 calc(32px + env(safe-area-inset-bottom));
+  padding: 32px 0 calc(32px + env(safe-area-inset-bottom) + var(--mt-consent-reserve, 0px));
   background: var(--hm-soft);
 }
 
