@@ -280,6 +280,7 @@ function WhenChoices({
     { kind: "tomorrow", label: "Tomorrow" },
     { kind: "weekend", label: "This weekend" },
   ];
+  const dateFace = when.kind === "date" && when.isoDate ? formatPickedDay(when.isoDate) || "Choose a day" : "Choose a day";
   return (
     <>
       {options.map((option) => (
@@ -294,15 +295,15 @@ function WhenChoices({
       </label>
       {when.kind === "date" ? (
         <span className="hm-date-field">
-          <span className={when.isoDate ? "hm-date-face" : "hm-date-face hm-date-empty"} aria-hidden="true">
-            {when.isoDate ? formatPickedDay(when.isoDate) : "Choose a day"}
+          <span className={dateFace === "Choose a day" ? "hm-date-face hm-date-empty" : "hm-date-face"} aria-hidden="true">
+            {dateFace}
           </span>
           <input
             id={dateId}
             className="hm-date"
             type="date"
             lang="en-GB"
-            aria-label="Pick a date"
+            aria-label={`Pick a date, ${dateFace}`}
             value={when.isoDate}
             onChange={(event) => onWhen({ kind: "date", isoDate: event.target.value })}
           />

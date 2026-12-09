@@ -56,3 +56,19 @@ All paths inside `index-v3.html` (`assets/3d/owner/…`, `img/…`, `fonts/…`)
 
 - `chat-v3/r11/compare-phone.jpg` and `compare-desktop.jpg`: side-by-side images that include screenshots of another company's site (Fluz), so they are not committed.
 - The other hero variants as separate files, sell options B, C, D, halftone, halftone2 and preview as separate files or screenshots, `assets/3d/_standin/`, `assets/3d/owner-src/` (6 to 7 MB originals), older `index.html` / `index-v2.html`, raw crawl material, build and capture tools, motion frame captures.
+
+## References
+
+Links only. This repo is public, so no third-party screenshots are stored here.
+
+- [Fluz](https://fluz.app/us/personal) (https://fluz.app/us/personal): hero H. The green-to-blue panel, and the 3D object positions and sizes.
+- [Luma](https://luma.com) (https://luma.com): the one clean font, and the wide tablet and desktop layout (D-67). The main guide for the event page, lists and organiser screens. Category cards: [Browse by Category](https://luma.com/discover) (https://luma.com/discover).
+- [Partiful](https://partiful.com) (https://partiful.com): backgrounds #F7F7F7 light and #111111 dark, the floating rounded nav, and the sell-band rings.
+- [Posh](https://posh.vip/platform) (https://posh.vip/platform): an earlier hero direction, superseded by Fluz hero H. Context only.
+
+## References · secondary (Ghana)
+
+Local context only: how people buy (MoMo, USSD and WhatsApp), checkout steps, price and fee wording, event types and cities. Not a visual-style guide.
+
+- [eGotickets](https://egotickets.com) (https://egotickets.com): Ghana's largest; MoMo-app listing, "Where Ghana goes out", one search card. Its layout overflows at 320px, so don't copy it.
+- [Ayatickets](https://ayatickets.com/en) (https://ayatickets.com/en): sells by MoMo, card, USSD and WhatsApp.

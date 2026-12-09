@@ -52,11 +52,17 @@ function contrast(foreground: string, background: string): number {
 
 async function expectSettledSheet(locator: Locator, width: number) {
   await expect(locator).toHaveAttribute("data-open", "true");
-  await expect.poll(async () => {
-    const transform = await locator.evaluate((node) => getComputedStyle(node).transform);
-    if (width >= 768) return transform.startsWith("matrix(");
-    return transform === "none";
-  }).toBe(true);
+  await expect.poll(async () => locator.evaluate((node) => getComputedStyle(node).transform)).toBe("none");
+  if (width < 768) return;
+  const delta = await locator.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    return {
+      x: Math.abs(box.left + box.width / 2 - window.innerWidth / 2),
+      y: Math.abs(box.top + box.height / 2 - window.innerHeight / 2),
+    };
+  });
+  expect(delta.x, "open sheet horizontal centre").toBeLessThanOrEqual(1);
+  expect(delta.y, "open sheet vertical centre").toBeLessThanOrEqual(1);
 }
 
 async function expectOnScreen(page: Page, locator: Locator, label: string) {
@@ -145,6 +151,49 @@ async function expectHomeLayout(page: Page, size: Size) {
       .map((node) => node.className);
   });
   expect(tight, `${size.label} touch targets ${tight.join(", ")}`).toEqual([]);
+  const cat = await page.locator(".hm-cat").first().evaluate((node) => {
+    const style = getComputedStyle(node);
+    const name = node.querySelector(".hm-cat-name");
+    const nameStyle = name ? getComputedStyle(name) : null;
+    const icon = node.querySelector(".hm-cat-svg");
+    const iconStyle = icon ? getComputedStyle(icon) : null;
+    const list = getComputedStyle(node.closest(".hm-cats")!);
+    return {
+      tag: node.tagName,
+      background: style.backgroundColor,
+      radius: style.borderRadius,
+      transition: style.transitionDuration,
+      height: Number.parseFloat(style.height),
+      whiteSpace: nameStyle?.whiteSpace ?? "",
+      ellipsis: nameStyle?.textOverflow ?? "",
+      weight: nameStyle?.fontWeight ?? "",
+      flow: list.gridAutoFlow,
+      columns: list.gridTemplateColumns.split(" ").filter(Boolean).length,
+      rows: list.gridTemplateRows.split(" ").filter((part) => part !== "none").length,
+      overflow: list.overflowX,
+      iconSize: iconStyle?.width ?? "",
+      iconFill: iconStyle?.fill ?? "",
+    };
+  });
+  expect(cat.tag, `${size.label} category control`).toBe("A");
+  expect(cat.background, `${size.label} category card`).not.toBe("rgba(0, 0, 0, 0)");
+  expect(cat.radius, `${size.label} category radius`).toBe("10px");
+  expect(cat.transition, `${size.label} category motion`).toBe("0s");
+  expect(cat.height, `${size.label} category height`).toBeGreaterThanOrEqual(56);
+  expect(cat.height, `${size.label} category height`).toBeLessThanOrEqual(60);
+  expect(cat.whiteSpace, `${size.label} category name`).toBe("nowrap");
+  expect(cat.ellipsis, `${size.label} category name`).toBe("ellipsis");
+  expect(Number(cat.weight), `${size.label} category weight`).toBe(500);
+  expect(cat.iconSize, `${size.label} category icon`).toBe("24px");
+  expect(["none", "rgba(0, 0, 0, 0)"], `${size.label} category icon ${cat.iconFill}`).toContain(cat.iconFill);
+  if (size.width < 768) {
+    expect(cat.flow, `${size.label} category flow`).toBe("column");
+    expect(cat.rows, `${size.label} category rows`).toBe(2);
+    expect(cat.overflow, `${size.label} category scroll`).toBe("auto");
+  } else {
+    expect(cat.columns, `${size.label} category columns`).toBe(3);
+    expect(cat.overflow, `${size.label} category scroll`).toBe("visible");
+  }
   const overlaps = await page.evaluate(() => {
     const targets = [...document.querySelectorAll("h1, .hm-lede, .hm-hero-copy .hm-btn")].map((node) =>
       node.getBoundingClientRect(),
@@ -393,18 +442,49 @@ test.describe("homepage", () => {
     await expect(dialog.getByText("mm/dd/yyyy")).toHaveCount(0);
     await expect(dialog.getByText("dd/mm/yyyy")).toHaveCount(0);
     await expect(date).toHaveAttribute("lang", "en-GB");
-    await expect(date).toHaveAttribute("aria-label", "Pick a date");
+    await expect(date).toHaveAttribute("aria-label", "Pick a date, Choose a day");
     const presented = await date.evaluate((node) => {
       const style = getComputedStyle(node);
       const box = node.getBoundingClientRect();
       const face = node.parentElement?.querySelector(".hm-date-face");
       const faceSize = face ? getComputedStyle(face).fontSize : "";
-      return { opacity: style.opacity, fontSize: style.fontSize, height: box.height, faceSize };
+      const indicator = getComputedStyle(node, "::-webkit-calendar-picker-indicator");
+      let rule = "";
+      for (const sheet of document.styleSheets) {
+        let rules: CSSRuleList;
+        try {
+          rules = sheet.cssRules;
+        } catch {
+          continue;
+        }
+        for (const item of rules) {
+          if (item instanceof CSSStyleRule && item.selectorText.includes("calendar-picker-indicator")) rule = item.cssText;
+        }
+      }
+      return {
+        opacity: style.opacity,
+        fontSize: style.fontSize,
+        height: box.height,
+        faceSize,
+        indicatorPosition: indicator.position,
+        rule: rule.replace(/\s+/g, ""),
+      };
     });
     expect(presented.opacity).toBe("0");
     expect(presented.fontSize).toBe("16px");
     expect(presented.faceSize).toBe("16px");
     expect(presented.height).toBeGreaterThanOrEqual(44);
+    expect(presented.rule).toContain("::-webkit-calendar-picker-indicator");
+    expect(presented.rule).toContain("position:absolute");
+    expect(presented.rule).toContain("inset:0");
+    expect(presented.rule).toContain("width:100%");
+    expect(presented.rule).toContain("height:100%");
+    expect(presented.rule).toContain("opacity:0");
+    expect(presented.rule).toContain("cursor:pointer");
+    if (presented.indicatorPosition) expect(presented.indicatorPosition).toBe("absolute");
+    await date.fill("2026-12-19");
+    await expect(dialog.getByText("Sat 19 Dec 2026")).toBeVisible();
+    await expect(date).toHaveAttribute("aria-label", "Pick a date, Sat 19 Dec 2026");
     const show = await dialog.getByRole("button", { name: /^Show / }).innerText();
     expect(show).not.toBe("Show 0 events");
   });
@@ -463,6 +543,8 @@ test.describe("homepage", () => {
     const animation = await page.locator(".hm-ring").first().evaluate((node) => getComputedStyle(node).animationName);
     expect(animation).toBe("none");
     await page.getByRole("button", { name: "Filters" }).click();
+    const sheetMotion = await page.locator("#hm-filter-sheet").evaluate((node) => getComputedStyle(node).transitionDuration);
+    expect(sheetMotion).toBe("0s");
     const open = await page.locator("#hm-filter-sheet").evaluate((node) => {
       const box = node.getBoundingClientRect();
       return box.top < window.innerHeight && box.bottom > 0 && box.height > 40;
