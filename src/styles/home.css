@@ -234,7 +234,8 @@ body:has(.hm-root) {
   white-space: nowrap;
 }
 
-.hm-root a.hm-logo {
+.hm-root a.hm-logo,
+.hm-root a.hm-ticket {
   font-weight: 600;
 }
 
@@ -1054,7 +1055,7 @@ body:has(.hm-root) {
 
 .hm-foot {
   margin-top: 56px;
-  padding: 32px 0 calc(32px + env(safe-area-inset-bottom));
+  padding: 32px 0 calc(32px + env(safe-area-inset-bottom) + var(--mt-consent-reserve, 0px));
   background: var(--hm-soft);
 }
 
@@ -1368,9 +1369,24 @@ body:has(.hm-root) {
   .hm-search { width: 280px; }
 }
 
+@media (max-width: 767px) {
+  .hm-nav-wrap { max-width: 100%; min-width: 0; }
+  .hm-nav {
+    height: auto;
+    min-height: 56px;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .hm-logo,
+  .hm-nav-sell,
+  .hm-ticket { max-width: 100%; }
+}
+
 @media (max-width: 359px) {
   .hm-nav-signin { padding: 0 10px; }
   .hm-logo { font-size: 16px; }
+  .hm-nav { padding-left: 10px; gap: 4px; }
   .hm-s7 { left: 0; top: 102cqw; width: 14cqw; }
 }
 
@@ -1382,6 +1398,66 @@ body:has(.hm-root) {
   .hm-hero-copy .hm-btn { min-height: 44px; padding: 0 16px; font-size: 16px; }
   .hm-hero-h { font-size: 28px; }
   .hm-nav-wrap { padding-top: 4px; }
+}
+
+/* 501–531 keeps the tall hero, so the restored 8px card padding needs the
+   copy a little higher or it meets the banner. */
+@media (min-width: 390px) and (max-width: 430px) and (min-height: 501px) and (max-height: 531px) {
+  .hm-stage { padding-top: calc(30vw - 40px); }
+}
+
+/* Above 430px the tall hero plus the lifted card covers Explore events
+   on a short window. Compact the hero only below the height where the
+   full hero already clears the card, so tested tablets stay as they are. */
+@media (min-width: 431px) and (max-width: 767px) and (min-height: 501px) and (max-height: 843px),
+       (min-width: 768px) and (max-width: 1023px) and (min-height: 501px) and (max-height: 649px),
+       (min-width: 1024px) and (max-width: 1279px) and (min-height: 501px) and (max-height: 711px),
+       (min-width: 1280px) and (max-width: 1439px) and (min-height: 501px) and (max-height: 727px),
+       (min-width: 1440px) and (max-width: 1919px) and (min-height: 501px) and (max-height: 846px),
+       (min-width: 1920px) and (min-height: 501px) and (max-height: 914px) {
+  .hm-stage { min-height: 0; padding: 20px 16px 16px; }
+  .hm-o3 { display: none; }
+  .hm-hero-copy { gap: 4px; }
+  .hm-lede { font-size: 16px; line-height: 1.2; }
+  .hm-hero-copy .hm-btn { min-height: 44px; padding: 0 16px; font-size: 16px; }
+  .hm-hero-h { font-size: 28px; }
+  .hm-nav-wrap { padding-top: 4px; }
+}
+
+.hm-status {
+  padding: 32px 0 48px;
+}
+
+.hm-status h1 {
+  font-size: clamp(28px, 8vw, 40px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.hm-status p {
+  margin-top: 12px;
+  max-width: 40rem;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--hm-text-2);
+  overflow-wrap: anywhere;
+}
+
+.hm-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.hm-status button.hm-btn {
+  background: var(--hm-btn);
+  color: var(--hm-btn-text);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {

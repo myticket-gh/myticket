@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 
+import { headerHref } from "@/lib/nav/public-links";
+
 import { MenuIcon, SearchIcon } from "../home/icons";
 
 export function SiteHeader({
@@ -26,17 +28,18 @@ export function SiteHeader({
           My Ticket
         </Link>
         <nav className="hm-nav-links" aria-label="Primary">
-          <span className="hm-plain">Explore</span>
+          <Link href={headerHref.explore}>Explore</Link>
           <Link href="/organizer">For organisers</Link>
-          <span className="hm-plain">Help</span>
+          <Link href={headerHref.help}>Help</Link>
         </nav>
-        <form className="hm-search" role="search" onSubmit={(event) => event.preventDefault()}>
+        <form className="hm-search" role="search" action="/search" method="get">
           <label className="hm-sr" htmlFor="hm-search">
             Search events
           </label>
           <SearchIcon />
           <input
             id="hm-search"
+            name="q"
             type="search"
             enterKeyHint="search"
             placeholder="Search events"
@@ -48,10 +51,14 @@ export function SiteHeader({
         <button type="button" className="hm-icon-btn hm-search-open" aria-label="Search" aria-haspopup="dialog" aria-controls="hm-search-sheet" onClick={onOpenSearch}>
           <SearchIcon />
         </button>
-        {signedIn ? <span className="hm-ticket">Your ticket</span> : null}
-        <a className="hm-btn hm-nav-sell" href="#sell">
+        {signedIn ? (
+          <Link className="hm-ticket" href={headerHref.ticket}>
+            Your ticket
+          </Link>
+        ) : null}
+        <Link className="hm-btn hm-nav-sell" href="/#sell">
           Sell tickets
-        </a>
+        </Link>
         {signedIn ? null : (
           <Link className="hm-btn hm-btn-soft hm-nav-signin" href="/auth/sign-in">
             Sign in

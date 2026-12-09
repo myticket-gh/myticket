@@ -1,12 +1,9 @@
 import Link from "next/link";
 
 import { eventCountLabel, type CityCount, type CityId } from "@/lib/events/home";
+import { footerHref } from "@/lib/nav/public-links";
 
 import { ChevronRightIcon } from "../home/icons";
-
-function Plain({ children }: { children: string }) {
-  return <span className="hm-plain">{children}</span>;
-}
 
 export function SiteFooter({
   counts,
@@ -25,16 +22,16 @@ export function SiteFooter({
             <h2>Discover</h2>
             <ul>
               <li>
-                <Plain>Browse events</Plain>
+                <Link href={footerHref.browse}>Browse events</Link>
               </li>
               <li>
-                <a href="#weekend">This weekend</a>
+                <Link href={footerHref.weekend}>This weekend</Link>
               </li>
               <li>
-                <Plain>Free events</Plain>
+                <Link href={footerHref.free}>Free events</Link>
               </li>
               <li>
-                <Link href="/find">Find my tickets</Link>
+                <Link href={footerHref.find}>Find my tickets</Link>
               </li>
             </ul>
           </div>
@@ -61,13 +58,13 @@ export function SiteFooter({
                 <Link href="/organizer">Sell tickets</Link>
               </li>
               <li>
-                <Plain>Pricing</Plain>
+                <Link href={footerHref.pricing}>Pricing</Link>
               </li>
               <li>
-                <Plain>Get featured</Plain>
+                <Link href={footerHref.featured}>Get featured</Link>
               </li>
               <li>
-                <Plain>Gate scanner</Plain>
+                <Link href={footerHref.scanner}>Gate scanner</Link>
               </li>
             </ul>
           </div>
@@ -75,19 +72,19 @@ export function SiteFooter({
             <h2>Help</h2>
             <ul>
               <li>
-                <Plain>Help centre</Plain>
+                <Link href={footerHref.help}>Help centre</Link>
               </li>
               <li>
-                <Plain>FAQs</Plain>
+                <Link href={footerHref.faqs}>FAQs</Link>
               </li>
               <li>
-                <Plain>Contact us</Plain>
+                <Link href={footerHref.contact}>Contact us</Link>
               </li>
               <li>
-                <Plain>Refund policy</Plain>
+                <Link href={footerHref.refunds}>Refund policy</Link>
               </li>
               <li>
-                <Plain>Report an event</Plain>
+                <Link href={footerHref.report}>Report an event</Link>
               </li>
             </ul>
           </div>
@@ -95,19 +92,19 @@ export function SiteFooter({
             <h2>Legal</h2>
             <ul>
               <li>
-                <Plain>About</Plain>
+                <Link href={footerHref.about}>About</Link>
               </li>
               <li>
-                <Plain>Terms</Plain>
+                <Link href={footerHref.terms}>Terms</Link>
               </li>
               <li>
-                <Plain>Privacy</Plain>
+                <Link href={footerHref.privacy}>Privacy</Link>
               </li>
               <li>
-                <Plain>Cookies</Plain>
+                <Link href={footerHref.cookies}>Cookies</Link>
               </li>
               <li>
-                <Plain>Delete my data</Plain>
+                <Link href={footerHref.deleteData}>Delete my data</Link>
               </li>
             </ul>
           </div>
