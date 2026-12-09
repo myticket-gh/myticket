@@ -149,24 +149,28 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
           <ul className="hm-cats">
             {catalogue.categoryCounts.map((item) => (
               <li key={item.id}>
-                <a
+                <button
+                  type="button"
                   className="hm-cat"
-                  href="#events"
-                  data-cat={item.id}
-                  aria-current={category === item.id ? "true" : undefined}
+                  title={item.name}
+                  aria-pressed={category === item.id}
                   onClick={() => {
                     setCategory(item.id);
                     setShowMore(false);
                   }}
                 >
-                  <CategoryIcon id={item.id} />
+                  <span className="hm-cat-icon">
+                    <CategoryIcon id={item.id} />
+                  </span>
                   <span className="hm-cat-text">
-                    <span className="hm-cat-name" title={item.name}>{item.name}</span>
+                    <span className="hm-cat-name">{item.name}</span>
                     <span className="hm-meta">
-                      {eventCountLabel(item.count)} · {weekCountLabel(item.thisWeek)}
+                      <span className="hm-cat-nb">{eventCountLabel(item.count)}</span>
+                      {" · "}
+                      <span className="hm-cat-nb">{weekCountLabel(item.thisWeek)}</span>
                     </span>
                   </span>
-                </a>
+                </button>
               </li>
             ))}
           </ul>

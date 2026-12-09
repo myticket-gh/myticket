@@ -62,7 +62,7 @@ All paths inside `index-v3.html` (`assets/3d/owner/…`, `img/…`, `fonts/…`)
 Links only. This repo is public, so no third-party screenshots are stored here.
 
 - [Fluz](https://fluz.app/us/personal) (https://fluz.app/us/personal): hero H. The green-to-blue panel, and the 3D object positions and sizes.
-- [Luma](https://luma.com) (https://luma.com): the one clean font, and the wide tablet and desktop layout (D-67). The main guide for the event page, lists and organiser screens. Category cards: [Browse by Category](https://luma.com/discover) (https://luma.com/discover).
+- [Luma](https://luma.com) (https://luma.com): the one clean font, the wide tablet and desktop layout (D-67), and Browse by Category as the design origin. The main guide for the event page, lists and organiser screens.
 - [Partiful](https://partiful.com) (https://partiful.com): backgrounds #F7F7F7 light and #111111 dark, the floating rounded nav, and the sell-band rings.
 - [Posh](https://posh.vip/platform) (https://posh.vip/platform): an earlier hero direction, superseded by Fluz hero H. Context only.
 

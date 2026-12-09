@@ -157,43 +157,39 @@ async function expectHomeLayout(page: Page, size: Size) {
     const nameStyle = name ? getComputedStyle(name) : null;
     const icon = node.querySelector(".hm-cat-svg");
     const iconStyle = icon ? getComputedStyle(icon) : null;
+    const tile = node.querySelector(".hm-cat-icon");
+    const tileStyle = tile ? getComputedStyle(tile) : null;
     const list = getComputedStyle(node.closest(".hm-cats")!);
     return {
       tag: node.tagName,
       background: style.backgroundColor,
       radius: style.borderRadius,
+      border: style.borderTopWidth,
       transition: style.transitionDuration,
-      height: Number.parseFloat(style.height),
-      whiteSpace: nameStyle?.whiteSpace ?? "",
-      ellipsis: nameStyle?.textOverflow ?? "",
+      minHeight: style.minHeight,
       weight: nameStyle?.fontWeight ?? "",
-      flow: list.gridAutoFlow,
+      clamp: nameStyle?.webkitLineClamp ?? "",
       columns: list.gridTemplateColumns.split(" ").filter(Boolean).length,
-      rows: list.gridTemplateRows.split(" ").filter((part) => part !== "none").length,
       overflow: list.overflowX,
       iconSize: iconStyle?.width ?? "",
       iconFill: iconStyle?.fill ?? "",
+      tile: tileStyle?.width ?? "",
     };
   });
-  expect(cat.tag, `${size.label} category control`).toBe("A");
+  expect(cat.tag, `${size.label} category control`).toBe("BUTTON");
   expect(cat.background, `${size.label} category card`).not.toBe("rgba(0, 0, 0, 0)");
-  expect(cat.radius, `${size.label} category radius`).toBe("10px");
+  expect(cat.radius, `${size.label} category radius`).toBe("16px");
+  expect(cat.border, `${size.label} category border`).toBe("1px");
   expect(cat.transition, `${size.label} category motion`).toBe("0s");
-  expect(cat.height, `${size.label} category height`).toBeGreaterThanOrEqual(56);
-  expect(cat.height, `${size.label} category height`).toBeLessThanOrEqual(60);
-  expect(cat.whiteSpace, `${size.label} category name`).toBe("nowrap");
-  expect(cat.ellipsis, `${size.label} category name`).toBe("ellipsis");
-  expect(Number(cat.weight), `${size.label} category weight`).toBe(500);
-  expect(cat.iconSize, `${size.label} category icon`).toBe("24px");
+  expect(cat.minHeight, `${size.label} category height`).toBe(size.width >= 768 ? "76px" : "64px");
+  expect(Number(cat.weight), `${size.label} category weight`).toBe(600);
+  expect(cat.clamp, `${size.label} category name`).toBe("2");
+  expect(cat.iconSize, `${size.label} category icon`).toBe("22px");
+  expect(cat.tile, `${size.label} category tile`).toBe(size.width >= 768 ? "52px" : "44px");
   expect(["none", "rgba(0, 0, 0, 0)"], `${size.label} category icon ${cat.iconFill}`).toContain(cat.iconFill);
-  if (size.width < 768) {
-    expect(cat.flow, `${size.label} category flow`).toBe("column");
-    expect(cat.rows, `${size.label} category rows`).toBe(2);
-    expect(cat.overflow, `${size.label} category scroll`).toBe("auto");
-  } else {
-    expect(cat.columns, `${size.label} category columns`).toBe(3);
-    expect(cat.overflow, `${size.label} category scroll`).toBe("visible");
-  }
+  expect(cat.overflow, `${size.label} category scroll`).toBe("visible");
+  const columns = size.width >= 1024 ? 3 : size.width >= 430 ? 2 : 1;
+  expect(cat.columns, `${size.label} category columns`).toBe(columns);
   const overlaps = await page.evaluate(() => {
     const targets = [...document.querySelectorAll("h1, .hm-lede, .hm-hero-copy .hm-btn")].map((node) =>
       node.getBoundingClientRect(),
