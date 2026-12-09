@@ -391,7 +391,8 @@
 }
 
 .sc-checkout .sheet-scroll {
-  scroll-padding-bottom: 96px;
+  scroll-padding-top: 8px;
+  scroll-padding-bottom: 12px;
 }
 
 .sc-checkout .sheet-scroll input,
@@ -399,7 +400,8 @@
 .sc-checkout .sheet-scroll a,
 .sc-checkout .sheet-scroll .sc-choice,
 .sc-checkout .sheet-scroll .sc-chip {
-  scroll-margin-bottom: 96px;
+  scroll-margin-top: 8px;
+  scroll-margin-bottom: 12px;
 }
 
 .sc-checkout .sc-pay-summary { display: none; }
