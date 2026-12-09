@@ -113,7 +113,7 @@
   color: #ffffff;
 }
 
-@media (max-height: 500px), (max-width: 430px) {
+@media (max-height: 500px) {
   .mt-consent {
     left: 8px;
     right: 8px;
@@ -162,19 +162,27 @@
   }
 }
 
-/* Portrait phones: the hero lede sits low, and a home-indicator inset
-   leaves under 100px beneath it. A short sentence plus one 44px row fit. */
-@media (max-width: 430px) {
+/* Tall phones have room under the hero, so the banner keeps the same
+   padding, radius and gap as the base card and only docks to the safe area. */
+@media (max-width: 430px) and (min-height: 501px) {
   .mt-consent {
-    left: 0;
-    right: 0;
+    left: 16px;
+    right: 16px;
     bottom: env(safe-area-inset-bottom);
-    padding: 0 8px;
-    border-radius: 12px 12px 0 0;
+    padding: 16px;
+    border-radius: 16px;
   }
 
   .mt-consent p {
-    margin: 0 0 2px;
-    line-height: 1;
+    margin: 0 0 12px;
+    line-height: 1.35;
+  }
+
+  .mt-consent-actions {
+    gap: 8px;
+  }
+
+  .mt-consent-btn {
+    padding: 0 16px;
   }
 }
