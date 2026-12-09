@@ -5,6 +5,7 @@ import { cedisToPesewas } from "@/lib/checkout/phone";
 import { isLocalPreview, memoryStore, type MemoryEvent } from "@/lib/checkout/memory";
 import { PACK_FACE_PESEWAS, quotePack } from "@/lib/checkout/packs";
 import { recordLocalPackTest, startPackPurchase } from "@/lib/checkout/server";
+import { STAND_IN_POSTER } from "@/lib/events/load";
 import { ConfigMissingError, readPaystackSecret } from "@/lib/env/myticket";
 import { createTestRecipient } from "@/lib/payments/paystack";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -23,7 +24,7 @@ export type OrganiserEvent = {
   tiers: { id: string; name: string; pricePesewas: number; quantity: number; admitsCount: number }[];
 };
 
-const POSTER = "/home/posters/p18.jpg";
+const POSTER = STAND_IN_POSTER;
 
 const NOTICES: Record<string, string> = {
   "needs_payout": "Paid events need Get paid before they can go live. Free events can publish now.",

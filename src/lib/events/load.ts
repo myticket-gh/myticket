@@ -30,6 +30,12 @@ type RemoteEvent = {
   whatsapp_sales?: boolean;
 };
 
+export const STAND_IN_POSTER = "/posters/example-poster.svg";
+
+export function posterOrStandIn(url: string | null | undefined): string {
+  return url || STAND_IN_POSTER;
+}
+
 function mapRemote(data: RemoteEvent): PublicEvent | null {
   if (!data.found) return null;
   if (data.private) {
@@ -69,7 +75,7 @@ function mapRemote(data: RemoteEvent): PublicEvent | null {
     startsAt: data.starts_at ?? "",
     endsAt: data.ends_at ?? "",
     hostName: data.host_name ?? "",
-    posterUrl: data.poster_url || "/home/posters/p18.jpg",
+    posterUrl: posterOrStandIn(data.poster_url),
     isExample: Boolean(data.is_example),
     status,
     privateLocked: false,

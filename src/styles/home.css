@@ -1162,7 +1162,7 @@ body:has(.hm-root) {
   .hm-hero-h { font-size: 8.67cqw; }
   .hm-hero-copy .hm-btn {
     min-height: clamp(46px, 4.7cqw, 60px);
-    font-size: clamp(15px, 1.5cqw, 19px);
+    font-size: clamp(16px, 1.5cqw, 19px);
     padding: 0 clamp(22px, 2.4cqw, 32px);
   }
   .hm-s1,
@@ -1219,6 +1219,9 @@ body:has(.hm-root) {
     padding-bottom: 16px;
     transform: translate(-50%, -50%);
     transition: none;
+  }
+  .hm-sheet[data-from="bottom"][data-open="true"] {
+    transform: translate(-50%, -50%);
   }
   .hm-sheet[data-from="bottom"] .hm-grab { display: none; }
   .hm-foot-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 type Size = { width: number; height: number; label: string };
 
@@ -48,6 +48,28 @@ function contrast(foreground: string, background: string): number {
   const lighter = Math.max(read(foreground), read(background));
   const darker = Math.min(read(foreground), read(background));
   return (lighter + 0.05) / (darker + 0.05);
+}
+
+async function expectSettledSheet(locator: Locator, width: number) {
+  await expect(locator).toHaveAttribute("data-open", "true");
+  await expect.poll(async () => {
+    const transform = await locator.evaluate((node) => getComputedStyle(node).transform);
+    if (width >= 768) return transform.startsWith("matrix(");
+    return transform === "none";
+  }).toBe(true);
+}
+
+async function expectOnScreen(page: Page, locator: Locator, label: string) {
+  await expect(locator, label).toBeVisible();
+  const box = await locator.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box, label).not.toBeNull();
+  expect(viewport, label).not.toBeNull();
+  if (!box || !viewport) return;
+  expect(box.x, `${label} left`).toBeGreaterThanOrEqual(-1);
+  expect(box.y, `${label} top`).toBeGreaterThanOrEqual(-1);
+  expect(box.x + box.width, `${label} right`).toBeLessThanOrEqual(viewport.width + 1);
+  expect(box.y + box.height, `${label} bottom`).toBeLessThanOrEqual(viewport.height + 1);
 }
 
 async function rememberConsent(page: Page) {
@@ -340,6 +362,52 @@ test.describe("homepage", () => {
     await expect(cityDialog).toBeHidden();
     await expect(city).toBeFocused();
   });
+
+  for (const scheme of ["light", "dark"] as const) {
+    test(`open city and filter sheets stay on screen ${scheme}`, async ({ page, browserName }) => {
+      test.setTimeout(180_000);
+      const sizes =
+        browserName === "webkit"
+          ? [
+              { width: 744, height: 1133, label: "744" },
+              { width: 768, height: 1024, label: "768" },
+              { width: 820, height: 1180, label: "820" },
+              { width: 1024, height: 1366, label: "1024" },
+            ]
+          : browserName === "chromium"
+            ? [{ width: 1440, height: 900, label: "1440" }]
+            : [];
+      test.skip(sizes.length === 0, "sheets are checked on WebKit and Chromium");
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of sizes) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await page.goto("/");
+        const city = page.getByRole("button", { name: "Accra, change city" });
+        await city.click();
+        const cityDialog = page.locator("#hm-city-sheet");
+        await expectSettledSheet(cityDialog, size.width);
+        await expectOnScreen(page, cityDialog, `${scheme} ${size.label} city panel`);
+        await expectOnScreen(page, cityDialog.getByRole("button", { name: "Close" }), `${scheme} ${size.label} city close`);
+        await page.keyboard.press("Escape");
+        await expect(cityDialog).toBeHidden();
+
+        const filters = page.locator(".hm-filter-btn");
+        if (size.width >= 1024) await filters.evaluate((node: HTMLButtonElement) => node.click());
+        else await filters.click();
+        const filterDialog = page.locator("#hm-filter-sheet");
+        await expectSettledSheet(filterDialog, size.width);
+        await expectOnScreen(page, filterDialog, `${scheme} ${size.label} filter panel`);
+        await expectOnScreen(page, filterDialog.getByRole("button", { name: "Close" }), `${scheme} ${size.label} filter close`);
+        await expectOnScreen(
+          page,
+          filterDialog.getByRole("button", { name: /^Show \d+ events?$/ }),
+          `${scheme} ${size.label} filter show`,
+        );
+        await page.keyboard.press("Escape");
+        await expect(filterDialog).toBeHidden();
+      }
+    });
+  }
 
   test("reduced motion keeps the rings still", async ({ page, browserName }) => {
     test.skip(browserName !== "webkit", "reduced motion is checked on WebKit");

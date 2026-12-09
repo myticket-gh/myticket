@@ -84,7 +84,7 @@ export type MemoryEvent = {
   tiers: Tier[];
 };
 
-const POSTER = "/home/posters/p18.jpg";
+const POSTER = "/posters/example-poster.svg";
 const HOST = "Accra Collective";
 
 function shownTimes(event: MemoryEvent, now = new Date()): { startsAt: string; endsAt: string } {
