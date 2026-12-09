@@ -703,14 +703,13 @@ body:has(.hm-root) {
   z-index: 1;
   left: 7%;
   right: 7%;
-  display: flex;
-  gap: 0.4em;
-  min-width: 0;
   font-weight: 600;
   letter-spacing: 0.02em;
-  line-height: 1;
+  line-height: 1.2;
   text-transform: uppercase;
   pointer-events: none;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .hm-poster[data-lines="2"] .hm-poster-line { top: 37.4%; font-size: clamp(10px, 3.2cqi, 18px); }
@@ -723,15 +722,7 @@ body:has(.hm-root) {
   font-size: clamp(11px, 4cqi, 16px);
 }
 
-.hm-poster-date,
-.hm-poster-dot { flex: none; }
-
-.hm-poster-venue {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.hm-poster-dot { white-space: pre; }
 
 .hm-poster img,
 .hm-poster-fallback {
@@ -768,7 +759,7 @@ body:has(.hm-root) {
   -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: break-word;
-  min-height: 2.6em;
+  min-height: 0;
 }
 
 .hm-price {
@@ -1157,6 +1148,7 @@ body:has(.hm-root) {
 
 @media (min-width: 430px) {
   .hm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .hm-grid .hm-title { min-height: 2.6em; }
   .hm-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .hm-cities { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hm-hero-h { font-size: 13.7cqw; }
@@ -1187,6 +1179,7 @@ body:has(.hm-root) {
   .hm-s7 { left: 6.5cqw; top: 32cqw; width: 8cqw; }
   .hm-s8 { left: 14.5cqw; top: 14.5cqw; width: 7.5cqw; }
   .hm-track { grid-auto-columns: calc((100% - 12px) / 2); }
+  .hm-track .hm-title { min-height: 2.6em; }
   .hm-day {
     display: grid;
     grid-template-columns: 160px 1fr;

@@ -39,9 +39,9 @@ where user_id in (
 
 insert into public.profiles (id, user_id, display_name, role)
 values
-  ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1', 'Example Organiser A', 'organiser'),
-  ('22222222-2222-2222-2222-222222222222', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb2', 'Example Organiser B', 'organiser'),
-  ('33333333-3333-3333-3333-333333333333', 'cccccccc-cccc-cccc-cccc-ccccccccccc3', 'Example Buyer C', 'buyer')
+  ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1', 'Organiser A', 'organiser'),
+  ('22222222-2222-2222-2222-222222222222', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb2', 'Organiser B', 'organiser'),
+  ('33333333-3333-3333-3333-333333333333', 'cccccccc-cccc-cccc-cccc-ccccccccccc3', 'Buyer C', 'buyer')
 on conflict (user_id) do update
 set id = excluded.id,
     display_name = excluded.display_name,
@@ -49,8 +49,8 @@ set id = excluded.id,
 
 insert into public.organizers (id, owner_profile_id, slug, display_name)
 values
-  ('44444444-4444-4444-4444-444444444444', '11111111-1111-1111-1111-111111111111', 'example-a', 'Example Collective A'),
-  ('55555555-5555-5555-5555-555555555555', '22222222-2222-2222-2222-222222222222', 'example-b', 'Example Collective B')
+  ('44444444-4444-4444-4444-444444444444', '11111111-1111-1111-1111-111111111111', 'example-a', 'Collective A'),
+  ('55555555-5555-5555-5555-555555555555', '22222222-2222-2222-2222-222222222222', 'example-b', 'Collective B')
 on conflict (id) do nothing;
 
 insert into public.organizer_members (organizer_id, profile_id, role)
@@ -61,8 +61,8 @@ on conflict do nothing;
 
 insert into public.events (id, organizer_id, title, slug, status, starts_at)
 values
-  ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Example Night A', 'example-night-a', 'draft', now() + interval '30 days'),
-  ('77777777-7777-7777-7777-777777777777', '55555555-5555-5555-5555-555555555555', 'Example Night B', 'example-night-b', 'draft', now() + interval '30 days')
+  ('66666666-6666-6666-6666-666666666666', '44444444-4444-4444-4444-444444444444', 'Night A', 'example-night-a', 'draft', now() + interval '30 days'),
+  ('77777777-7777-7777-7777-777777777777', '55555555-5555-5555-5555-555555555555', 'Night B', 'example-night-b', 'draft', now() + interval '30 days')
 on conflict (id) do nothing;
 
 -- Sample row only. A held or paid order with no event raises not_on_sale.
@@ -81,23 +81,23 @@ insert into public.events (
 )
 values
   ('a1111111-1111-4111-8111-111111111111', '44444444-4444-4444-4444-444444444444',
-   'Example: Highlife Night', 'example-highlife', 'published',
-   '2027-03-20 19:00:00+00', '2027-03-20 23:00:00+00', 'Example Pavilion, Accra',
+   'Highlife Night', 'example-highlife', 'published',
+   '2027-03-20 19:00:00+00', '2027-03-20 23:00:00+00', 'Pavilion, Accra',
    'A sample paid event so you can try checkout. Nothing here is a real show.',
    '/posters/example-poster.svg', true, 'public', null, now()),
   ('a2222222-2222-4222-8222-222222222222', '44444444-4444-4444-4444-444444444444',
-   'Example: Free Listening Session', 'example-listening', 'published',
-   '2027-04-04 16:00:00+00', '2027-04-04 18:00:00+00', 'Example Yard, Accra',
+   'Free Listening Session', 'example-listening', 'published',
+   '2027-04-04 16:00:00+00', '2027-04-04 18:00:00+00', 'Yard, Accra',
    'A sample free event. Claim a ticket with your phone.',
    '/posters/example-poster.svg', true, 'public', null, now()),
   ('a3333333-3333-4333-8333-333333333333', '44444444-4444-4444-4444-444444444444',
-   'Example: Sales ended', 'example-ended', 'published',
-   '2026-01-01 19:00:00+00', '2026-01-01 23:00:00+00', 'Example Hall, Accra',
+   'Sales ended', 'example-ended', 'published',
+   '2026-01-01 19:00:00+00', '2026-01-01 23:00:00+00', 'Hall, Accra',
    'Sample of an event whose sales have ended.',
    '/posters/example-poster.svg', true, 'public', null, now()),
   ('a4444444-4444-4444-8444-444444444444', '44444444-4444-4444-4444-444444444444',
-   'Example: Private listening', 'example-private', 'published',
-   '2027-05-01 19:00:00+00', '2027-05-01 22:00:00+00', 'Example Room, Accra',
+   'Private listening', 'example-private', 'published',
+   '2027-05-01 19:00:00+00', '2027-05-01 22:00:00+00', 'Room, Accra',
    'Only people with the private link should see the tickets.',
    '/posters/example-poster.svg', true, 'private', 'example-private-key', now())
 on conflict (id) do nothing;

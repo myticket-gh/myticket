@@ -27,6 +27,11 @@ const POSTER_LINE: Record<string, { lines: "2" | "3"; ink: string }> = {
   p19: { lines: "3", ink: "#f8e7c0" },
 };
 
+export function posterPlace(venue: string): string {
+  const comma = venue.indexOf(",");
+  return comma === -1 ? venue : venue.slice(0, comma).trim();
+}
+
 function posterLine(poster: string | null): { lines: "2" | "3" | "fallback"; ink?: string } {
   const key = poster?.match(/\/(p\d\d)\.jpg$/)?.[1];
   if (!key || !POSTER_LINE[key]) return { lines: "fallback" };
@@ -56,8 +61,8 @@ export function EventCard({ event, layout }: { event: HomeEvent; layout: Layout 
         {layout === "list" ? null : (
           <span className="hm-poster-line" style={line.ink ? { color: line.ink } : undefined} aria-hidden="true">
             <span className="hm-poster-date">{event.dayLabel}</span>
-            <span className="hm-poster-dot">·</span>
-            <span className="hm-poster-venue">{event.venue}</span>
+            <span className="hm-poster-dot"> · </span>
+            <span className="hm-poster-venue">{posterPlace(event.venue)}</span>
           </span>
         )}
       </span>

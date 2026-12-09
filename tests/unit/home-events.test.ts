@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { EventCard } from "@/components/home/EventCard";
+import { EventCard, posterPlace } from "@/components/home/EventCard";
 import { memoryStore } from "@/lib/checkout/memory";
 import { HomeScreen } from "@/components/home/HomeScreen";
 import {
@@ -380,7 +380,8 @@ describe("poster dates match the cards", () => {
         expect(html).not.toContain("hm-poster-line");
       } else {
         expect(spanText(html, "hm-poster-date")).toBe(item.dayLabel);
-        expect(spanText(html, "hm-poster-venue")).toBe(item.venue);
+        expect(spanText(html, "hm-poster-venue")).toBe(posterPlace(item.venue));
+        expect(spanText(html, "hm-poster-venue")).not.toMatch(/…|\.\.\./);
       }
       expect(spanText(html, "hm-title")).toBe(item.title);
       expect(spanText(html, "hm-where")).toBe(item.venue);
