@@ -20,6 +20,11 @@ const POSTER_LINE: Record<string, { lines: "2" | "3"; ink: string }> = {
   p12: { lines: "3", ink: "#fffcd8" },
   p13: { lines: "2", ink: "#072d40" },
   p14: { lines: "3", ink: "#ffe099" },
+  p15: { lines: "3", ink: "#f4ebd8" },
+  p16: { lines: "3", ink: "#f6f1e7" },
+  p17: { lines: "3", ink: "#fff4e0" },
+  p18: { lines: "3", ink: "#1c2430" },
+  p19: { lines: "3", ink: "#f8e7c0" },
 };
 
 function posterLine(poster: string | null): { lines: "2" | "3" | "fallback"; ink?: string } {
@@ -48,11 +53,13 @@ export function EventCard({ event, layout }: { event: HomeEvent; layout: Layout 
         ) : (
           <span className="hm-poster-fallback" />
         )}
-        <span className="hm-poster-line" style={line.ink ? { color: line.ink } : undefined} aria-hidden="true">
-          <span className="hm-poster-date">{event.dayLabel}</span>
-          <span className="hm-poster-dot">·</span>
-          <span className="hm-poster-venue">{event.venue}</span>
-        </span>
+        {layout === "list" ? null : (
+          <span className="hm-poster-line" style={line.ink ? { color: line.ink } : undefined} aria-hidden="true">
+            <span className="hm-poster-date">{event.dayLabel}</span>
+            <span className="hm-poster-dot">·</span>
+            <span className="hm-poster-venue">{event.venue}</span>
+          </span>
+        )}
       </span>
       <span className="hm-card-body">
         <span className="hm-when">{layout === "list" ? event.timeLabel : event.whenLabel}</span>

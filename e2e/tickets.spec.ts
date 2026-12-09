@@ -84,8 +84,8 @@ test.describe("ticket screens", () => {
       for (const size of phones) {
         await page.setViewportSize(size);
         await page.goto("/tickets/example");
-        await expect(page.getByText("Example", { exact: true })).toBeVisible();
-        await expect(page.getByRole("heading", { name: "Example: Long Name Night" })).toBeVisible();
+        await expect(page.getByText("Example", { exact: true })).toHaveCount(0);
+        await expect(page.getByRole("heading", { name: "Long Name Night" })).toBeVisible();
         await expect(page.locator(".qr-plate svg").first()).toBeVisible();
         await expect(page.getByRole("button", { name: "A".repeat(60) })).toBeVisible();
         await expectPassFits(page, size.width, size.height);

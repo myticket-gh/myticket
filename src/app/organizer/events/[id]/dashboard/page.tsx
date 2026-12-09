@@ -18,7 +18,6 @@ export default async function EventDashboardPage({ params }: { params: Promise<{
     if ("error" in money && money.error) {
       return (
         <OrganiserChrome title={event.title} wide>
-          {event.isExample ? <p className="badge">Example</p> : null}
           <MoneyLoadError screen="event" />
           <p>
             <Link href={`/organizer/events/${event.id}`}>Back to manage event</Link>
@@ -36,7 +35,6 @@ export default async function EventDashboardPage({ params }: { params: Promise<{
 
   return (
     <OrganiserChrome title={event.title} wide>
-      {event.isExample ? <p className="badge">Example</p> : null}
       <p className="meta">
         {event.status} · {new Date(event.startsAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
       </p>

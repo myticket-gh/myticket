@@ -80,8 +80,11 @@ describe("theme contrast WCAG 2.2 AA", () => {
     const card = readFileSync(path.join(process.cwd(), "src/app/e/[slug]/opengraph-image.tsx"), "utf8");
     expect(card).toContain('const PAPER = "#F7F2EA"');
     expect(card).toContain('const INK = "#16120E"');
-    expect(card).toContain('const ON_GOLD = "#16120E"');
+    expect(card).toContain("background: PAPER");
+    expect(card).toContain("color: INK");
     expect(card).toContain('const EMBER_DEEP = "#B93A19"');
+    expect(card).toContain("background: EMBER_DEEP");
+    expect(card).not.toContain("EXAMPLE");
     expect(card).not.toMatch(/color:\s*"#(D9441E|F0643E|FF8A63)"/i);
   });
 });

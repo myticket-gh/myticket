@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { TicketPass } from "@/components/ticket/TicketPass";
 
 export const metadata: Metadata = {
-  title: "Example ticket",
+  title: "Ticket",
   robots: { index: false, follow: false },
 };
 

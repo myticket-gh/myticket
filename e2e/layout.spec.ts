@@ -71,7 +71,7 @@ test.describe("size matrix", () => {
       for (const size of [...phones, ...tablets]) {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto("/e/example-highlife");
-        await expect(page.getByRole("heading", { name: "Example: Highlife Night" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Highlife Night" })).toBeVisible();
         await expect(page.getByText(/Ghana time/)).toBeVisible();
         await expect(page.getByText(/GH¢\s*109\.64 all in/).first()).toBeVisible();
         await expect(page.getByRole("link", { name: "Get tickets on WhatsApp" })).toBeVisible();
@@ -182,7 +182,7 @@ test.describe("size matrix", () => {
         const column = await page.locator("main.screen").first().boundingBox();
         expect(buy && column && Math.abs(buy.width - (column.width - 32)) < 48, `${size.label} buy width`).toBeTruthy();
         await page.goto("/organizer/events/e-highlife");
-        await expect(page.getByRole("heading", { name: "Example: Highlife Night" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Highlife Night" })).toBeVisible();
         await expect(page.getByLabel("Use limit")).toBeVisible();
         await expect(page.getByLabel("Expires")).toBeVisible();
         await expect(page.getByRole("button", { name: "Buy 50 tickets" })).toBeVisible();

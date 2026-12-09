@@ -237,9 +237,9 @@ test.describe("homepage", () => {
     const hrefs = await page.locator(".hm-root a[href]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")));
     for (const href of hrefs) expect(href ?? "", href ?? "").toMatch(allowedHref);
     await page.goto("/e/example-highlife");
-    await expect(page.getByRole("heading", { name: "Example: Highlife Night" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Highlife Night" })).toBeVisible();
     await page.goto("/e/example-listening");
-    await expect(page.getByRole("heading", { name: "Example: Free Listening Session" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Free Listening Session" })).toBeVisible();
   });
 
   test("featured count clamps when a filter leaves one event", async ({ page, browserName }) => {

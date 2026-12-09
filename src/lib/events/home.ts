@@ -37,10 +37,17 @@ export type HomeFilters = {
   query: string;
 };
 
+type WeekdayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
 type Schedule =
   | { kind: "weekend"; day: "fri" | "sat" | "sun"; hour: number; minute: number }
   | { kind: "afterWeekend"; days: number; hour: number; minute: number }
-  | { kind: "offset"; days: number; hour: number; minute: number };
+  | { kind: "offset"; days: number; hour: number; minute: number }
+  | { kind: "weekdayAfterOffset"; days: number; weekday: WeekdayIndex; hour: number; minute: number }
+  | { kind: "annual"; month: number; day: number; hour: number; minute: number }
+  | { kind: "monthWeekday"; month: number; weekday: WeekdayIndex; nth: number; hour: number; minute: number }
+  | { kind: "nye" }
+  | { kind: "sundayNearestNewYear"; hour: number; minute: number };
 
 type Seed = {
   id: string;
@@ -129,7 +136,7 @@ const SEEDS: Seed[] = [
     posterWidth: 800,
     posterHeight: 800,
     featured: true,
-    schedule: { kind: "offset", days: 11, hour: 20, minute: 0 },
+    schedule: { kind: "annual", month: 12, day: 19, hour: 20, minute: 0 },
   },
   {
     id: "comedy",
@@ -157,7 +164,7 @@ const SEEDS: Seed[] = [
     posterWidth: 800,
     posterHeight: 800,
     featured: true,
-    schedule: { kind: "offset", days: 13, hour: 16, minute: 0 },
+    schedule: { kind: "weekdayAfterOffset", days: 13, weekday: 0, hour: 16, minute: 0 },
   },
   {
     id: "odonw",
@@ -175,7 +182,7 @@ const SEEDS: Seed[] = [
   },
   {
     id: "food",
-    title: "Accra Food & Wine Festival 2026 – Grand Tasting Weekend with Twelve Chefs and a Live Band",
+    title: "Accra Food & Wine Festival – Grand Tasting Weekend with Twelve Chefs and a Live Band",
     venue: "Accra International Conference Centre",
     city: "Accra",
     category: "food",
@@ -213,7 +220,7 @@ const SEEDS: Seed[] = [
     posterWidth: 800,
     posterHeight: 800,
     featured: false,
-    schedule: { kind: "weekend", day: "sat", hour: 9, minute: 0 },
+    schedule: { kind: "monthWeekday", month: 12, weekday: 6, nth: 2, hour: 9, minute: 0 },
   },
   {
     id: "brunch",
@@ -283,7 +290,7 @@ const SEEDS: Seed[] = [
     posterWidth: 800,
     posterHeight: 800,
     featured: false,
-    schedule: { kind: "afterWeekend", days: 3, hour: 19, minute: 0 },
+    schedule: { kind: "annual", month: 12, day: 20, hour: 19, minute: 0 },
   },
   {
     id: "nye",
@@ -297,7 +304,7 @@ const SEEDS: Seed[] = [
     posterWidth: 800,
     posterHeight: 800,
     featured: false,
-    schedule: { kind: "afterWeekend", days: 20, hour: 21, minute: 0 },
+    schedule: { kind: "nye" },
   },
   {
     id: "fashion",
@@ -321,7 +328,7 @@ const SEEDS: Seed[] = [
     category: "nightlife",
     pricePesewas: 120000,
     fromPrice: true,
-    poster: null,
+    poster: POSTER("p15"),
     posterWidth: 800,
     posterHeight: 800,
     featured: false,
@@ -335,11 +342,11 @@ const SEEDS: Seed[] = [
     category: "music",
     pricePesewas: 10000,
     fromPrice: true,
-    poster: null,
+    poster: POSTER("p19"),
     posterWidth: 800,
     posterHeight: 800,
     featured: false,
-    schedule: { kind: "afterWeekend", days: 22, hour: 16, minute: 0 },
+    schedule: { kind: "sundayNearestNewYear", hour: 16, minute: 0 },
   },
   {
     id: "photo-walk",
@@ -349,7 +356,7 @@ const SEEDS: Seed[] = [
     category: "art",
     pricePesewas: 3000,
     fromPrice: false,
-    poster: null,
+    poster: POSTER("p16"),
     posterWidth: 800,
     posterHeight: 800,
     featured: false,
@@ -363,9 +370,9 @@ const SEEDS: Seed[] = [
     category: "music",
     pricePesewas: HIGHLIFE_FROM,
     fromPrice: true,
-    poster: null,
+    poster: POSTER("p17"),
     posterWidth: 800,
-    posterHeight: 1000,
+    posterHeight: 800,
     featured: false,
     schedule: { kind: "offset", days: 30, hour: 19, minute: 0 },
     href: "/e/example-highlife",
@@ -378,9 +385,9 @@ const SEEDS: Seed[] = [
     category: "music",
     pricePesewas: 0,
     fromPrice: false,
-    poster: null,
+    poster: POSTER("p18"),
     posterWidth: 800,
-    posterHeight: 1000,
+    posterHeight: 800,
     featured: false,
     schedule: { kind: "offset", days: 45, hour: 16, minute: 0 },
     href: "/e/example-listening",
@@ -443,23 +450,73 @@ function friday(now: Date): { year: number; month: number; day: number } {
   return addDays(today.year, today.month, today.day, delta);
 }
 
+function firstFuture(now: Date, years: number[], build: (year: number) => Date): Date {
+  for (const year of years) {
+    const candidate = build(year);
+    if (candidate.getTime() > now.getTime()) return candidate;
+  }
+  throw new Error("No future date for this event");
+}
+
 function resolve(schedule: Schedule, now: Date): Date | null {
-  if (schedule.kind === "offset") {
-    const today = stampOf(now);
-    const day = addDays(today.year, today.month, today.day, schedule.days);
-    return at(day.year, day.month, day.day, schedule.hour, schedule.minute);
+  switch (schedule.kind) {
+    case "offset": {
+      const today = stampOf(now);
+      const day = addDays(today.year, today.month, today.day, schedule.days);
+      return at(day.year, day.month, day.day, schedule.hour, schedule.minute);
+    }
+    case "weekend": {
+      const start = friday(now);
+      const extra = schedule.day === "fri" ? 0 : schedule.day === "sat" ? 1 : schedule.day === "sun" ? 2 : unreachable(schedule.day);
+      const day = addDays(start.year, start.month, start.day, extra);
+      return at(day.year, day.month, day.day, schedule.hour, schedule.minute);
+    }
+    case "afterWeekend": {
+      const start = friday(now);
+      const sunday = addDays(start.year, start.month, start.day, 2 + schedule.days);
+      return at(sunday.year, sunday.month, sunday.day, schedule.hour, schedule.minute);
+    }
+    case "weekdayAfterOffset": {
+      const today = stampOf(now);
+      const offset = addDays(today.year, today.month, today.day, schedule.days);
+      const current = new Date(Date.UTC(offset.year, offset.month - 1, offset.day)).getUTCDay();
+      const extra = (schedule.weekday - current + 7) % 7;
+      const day = addDays(offset.year, offset.month, offset.day, extra);
+      const candidate = at(day.year, day.month, day.day, schedule.hour, schedule.minute);
+      if (candidate.getTime() > now.getTime()) return candidate;
+      const next = addDays(day.year, day.month, day.day, 7);
+      return at(next.year, next.month, next.day, schedule.hour, schedule.minute);
+    }
+    case "annual": {
+      const today = stampOf(now);
+      return firstFuture(now, [today.year, today.year + 1], (year) => at(year, schedule.month, schedule.day, schedule.hour, schedule.minute));
+    }
+    case "monthWeekday": {
+      const today = stampOf(now);
+      return firstFuture(now, [today.year, today.year + 1], (year) => {
+        const first = new Date(Date.UTC(year, schedule.month - 1, 1)).getUTCDay();
+        const shift = (schedule.weekday - first + 7) % 7;
+        const day = 1 + shift + (schedule.nth - 1) * 7;
+        return at(year, schedule.month, day, schedule.hour, schedule.minute);
+      });
+    }
+    case "nye": {
+      const today = stampOf(now);
+      return firstFuture(now, [today.year, today.year + 1], (year) => at(year, 12, 31, 21, 0));
+    }
+    case "sundayNearestNewYear": {
+      const today = stampOf(now);
+      return firstFuture(now, [today.year, today.year + 1, today.year + 2], (year) => {
+        const jan1Weekday = new Date(Date.UTC(year, 0, 1)).getUTCDay();
+        const forward = (7 - jan1Weekday) % 7;
+        const delta = forward === 0 ? 0 : forward < jan1Weekday ? forward : -jan1Weekday;
+        const day = addDays(year, 1, 1, delta);
+        return at(day.year, day.month, day.day, schedule.hour, schedule.minute);
+      });
+    }
+    default:
+      return unreachable(schedule);
   }
-  const start = friday(now);
-  if (schedule.kind === "weekend") {
-    const extra = schedule.day === "fri" ? 0 : schedule.day === "sat" ? 1 : schedule.day === "sun" ? 2 : unreachable(schedule.day);
-    const day = addDays(start.year, start.month, start.day, extra);
-    return at(day.year, day.month, day.day, schedule.hour, schedule.minute);
-  }
-  if (schedule.kind === "afterWeekend") {
-    const sunday = addDays(start.year, start.month, start.day, 2 + schedule.days);
-    return at(sunday.year, sunday.month, sunday.day, schedule.hour, schedule.minute);
-  }
-  return unreachable(schedule);
 }
 
 function unreachable(value: never): never {

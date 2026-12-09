@@ -69,7 +69,7 @@ function mapRemote(data: RemoteEvent): PublicEvent | null {
     startsAt: data.starts_at ?? "",
     endsAt: data.ends_at ?? "",
     hostName: data.host_name ?? "",
-    posterUrl: data.poster_url || "/posters/example-poster.svg",
+    posterUrl: data.poster_url || "/home/posters/p18.jpg",
     isExample: Boolean(data.is_example),
     status,
     privateLocked: false,

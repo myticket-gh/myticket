@@ -1,8 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Example poster">
-  <rect width="800" height="1000" fill="#F7F2EA"/>
-  <rect x="72" y="72" width="160" height="18" fill="#B93A19"/>
-  <text x="72" y="220" fill="#16120E" font-family="Georgia, serif" font-size="84" font-weight="700">Example</text>
-  <text x="72" y="320" fill="#3d352d" font-family="Georgia, serif" font-size="36">Sample event poster</text>
-  <rect x="72" y="860" width="180" height="48" rx="24" fill="#F0B323"/>
-  <text x="100" y="892" fill="#16120E" font-family="Georgia, serif" font-size="22" font-weight="700">EXAMPLE</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Event poster">
+  <rect width="800" height="1000" fill="#3C1464"/>
+  <ellipse cx="620" cy="760" rx="210" ry="210" fill="#E7B23C"/>
+  <text x="72" y="280" fill="#FFF4E0" font-family="Georgia, serif" font-size="84" font-weight="700">Highlife</text>
+  <text x="72" y="380" fill="#FFF4E0" font-family="Georgia, serif" font-size="84" font-weight="700">Night</text>
 </svg>

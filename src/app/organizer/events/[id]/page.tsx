@@ -38,7 +38,6 @@ export default async function EventEditor({
 
   return (
     <OrganiserChrome title={event.title} notice={notice} wide>
-      {event.isExample ? <p className="badge">Example</p> : null}
       <p>
         {event.status} · {event.visibility}
       </p>
@@ -108,7 +107,7 @@ export default async function EventEditor({
           Poster
           <input name="poster" type="file" accept="image/jpeg,image/png,image/webp" />
         </label>
-        <p className="meta">The file is checked, then discarded. Storage is not configured, so the example poster is used.</p>
+        <p className="meta">The file is checked, then discarded. Storage is not configured, so a stand-in poster is used.</p>
         <button className="btn btn-quiet" type="submit">
           Upload poster
         </button>

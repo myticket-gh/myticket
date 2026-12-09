@@ -13,8 +13,6 @@ export const contentType = "image/png";
  */
 const PAPER = "#F7F2EA";
 const INK = "#16120E";
-const GOLD = "#F0B323";
-const ON_GOLD = "#16120E";
 const EMBER_DEEP = "#B93A19";
 
 export default async function ShareCard({ params }: { params: Promise<{ slug: string }> }) {
@@ -22,7 +20,6 @@ export default async function ShareCard({ params }: { params: Promise<{ slug: st
   const event = await loadPublicEvent(slug);
   const title = !event || event.privateLocked ? "My Ticket" : event.title;
   const venue = event && !event.privateLocked ? event.venue : "";
-  const example = Boolean(event?.isExample);
 
   return new ImageResponse(
     (
@@ -40,11 +37,6 @@ export default async function ShareCard({ params }: { params: Promise<{ slug: st
       >
         <div style={{ display: "flex", justifyContent: "space-between" }}>
           <div style={{ fontSize: 28, letterSpacing: 2 }}>MY TICKET</div>
-          {example ? (
-            <div style={{ display: "flex", background: GOLD, color: ON_GOLD, fontSize: 24, padding: "8px 16px" }}>
-              EXAMPLE
-            </div>
-          ) : null}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ width: 160, height: 14, background: EMBER_DEEP }} />

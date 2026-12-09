@@ -35,7 +35,7 @@ const { getUser, snapshot, attention, balance } = vi.hoisted(() => ({
       refunds: [
         {
           refund_id: "12121212-1212-1212-1212-121212121212",
-          event_title: "Example Night",
+          event_title: "Night",
           buyer_name: "Ama Mensah",
           amount_pesewas: 10_000,
           link: "none",
@@ -173,7 +173,7 @@ describe("015b admin payouts", () => {
     const html = await renderPayouts();
     const visible = visibleMarkup(html);
     expect(html).toContain("Send details link");
-    expect(html).toContain("Example Night");
+    expect(html).toContain("Night");
     expect(html).toContain("Ama Mensah");
     expect(html).toContain("•••4567");
     expect(html).toContain("MTN");

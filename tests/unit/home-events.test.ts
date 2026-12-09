@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { EventCard } from "@/components/home/EventCard";
+import { memoryStore } from "@/lib/checkout/memory";
 import { HomeScreen } from "@/components/home/HomeScreen";
 import {
   buildHome,
@@ -32,7 +33,7 @@ function filters(partial: Partial<HomeFilters> = {}): HomeFilters {
 function event(partial: Partial<HomeEvent> & Pick<HomeEvent, "id" | "startsAt">): HomeEvent {
   return {
     title: partial.title ?? "Sample",
-    venue: partial.venue ?? "Example Hall",
+    venue: partial.venue ?? "Hall",
     city: partial.city ?? "Accra",
     category: partial.category ?? "music",
     pricePesewas: partial.pricePesewas ?? 25000,
@@ -147,6 +148,16 @@ describe("home groups and filters", () => {
     const listening = events.find((item) => item.href === "/e/example-listening");
     expect(highlife?.title).toBe("Highlife Night");
     expect(listening?.title).toBe("Free Listening Session");
+    const live = loadExampleEvents(new Date());
+    for (const slug of ["example-highlife", "example-listening"] as const) {
+      const page = memoryStore().getEvent(slug);
+      const card = live.find((item) => item.href === `/e/${slug}`);
+      expect(page?.title).toBe(card?.title);
+      expect(page?.venue).toBe(card?.venue);
+      expect(page?.startsAt).toBe(card?.startsAt);
+      const shown = `${page?.title} ${page?.venue} ${page?.hostName} ${page?.posterUrl}`;
+      expect(shown.toLowerCase()).not.toContain("example");
+    }
     for (const item of events) {
       expect(`${item.title} ${item.venue}`.toLowerCase()).not.toContain("example");
     }
@@ -269,16 +280,70 @@ function spanText(html: string, className: string): string {
     .replaceAll("&quot;", '"');
 }
 
+const DATE_RULE_DAYS = [
+  ["9 Dec", "2026-12-09T12:00:00.000Z"],
+  ["28 Dec", "2026-12-28T12:00:00.000Z"],
+  ["2 Jan", "2027-01-02T11:00:00.000Z"],
+  ["15 Jun", "2026-06-15T12:00:00.000Z"],
+] as const;
+
+function upcomingNewYearSunday(now: Date): string {
+  const today = accraCalendar(now.toISOString());
+  for (const year of [today.year, today.year + 1, today.year + 2]) {
+    const jan1 = new Date(Date.UTC(year, 0, 1));
+    const jan1Weekday = jan1.getUTCDay();
+    const forward = (7 - jan1Weekday) % 7;
+    const back = jan1Weekday;
+    const delta = forward === 0 ? 0 : forward < back ? forward : -back;
+    const sunday = new Date(Date.UTC(year, 0, 1 + delta));
+    const atFour = new Date(Date.UTC(sunday.getUTCFullYear(), sunday.getUTCMonth(), sunday.getUTCDate(), 16, 0, 0));
+    if (atFour.getTime() > now.getTime()) return atFour.toISOString().slice(0, 10);
+  }
+  throw new Error("no New Year Sunday");
+}
+
+describe("event dates stay believable", () => {
+  for (const [label, iso] of DATE_RULE_DAYS) {
+    it(`keeps the weekday, the season, and the future on ${label}`, () => {
+      const now = new Date(iso);
+      const home = buildHome(now);
+      expect(home.featured.length).toBeGreaterThan(0);
+      expect(home.weekend.length).toBeGreaterThan(0);
+      expect(home.comingUp.length).toBeGreaterThan(0);
+
+      for (const item of home.events) {
+        const when = accraCalendar(item.startsAt);
+        expect(new Date(item.startsAt).getTime(), item.id).toBeGreaterThan(now.getTime());
+        const title = item.title.toLowerCase();
+        if (/\bsundays?\b/.test(title)) expect(when.weekday, item.id).toBe(0);
+        if (title.includes("new year’s eve")) {
+          expect(when.month, item.id).toBe(12);
+          expect(when.day, item.id).toBe(31);
+          expect(item.timeLabel).toBe("9:00 PM");
+        }
+        if (/\b(december|christmas|carols|detty)\b/.test(title)) expect(when.month, item.id).toBe(12);
+      }
+
+      const live = home.events.find((item) => item.id === "highlife-sundays");
+      expect(live).toBeTruthy();
+      const daysOut = (new Date(live?.startsAt ?? 0).getTime() - now.getTime()) / 86_400_000;
+      expect(daysOut).toBeGreaterThanOrEqual(13);
+      expect(daysOut).toBeLessThan(20);
+
+      const special = home.events.find((item) => item.id === "highlife-new-year");
+      expect(special?.dayKey).toBe(upcomingNewYearSunday(now));
+    });
+  }
+});
+
 describe("poster dates match the cards", () => {
   it("uses the same day, weekday, and venue on every poster and card", () => {
     const home = buildHome(WEDNESDAY);
     const weekendIds = new Set(home.weekend.map((item) => item.id));
     const comingIds = new Set(home.comingUp.flatMap((group) => group.events.map((item) => item.id)));
-    const posters = home.events.map((item) => item.poster).filter((poster): poster is string => poster !== null);
+    const posters = home.events.map((item) => item.poster);
+    expect(posters.every((poster) => poster?.match(/^\/home\/posters\/p\d\d\.jpg$/))).toBe(true);
     expect(new Set(posters).size).toBe(posters.length);
-    for (const id of ["laboma", "highlife-new-year", "photo-walk", "example-highlife", "example-listening"]) {
-      expect(home.events.find((item) => item.id === id)?.poster).toBeNull();
-    }
 
     const today = accraCalendar(WEDNESDAY.toISOString());
     const daysUntilFriday = today.weekday === 5 ? 0 : today.weekday === 6 ? -1 : today.weekday === 0 ? -2 : 5 - today.weekday;
@@ -310,8 +375,13 @@ describe("poster dates match the cards", () => {
 
       const layout = item.featured ? "featured" : weekendIds.has(item.id) ? "grid" : "list";
       const html = renderToStaticMarkup(createElement(EventCard, { event: item, layout }));
-      expect(spanText(html, "hm-poster-date")).toBe(item.dayLabel);
-      expect(spanText(html, "hm-poster-venue")).toBe(item.venue);
+      if (layout === "list") {
+        expect(html).not.toContain("hm-poster-date");
+        expect(html).not.toContain("hm-poster-line");
+      } else {
+        expect(spanText(html, "hm-poster-date")).toBe(item.dayLabel);
+        expect(spanText(html, "hm-poster-venue")).toBe(item.venue);
+      }
       expect(spanText(html, "hm-title")).toBe(item.title);
       expect(spanText(html, "hm-where")).toBe(item.venue);
       expect(spanText(html, "hm-price")).toBe(item.priceLabel);

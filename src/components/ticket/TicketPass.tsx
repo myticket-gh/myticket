@@ -147,7 +147,6 @@ export function TicketPass({
           <PassScreen
             heading={heading}
             title={pass.title}
-            example={example}
             tickets={pass.tickets}
             selected={selected}
             onSelect={setSelected}
@@ -189,8 +188,8 @@ async function examplePass(): Promise<PassPayload> {
   return {
     serverNow: Date.now(),
     reference: "example",
-    title: "Example: Long Name Night",
-    venue: "Example Yard, Accra",
+    title: "Long Name Night",
+    venue: "Yard, Accra",
     startsAt: null,
     endsAt: null,
     fixedQr: false,
