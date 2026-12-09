@@ -7,6 +7,7 @@ on:
       - spec/master-spec
       - build/**
       - cursor/**
+      - hotfix/**
 
 jobs:
   secrets-scan:

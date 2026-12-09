@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 
-import { loadPublicEvent } from "@/lib/events/load";
+import { isPublicEventUnavailable, loadPublicEvent } from "@/lib/events/load";
+import type { PublicEvent } from "@/lib/events/types";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -17,7 +18,12 @@ const EMBER_DEEP = "#B93A19";
 
 export default async function ShareCard({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const event = await loadPublicEvent(slug, "");
+  let event: PublicEvent | null = null;
+  try {
+    event = await loadPublicEvent(slug, "");
+  } catch (error) {
+    if (!isPublicEventUnavailable(error)) throw error;
+  }
   const title = !event || event.privateLocked ? "My Ticket" : event.title;
   const venue = event && !event.privateLocked ? event.venue : "";
 
