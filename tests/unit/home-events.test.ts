@@ -6,6 +6,7 @@ import { EventCard } from "@/components/home/EventCard";
 import { HomeScreen } from "@/components/home/HomeScreen";
 import {
   buildHome,
+  clampFeaturedIndex,
   eventCountLabel,
   eventMatches,
   loadExampleEvents,
@@ -135,7 +136,36 @@ describe("home groups and filters", () => {
       }),
     );
     expect(html).toContain("Show Accra events");
-    expect(html).toContain("No example events in Kumasi");
+    expect(html).toContain("No events in Kumasi");
+    expect(html).not.toContain("No example events");
+  });
+
+  it("does not put Example in a homepage title or venue", () => {
+    const events = loadExampleEvents(WEDNESDAY);
+    const highlife = events.find((item) => item.href === "/e/example-highlife");
+    const listening = events.find((item) => item.href === "/e/example-listening");
+    expect(highlife?.title).toBe("Highlife Night");
+    expect(listening?.title).toBe("Free Listening Session");
+    for (const item of events) {
+      expect(`${item.title} ${item.venue}`.toLowerCase()).not.toContain("example");
+    }
+    const html = renderToStaticMarkup(createElement(HomeScreen, { home: buildHome(WEDNESDAY), signedIn: false }));
+    const visible = html.replace(/<[^>]+>/g, " ");
+    expect(visible.toLowerCase()).not.toContain("example");
+    for (const label of html.match(/aria-label="([^"]*)"/g) ?? []) {
+      expect(label.toLowerCase()).not.toContain("example");
+    }
+    for (const alt of html.match(/alt="([^"]*)"/g) ?? []) {
+      expect(alt.toLowerCase()).not.toContain("example");
+    }
+  });
+
+  it("clamps the featured index when the list shrinks", () => {
+    expect(clampFeaturedIndex(2, 1)).toBe(0);
+    expect(clampFeaturedIndex(2, 3)).toBe(2);
+    expect(clampFeaturedIndex(0, 3)).toBe(0);
+    expect(clampFeaturedIndex(5, 2)).toBe(1);
+    expect(clampFeaturedIndex(-1, 3)).toBe(0);
   });
 });
 

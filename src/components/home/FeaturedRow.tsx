@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
-import type { HomeEvent } from "@/lib/events/home";
+import { clampFeaturedIndex, type HomeEvent } from "@/lib/events/home";
 
 import { EventCard } from "./EventCard";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
@@ -10,6 +10,14 @@ import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 export function FeaturedRow({ events }: { events: HomeEvent[] }) {
   const track = useRef<HTMLUListElement>(null);
   const [index, setIndex] = useState(0);
+  const shown = clampFeaturedIndex(index, events.length);
+  if (shown !== index) setIndex(shown);
+  useLayoutEffect(() => {
+    const node = track.current;
+    if (!node) return;
+    const maxScroll = Math.max(0, node.scrollWidth - node.clientWidth);
+    if (node.scrollLeft > maxScroll) node.scrollLeft = maxScroll;
+  }, [events.length]);
   if (events.length === 0) return null;
 
   function stepSize(): number {
@@ -50,10 +58,10 @@ export function FeaturedRow({ events }: { events: HomeEvent[] }) {
       </ul>
       <div className="hm-f-controls">
         <span className="hm-f-count" aria-live="polite">
-          {index + 1} of {events.length}
+          {shown + 1} of {events.length}
         </span>
         <div>
-          <button type="button" className="hm-icon-btn" aria-label="Previous featured event" onClick={() => move(-1)} disabled={index === 0}>
+          <button type="button" className="hm-icon-btn" aria-label="Previous featured event" onClick={() => move(-1)} disabled={shown === 0}>
             <ChevronLeftIcon />
           </button>
           <button
@@ -61,7 +69,7 @@ export function FeaturedRow({ events }: { events: HomeEvent[] }) {
             className="hm-icon-btn"
             aria-label="Next featured event"
             onClick={() => move(1)}
-            disabled={index >= events.length - 1}
+            disabled={shown >= events.length - 1}
           >
             <ChevronRightIcon />
           </button>

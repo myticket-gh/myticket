@@ -130,7 +130,7 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
             </ul>
           ) : (
             <div className="hm-empty">
-              <p>{nothingListed && !filtered ? `No example events in ${city}.` : "Nothing this weekend."}</p>
+              <p>{nothingListed && !filtered ? `No events in ${city}.` : "Nothing this weekend."}</p>
               {nothingListed && city !== "Accra" ? (
                 <button type="button" className="hm-btn" onClick={() => chooseCity("Accra")}>
                   Show Accra events

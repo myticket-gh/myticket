@@ -357,8 +357,8 @@ const SEEDS: Seed[] = [
   },
   {
     id: "example-highlife",
-    title: "Example: Highlife Night",
-    venue: "Example Pavilion, Accra",
+    title: "Highlife Night",
+    venue: "Pavilion, Accra",
     city: "Accra",
     category: "music",
     pricePesewas: HIGHLIFE_FROM,
@@ -372,8 +372,8 @@ const SEEDS: Seed[] = [
   },
   {
     id: "example-listening",
-    title: "Example: Free Listening Session",
-    venue: "Example Yard, Accra",
+    title: "Free Listening Session",
+    venue: "Yard, Accra",
     city: "Accra",
     category: "music",
     pricePesewas: 0,
@@ -642,6 +642,14 @@ export function eventMatches(event: HomeEvent, filters: HomeFilters, now: Date):
   if (filters.price !== "any" && priceBand(event.pricePesewas) !== filters.price) return false;
   if (!matchesWhen(event, filters.when, now)) return false;
   return matchesQuery(event, filters.query);
+}
+
+/** Keeps a featured-row index inside the list after the list shrinks. */
+export function clampFeaturedIndex(index: number, length: number): number {
+  if (!Number.isFinite(index) || !Number.isFinite(length) || length <= 1) return 0;
+  const whole = Math.trunc(index);
+  if (whole <= 0) return 0;
+  return Math.min(whole, length - 1);
 }
 
 export function listCount(weekend: HomeEvent[], comingUp: DayGroup[]): number {

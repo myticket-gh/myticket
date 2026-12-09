@@ -34,6 +34,22 @@ const desktops: Size[] = [
 const allowedHref =
   /^(?:\/|\/organizer|\/auth\/sign-in|\/find|\/e\/example-highlife|\/e\/example-listening|#sell|#events|#weekend)$/;
 
+function channel(value: number): number {
+  const unit = value / 255;
+  return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+}
+
+function contrast(foreground: string, background: string): number {
+  const read = (color: string) => {
+    const parts = color.match(/[\d.]+/g)?.slice(0, 3).map(Number) ?? [];
+    if (parts.length < 3) return 0;
+    return 0.2126 * channel(parts[0] ?? 0) + 0.7152 * channel(parts[1] ?? 0) + 0.0722 * channel(parts[2] ?? 0);
+  };
+  const lighter = Math.max(read(foreground), read(background));
+  const darker = Math.min(read(foreground), read(background));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 async function rememberConsent(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem("myticket_consent", "declined");
@@ -206,12 +222,65 @@ test.describe("homepage", () => {
     await expect(page.locator(".hm-example-badge")).toHaveCount(0);
     await expect(page.getByText("Example", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Example events", { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Show more" }).click();
+    await expect(page.getByText("Highlife Night", { exact: true })).toBeVisible();
+    await expect(page.getByText("Free Listening Session", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Example:/)).toHaveCount(0);
+    const announced = await page.locator(".hm-root").evaluate((root) => {
+      const bits = [root instanceof HTMLElement ? root.innerText : ""];
+      for (const node of root.querySelectorAll("[aria-label], img")) {
+        bits.push(node.getAttribute("aria-label") ?? "", node.getAttribute("alt") ?? "");
+      }
+      return bits.join("\n").toLowerCase();
+    });
+    expect(announced).not.toContain("example");
     const hrefs = await page.locator(".hm-root a[href]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")));
     for (const href of hrefs) expect(href ?? "", href ?? "").toMatch(allowedHref);
     await page.goto("/e/example-highlife");
     await expect(page.getByRole("heading", { name: "Example: Highlife Night" })).toBeVisible();
     await page.goto("/e/example-listening");
     await expect(page.getByRole("heading", { name: "Example: Free Listening Session" })).toBeVisible();
+  });
+
+  test("featured count clamps when a filter leaves one event", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "the count is on screen below 960px");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const next = page.getByRole("button", { name: "Next featured event" });
+    await next.click();
+    await next.click();
+    await expect(page.locator(".hm-f-count")).toHaveText("3 of 3");
+    await page.getByRole("button", { name: "Filters" }).click();
+    await page.getByRole("dialog", { name: "Filters" }).getByRole("radio", { name: "Music" }).check();
+    await expect(page.locator(".hm-f-count")).toHaveText("1 of 1");
+  });
+
+  test("filter choice shows a focus ring on the pill", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "focus ring is measured in Chromium");
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("/");
+      await page.getByRole("button", { name: "Filters" }).click();
+      const dialog = page.getByRole("dialog", { name: "Filters" });
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      const ring = await page.evaluate(() => {
+        const active = document.activeElement;
+        const label = active instanceof HTMLElement ? active.closest(".hm-choice") : null;
+        if (!(label instanceof HTMLElement)) return null;
+        const style = getComputedStyle(label);
+        const sheet = label.closest(".hm-sheet");
+        const behind = sheet instanceof HTMLElement ? getComputedStyle(sheet).backgroundColor : "";
+        return { width: style.outlineWidth, style: style.outlineStyle, color: style.outlineColor, behind };
+      });
+      expect(ring, scheme).not.toBeNull();
+      expect(Number.parseFloat(ring?.width ?? "0"), scheme).toBeGreaterThanOrEqual(2);
+      expect(ring?.style, scheme).toBe("solid");
+      expect(contrast(ring?.color ?? "", ring?.behind ?? ""), scheme).toBeGreaterThanOrEqual(3);
+      await page.keyboard.press("Escape");
+    }
   });
 
   test("desktop filter popover returns focus", async ({ page, browserName }) => {

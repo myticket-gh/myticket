@@ -423,7 +423,7 @@ body:has(.hm-root) {
 }
 
 .hm-lede {
-  font-size: clamp(14px, 4.4cqw, 22px);
+  font-size: clamp(16px, 4.4cqw, 22px);
   font-weight: 400;
   max-width: 34ch;
   color: #1f1f1f;
@@ -643,6 +643,15 @@ body:has(.hm-root) {
   opacity: 0;
   width: 1px;
   height: 1px;
+}
+
+.hm-choice:has(input:focus-visible) {
+  outline: 3px solid var(--hm-focus);
+  outline-offset: 2px;
+}
+
+.hm-choice input:focus-visible {
+  outline: none;
 }
 
 .hm-choice { position: relative; }
