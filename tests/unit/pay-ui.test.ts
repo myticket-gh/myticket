@@ -9,6 +9,7 @@ import {
   promptPhase,
   promptRemaining,
   statusPollRuns,
+  orderTotalPesewas,
 } from "@/lib/checkout/pay-ui";
 
 describe("payment countdown", () => {
@@ -51,6 +52,17 @@ describe("payment countdown", () => {
     expect(statusPollRuns({ ...live, waiting: false })).toBe(false);
     expect(statusPollRuns({ ...live, localStub: true })).toBe(false);
   });
+
+  it("reads the order total from camelCase or snake_case", () => {
+    expect(orderTotalPesewas({ buyerTotalPesewas: 10964 })).toBe(10964);
+    expect(orderTotalPesewas({ buyer_total_pesewas: 5558 })).toBe(5558);
+    expect(orderTotalPesewas({ buyerTotalPesewas: 0 })).toBe(0);
+    expect(orderTotalPesewas({ quote: { buyer_total_pesewas: 5558 } })).toBe(5558);
+    expect(orderTotalPesewas({ buyerTotalPesewas: 10964, buyer_total_pesewas: 5558 })).toBe(10964);
+    expect(orderTotalPesewas({ buyerTotalPesewas: "5558" })).toBeNull();
+    expect(orderTotalPesewas(null)).toBeNull();
+    expect(orderTotalPesewas({})).toBeNull();
+  });
 });
 
 describe("buyer copy", () => {
@@ -63,7 +75,9 @@ describe("buyer copy", () => {
     }
     expect(checkoutMessage("not_active")).toBe("This code isn't working right now.");
     expect(extendMessage("not_active")).toBe("Your tickets are no longer held.");
-    expect(checkoutMessage("use_free_claim")).toMatch(/can't be finished yet/);
+    expect(checkoutMessage("use_free_claim")).toBe(
+      "This code covers the full price, so there's nothing to pay here. Start again without the code to pay for a ticket.",
+    );
     expect(checkoutMessage("organizer_debt")).toBe("Tickets aren't on sale right now.");
     expect(checkoutMessage("sales_held")).toBe(
       "New tickets aren't on sale for this event right now. A ticket you already have is still valid.",

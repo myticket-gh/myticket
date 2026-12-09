@@ -283,27 +283,76 @@ test.describe("checkout payment", () => {
     }).toBe(true);
   });
 
-  test("a full-price coupon can be removed", async ({ page }) => {
+  test("a full-price code asks the buyer to start again", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    let payCalls = 0;
+    await page.route("**/api/checkout/pay", async (route) => {
+      payCalls += 1;
+      await route.fulfill({ json: { ok: false, error: "use_free_claim" } });
+    });
     await page.route("**/api/checkout/coupon", async (route) => {
-      await route.fulfill({ json: { ok: true, code: "FREE", buyerTotalPesewas: 0 } });
+      await route.fulfill({ json: { ok: true, code: "FREE100", buyerTotalPesewas: 0 } });
     });
     await reachPay(page);
-    const payLabel = await page.getByRole("button", { name: /^Pay / }).innerText();
+    const before = await page.evaluate(() => {
+      const key = Object.keys(sessionStorage).find((item) => item.startsWith("myticket-key:"));
+      return key ? sessionStorage.getItem(key) : null;
+    });
     await page.getByRole("button", { name: "Have a coupon?" }).click();
-    await page.getByLabel("Coupon code").fill("FREE");
+    await page.getByLabel("Coupon code").fill("FREE100");
     await page.getByRole("button", { name: "Apply coupon" }).click();
-    await expect(page.getByText("free tickets from a code can't be finished yet")).toBeVisible();
-    const remove = page.getByRole("button", { name: "Remove code" });
-    await expect(remove).toBeVisible();
-    await expect(remove).toHaveClass(/sc-btn-quiet/);
-    const height = await remove.evaluate((node) => node.getBoundingClientRect().height);
-    expect(height).toBeGreaterThanOrEqual(44);
+    const status = page.getByRole("status").filter({ hasText: "nothing to pay here" });
+    await expect(status).toHaveText(
+      "This code covers the full price, so there's nothing to pay here. Start again without the code to pay for a ticket.",
+    );
+    const again = page.getByRole("button", { name: "Start again" });
+    await expect(again).toHaveAttribute("type", "button");
+    await expect(again).toHaveClass(/sc-btn-quiet/);
+    expect(await again.evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     await expect(page.getByRole("button", { name: /^Pay / })).toHaveCount(0);
-    await remove.click();
-    await expect(page.getByRole("button", { name: payLabel })).toBeVisible();
-    await expect(page.locator(".sc-pay-lines").getByText("Tickets", { exact: true })).toBeVisible();
-    await expect(page.getByText("Total after code")).toHaveCount(0);
+    expect(payCalls).toBe(0);
+    await again.click();
+    await expect(status).toHaveCount(0);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("button", { name: /^Pay / })).toBeVisible();
+    const after = await page.evaluate(() => {
+      const key = Object.keys(sessionStorage).find((item) => item.startsWith("myticket-key:"));
+      return key ? sessionStorage.getItem(key) : null;
+    });
+    expect(after).toBeTruthy();
+    expect(after).not.toBe(before);
+    expect(payCalls).toBe(0);
+  });
+
+  test("a partial code shows the total the server will charge", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const charged = 5558;
+    let received: number | null = null;
+    await page.route("**/api/checkout/coupon", async (route) => {
+      await route.fulfill({ json: { ok: true, code: "HALF50", buyer_total_pesewas: charged } });
+    });
+    await page.route("**/api/checkout/pay", async (route) => {
+      const body = route.request().postDataJSON() as { amountPesewas?: number; buyerTotalPesewas?: number };
+      received = body.amountPesewas ?? body.buyerTotalPesewas ?? charged;
+      await route.fulfill({
+        json: { ok: true, replay: false, reference: "half-ref", amountPesewas: received, mode: "paystack" },
+      });
+    });
+    await page.route("**/api/checkout/status**", async (route) => {
+      await route.fulfill({ json: { paymentStatus: "pending", orderStatus: "pending_payment" } });
+    });
+    await reachPay(page);
+    await page.getByRole("button", { name: "Have a coupon?" }).click();
+    await page.getByLabel("Coupon code").fill("HALF50");
+    await page.getByRole("button", { name: "Apply coupon" }).click();
+    const pay = page.getByRole("button", { name: /^Pay / });
+    await expect(pay).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove code" })).toHaveCount(0);
+    await fillBuyer(page);
+    const label = (await pay.innerText()).replace(/\u00a0/g, " ");
+    await pay.click();
+    await expect.poll(() => received).toBe(charged);
+    expect(label).toBe(`Pay GH¢ ${(charged / 100).toFixed(2)}`);
   });
 
   test("Pay stays inside the panel on a short desktop window", async ({ page }) => {

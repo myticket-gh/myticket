@@ -153,6 +153,25 @@ function quoteNumber(quote: QuoteLike, camel: keyof QuoteLike, snake: keyof Quot
   return typeof value === "number" ? value : null;
 }
 
+type TotalSource = {
+  buyerTotalPesewas?: unknown;
+  buyer_total_pesewas?: unknown;
+  quote?: TotalSource | null;
+};
+
+function finitePesewas(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/** Order total from a server payload. CamelCase and snake_case are the same field. */
+export function orderTotalPesewas(source: TotalSource | null | undefined): number | null {
+  if (!source) return null;
+  const own = finitePesewas(source.buyerTotalPesewas) ?? finitePesewas(source.buyer_total_pesewas);
+  if (own != null) return own;
+  if (source.quote && source.quote !== source) return orderTotalPesewas(source.quote);
+  return null;
+}
+
 /** Line items from a hold quote. A coupon hides these until a fresh quote exists. */
 export function priceLines(quote: QuoteLike | undefined, couponApplied: boolean): PriceLine[] | null {
   if (couponApplied || !quote) return null;

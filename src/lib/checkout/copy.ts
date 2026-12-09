@@ -26,7 +26,7 @@ export const CHECKOUT_COPY: Record<string, string> = {
   not_active: "This code isn't working right now.",
   bad_channel: "Choose Mobile Money or card.",
   use_free_claim:
-    "Your code covers the full price, but free tickets from a code can't be finished yet. Remove the code to pay, or come back later.",
+    "This code covers the full price, so there's nothing to pay here. Start again without the code to pay for a ticket.",
   rate_limit: "Too many attempts. Wait a few minutes and try again.",
 };
 
@@ -54,7 +54,6 @@ export const PAY_COPY = {
   backToEvent: "Back to event",
   couponAsk: "Have a coupon?",
   couponApply: "Apply coupon",
-  removeCode: "Remove code",
   couponLabel: "Coupon code",
   totalAfterCode: "Total after code",
   cardHelp: "You'll finish on Paystack's secure page",

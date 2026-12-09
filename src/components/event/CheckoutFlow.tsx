@@ -15,6 +15,7 @@ import {
   classifyPayProblem,
   livePayScreen,
   paystackCheckoutUrl,
+  orderTotalPesewas,
   priceLines,
   promptAnnouncement,
   promptRemaining,
@@ -214,7 +215,7 @@ export function CheckoutFlow({
       tierId: tier.id,
       tierName: tier.name,
       quantity: nextQty,
-      buyerTotalPesewas: body.buyerTotalPesewas ?? 0,
+      buyerTotalPesewas: orderTotalPesewas(body) ?? 0,
       quote: body.quote,
     };
     writeHold(event.slug, next);
@@ -232,7 +233,14 @@ export function CheckoutFlow({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ orderId: hold.orderId, code: coupon }),
       });
-      const body = (await response.json()) as { ok?: boolean; error?: string; code?: string; buyerTotalPesewas?: number };
+      const body = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+        code?: string;
+        buyerTotalPesewas?: number;
+        buyer_total_pesewas?: number;
+        quote?: { buyerTotalPesewas?: number; buyer_total_pesewas?: number } | null;
+      };
       setBusy(false);
       if (response.status === 429 || response.status === 503) {
         setProblem(classifyPayProblem({ status: response.status, error: body.error }));
@@ -242,9 +250,10 @@ export function CheckoutFlow({
         setCouponError(checkoutMessage(body.error));
         return;
       }
+      const total = orderTotalPesewas(body);
       const next = {
         ...hold,
-        buyerTotalPesewas: body.buyerTotalPesewas ?? hold.buyerTotalPesewas,
+        buyerTotalPesewas: total ?? hold.buyerTotalPesewas,
         couponCode: body.code || coupon.trim(),
       };
       setHold(next);
@@ -253,21 +262,6 @@ export function CheckoutFlow({
       setBusy(false);
       setProblem(classifyPayProblem({ status: 0 }));
     }
-  }
-
-  function removeCoupon() {
-    if (!hold) return;
-    const quoted = hold.quote?.buyerTotalPesewas;
-    const next: Hold = {
-      ...hold,
-      buyerTotalPesewas: typeof quoted === "number" ? quoted : hold.buyerTotalPesewas,
-    };
-    delete next.couponCode;
-    setHold(next);
-    writeHold(event.slug, next);
-    setCoupon("");
-    setCouponError("");
-    setProblem((current) => (current?.kind === "free" ? null : current));
   }
 
   async function extend() {
@@ -366,7 +360,7 @@ export function CheckoutFlow({
   }
 
   function sendPay() {
-    if (!hold) return;
+    if (!hold || hold.buyerTotalPesewas === 0) return;
     void submitPay({
       orderId: hold.orderId,
       channel,
@@ -631,7 +625,6 @@ export function CheckoutFlow({
           onCoupon={setCoupon}
           onToggleCoupon={() => setCouponOpen((openCoupon) => !openCoupon)}
           onApplyCoupon={() => void applyCoupon()}
-          onRemoveCoupon={removeCoupon}
           method={channel}
           network={payNetwork}
           onMethod={setChannel}

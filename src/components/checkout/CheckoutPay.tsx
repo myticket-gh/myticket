@@ -45,7 +45,6 @@ export type CheckoutPayProps = {
   onCoupon?: (value: string) => void;
   onToggleCoupon?: () => void;
   onApplyCoupon?: () => void;
-  onRemoveCoupon?: () => void;
   method?: "momo" | "card";
   network?: PayNetwork;
   onMethod?: (method: "momo" | "card") => void;
@@ -178,7 +177,8 @@ function Details(props: CheckoutPayProps) {
   const busyLabel = method === "card" ? PAY_COPY.opening : PAY_COPY.sending;
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (props.submit) props.onPay?.();
+    if (covered || !props.submit) return;
+    props.onPay?.();
   }
   return (
     <form className="form-stack sc-pay-form" onSubmit={submit}>
@@ -244,15 +244,8 @@ function Details(props: CheckoutPayProps) {
         </div>
         <p>{NO_MONEY_YET}</p>
         <p>{REFUND_RULE}</p>
-        {props.couponCode ? (
-          covered ? (
-            <p role="status">{checkoutMessage("use_free_claim")}</p>
-          ) : (
-            <Button type="button" variant="quiet" onClick={props.onRemoveCoupon}>
-              {PAY_COPY.removeCode}
-            </Button>
-          )
-        ) : (
+        {covered ? <p role="status">{checkoutMessage("use_free_claim")}</p> : null}
+        {props.couponCode || covered ? null : (
           <div className="ck-coupon">
             <Button type="button" variant="quiet" onClick={props.onToggleCoupon}>
               {PAY_COPY.couponAsk}
@@ -284,6 +277,11 @@ function Details(props: CheckoutPayProps) {
             />
             {method === "card" ? <p>{PAY_COPY.cardHelp}</p> : null}
             {props.turnstile}
+            {props.couponCode ? (
+              <Button type="button" variant="quiet" onClick={props.onStartAgain}>
+                {PAY_COPY.startAgain}
+              </Button>
+            ) : null}
           </>
         )}
       </div>
@@ -297,8 +295,8 @@ function Details(props: CheckoutPayProps) {
         />
         <div className="sheet-action">
           {covered ? (
-            <Button type="button" variant="quiet" onClick={props.onRemoveCoupon}>
-              {PAY_COPY.removeCode}
+            <Button type="button" variant="quiet" onClick={props.onStartAgain}>
+              {PAY_COPY.startAgain}
             </Button>
           ) : freeDesign ? (
             <Button type="button">{PAY_COPY.getFree}</Button>
