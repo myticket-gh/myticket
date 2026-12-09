@@ -606,6 +606,15 @@ const bannerSizes: Size[] = [
   { width: 390, height: 844, label: "390x844" },
   { width: 568, height: 320, label: "568x320" },
   { width: 844, height: 390, label: "844x390" },
+  { width: 399, height: 501, label: "399x501" },
+  { width: 360, height: 501, label: "360x501" },
+  { width: 400, height: 501, label: "400x501" },
+  { width: 430, height: 530, label: "430x530" },
+  { width: 430, height: 531, label: "430x531" },
+  { width: 390, height: 679, label: "390x679" },
+  { width: 390, height: 680, label: "390x680" },
+  { width: 393, height: 501, label: "393x501" },
+  { width: 394, height: 501, label: "394x501" },
 ];
 
 const bannerInsetSizes: Size[] = [
