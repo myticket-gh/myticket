@@ -1,4 +1,5 @@
 import { formatCedis, quoteOrder } from "@/lib/fees/quote";
+import { homepageHref } from "@/lib/events/slugs";
 
 /** Africa/Accra is UTC+0 all year, so calendar dates are UTC dates. */
 const TIME_ZONE = "Africa/Accra";
@@ -375,7 +376,6 @@ const SEEDS: Seed[] = [
     posterHeight: 800,
     featured: false,
     schedule: { kind: "offset", days: 30, hour: 19, minute: 0 },
-    href: "/e/example-highlife",
   },
   {
     id: "example-listening",
@@ -390,7 +390,6 @@ const SEEDS: Seed[] = [
     posterHeight: 800,
     featured: false,
     schedule: { kind: "offset", days: 45, hour: 16, minute: 0 },
-    href: "/e/example-listening",
   },
 ];
 
@@ -627,7 +626,7 @@ function toEvent(seed: Seed, starts: Date): HomeEvent {
     timeLabel,
     dayLabel,
     dayKey: dayKey(starts),
-    href: seed.href ?? null,
+    href: homepageHref(seed.id),
   };
 }
 

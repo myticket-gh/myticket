@@ -1,0 +1,32 @@
+import { loadExampleEvents } from "@/lib/events/home";
+import { homepageSeedId } from "@/lib/events/slugs";
+import type { PublicEvent } from "@/lib/events/types";
+
+/** Read-only page for a homepage seed the database does not sell yet. */
+export function displayEventFromSeed(slug: string, now = new Date()): PublicEvent | null {
+  const id = homepageSeedId(slug);
+  if (!id) return null;
+  const home = loadExampleEvents(now).find((item) => item.id === id);
+  if (!home) return null;
+  const start = new Date(home.startsAt);
+  return {
+    id: `display-${home.id}`,
+    slug,
+    title: home.title,
+    venue: home.venue,
+    description: "",
+    startsAt: home.startsAt,
+    endsAt: new Date(start.getTime() + 3 * 60 * 60 * 1000).toISOString(),
+    hostName: "",
+    posterUrl: home.poster ?? "",
+    isExample: false,
+    status: "published",
+    privateLocked: false,
+    capBlocked: false,
+    whatsappSales: false,
+    displayOnly: true,
+    listPricePesewas: home.pricePesewas,
+    listFrom: home.fromPrice,
+    tiers: [],
+  };
+}

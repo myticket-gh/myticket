@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { motionInstant, parkOutside, trapTab } from "./overlay";
 
@@ -40,6 +40,14 @@ export function BottomSheet({ open, onClose, title, children, openerRef }: Props
     closeRef.current?.focus();
   }, [visible]);
 
+  useLayoutEffect(() => {
+    if (open) return;
+    const layer = layerRef.current;
+    const active = document.activeElement;
+    if (!layer || !(active instanceof HTMLElement) || !layer.contains(active)) return;
+    active.blur();
+  }, [open]);
+
   useEffect(() => {
     if (!mounted) return;
     const layer = layerRef.current;
@@ -67,7 +75,12 @@ export function BottomSheet({ open, onClose, title, children, openerRef }: Props
   if (!mounted) return null;
 
   return (
-    <div className="sc-layer" ref={layerRef} aria-hidden={visible ? undefined : true}>
+    <div
+      className="sc-layer"
+      ref={layerRef}
+      aria-hidden={!open || !visible ? true : undefined}
+      inert={!open || !visible ? true : undefined}
+    >
       <div className="sc-scrim" onClick={onClose} />
       <div
         className="sc-panel sc-sheet sheet"

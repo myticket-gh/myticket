@@ -36,15 +36,17 @@ describe("017 public report form", () => {
     const { EventView } = await import("@/components/event/EventView");
     const html = renderToStaticMarkup(createElement(EventView, { event }));
     expect(html).toContain("Report this event");
-    const labels = labelPairs(html);
-    const texts = labels.map((label) => label.text);
-    expect(new Set(texts).size).toBe(texts.length);
-    expect(texts).toEqual(expect.arrayContaining(["What is wrong?", "Details", "How can we reach you? (optional)"]));
-    expect(html).toContain("min-height:44px");
-    expect(html).toContain("var(--surface)");
-    expect(html).toContain("var(--ink)");
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     const { ReportEventForm } = await import("@/components/event/ReportEventForm");
+    const open = renderToStaticMarkup(
+      createElement(ReportEventForm, { eventId: event.id, eventTitle: event.title, siteKey: undefined, startOpen: true }),
+    );
+    const labels = labelPairs(open);
+    const texts = labels.map((label) => label.text);
+    expect(new Set(texts).size).toBe(texts.length);
+    expect(texts).toEqual(expect.arrayContaining(["Details", "How can we reach you? (optional)"]));
+    expect(open).toContain("What is wrong?");
+    expect(open).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     const sent = renderToStaticMarkup(
       createElement(ReportEventForm, { eventId: event.id, eventTitle: event.title, siteKey: undefined, initialState: "sent" }),
     );

@@ -1,5 +1,6 @@
 import { allInPesewas } from "@/lib/checkout/server";
 import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
+import { displayEventFromSeed } from "@/lib/events/display";
 import type { PublicEvent, PublicTier } from "@/lib/events/types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -86,7 +87,12 @@ function mapRemote(data: RemoteEvent): PublicEvent | null {
 }
 
 export async function loadPublicEvent(slug: string, key?: string): Promise<PublicEvent | null> {
-  if (isLocalPreview()) return memoryStore().getEvent(slug, key);
+  const stored = isLocalPreview() ? memoryStore().getEvent(slug, key) : await loadRemoteEvent(slug, key);
+  if (stored) return stored;
+  return displayEventFromSeed(slug);
+}
+
+async function loadRemoteEvent(slug: string, key?: string): Promise<PublicEvent | null> {
   try {
     const supabase = await createClient();
     const { data, error } = await Promise.race([

@@ -72,8 +72,9 @@ test.describe("size matrix", () => {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto("/e/example-highlife");
         await expect(page.getByRole("heading", { name: "Highlife Night" })).toBeVisible();
-        await expect(page.getByText(/Ghana time/)).toBeVisible();
-        await expect(page.getByText(/GH¢\s*109\.64 all in/).first()).toBeVisible();
+        await expect(page.getByText(/Ghana time/).first()).toBeVisible();
+        await expect(page.getByText(/GH¢\s*109\.64/).first()).toBeVisible();
+        await expect(page.getByText("Prices include all fees").first()).toBeVisible();
         await expect(page.getByRole("link", { name: "Get tickets on WhatsApp" })).toBeVisible();
         const ratio = await page.locator(".poster").evaluate((el) => {
           const box = el.getBoundingClientRect();
@@ -178,9 +179,8 @@ test.describe("size matrix", () => {
         await page.goto("/e/example-highlife");
         await expectLayout(page, size);
         await expectAccessible(page);
-        const buy = await page.getByRole("button", { name: "Get tickets" }).boundingBox();
-        const column = await page.locator("main.screen").first().boundingBox();
-        expect(buy && column && Math.abs(buy.width - (column.width - 32)) < 48, `${size.label} buy width`).toBeTruthy();
+        const card = await page.locator(".ev-card").boundingBox();
+        expect(card && card.width >= 360 && card.width <= 380, `${size.label} registration card`).toBeTruthy();
         await page.goto("/organizer/events/e-highlife");
         await expect(page.getByRole("heading", { name: "Highlife Night" })).toBeVisible();
         await expect(page.getByLabel("Use limit")).toBeVisible();

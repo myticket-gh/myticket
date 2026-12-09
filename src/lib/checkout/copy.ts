@@ -3,6 +3,7 @@ export const CHECKOUT_COPY: Record<string, string> = {
   sold_out: "Those tickets just sold out. Pick another type if one is still open.",
   sales_cap: "Sales are paused. This host has reached their limit for now.",
   sales_held: "New tickets aren't on sale for this event right now. A ticket you already have is still valid.",
+  organizer_debt: "Tickets aren't on sale right now.",
   not_on_sale: "Tickets aren't on sale for this event.",
   too_many_people: "One order can admit at most 10 people. A Crew of 4 counts as 4.",
   hold_expired: "That hold has ended. Choose the tickets again.",

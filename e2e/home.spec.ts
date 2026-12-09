@@ -32,7 +32,7 @@ const desktops: Size[] = [
 ];
 
 const allowedHref =
-  /^(?:\/|\/organizer|\/auth\/sign-in|\/find|\/e\/example-highlife|\/e\/example-listening|#events|\/#sell|\/#weekend|\/search|\/help|\/free|\/pricing|\/featured|\/gate\/example|\/faqs|\/contact|\/refunds|\/report|\/about|\/terms|\/privacy|\/cookies|\/delete-my-data)$/;
+  /^(?:\/|\/organizer|\/auth\/sign-in|\/find|\/e\/[a-z0-9-]+|#events|\/#sell|\/#weekend|\/search|\/help|\/free|\/pricing|\/featured|\/gate\/example|\/faqs|\/contact|\/refunds|\/report|\/about|\/terms|\/privacy|\/cookies|\/delete-my-data)$/;
 
 function channel(value: number): number {
   const unit = value / 255;

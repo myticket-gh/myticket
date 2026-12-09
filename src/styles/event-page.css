@@ -1,0 +1,282 @@
+.hm-root .ev-page {
+  color: var(--hm-text);
+  font-family: inherit;
+}
+
+.hm-root .ev-page h1,
+.hm-root .ev-page h2,
+.hm-root .ev-page h3,
+.hm-root .ev-page p,
+.hm-root .ev-page li,
+.hm-root .ev-page a,
+.hm-root .ev-page button,
+.hm-root .ev-page label {
+  font-family: inherit;
+}
+
+.hm-root .ev-page h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.ev-stack { display: grid; gap: 20px; min-width: 0; }
+.ev-intro, .ev-rest, .ev-card { min-width: 0; }
+
+.hm-root .ev-page .poster {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--hm-line);
+  border-radius: 16px;
+  background: var(--hm-soft);
+  color: var(--hm-text);
+}
+
+.hm-root .ev-page .poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ev-poster-empty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--hm-text-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hm-root .ev-page .sc-stack > h2 {
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hm-line);
+  color: var(--hm-text-2);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 21px;
+}
+
+.ev-label {
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hm-line);
+  color: var(--hm-text-2);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 21px;
+}
+
+.ev-copy {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+}
+
+.ev-muted {
+  margin: 0;
+  color: var(--hm-text-2);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 21px;
+}
+
+.ev-fact {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.ev-fact-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--hm-line);
+  border-radius: 8px;
+  color: var(--hm-text);
+}
+
+.ev-fact-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+
+.ev-fact-main {
+  display: block;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.ev-fact-sub {
+  display: block;
+  color: var(--hm-text-2);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 19.5px;
+}
+
+.ev-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ev-actions .sc-btn,
+.ev-actions a.sc-btn { width: auto; }
+
+.ev-card.sc-summary {
+  width: 100%;
+  max-width: none;
+  gap: 12px;
+  border: 1px solid var(--hm-line);
+  border-radius: 16px;
+}
+
+.hm-root .ev-page .ev-card h2.ev-label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 21px;
+  color: var(--hm-text-2);
+}
+
+.ev-tier-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.ev-tier-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.ev-tier-line .sc-money { font-weight: 500; }
+
+.ev-card-action { display: grid; gap: 8px; }
+
+.sc-summary .sc-btn.sheet-close { width: auto; }
+
+.ev-hold { display: grid; gap: 8px; }
+
+.ev-tier {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--hm-card);
+  color: var(--hm-text);
+  box-shadow: inset 0 0 0 1px var(--hm-line);
+}
+
+.ev-tier .sc-tier-name { font-size: 16px; font-weight: 500; line-height: 24px; }
+.ev-tier .sc-tier-meta { grid-column: 1; color: var(--hm-text-2); font-size: 14px; font-weight: 400; line-height: 21px; }
+.ev-tier .sc-money { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-weight: 500; }
+
+.ev-tier input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ev-tier:has(input:checked) { box-shadow: inset 0 0 0 2px var(--hm-focus); }
+.ev-tier:has(input:disabled) { color: var(--hm-text-2); cursor: not-allowed; }
+.ev-tier:has(input:disabled) input { cursor: not-allowed; }
+.ev-tier:focus-within { outline: 3px solid var(--hm-focus); outline-offset: 2px; }
+
+.form-stack label.ev-tier {
+  display: grid;
+  font-weight: 400;
+  gap: 2px 12px;
+}
+
+.form-stack .sc-field input,
+.ev-page .sc-field input,
+.ev-page .sc-field textarea,
+.sc-sheet .sc-field input,
+.sc-sheet .sc-field textarea {
+  min-height: 44px;
+  border: 1px solid var(--hm-field);
+  border-radius: 12px;
+  background: var(--hm-card);
+  color: var(--hm-text);
+  font-size: 16px;
+}
+
+.ev-page .sc-field textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--hm-field);
+  background: var(--hm-card);
+  color: var(--hm-text);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+@media (max-height: 800px) {
+  .ev-intro.ev-stack {
+    grid-template-columns: minmax(96px, 42%) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .ev-intro .poster {
+    grid-column: 1;
+    grid-row: 1 / span 8;
+    align-self: start;
+    height: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .ev-report { scroll-margin-bottom: 96px; }
+
+  .ev-card-action {
+    position: fixed;
+    z-index: 30;
+    left: 0;
+    right: 0;
+    bottom: var(--mt-consent-reserve, 0px);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: var(--hm-card);
+    border-top: 1px solid var(--hm-line);
+  }
+}
+
+@media (min-width: 768px) {
+  .hm-root .ev-page h1 { font-size: 28px; line-height: 34px; }
+  .ev-stack { gap: 20px; }
+  .ev-fact { grid-template-columns: 40px minmax(0, 1fr); }
+  .ev-fact-icon { width: 40px; height: 40px; }
+  .ev-fact-sub { font-size: 14px; line-height: 21px; }
+  .ev-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    column-gap: 24px;
+    row-gap: 20px;
+    align-items: start;
+  }
+  .ev-intro { grid-column: 1; grid-row: 1; }
+  .ev-card { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 24px; }
+  .ev-rest { grid-column: 1; grid-row: 2; }
+}
+
+@media (min-width: 1024px) {
+  .ev-stack { gap: 24px; }
+  .ev-grid { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 32px; row-gap: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-page *, .ev-card-action { transition: none; animation: none; }
+}
