@@ -6,10 +6,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { MoneyText } from "@/components/ui/MoneyText";
 import type { EventPreview } from "@/lib/events/preview";
+import { formatCedis } from "@/lib/fees/quote";
 import { tierBuyerPesewas } from "@/lib/events/price";
 import { blockReason, buyEnabled, buyLabel, type BlockReason } from "@/lib/events/page-state";
 import type { PublicEvent } from "@/lib/events/types";
 import { formatCountdown } from "@/lib/ui/countdown";
+import { ticketQuantityCap } from "@/lib/ui/quantity";
 
 import { readHold, writeHold, type StoredHold } from "./hold";
 import { ClockIcon } from "./icons";
@@ -60,7 +62,10 @@ export function BuyBar({
   const [joined, setJoined] = useState(preview?.waitlist === "joined");
   const [hold, setHold] = useState<StoredHold | null>(null);
   const [left, setLeft] = useState(0);
-  const openerRef = useRef<HTMLButtonElement>(null);
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const [pick, setPick] = useState<{ tierId: string; quantity: number } | null>(null);
+  const phoneRef = useRef<HTMLButtonElement>(null);
+  const deskRef = useRef<HTMLButtonElement>(null);
 
   const reason = blockReason(event, {
     waitlist: joined ? "joined" : preview?.waitlist,
@@ -97,6 +102,34 @@ export function BuyBar({
       setJoined(true);
       return;
     }
+    setPick(null);
+    refreshHold();
+    setMountedFlow(true);
+    setOpen(true);
+  }
+
+  function setTierQty(tierId: string, next: number, cap: number) {
+    setQty((current) => {
+      const copy = { ...current };
+      if (next < 1) delete copy[tierId];
+      else copy[tierId] = Math.min(next, cap);
+      return copy;
+    });
+  }
+
+  const chosen = event.tiers.flatMap((tier) => {
+    const count = qty[tier.id] ?? 0;
+    return count > 0 ? [{ tier, count }] : [];
+  });
+  const total = chosen.reduce((sum, item) => sum + tierBuyerPesewas(item.tier) * item.count, 0);
+
+  function openDesktop() {
+    if (!enabled || chosen.length === 0) return;
+    if (reason === "waitlist_offer") {
+      setJoined(true);
+      return;
+    }
+    setPick({ tierId: chosen[0].tier.id, quantity: chosen[0].count });
     refreshHold();
     setMountedFlow(true);
     setOpen(true);
@@ -127,16 +160,42 @@ export function BuyBar({
           {event.tiers.length > 0 ? <p className="ev-card-kicker">Get tickets</p> : null}
           {event.tiers.length > 0 ? (
             <ul className="ev-desk-tiers">
-              {event.tiers.map((tier) => (
-                <li className={tier.remaining === 0 ? "ev-desk-tier is-out" : "ev-desk-tier"} key={tier.id}>
-                  <span className="ev-desk-tier-copy">
-                    <span className="ev-desk-tier-name">{tier.name}</span>
-                    {tier.admitsCount > 1 ? <span className="ev-muted">Admits {tier.admitsCount}</span> : null}
-                  </span>
-                  <MoneyText pesewas={tierBuyerPesewas(tier)} />
-                  {tier.remaining === 0 ? <span className="ev-badge">Sold out</span> : null}
-                </li>
-              ))}
+              {event.tiers.map((tier) => {
+                const count = qty[tier.id] ?? 0;
+                const soldOut = tier.remaining === 0;
+                const cap = ticketQuantityCap(tier.remaining, tier.admitsCount);
+                return (
+                  <li className={soldOut ? "ev-desk-tier is-out" : count > 0 ? "ev-desk-tier is-on" : "ev-desk-tier"} key={tier.id}>
+                    <span className="ev-desk-tier-copy">
+                      <span className="ev-desk-tier-name">{tier.name}</span>
+                      {tier.admitsCount > 1 ? <span className="ev-muted">Admits {tier.admitsCount}</span> : null}
+                    </span>
+                    <MoneyText pesewas={tierBuyerPesewas(tier)} />
+                    {soldOut ? <span className="ev-badge">Sold out</span> : null}
+                    {!soldOut && enabled && count > 0 ? (
+                      <div className="ev-step" role="group" aria-label={`${tier.name} quantity`}>
+                        <button type="button" aria-label={`Remove one ${tier.name}`} onClick={() => setTierQty(tier.id, count - 1, cap)}>
+                          −
+                        </button>
+                        <span aria-live="polite">{count}</span>
+                        <button
+                          type="button"
+                          aria-label={`Add one ${tier.name}`}
+                          disabled={count >= cap}
+                          onClick={() => setTierQty(tier.id, count + 1, cap)}
+                        >
+                          +
+                        </button>
+                      </div>
+                    ) : null}
+                    {!soldOut && enabled && count === 0 ? (
+                      <button type="button" className="ev-add" disabled={!enabled} aria-label={`Add one ${tier.name}`} onClick={() => setTierQty(tier.id, 1, cap)}>
+                        <span>Add</span>
+                      </button>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
           {event.displayOnly && typeof event.listPricePesewas === "number" && event.tiers.length === 0 ? (
@@ -147,7 +206,7 @@ export function BuyBar({
           ) : null}
         </div>
         <div className="ev-card-action">
-          <div className="ev-bar-copy">
+          <div className="ev-bar-copy ev-bar-phone">
             {paused ? (
               <>
                 <p className="ev-bar-title">Sales are paused</p>
@@ -165,8 +224,29 @@ export function BuyBar({
               </>
             )}
           </div>
-          <Button ref={openerRef} className="ev-buy-btn" disabled={!enabled} onClick={openCheckout}>
+          <div className="ev-bar-copy ev-bar-desk">
+            {paused ? (
+              <>
+                <p className="ev-bar-title">Sales are paused</p>
+                <p className="ev-muted">Join the waitlist to hear first</p>
+              </>
+            ) : (
+              <>
+                <p className="ev-price">{formatCedis(total)}</p>
+                <p className="ev-allin">All-in. No extra fees.</p>
+              </>
+            )}
+          </div>
+          <Button ref={phoneRef} className="ev-buy-btn ev-buy-phone" disabled={!enabled} onClick={openCheckout}>
             {label}
+          </Button>
+          <Button
+            ref={deskRef}
+            className="ev-buy-btn ev-buy-desk"
+            disabled={!enabled || (reason === "open" && chosen.length === 0)}
+            onClick={openDesktop}
+          >
+            {reason === "open" ? "Continue" : label}
           </Button>
         </div>
       </div>
@@ -174,7 +254,9 @@ export function BuyBar({
         <CheckoutFlow
           event={event}
           siteKey={siteKey}
-          openerRef={openerRef}
+          openerRef={pick ? deskRef : phoneRef}
+          initialTierId={pick?.tierId}
+          initialQuantity={pick?.quantity}
           open={open}
           tierWindows={preview?.tierWindows}
           onClose={() => {

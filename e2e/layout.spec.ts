@@ -81,7 +81,9 @@ test.describe("size matrix", () => {
         await expect(page.getByText(/\d{1,2}(?::\d{2})?\s*(?:AM|PM)/).first()).toBeVisible();
         await expect(page.getByText(/GH¢\s*109\.64/).first()).toBeVisible();
         await expect(page.getByText("Prices include all fees").first()).toBeVisible();
-        await expect(page.getByRole("link", { name: "Get tickets on WhatsApp" })).toBeVisible();
+        const whatsapp = page.getByRole("link", { name: "Get tickets on WhatsApp" });
+        if (size.width < 1280) await expect(whatsapp).toBeVisible();
+        else await expect(whatsapp).toBeHidden();
         const poster = await page.locator(".poster").boundingBox();
         expect(poster, size.label).toBeTruthy();
         if (size.width < 1280) {
@@ -187,6 +189,9 @@ test.describe("size matrix", () => {
       for (const size of desktops) {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto("/e/example-highlife");
+        await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Get tickets" })).toBeHidden();
+        await expect(page.getByRole("link", { name: "Get tickets on WhatsApp" })).toBeHidden();
         await expectLayout(page, size);
         await expectAccessible(page);
         const card = await page.locator(".ev-card").boundingBox();
