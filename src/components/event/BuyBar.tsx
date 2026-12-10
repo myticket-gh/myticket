@@ -92,6 +92,23 @@ export function BuyBar({
     return () => window.clearInterval(id);
   }, [hold]);
 
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (target.closest(".ev-card-action, [role='dialog']")) return;
+      const bar = document.querySelector(".ev-card-action");
+      if (!(bar instanceof HTMLElement)) return;
+      if (getComputedStyle(bar).position !== "fixed") return;
+      const item = target.getBoundingClientRect();
+      const cover = bar.getBoundingClientRect();
+      if (item.height <= 0 || item.bottom <= cover.top + 1) return;
+      window.scrollBy(0, item.bottom - cover.top + 16);
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => document.removeEventListener("focusin", onFocusIn);
+  }, []);
+
   function refreshHold() {
     setHold(readHold(event.slug));
   }
