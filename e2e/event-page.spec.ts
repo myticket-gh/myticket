@@ -279,7 +279,7 @@ test.describe("event page", () => {
             seen.add(hit.key);
             if (hit.bad) failures.push(hit.name);
           }
-          const cards = page.locator(".sc-related a");
+          const cards = page.locator(".sc-related a:visible");
           expect(await cards.count()).toBeGreaterThan(0);
           for (let index = 0; index < (await cards.count()); index += 1) {
             await cards.nth(index).focus();

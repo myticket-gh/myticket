@@ -17,6 +17,11 @@ export function eventIcs(input: { title: string; startsAt: string; endsAt: strin
     `DTEND:${stamp(end)}`,
     `SUMMARY:${icsText(input.title)}`,
     input.venue ? `LOCATION:${icsText(input.venue)}` : "",
+    "BEGIN:VALARM",
+    "TRIGGER:-PT3H",
+    "ACTION:DISPLAY",
+    "DESCRIPTION:Event starts in 3 hours",
+    "END:VALARM",
     "END:VEVENT",
     "END:VCALENDAR",
   ]
@@ -37,4 +42,15 @@ export function googleCalendarHref(input: { title: string; startsAt: string; end
     location: input.venue,
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+export function outlookCalendarHref(input: { title: string; startsAt: string; endsAt: string; venue: string }): string {
+  const end = input.endsAt || new Date(new Date(input.startsAt).getTime() + 3 * 60 * 60 * 1000).toISOString();
+  const params = new URLSearchParams({
+    subject: input.title,
+    startdt: new Date(input.startsAt).toISOString(),
+    enddt: new Date(end).toISOString(),
+    location: input.venue,
+  });
+  return `https://outlook.live.com/calendar/0/deeplink/compose?${params.toString()}`;
 }

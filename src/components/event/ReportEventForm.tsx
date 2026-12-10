@@ -6,6 +6,8 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { bindTurnstile } from "@/lib/turnstile/widget";
 
+import { FlagIcon } from "./icons";
+
 const TYPES = [
   { value: "scam", label: "Scam" },
   { value: "pay_outside", label: "Pay outside the app" },
@@ -102,6 +104,7 @@ export function ReportEventForm({
   return (
     <section className="ev-stack ev-report">
       <Button ref={openerRef} variant="quiet" onClick={() => setOpen(true)}>
+        <FlagIcon />
         Report this event
       </Button>
       <BottomSheet open={open} onClose={() => setOpen(false)} title="Report this event" openerRef={openerRef}>

@@ -9,10 +9,11 @@ type Props = {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  className?: string;
   openerRef?: { readonly current: HTMLElement | null };
 };
 
-export function BottomSheet({ open, onClose, title, children, openerRef }: Props) {
+export function BottomSheet({ open, onClose, title, children, className, openerRef }: Props) {
   const titleId = useId();
   const layerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -83,7 +84,7 @@ export function BottomSheet({ open, onClose, title, children, openerRef }: Props
     >
       <div className="sc-scrim" onClick={onClose} />
       <div
-        className="sc-panel sc-sheet sheet"
+        className={className ? `sc-panel sc-sheet sheet ${className}` : "sc-panel sc-sheet sheet"}
         data-open={visible ? "true" : "false"}
         role="dialog"
         aria-modal="true"

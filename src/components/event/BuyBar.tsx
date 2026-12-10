@@ -3,40 +3,42 @@
 import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
-import { HoldTimer } from "@/components/ui/HoldTimer";
 import { MoneyText } from "@/components/ui/MoneyText";
-import { checkoutMessage, REFUND_RULE } from "@/lib/checkout/copy";
 import type { EventPreview } from "@/lib/events/preview";
 import { tierBuyerPesewas } from "@/lib/events/price";
 import { blockReason, buyEnabled, buyLabel, type BlockReason } from "@/lib/events/page-state";
 import type { PublicEvent } from "@/lib/events/types";
+import { formatCountdown } from "@/lib/ui/countdown";
 
 import { readHold, writeHold, type StoredHold } from "./hold";
+import { ClockIcon } from "./icons";
 
 const CheckoutFlow = dynamic(() => import("./CheckoutFlow").then((mod) => mod.CheckoutFlow), { ssr: false });
 
-function noteFor(reason: BlockReason): string | null {
+function askPesewas(event: PublicEvent): number | null {
+  const open = event.tiers.filter((tier) => tier.remaining > 0);
+  const pool = open.length > 0 ? open : event.tiers;
+  if (pool.length > 0) return Math.min(...pool.map((tier) => tierBuyerPesewas(tier)));
+  if (typeof event.listPricePesewas === "number") return event.listPricePesewas;
+  return null;
+}
+
+function salesPaused(reason: BlockReason): boolean {
   switch (reason) {
-    case "sales_ended":
-      return "Sales have ended for this event.";
     case "paused":
-      return "Sales are paused for now. This organiser has reached their sales limit, so we can't take this order. You haven't been charged.";
     case "sales_held":
-      return checkoutMessage("sales_held");
-    case "sold_out":
-    case "waitlist_offer":
-      return "Sold out.";
-    case "waitlist_joined":
-      return "You're on the waitlist.";
-    case "display_only":
-      return "Tickets for this event aren't on sale yet.";
+      return true;
     case "open":
-    case "ended":
-    case "cancelled":
     case "private":
-      return null;
+    case "cancelled":
+    case "ended":
+    case "sales_ended":
+    case "sold_out":
+    case "display_only":
+    case "waitlist_offer":
+    case "waitlist_joined":
+      return false;
     default: {
       const unreachable: never = reason;
       return unreachable;
@@ -67,11 +69,14 @@ export function BuyBar({
   });
   const enabled = buyEnabled(reason);
   const label = buyLabel(reason, event);
-  const note = noteFor(reason);
+  const paused = salesPaused(reason);
+  const price = askPesewas(event);
 
   useLayoutEffect(() => {
     if (preview?.hold) writeHold(event.slug, preview.hold);
-    setHold(readHold(event.slug));
+    const next = readHold(event.slug);
+    setHold(next);
+    if (next) setLeft(Math.max(0, new Date(next.expiresAt).getTime() - Date.now()));
   }, [event.slug, preview?.hold]);
 
   useEffect(() => {
@@ -98,62 +103,72 @@ export function BuyBar({
   }
 
   return (
-    <aside className="ev-card sc-summary" aria-label="Registration">
-      <h2 className="ev-label">Registration</h2>
+    <div className="ev-purchase">
       {hold ? (
-        <div className="ev-hold">
-          <Banner kind="warning">{`${hold.tierName} is held. Finish checkout before the timer ends.`}</Banner>
-          <HoldTimer remainingMs={left} />
-          <Button
-            variant="secondary"
+        <div className="ev-hold" role="status">
+          <ClockIcon />
+          <p>
+            <strong>{`${hold.tierName} is held for ${formatCountdown(left)}.`}</strong> Finish before the timer ends.
+          </p>
+          <button
+            type="button"
+            className="ev-hold-go"
             onClick={() => {
               setMountedFlow(true);
               setOpen(true);
             }}
           >
             Continue
-          </Button>
+          </button>
         </div>
       ) : null}
-      {event.tiers.length > 0 ? (
-        <ul className="ev-tier-list">
-          {event.tiers.map((tier) => (
-            <li className="ev-tier-line" key={tier.id}>
-              <span>
-                <span className="ev-fact-main">{tier.name}</span>
-                {tier.admitsCount > 1 ? <span className="ev-muted">Admits {tier.admitsCount}</span> : null}
-                {tier.remaining === 0 ? (
-                  <span className="sc-badge" data-tone="paused">
-                    Sold out
+      <div className="ev-card">
+        <div className="ev-card-body">
+          {event.tiers.length > 0 ? <p className="ev-card-kicker">Get tickets</p> : null}
+          {event.tiers.length > 0 ? (
+            <ul className="ev-desk-tiers">
+              {event.tiers.map((tier) => (
+                <li className={tier.remaining === 0 ? "ev-desk-tier is-out" : "ev-desk-tier"} key={tier.id}>
+                  <span className="ev-desk-tier-copy">
+                    <span className="ev-desk-tier-name">{tier.name}</span>
+                    {tier.admitsCount > 1 ? <span className="ev-muted">Admits {tier.admitsCount}</span> : null}
                   </span>
+                  <MoneyText pesewas={tierBuyerPesewas(tier)} />
+                  {tier.remaining === 0 ? <span className="ev-badge">Sold out</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {event.displayOnly && typeof event.listPricePesewas === "number" && event.tiers.length === 0 ? (
+            <p className="ev-desk-tier">
+              <span className="ev-desk-tier-name">Price</span>
+              <MoneyText pesewas={event.listPricePesewas} from={Boolean(event.listFrom)} />
+            </p>
+          ) : null}
+        </div>
+        <div className="ev-card-action">
+          <div className="ev-bar-copy">
+            {paused ? (
+              <>
+                <p className="ev-bar-title">Sales are paused</p>
+                <p className="ev-muted">Join the waitlist to hear first</p>
+              </>
+            ) : (
+              <>
+                {price !== null ? <p className="ev-from-label">From</p> : null}
+                {price !== null ? (
+                  <p className="ev-price">
+                    <MoneyText pesewas={price} />
+                  </p>
                 ) : null}
-              </span>
-              <MoneyText pesewas={tierBuyerPesewas(tier)} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {event.displayOnly && typeof event.listPricePesewas === "number" ? (
-        <p className="ev-tier-line">
-          <span className="ev-fact-main">Price</span>
-          <MoneyText pesewas={event.listPricePesewas} from={Boolean(event.listFrom)} />
-        </p>
-      ) : null}
-      {event.tiers.length > 0 || typeof event.listPricePesewas === "number" ? (
-        <>
-          <p className="ev-muted">Prices include all fees</p>
-          <p className="ev-copy">{REFUND_RULE}</p>
-        </>
-      ) : null}
-      {note ? (
-        <p className="ev-copy" role="status">
-          {note}
-        </p>
-      ) : null}
-      <div className="ev-card-action">
-        <Button ref={openerRef} disabled={!enabled} onClick={openCheckout}>
-          {label}
-        </Button>
+                {price !== null ? <p className="ev-allin">All-in. No extra fees.</p> : null}
+              </>
+            )}
+          </div>
+          <Button ref={openerRef} className="ev-buy-btn" disabled={!enabled} onClick={openCheckout}>
+            {label}
+          </Button>
+        </div>
       </div>
       {mountedFlow ? (
         <CheckoutFlow
@@ -168,6 +183,6 @@ export function BuyBar({
           }}
         />
       ) : null}
-    </aside>
+    </div>
   );
 }
