@@ -108,6 +108,27 @@ export function BuyBar({
     return () => window.clearInterval(id);
   }, [hold]);
 
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const bar = document.querySelector(".ev-card-action");
+    const apply = () => {
+      if (!(bar instanceof HTMLElement) || getComputedStyle(bar).position !== "fixed") {
+        root.style.setProperty("--ev-bar-live", "0px");
+        return;
+      }
+      root.style.setProperty("--ev-bar-live", `${bar.getBoundingClientRect().height}px`);
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
+    if (bar instanceof HTMLElement) observer.observe(bar);
+    window.addEventListener("resize", apply);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", apply);
+      root.style.removeProperty("--ev-bar-live");
+    };
+  }, []);
+
   useEffect(() => {
     const coverTop = () => {
       const bar = document.querySelector(".ev-card-action");
@@ -297,12 +318,12 @@ export function BuyBar({
               </>
             )}
           </div>
-          <Button ref={phoneRef} className="ev-buy-btn ev-buy-phone" disabled={!enabled} onClick={openCheckout}>
+          <Button ref={phoneRef} className={paused ? "ev-buy-btn ev-buy-phone is-narrow" : "ev-buy-btn ev-buy-phone"} disabled={!enabled} onClick={openCheckout}>
             {label}
           </Button>
           <Button
             ref={deskRef}
-            className="ev-buy-btn ev-buy-desk"
+            className={paused ? "ev-buy-btn ev-buy-desk is-narrow" : "ev-buy-btn ev-buy-desk"}
             disabled={!enabled || (reason === "open" && chosen.length === 0)}
             onClick={openDesktop}
           >

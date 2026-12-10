@@ -185,7 +185,7 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
 
   return (
     <EventShell>
-      <main className="screen ev-page">
+      <main className={reason === "paused" ? "screen ev-page is-paused" : "screen ev-page"}>
         <div className="ev-layout">
           <div className="ev-left">
             <div className="ev-intro">
@@ -345,7 +345,7 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
                 <HostCard name={event.hostName} />
               </div>
             ) : null}
-            {event.whatsappSales ? (
+            {reason === "open" && event.whatsappSales ? (
               <a className="ev-wa" href={whatsappEventLink(event.slug)}>
                 <ChatIcon />
                 Get tickets on WhatsApp

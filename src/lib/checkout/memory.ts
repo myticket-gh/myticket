@@ -136,7 +136,7 @@ function seedEvents(): MemoryEvent[] {
     {
       id: "e-ended",
       slug: "example-ended",
-      title: "Sales ended",
+      title: "Tech Meetup Accra: Building for Mobile Money",
       venue: "Hall, Accra",
       description: "An evening in Accra.",
       startsAt: "2026-01-01T19:00:00.000Z",
@@ -169,7 +169,7 @@ function seedEvents(): MemoryEvent[] {
     {
       id: "e-paused",
       slug: "example-paused",
-      title: "Sales paused",
+      title: "Street Art Walk",
       venue: "Pavilion, Accra",
       description: "Sales are paused. Buyers are not shown the numbers.",
       startsAt: "2027-06-12T16:00:00.000Z",

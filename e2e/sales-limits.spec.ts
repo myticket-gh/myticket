@@ -33,7 +33,7 @@ test.describe("sales limit screens", () => {
       { path: "/organizer/events/e-paused/limit", heading: "Request a higher limit", file: "lr1" },
       { path: "/organizer/events/e-paused/limit/sent", heading: "Request sent", file: "lr2" },
       { path: "/admin/limits", heading: "Limit requests", file: "ad8" },
-      { path: "/e/example-paused", heading: "Sales paused", file: "sp1" },
+      { path: "/e/example-paused", heading: "Street Art Walk", file: "sp1" },
       { path: "/preview/sales-paused-chat", heading: "WhatsApp", file: "wa14" },
     ];
 

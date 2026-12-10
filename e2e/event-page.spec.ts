@@ -38,8 +38,8 @@ const SIZES = [
 const SEEDED = [
   ["example-highlife", "Highlife Night"],
   ["example-listening", "Free Listening Session"],
-  ["example-ended", "Sales ended"],
-  ["example-paused", "Sales paused"],
+  ["example-ended", "Tech Meetup Accra: Building for Mobile Money"],
+  ["example-paused", "Street Art Walk"],
   ...Object.values(HOMEPAGE_SLUGS)
     .filter((slug) => slug !== "example-highlife" && slug !== "example-listening")
     .map((slug) => [slug, ""]),
@@ -219,76 +219,83 @@ test.describe("event page", () => {
     await expect(dialog.getByRole("group", { name: "Tickets", exact: true })).toContainText("1");
   });
 
-  test("a link already clear of the ticket bar does not scroll", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/e/example-highlife");
-    const link = page.getByRole("link", { name: "Browse events" });
-    await placeBrowseLink(page, 20);
-    await flushFocusScroll(page);
-    const before = await page.evaluate(() => window.scrollY);
-    await page.keyboard.press("Tab");
-    await flushFocusScroll(page);
-    const after = await page.evaluate(() => window.scrollY);
-    await expect(link).toBeFocused();
-    expect(Math.abs(after - before)).toBeLessThan(1);
-  });
-
-  test("with the consent banner open, a clear control stays put and a covered one scrolls clear", async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.addInitScript(() => localStorage.removeItem("myticket_consent"));
-    for (const size of [
+  test("a control 0, 1 or 2px clear of the bar does not scroll, and a covered one ends clear", async ({ page }) => {
+    test.setTimeout(180_000);
+    const sizes = [
       { width: 320, height: 568 },
       { width: 390, height: 844 },
       { width: 844, height: 390 },
       { width: 1024, height: 600 },
-    ]) {
-      await page.setViewportSize(size);
-      await page.goto("/e/example-highlife");
-      const banner = page.getByRole("dialog", { name: "Privacy choices" });
-      await expect(banner).toBeVisible();
-      const link = page.getByRole("link", { name: "Browse events" });
+    ];
+    for (const consent of ["dismissed", "shown"] as const) {
+      if (consent === "shown") await page.addInitScript(() => localStorage.removeItem("myticket_consent"));
+      for (const size of sizes) {
+        await page.setViewportSize(size);
+        await page.goto("/e/example-highlife");
+        const banner = page.getByRole("dialog", { name: "Privacy choices" });
+        if (consent === "shown") await expect(banner).toBeVisible();
+        else await expect(banner).toHaveCount(0);
+        const link = page.getByRole("link", { name: "Browse events" });
+        const where = `${consent} ${size.width}x${size.height}`;
 
-      await placeBrowseLink(page, 20);
-      await flushFocusScroll(page);
-      const clearBefore = await page.evaluate(() => window.scrollY);
-      await page.keyboard.press("Tab");
-      await flushFocusScroll(page);
-      const clearAfter = await page.evaluate(() => window.scrollY);
-      await expect(link).toBeFocused();
-      expect(Math.abs(clearAfter - clearBefore), `${size.width}x${size.height} clear`).toBeLessThan(1);
+        for (const gap of [0, 1, 2]) {
+          await placeBrowseLink(page, gap);
+          await flushFocusScroll(page);
+          const before = await page.evaluate(() => window.scrollY);
+          await page.keyboard.press("Tab");
+          await flushFocusScroll(page);
+          const after = await page.evaluate(() => window.scrollY);
+          await expect(link).toBeFocused();
+          expect(Math.abs(after - before), `${where} gap ${gap}`).toBeLessThan(1);
+        }
 
-      await placeBrowseLink(page, 20);
-      await flushFocusScroll(page);
-      await page.evaluate(() => {
-        const target = [...document.querySelectorAll("a")].find(
-          (node) => node instanceof HTMLElement && node.textContent?.trim() === "Browse events",
-        );
-        const bar = document.querySelector(".ev-card-action");
-        const banner = document.querySelector(".mt-consent");
-        if (!(target instanceof HTMLElement) || !(bar instanceof HTMLElement)) return;
-        let top = bar.getBoundingClientRect().top;
-        if (banner instanceof HTMLElement && banner.getClientRects().length > 0) {
-          top = Math.min(top, banner.getBoundingClientRect().top);
-        }
-        window.scrollBy(0, target.getBoundingClientRect().bottom - (top + 24));
-      });
-      await page.keyboard.press("Tab");
-      await flushFocusScroll(page);
-      await expect(link).toBeFocused();
-      const covered = await page.evaluate(() => {
-        const active = document.activeElement;
-        const bar = document.querySelector(".ev-card-action");
-        const banner = document.querySelector(".mt-consent");
-        if (!(active instanceof HTMLElement) || !(bar instanceof HTMLElement)) return { clear: false, bottom: 0, top: 0 };
-        let top = bar.getBoundingClientRect().top;
-        if (banner instanceof HTMLElement && banner.getClientRects().length > 0) {
-          top = Math.min(top, banner.getBoundingClientRect().top);
-        }
-        const bottom = active.getBoundingClientRect().bottom;
-        return { clear: bottom <= top + 1, bottom, top };
-      });
-      expect(covered.clear, `${size.width}x${size.height} bottom ${covered.bottom} cover ${covered.top}`).toBe(true);
+        await placeBrowseLink(page, 2);
+        await flushFocusScroll(page);
+        await page.evaluate(() => {
+          const target = [...document.querySelectorAll("a")].find(
+            (node) => node instanceof HTMLElement && node.textContent?.trim() === "Browse events",
+          );
+          const bar = document.querySelector(".ev-card-action");
+          const consentBanner = document.querySelector(".mt-consent");
+          if (!(target instanceof HTMLElement) || !(bar instanceof HTMLElement)) return;
+          let top = bar.getBoundingClientRect().top;
+          if (consentBanner instanceof HTMLElement && consentBanner.getClientRects().length > 0) {
+            top = Math.min(top, consentBanner.getBoundingClientRect().top);
+          }
+          window.scrollBy(0, target.getBoundingClientRect().bottom - (top + 24));
+        });
+        await page.keyboard.press("Tab");
+        await flushFocusScroll(page);
+        await expect(link).toBeFocused();
+        const covered = await page.evaluate(() => {
+          const active = document.activeElement;
+          const bar = document.querySelector(".ev-card-action");
+          const consentBanner = document.querySelector(".mt-consent");
+          if (!(active instanceof HTMLElement) || !(bar instanceof HTMLElement)) return { clear: false, bottom: 0, top: 0 };
+          let top = bar.getBoundingClientRect().top;
+          if (consentBanner instanceof HTMLElement && consentBanner.getClientRects().length > 0) {
+            top = Math.min(top, consentBanner.getBoundingClientRect().top);
+          }
+          const bottom = active.getBoundingClientRect().bottom;
+          return { clear: bottom <= top + 1, bottom, top };
+        });
+        expect(covered.clear, `${where} bottom ${covered.bottom} cover ${covered.top}`).toBe(true);
+      }
     }
+  });
+
+  test("a paused event at 1440 has the paused card and no ticket card", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/e/example-paused");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Street Art Walk");
+    await expect(page.locator(".ev-card-body")).toBeHidden();
+    await expect(page.locator(".ev-bar-desk")).toContainText("Sales are paused");
+    await expect(page.locator(".ev-bar-desk")).toContainText("Join the waitlist to hear first");
+    await expect(page.getByRole("button", { name: "Sales paused" })).toBeDisabled();
+    await expect(page.getByRole("heading", { name: "About this event" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Location" })).toHaveCount(0);
+    await expect(page.getByText("Hosted by")).toBeHidden();
+    await expect(page.getByRole("link", { name: "Get tickets on WhatsApp" })).toHaveCount(0);
   });
 
   test("a read-only seed keeps Get tickets off", async ({ page }) => {

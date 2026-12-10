@@ -90,6 +90,7 @@ export function BottomSheet({ open, onClose, title, children, className, openerR
         aria-modal="true"
         aria-labelledby={titleId}
       >
+        <div className="sc-grab" aria-hidden="true" />
         <div className="sc-sheet-head sheet-head">
           <h2 id={titleId}>{title}</h2>
           <button ref={closeRef} type="button" className="sc-btn sc-btn-quiet sheet-close" onClick={onClose}>
