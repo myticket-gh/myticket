@@ -1441,10 +1441,14 @@ body:has(.hm-root) {
   overflow-wrap: anywhere;
 }
 
+.hm-root .hm-status h1[tabindex="-1"]:focus,
+.hm-root .hm-status h1[tabindex="-1"]:focus-visible { outline: none; }
+
 .hm-status p {
   margin-top: 12px;
   max-width: 40rem;
   font-size: 16px;
+  font-weight: 500;
   line-height: 1.5;
   color: var(--hm-text-2);
   overflow-wrap: anywhere;
@@ -1455,6 +1459,12 @@ body:has(.hm-root) {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 24px;
+}
+
+.hm-root .hm-status-actions .sc-btn {
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .hm-status button.hm-btn {
