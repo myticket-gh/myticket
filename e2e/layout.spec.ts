@@ -56,7 +56,7 @@ async function expectLayout(page: Page, size: Size) {
   }
   const heading = page.getByRole("heading", { level: 1 });
   let title = await heading.boundingBox();
-  // The poster is 4:5, so on a short window the title starts below the fold and must still scroll into view.
+  // On a short window the title can start below the fold and must still scroll into view.
   if (title && (title.y < 0 || title.y >= size.height)) {
     await heading.scrollIntoViewIfNeeded();
     title = await heading.boundingBox();
@@ -78,16 +78,22 @@ test.describe("size matrix", () => {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto("/e/example-highlife");
         await expect(page.getByRole("heading", { name: "Highlife Night" })).toBeVisible();
-        await expect(page.getByText(/Ghana time/).first()).toBeVisible();
-        await expect(page.getByText(/GH¢\s*109\.64/).first()).toBeVisible();
+        await expect(page.getByText(/\d{1,2}(?::\d{2})?\s*(?:AM|PM)/).locator("visible=true").first()).toBeVisible();
+        await expect(page.getByText(/GH¢\s*109\.64/).locator("visible=true").first()).toBeVisible();
         await expect(page.getByText("Prices include all fees").first()).toBeVisible();
-        await expect(page.getByRole("link", { name: "Get tickets on WhatsApp" })).toBeVisible();
-        const ratio = await page.locator(".poster").evaluate((el) => {
-          const box = el.getBoundingClientRect();
-          return box.height / box.width;
-        });
-        expect(ratio, size.label).toBeGreaterThan(1.2);
-        expect(ratio, size.label).toBeLessThan(1.3);
+        const whatsapp = page.getByRole("link", { name: "Get tickets on WhatsApp" });
+        if (size.width < 1280) await expect(whatsapp).toBeVisible();
+        else await expect(whatsapp).toBeHidden();
+        const poster = await page.locator(".poster").boundingBox();
+        expect(poster, size.label).toBeTruthy();
+        if (size.width < 1280) {
+          expect(poster!.height, size.label).toBeGreaterThan(270);
+          expect(poster!.height, size.label).toBeLessThan(330);
+        } else {
+          expect(poster!.width, size.label).toBeGreaterThan(320);
+          expect(poster!.width, size.label).toBeLessThan(360);
+          expect(Math.abs(poster!.width - poster!.height), size.label).toBeLessThan(2);
+        }
         await expectLayout(page, size);
         await expectAccessible(page);
       }
@@ -183,10 +189,13 @@ test.describe("size matrix", () => {
       for (const size of desktops) {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto("/e/example-highlife");
+        await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Get tickets" })).toBeHidden();
+        await expect(page.getByRole("link", { name: "Get tickets on WhatsApp" })).toBeHidden();
         await expectLayout(page, size);
         await expectAccessible(page);
         const card = await page.locator(".ev-card").boundingBox();
-        expect(card && card.width >= 360 && card.width <= 380, `${size.label} registration card`).toBeTruthy();
+        expect(card && card.width >= 520 && card.width <= 640, `${size.label} registration card`).toBeTruthy();
         await page.goto("/organizer/events/e-highlife");
         await expect(page.getByRole("heading", { name: "Highlife Night" })).toBeVisible();
         await expect(page.getByLabel("Use limit")).toBeVisible();

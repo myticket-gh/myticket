@@ -472,6 +472,24 @@
 
 .sc-sheet[data-open="true"] { transform: none; }
 
+.sc-grab {
+  width: 40px;
+  height: 5px;
+  margin: 8px auto 4px;
+  border-radius: 9px;
+  background: #e2e2e2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sc-grab { background: #3a332b; }
+}
+
+:root[data-theme="dark"] .sc-grab { background: #3a332b; }
+
+@media (min-width: 768px) {
+  .sc-grab { display: none; }
+}
+
 .sc-dialog {
   inset: 0;
   width: min(480px, calc(100% - 32px));
