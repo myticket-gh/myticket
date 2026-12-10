@@ -690,7 +690,7 @@
   }
 
   .hm-root:has(.ev-card-action) .hm-foot {
-    padding-bottom: calc(32px + var(--ev-buy-bar, 112px) + env(safe-area-inset-bottom) + var(--mt-consent-reserve, 0px));
+    padding-bottom: calc(96px + var(--ev-buy-bar, 112px) + env(safe-area-inset-bottom) + var(--mt-consent-reserve, 0px));
   }
 
   .hm-root:has(.ev-card-action) a,
@@ -698,7 +698,7 @@
   .hm-root:has(.ev-card-action) input,
   .hm-root:has(.ev-card-action) textarea,
   .ev-report {
-    scroll-margin-bottom: calc(var(--ev-buy-bar, 112px) + var(--mt-consent-reserve, 0px));
+    scroll-margin-bottom: calc(var(--ev-buy-bar, 112px) + var(--mt-consent-reserve, 0px) + 48px);
   }
 
   .ev-card { display: contents; }
@@ -1078,7 +1078,7 @@
 
 @media (max-height: 759px) {
   .hm-root:has(.ev-card-action) .sc-related a {
-    scroll-margin-bottom: calc(var(--ev-buy-bar, 112px) + var(--mt-consent-reserve, 0px));
+    scroll-margin-bottom: calc(var(--ev-buy-bar, 112px) + var(--mt-consent-reserve, 0px) + 48px);
   }
 
   .hm-root:has(.ev-card-action) .sc-related .sc-poster {
@@ -1099,7 +1099,9 @@
 }
 
 @media (min-height: 700px) and (max-height: 759px) {
-  .hm-root:has(.ev-card-action) .sc-related a { scroll-margin-bottom: 120px; }
+  .hm-root:has(.ev-card-action) .sc-related a {
+    scroll-margin-bottom: calc(var(--ev-buy-bar, 112px) + var(--mt-consent-reserve, 0px) + 48px);
+  }
 }
 
 @media (min-height: 360px) and (max-height: 480px) {
