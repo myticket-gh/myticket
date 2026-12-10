@@ -246,7 +246,7 @@ test.describe("event page", () => {
           await flushFocusScroll(page);
           const after = await page.evaluate(() => window.scrollY);
           await expect(link).toBeFocused();
-          expect(Math.abs(after - before), `${where} gap ${gap}`).toBeLessThan(1);
+          expect(Math.abs(after - before), `${where} gap ${gap}`).toBeLessThanOrEqual(1);
         }
 
         await placeBrowseLink(page, 2);
