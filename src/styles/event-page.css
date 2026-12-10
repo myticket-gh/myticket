@@ -147,10 +147,13 @@
 }
 
 .ev-prose {
-  margin: 6px 0 0;
   font-size: 14px;
   font-weight: 400;
   line-height: 1.55;
+}
+
+.hm-root .ev-page p.ev-prose {
+  margin: 6px 0 0;
 }
 
 .ev-muted {
@@ -165,12 +168,15 @@
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  margin-top: 12px;
   padding: 12px 14px;
   border-radius: 20px;
   background: var(--hm-soft);
   font-size: 14px;
   line-height: 1.45;
+}
+
+.hm-root .ev-page p.ev-notice {
+  margin: 12px 0 0;
 }
 
 .ev-notice svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
@@ -383,7 +389,7 @@
 .ev-lineup-main { min-width: 0; flex: 1; }
 .ev-lineup-name { display: block; font-size: 15px; font-weight: 700; }
 .ev-lineup-time { flex: none; font-size: 14px; font-weight: 700; }
-.ev-lineup-note { margin-top: 6px; }
+.hm-root .ev-page p.ev-lineup-note { margin: 6px 0 0; }
 
 .ev-know {
   display: flex;
@@ -409,7 +415,8 @@
 }
 
 .ev-map svg { width: 28px; height: 28px; }
-.ev-loc-copy { margin: 8px 0 0; font-size: 14px; }
+.hm-root .ev-page p.ev-loc-copy { margin: 8px 0 0; font-size: 14px; }
+.hm-root .ev-page p.ev-loc-copy + p.ev-loc-copy { margin-top: 2px; }
 
 .ev-card-body { display: none; }
 
@@ -649,7 +656,7 @@
   color: #6b4a00;
 }
 
-.ev-cal-when {
+.hm-root .ev-cal-sheet p.ev-cal-when {
   margin: 0 0 6px;
   color: var(--hm-text-2);
   font-size: 14px;
@@ -691,7 +698,7 @@
 .ev-cal-outlook { background: #0f6cbd; color: #ffffff; }
 .ev-cal-ics { background: var(--hm-soft); color: var(--hm-text); font-size: 13px; }
 
-.ev-cal-note {
+.hm-root .ev-cal-sheet p.ev-cal-note {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -864,7 +871,7 @@
   .ev-datebox-day { font-size: 22px; font-weight: 800; line-height: 1; }
   .ev-pinbox svg { width: 22px; height: 22px; }
 
-  .ev-kicker {
+  .hm-root .ev-page p.ev-kicker {
     margin: 22px 0 0;
     color: var(--hm-text-2);
     font-size: 13px;

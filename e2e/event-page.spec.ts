@@ -298,6 +298,9 @@ test.describe("event page", () => {
       await page.goto("/e/example-paused");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Street Art Walk");
       for (const locator of hiddenOnPaused) await expect(locator).toHaveCount(0);
+      if (width === 390 || width === 1440) {
+        await expect(page.locator("p.ev-notice")).toHaveCSS("margin-top", "12px");
+      }
       if (width === 1440) {
         await expect(page.locator(".ev-card-body")).toBeHidden();
         await expect(page.locator(".ev-bar-desk")).toContainText("Sales are paused");
