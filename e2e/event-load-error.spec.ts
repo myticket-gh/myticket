@@ -59,8 +59,10 @@ test.describe("event load error", () => {
       return node ? getComputedStyle(node).fontFamily : "";
     });
     expect(family).toContain("Inter Home");
-    expect(family).not.toContain("Noto");
-    expect(family).not.toMatch(/apple-system|BlinkMacSystemFont/);
+    expect(await heading.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
+    await page.keyboard.press("Tab");
+    await expect(again).toBeFocused();
+    expect(await again.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
     await expectAccessible(page);
 
     if (testInfo.project.name !== "chromium") return;
@@ -69,7 +71,9 @@ test.describe("event load error", () => {
     const shots: Array<[number, number, "light" | "dark", string]> = [
       [390, 844, "light", "event-load-error-390-light.png"],
       [390, 844, "dark", "event-load-error-390-dark.png"],
+      [1024, 600, "light", "event-load-error-1024-light.png"],
       [1440, 900, "light", "event-load-error-1440-light.png"],
+      [1440, 900, "dark", "event-load-error-1440-dark.png"],
     ];
     for (const [width, height, scheme, name] of shots) {
       await page.emulateMedia({ colorScheme: scheme });

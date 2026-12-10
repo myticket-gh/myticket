@@ -17,7 +17,7 @@
 }
 
 :root {
-  --sc-font: "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sc-font: -apple-system, BlinkMacSystemFont, "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --hm-page: #f7f7f7;
   --hm-soft: #efefef;
   --hm-card: #ffffff;

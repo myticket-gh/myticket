@@ -19,7 +19,7 @@
 body:has(.hm-root) {
   background: #f7f7f7;
   color: #111111;
-  font-family: "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -55,7 +55,7 @@ body:has(.hm-root) {
   --hm-grad: linear-gradient(180deg, #45b97d 0%, #68b8ab 13.8%, #a6b4f7 83%);
   --hm-gutter: 16px;
   --hm-content: 960px;
-  --hm-font: "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --hm-font: -apple-system, BlinkMacSystemFont, "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   min-height: 100dvh;
   background: var(--hm-page);
   color: var(--hm-text);
@@ -1440,6 +1440,9 @@ body:has(.hm-root) {
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
+
+.hm-root .hm-status h1[tabindex="-1"]:focus,
+.hm-root .hm-status h1[tabindex="-1"]:focus-visible { outline: none; }
 
 .hm-status p {
   margin-top: 12px;
