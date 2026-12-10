@@ -18,7 +18,8 @@ export function readHold(slug: string): StoredHold | null {
   if (!raw) return null;
   try {
     const hold = JSON.parse(raw) as StoredHold;
-    if (new Date(hold.expiresAt).getTime() <= Date.now()) return null;
+    const expires = new Date(hold.expiresAt).getTime();
+    if (!Number.isFinite(expires) || expires <= Date.now()) return null;
     return hold;
   } catch {
     return null;

@@ -174,10 +174,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 12px;
+  margin: 12px 0 0;
   padding: 12px 14px;
-  border-radius: 14px;
-  background: #fbebc4;
+  border-radius: 20px;
+  background: #fff4e5;
   color: #111111;
   font-size: 14px;
   line-height: 1.4;
@@ -230,12 +230,11 @@
   align-items: center;
   min-height: 0;
   padding: 0;
-  color: inherit;
+  color: var(--hm-text);
   font-size: 14px;
   font-weight: 600;
   line-height: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration: none;
 }
 
 .hm-root .ev-page a.ev-map-link::after {
@@ -520,7 +519,7 @@
   display: flex;
   gap: 6px;
   align-items: flex-start;
-  margin: 14px 0 0;
+  margin: 10px 0 0;
   color: var(--hm-text-2);
   font-size: 13px;
   font-weight: 400;
@@ -715,7 +714,7 @@
 
   html:has(.ev-card-action),
   body:has(.ev-card-action) {
-    scroll-padding-bottom: calc(96px + var(--mt-consent-reserve, 0px));
+    scroll-padding-bottom: 96px;
   }
 
   .hm-root:has(.ev-card-action) .hm-foot {
@@ -742,11 +741,6 @@
 @media (max-width: 359px) {
   html:has(.ev-card-action) {
     --ev-buy-bar: calc(176px + env(safe-area-inset-bottom));
-  }
-
-  html:has(.ev-card-action),
-  body:has(.ev-card-action) {
-    scroll-padding-bottom: calc(168px + var(--mt-consent-reserve, 0px));
   }
 }
 
@@ -924,6 +918,7 @@
   }
 
   .hm-root .ev-page .ev-like .sc-stack > h2 { font-size: 26px; }
+  .hm-root .ev-page .ev-policy { margin-top: 14px; }
   .hm-root .ev-page .ev-policy svg { display: none; }
   .ev-prose { font-size: 16px; line-height: 1.6; }
   .ev-know-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
@@ -980,14 +975,14 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .ev-allin { color: #3fb27f; }
-  :root:not([data-theme="light"]) .ev-hold { background: var(--hm-menu); color: var(--hm-text); }
+  :root:not([data-theme="light"]) .ev-hold { background: #33240f; color: #ffffff; }
   :root:not([data-theme="light"]) .hm-root .ev-page .ev-desk-tier.is-out .ev-desk-tier-name,
   :root:not([data-theme="light"]) .hm-root .ev-page .ev-desk-tier.is-out .ev-muted,
   :root:not([data-theme="light"]) .hm-root .ev-page .ev-desk-tier.is-out .sc-money { color: #fff; }
 }
 
 :root[data-theme="dark"] .ev-allin { color: #3fb27f; }
-:root[data-theme="dark"] .ev-hold { background: var(--hm-menu); color: var(--hm-text); }
+:root[data-theme="dark"] .ev-hold { background: #33240f; color: #ffffff; }
 :root[data-theme="dark"] .hm-root .ev-page .ev-desk-tier.is-out .ev-desk-tier-name,
 :root[data-theme="dark"] .hm-root .ev-page .ev-desk-tier.is-out .ev-muted,
 :root[data-theme="dark"] .hm-root .ev-page .ev-desk-tier.is-out .sc-money { color: #fff; }

@@ -15,7 +15,7 @@ const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeL
 export function BackIcon() {
   return (
     <Svg>
-      <path d="M15 5 8 12l7 7" {...stroke} />
+      <path d="m15 18-6-6 6-6" {...stroke} />
     </Svg>
   );
 }
@@ -23,9 +23,9 @@ export function BackIcon() {
 export function DotsIcon() {
   return (
     <Svg>
-      <circle cx="6" cy="12" r="1.2" fill="currentColor" />
-      <circle cx="12" cy="12" r="1.2" fill="currentColor" />
-      <circle cx="18" cy="12" r="1.2" fill="currentColor" />
+      <circle cx="5" cy="12" r="1" {...stroke} />
+      <circle cx="12" cy="12" r="1" {...stroke} />
+      <circle cx="19" cy="12" r="1" {...stroke} />
     </Svg>
   );
 }
@@ -33,8 +33,8 @@ export function DotsIcon() {
 export function CalIcon() {
   return (
     <Svg>
-      <rect x="4" y="5" width="16" height="15" rx="2" {...stroke} />
-      <path d="M8 3.5v4M16 3.5v4M4 10h16" {...stroke} />
+      <rect x="3" y="4" width="18" height="18" rx="2" {...stroke} />
+      <path d="M16 2v4M8 2v4M3 10h18" {...stroke} />
     </Svg>
   );
 }
@@ -42,8 +42,8 @@ export function CalIcon() {
 export function PinIcon() {
   return (
     <Svg>
-      <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" {...stroke} />
-      <circle cx="12" cy="10" r="2.2" {...stroke} />
+      <path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0" {...stroke} />
+      <circle cx="12" cy="10" r="3" {...stroke} />
     </Svg>
   );
 }
@@ -60,11 +60,9 @@ export function HeartIcon({ filled = false }: IconProps) {
   return (
     <Svg>
       <path
-        d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 4.6-7 9-7 9z"
+        d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"
+        {...stroke}
         fill={filled ? "currentColor" : "none"}
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
       />
     </Svg>
   );
@@ -73,7 +71,7 @@ export function HeartIcon({ filled = false }: IconProps) {
 export function ChatIcon() {
   return (
     <Svg>
-      <path d="M5 16.5 4 20l3.8-1.4A8 8 0 1 0 5 16.5z" {...stroke} />
+      <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" {...stroke} />
     </Svg>
   );
 }
@@ -81,8 +79,8 @@ export function ChatIcon() {
 export function ClockIcon() {
   return (
     <Svg>
-      <circle cx="12" cy="12" r="8" {...stroke} />
-      <path d="M12 8v5l3 2" {...stroke} />
+      <circle cx="12" cy="12" r="10" {...stroke} />
+      <path d="M12 6v6l4 2" {...stroke} />
     </Svg>
   );
 }
@@ -90,8 +88,8 @@ export function ClockIcon() {
 export function InfoIcon() {
   return (
     <Svg>
-      <circle cx="12" cy="12" r="8" {...stroke} />
-      <path d="M12 11v5M12 8h.01" {...stroke} />
+      <circle cx="12" cy="12" r="10" {...stroke} />
+      <path d="M12 16v-4M12 8h.01" {...stroke} />
     </Svg>
   );
 }
@@ -99,7 +97,7 @@ export function InfoIcon() {
 export function ChevronIcon() {
   return (
     <Svg>
-      <path d="m9 6 6 6-6 6" {...stroke} />
+      <path d="m9 18 6-6-6-6" {...stroke} />
     </Svg>
   );
 }
@@ -107,8 +105,7 @@ export function ChevronIcon() {
 export function BellIcon() {
   return (
     <Svg>
-      <path d="M6 16h12l-1.2-2.2V10a4.8 4.8 0 0 0-9.6 0v3.8L6 16z" {...stroke} />
-      <path d="M10 16a2 2 0 0 0 4 0" {...stroke} />
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0" {...stroke} />
     </Svg>
   );
 }
@@ -116,7 +113,7 @@ export function BellIcon() {
 export function FlagIcon() {
   return (
     <Svg>
-      <path d="M6 4v16M6 5h11l-2 3.5L17 12H6" {...stroke} />
+      <path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 8 2a6 6 0 0 0 3.6-1.2 1 1 0 0 1 1.4.8v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a8 8 0 0 0-4 1" {...stroke} />
     </Svg>
   );
 }

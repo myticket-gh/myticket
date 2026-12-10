@@ -95,29 +95,44 @@ export function BuyBar({
 
   useEffect(() => {
     if (!hold) return;
-    const tick = () => setLeft(Math.max(0, new Date(hold.expiresAt).getTime() - Date.now()));
+    const tick = () => {
+      const remaining = new Date(hold.expiresAt).getTime() - Date.now();
+      if (!Number.isFinite(remaining) || remaining <= 0) {
+        setHold(null);
+        return;
+      }
+      setLeft(remaining);
+    };
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, [hold]);
 
   useEffect(() => {
+    const coverTop = () => {
+      const bar = document.querySelector(".ev-card-action");
+      if (!(bar instanceof HTMLElement) || getComputedStyle(bar).position !== "fixed") return null;
+      let top = bar.getBoundingClientRect().top;
+      const banner = document.querySelector(".mt-consent");
+      if (banner instanceof HTMLElement && banner.getClientRects().length > 0) {
+        top = Math.min(top, banner.getBoundingClientRect().top);
+      }
+      return top;
+    };
     const nudge = (target: HTMLElement) => {
       if (!target.isConnected || document.activeElement !== target) return;
       if (target.closest(".ev-card-action, [role='dialog']")) return;
-      const bar = document.querySelector(".ev-card-action");
-      if (!(bar instanceof HTMLElement)) return;
-      if (getComputedStyle(bar).position !== "fixed") return;
+      const top = coverTop();
+      if (top == null) return;
       const item = target.getBoundingClientRect();
-      const cover = bar.getBoundingClientRect();
-      if (item.height <= 0 || item.bottom <= cover.top + 1) return;
-      window.scrollBy(0, item.bottom - cover.top + 8);
+      if (item.height <= 0 || item.bottom <= top + 1) return;
+      window.scrollBy(0, item.bottom - top + 8);
     };
     const onFocusIn = (event: FocusEvent) => {
       const target = event.target;
       if (!(target instanceof HTMLElement)) return;
-      // The browser's own focus scroll can land a control under the bar after
-      // this event. Correct once now and again after that scroll.
+      // The browser's own focus scroll can land a control under the bar or
+      // the consent banner after this event. Correct once now and again after that scroll.
       nudge(target);
       requestAnimationFrame(() => requestAnimationFrame(() => nudge(target)));
     };
