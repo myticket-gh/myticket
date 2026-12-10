@@ -208,6 +208,7 @@ test.describe("event page", () => {
       const index = focusable.indexOf(target);
       focusable[Math.max(0, index - 1)]?.focus({ preventScroll: true });
     });
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))));
     const before = await page.evaluate(() => window.scrollY);
     await page.keyboard.press("Tab");
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))));

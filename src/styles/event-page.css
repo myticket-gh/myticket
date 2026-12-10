@@ -713,6 +713,11 @@
     --ev-buy-bar: calc(112px + env(safe-area-inset-bottom));
   }
 
+  html:has(.ev-card-action),
+  body:has(.ev-card-action) {
+    scroll-padding-bottom: calc(96px + var(--mt-consent-reserve, 0px));
+  }
+
   .hm-root:has(.ev-card-action) .hm-foot {
     padding-bottom: calc(96px + var(--ev-buy-bar, 112px) + env(safe-area-inset-bottom) + var(--mt-consent-reserve, 0px));
   }
@@ -737,6 +742,11 @@
 @media (max-width: 359px) {
   html:has(.ev-card-action) {
     --ev-buy-bar: calc(176px + env(safe-area-inset-bottom));
+  }
+
+  html:has(.ev-card-action),
+  body:has(.ev-card-action) {
+    scroll-padding-bottom: calc(168px + var(--mt-consent-reserve, 0px));
   }
 }
 

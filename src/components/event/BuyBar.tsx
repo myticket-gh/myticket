@@ -102,9 +102,8 @@ export function BuyBar({
   }, [hold]);
 
   useEffect(() => {
-    const onFocusIn = (event: FocusEvent) => {
-      const target = event.target;
-      if (!(target instanceof HTMLElement)) return;
+    const nudge = (target: HTMLElement) => {
+      if (!target.isConnected || document.activeElement !== target) return;
       if (target.closest(".ev-card-action, [role='dialog']")) return;
       const bar = document.querySelector(".ev-card-action");
       if (!(bar instanceof HTMLElement)) return;
@@ -113,6 +112,14 @@ export function BuyBar({
       const cover = bar.getBoundingClientRect();
       if (item.height <= 0 || item.bottom <= cover.top + 1) return;
       window.scrollBy(0, item.bottom - cover.top + 8);
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      // The browser's own focus scroll can land a control under the bar after
+      // this event. Correct once now and again after that scroll.
+      nudge(target);
+      requestAnimationFrame(() => requestAnimationFrame(() => nudge(target)));
     };
     document.addEventListener("focusin", onFocusIn);
     return () => document.removeEventListener("focusin", onFocusIn);
