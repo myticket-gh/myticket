@@ -108,7 +108,10 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
     rows.likeTitle && rows.like.length > 0 ? (
       <div className="ev-like">
         <RelatedRow title={rows.likeTitle} events={rows.like} max={6} note={rows.likeNote} />
-        <p className="ev-policy">{LIKE_POLICY}</p>
+        <p className="ev-policy">
+          <InfoIcon />
+          <span>{LIKE_POLICY}</span>
+        </p>
       </div>
     ) : null;
   const about = event.description ? (
@@ -321,7 +324,9 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
                     <span className="ev-block-title">{event.venue}</span>
                     <span className="ev-muted">
                       {city ? `${city} · ` : null}
-                      <a href={maps}>Open in Maps</a>
+                      <a className="ev-map-link" href={maps}>
+                        Open in Maps
+                      </a>
                     </span>
                   </span>
                 </div>

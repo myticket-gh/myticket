@@ -5,6 +5,8 @@ export type StoredHold = {
   tierId: string;
   tierName: string;
   buyerTotalPesewas: number;
+  /** Ticket count chosen when the hold was created. Missing on older stored holds. */
+  quantity?: number;
   quote?: Record<string, number | undefined>;
 };
 

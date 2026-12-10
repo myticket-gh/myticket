@@ -165,8 +165,55 @@ test.describe("event page", () => {
     expect(payPaint.weight).toBe("700");
     await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByText(/is held/)).toBeVisible();
+    await expect(page.getByText(/1 ticket held for/)).toBeVisible();
     await expect(buy).toBeEnabled();
+  });
+
+  test("desktop keeps one tier selected and sends that tier to checkout", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/e/example-highlife");
+    await page.getByRole("button", { name: "Add one General" }).click();
+    await expect(page.getByRole("button", { name: "Remove one General" })).toBeVisible();
+    await page.getByRole("button", { name: "Add one Regular" }).click();
+    await expect(page.getByRole("button", { name: "Add one General" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove one Regular" })).toBeVisible();
+    await expect(page.locator(".ev-step")).toHaveCount(1);
+    await expect(page.locator(".ev-step")).toContainText("1");
+    await expect(page.locator(".ev-tier-live")).toHaveText("Regular selected, quantity 1.");
+    const regular = (await page.locator(".ev-desk-tier", { hasText: "Regular" }).locator(".sc-money").innerText()).replace(/\s+/g, " ");
+    const total = (await page.locator(".ev-bar-desk .ev-price").innerText()).replace(/\s+/g, " ");
+    expect(total).toBe(regular);
+    await page.getByRole("button", { name: "Continue" }).click();
+    const dialog = page.getByRole("dialog", { name: "Choose tickets" });
+    await expect(dialog.getByRole("radio", { name: /Regular/ })).toBeChecked();
+    await expect(dialog.getByRole("group", { name: "Tickets", exact: true })).toContainText("1");
+  });
+
+  test("a link already clear of the ticket bar does not scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/e/example-highlife");
+    const link = page.getByRole("link", { name: "Browse events" });
+    await link.scrollIntoViewIfNeeded();
+    await page.evaluate(() => {
+      const target = [...document.querySelectorAll("a")].find(
+        (node) => node instanceof HTMLElement && node.textContent?.trim() === "Browse events",
+      );
+      const bar = document.querySelector(".ev-card-action");
+      if (!(target instanceof HTMLElement) || !(bar instanceof HTMLElement)) return;
+      const delta = target.getBoundingClientRect().bottom - (bar.getBoundingClientRect().top - 20);
+      window.scrollBy(0, delta);
+      const focusable = [...document.querySelectorAll<HTMLElement>("a, button")].filter(
+        (node) => !node.hasAttribute("disabled") && node.getClientRects().length > 0,
+      );
+      const index = focusable.indexOf(target);
+      focusable[Math.max(0, index - 1)]?.focus({ preventScroll: true });
+    });
+    const before = await page.evaluate(() => window.scrollY);
+    await page.keyboard.press("Tab");
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))));
+    const after = await page.evaluate(() => window.scrollY);
+    await expect(link).toBeFocused();
+    expect(Math.abs(after - before)).toBeLessThan(1);
   });
 
   test("a read-only seed keeps Get tickets off", async ({ page }) => {

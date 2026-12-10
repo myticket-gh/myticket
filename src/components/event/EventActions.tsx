@@ -134,7 +134,7 @@ export function EventActions({
           </div>
           <p className="ev-cal-note">
             <BellIcon />
-            <span>Includes a reminder 3 hours before.</span>
+            <span>Includes a reminder 3 hours before. Your ticket page has the same button.</span>
           </p>
         </BottomSheet>
       ) : null}

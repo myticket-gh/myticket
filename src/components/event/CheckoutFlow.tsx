@@ -187,6 +187,7 @@ export function CheckoutFlow({
       tierId: tier.id,
       tierName: tier.name,
       buyerTotalPesewas: body.buyerTotalPesewas ?? 0,
+      quantity: nextQty,
       quote: body.quote,
     };
     writeHold(event.slug, next);

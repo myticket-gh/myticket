@@ -26,6 +26,14 @@ function askPesewas(event: PublicEvent): number | null {
   return null;
 }
 
+function holdLead(quantity: number | undefined, time: string): string {
+  if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1) {
+    return `Your tickets are held for ${time}.`;
+  }
+  const noun = quantity === 1 ? "ticket" : "tickets";
+  return `${quantity} ${noun} held for ${time}.`;
+}
+
 function salesPaused(reason: BlockReason): boolean {
   switch (reason) {
     case "paused":
@@ -63,6 +71,7 @@ export function BuyBar({
   const [hold, setHold] = useState<StoredHold | null>(null);
   const [left, setLeft] = useState(0);
   const [qty, setQty] = useState<Record<string, number>>({});
+  const [tierNote, setTierNote] = useState("");
   const [pick, setPick] = useState<{ tierId: string; quantity: number } | null>(null);
   const phoneRef = useRef<HTMLButtonElement>(null);
   const deskRef = useRef<HTMLButtonElement>(null);
@@ -103,7 +112,7 @@ export function BuyBar({
       const item = target.getBoundingClientRect();
       const cover = bar.getBoundingClientRect();
       if (item.height <= 0 || item.bottom <= cover.top + 1) return;
-      window.scrollBy(0, item.bottom - cover.top + 16);
+      window.scrollBy(0, item.bottom - cover.top + 8);
     };
     document.addEventListener("focusin", onFocusIn);
     return () => document.removeEventListener("focusin", onFocusIn);
@@ -125,13 +134,20 @@ export function BuyBar({
     setOpen(true);
   }
 
-  function setTierQty(tierId: string, next: number, cap: number) {
-    setQty((current) => {
-      const copy = { ...current };
-      if (next < 1) delete copy[tierId];
-      else copy[tierId] = Math.min(next, cap);
-      return copy;
-    });
+  function chooseTier(tierId: string, name: string) {
+    setQty({ [tierId]: 1 });
+    setTierNote(`${name} selected, quantity 1.`);
+  }
+
+  function changeTierQty(tierId: string, name: string, next: number, cap: number) {
+    if (next < 1) {
+      setQty({});
+      setTierNote(`${name} removed.`);
+      return;
+    }
+    const count = Math.min(next, cap);
+    setQty({ [tierId]: count });
+    setTierNote(`${name}, quantity ${count}.`);
   }
 
   const chosen = event.tiers.flatMap((tier) => {
@@ -158,7 +174,7 @@ export function BuyBar({
         <div className="ev-hold" role="status">
           <ClockIcon />
           <p>
-            <strong>{`${hold.tierName} is held for ${formatCountdown(left)}.`}</strong> Finish before the timer ends.
+            <strong>{holdLead(hold.quantity, formatCountdown(left))}</strong> Finish before the timer ends.
           </p>
           <button
             type="button"
@@ -176,6 +192,10 @@ export function BuyBar({
         <div className="ev-card-body">
           {event.tiers.length > 0 ? <p className="ev-card-kicker">Get tickets</p> : null}
           {event.tiers.length > 0 ? (
+            <>
+            <p className="ev-tier-live" aria-live="polite">
+              {tierNote}
+            </p>
             <ul className="ev-desk-tiers">
               {event.tiers.map((tier) => {
                 const count = qty[tier.id] ?? 0;
@@ -191,22 +211,22 @@ export function BuyBar({
                     {soldOut ? <span className="ev-badge">Sold out</span> : null}
                     {!soldOut && enabled && count > 0 ? (
                       <div className="ev-step" role="group" aria-label={`${tier.name} quantity`}>
-                        <button type="button" aria-label={`Remove one ${tier.name}`} onClick={() => setTierQty(tier.id, count - 1, cap)}>
+                        <button type="button" aria-label={`Remove one ${tier.name}`} onClick={() => changeTierQty(tier.id, tier.name, count - 1, cap)}>
                           −
                         </button>
-                        <span aria-live="polite">{count}</span>
+                        <span>{count}</span>
                         <button
                           type="button"
                           aria-label={`Add one ${tier.name}`}
                           disabled={count >= cap}
-                          onClick={() => setTierQty(tier.id, count + 1, cap)}
+                          onClick={() => changeTierQty(tier.id, tier.name, count + 1, cap)}
                         >
                           +
                         </button>
                       </div>
                     ) : null}
                     {!soldOut && enabled && count === 0 ? (
-                      <button type="button" className="ev-add" disabled={!enabled} aria-label={`Add one ${tier.name}`} onClick={() => setTierQty(tier.id, 1, cap)}>
+                      <button type="button" className="ev-add" disabled={!enabled} aria-label={`Add one ${tier.name}`} onClick={() => chooseTier(tier.id, tier.name)}>
                         <span>Add</span>
                       </button>
                     ) : null}
@@ -214,6 +234,7 @@ export function BuyBar({
                 );
               })}
             </ul>
+            </>
           ) : null}
           {event.displayOnly && typeof event.listPricePesewas === "number" && event.tiers.length === 0 ? (
             <p className="ev-desk-tier">

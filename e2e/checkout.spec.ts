@@ -57,7 +57,7 @@ test.describe("slice 1 checkout", () => {
     await expectAccessible(page);
 
     await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
-    await expect(page.getByText(/is held/)).toBeVisible();
+    await expect(page.getByText(/1 ticket held for/)).toBeVisible();
 
     await page.getByRole("button", { name: "Get tickets" }).click();
     await page.getByLabel("Name on ticket").fill("Ama Mensah");
