@@ -13,7 +13,7 @@ import type { PublicEvent } from "@/lib/events/types";
 import { BuyBar } from "./BuyBar";
 import { EventActions, PosterMore } from "./EventActions";
 import { EventShell } from "./EventShell";
-import { BackIcon, CalIcon, ChatIcon, InfoIcon, PinIcon } from "./icons";
+import { BackIcon, CalIcon, ChatIcon, ChevronIcon, InfoIcon, PinIcon } from "./icons";
 import { ReportEventForm } from "./ReportEventForm";
 
 import "@/styles/home.css";
@@ -61,13 +61,18 @@ function statusBadge(reason: BlockReason): string | null {
   }
 }
 
-function HostCard({ name }: { name: string }) {
+function HostCard({ name, chevron = false }: { name: string; chevron?: boolean }) {
   return (
     <div className="ev-host">
       <span className="ev-avatar" aria-hidden="true">
         {hostInitial(name)}
       </span>
       <span className="ev-host-name">{name}</span>
+      {chevron ? (
+        <span className="ev-host-chevron" aria-hidden="true">
+          <ChevronIcon />
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -342,7 +347,7 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
             />
             {event.hostName ? (
               <div className="ev-host-phone">
-                <HostCard name={event.hostName} />
+                <HostCard name={event.hostName} chevron />
               </div>
             ) : null}
             {reason === "open" && event.whatsappSales ? (

@@ -285,17 +285,35 @@ test.describe("event page", () => {
   });
 
   test("a paused event at 1440 has the paused card and no ticket card", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/e/example-paused");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Street Art Walk");
-    await expect(page.locator(".ev-card-body")).toBeHidden();
-    await expect(page.locator(".ev-bar-desk")).toContainText("Sales are paused");
-    await expect(page.locator(".ev-bar-desk")).toContainText("Join the waitlist to hear first");
-    await expect(page.getByRole("button", { name: "Sales paused" })).toBeDisabled();
-    await expect(page.getByRole("heading", { name: "About this event" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Location" })).toHaveCount(0);
-    await expect(page.getByText("Hosted by")).toBeHidden();
-    await expect(page.getByRole("link", { name: "Get tickets on WhatsApp" })).toHaveCount(0);
+    const hiddenOnPaused = [
+      page.getByRole("heading", { name: "About this event" }),
+      page.getByRole("heading", { name: "Location" }),
+      page.getByRole("heading", { name: /^More from / }),
+      page.getByRole("heading", { name: /^More like this/ }),
+      page.getByRole("button", { name: "Report this event" }),
+    ];
+
+    for (const width of [390, 1024, 1440]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await page.goto("/e/example-paused");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Street Art Walk");
+      for (const locator of hiddenOnPaused) await expect(locator).toHaveCount(0);
+      if (width === 1440) {
+        await expect(page.locator(".ev-card-body")).toBeHidden();
+        await expect(page.locator(".ev-bar-desk")).toContainText("Sales are paused");
+        await expect(page.locator(".ev-bar-desk")).toContainText("Join the waitlist to hear first");
+        await expect(page.getByRole("button", { name: "Sales paused" })).toBeDisabled();
+        await expect(page.getByText("Hosted by")).toBeHidden();
+        await expect(page.getByRole("link", { name: "Get tickets on WhatsApp" })).toHaveCount(0);
+      }
+
+      await page.goto("/e/example-highlife");
+      await expect(page.getByRole("heading", { name: "About this event" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Location" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /^More from / })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /^More like this/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Report this event" })).toBeVisible();
+    }
   });
 
   test("a read-only seed keeps Get tickets off", async ({ page }) => {

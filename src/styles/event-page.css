@@ -302,7 +302,12 @@
   background: var(--hm-card);
 }
 
-.ev-page.is-paused .ev-host { background: var(--hm-soft); }
+.ev-page.is-paused .ev-sections,
+.ev-page.is-paused .ev-from,
+.ev-page.is-paused .ev-like,
+.ev-page.is-paused .ev-report-slot {
+  display: none;
+}
 
 .ev-avatar {
   display: grid;
@@ -318,6 +323,23 @@
 }
 
 .ev-host-name { font-size: 15px; font-weight: 700; }
+
+.ev-host:has(.ev-host-chevron) .ev-host-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.ev-host-chevron {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  color: var(--hm-text);
+}
+
+.ev-host-chevron svg { width: 18px; height: 18px; }
 
 .hm-root .ev-page a.ev-wa {
   display: flex;
@@ -1001,10 +1023,6 @@
   }
 
   .ev-page.is-paused .ev-side,
-  .ev-page.is-paused .ev-from,
-  .ev-page.is-paused .ev-like,
-  .ev-page.is-paused .ev-sections,
-  .ev-page.is-paused .ev-report-slot,
   .ev-page.is-paused .ev-card-body,
   .ev-page.is-paused .ev-block-desk { display: none; }
 
@@ -1025,8 +1043,6 @@
     line-height: 1.08;
     letter-spacing: -0.015em;
   }
-
-  .ev-page.is-paused .ev-host { background: var(--hm-soft); }
 
   .ev-page.is-paused .ev-card {
     margin-top: 0;
