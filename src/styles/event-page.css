@@ -407,7 +407,16 @@
 }
 
 .ev-desk-tier.is-on { box-shadow: inset 0 0 0 2px var(--hm-text); }
-.ev-desk-tier.is-out { opacity: 0.55; }
+
+/* The frame fades the whole sold-out row to .55. Fading the badge with it
+   drops the badge under 4.5:1, so only the name and price fade. #000 / #fff
+   keep that fade at 4.5:1; #111 on white does not. */
+.hm-root .ev-page .ev-desk-tier.is-out .ev-desk-tier-name,
+.hm-root .ev-page .ev-desk-tier.is-out .ev-muted,
+.hm-root .ev-page .ev-desk-tier.is-out .sc-money {
+  color: #000;
+  opacity: 0.55;
+}
 .ev-desk-tier-name { display: block; font-size: 16px; font-weight: 700; }
 .ev-desk-tier .sc-money { font-size: 16px; font-weight: 700; justify-self: end; }
 .ev-desk-tier .ev-badge { justify-self: end; }
@@ -551,6 +560,22 @@
 }
 
 .ev-page .sc-related-body { padding: 8px 0 0; gap: 2px; }
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .ev-page .sc-related {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  .ev-page .sc-related a,
+  .ev-page .sc-related .sc-poster {
+    width: auto;
+    flex: none;
+  }
+
+  .ev-page .sc-related .sc-poster { height: 160px; }
+}
 .ev-page .sc-related-title { font-size: 15px; font-weight: 700; min-height: 0; }
 .ev-page .sc-related .sc-badge {
   position: absolute;
@@ -690,6 +715,12 @@
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
     background: var(--hm-page);
     border-top: 1px solid var(--hm-line);
+  }
+}
+
+@media (max-width: 359px) {
+  html:has(.ev-card-action) {
+    --ev-buy-bar: calc(176px + env(safe-area-inset-bottom));
   }
 }
 
@@ -923,10 +954,16 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .ev-allin { color: #3fb27f; }
   :root:not([data-theme="light"]) .ev-hold { background: var(--hm-menu); color: var(--hm-text); }
+  :root:not([data-theme="light"]) .hm-root .ev-page .ev-desk-tier.is-out .ev-desk-tier-name,
+  :root:not([data-theme="light"]) .hm-root .ev-page .ev-desk-tier.is-out .ev-muted,
+  :root:not([data-theme="light"]) .hm-root .ev-page .ev-desk-tier.is-out .sc-money { color: #fff; }
 }
 
 :root[data-theme="dark"] .ev-allin { color: #3fb27f; }
 :root[data-theme="dark"] .ev-hold { background: var(--hm-menu); color: var(--hm-text); }
+:root[data-theme="dark"] .hm-root .ev-page .ev-desk-tier.is-out .ev-desk-tier-name,
+:root[data-theme="dark"] .hm-root .ev-page .ev-desk-tier.is-out .ev-muted,
+:root[data-theme="dark"] .hm-root .ev-page .ev-desk-tier.is-out .sc-money { color: #fff; }
 
 /* Checkout tier rows. The event card uses .ev-desk-tier so these stay on the sheet. */
 .ev-tier-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -1040,7 +1077,9 @@
 }
 
 @media (max-height: 759px) {
-  .hm-root:has(.ev-card-action) .sc-related a { scroll-margin-bottom: 16px; }
+  .hm-root:has(.ev-card-action) .sc-related a {
+    scroll-margin-bottom: calc(var(--ev-buy-bar, 112px) + var(--mt-consent-reserve, 0px));
+  }
 
   .hm-root:has(.ev-card-action) .sc-related .sc-poster {
     aspect-ratio: auto;

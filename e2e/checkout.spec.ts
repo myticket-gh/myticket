@@ -41,7 +41,7 @@ test.describe("slice 1 checkout", () => {
     await page.goto("/e/example-highlife");
     await expect(page.getByRole("heading", { name: "Highlife Night" })).toBeVisible();
     await expect(page.getByText("Example", { exact: true })).toHaveCount(0);
-    await expect(page.getByText(/GH¢\s*109\.64/).first()).toBeVisible();
+    await expect(page.getByText(/GH¢\s*109\.64/).locator("visible=true").first()).toBeVisible();
     await noHorizontalScroll(page);
     await expectAccessible(page);
 

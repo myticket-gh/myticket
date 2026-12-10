@@ -78,8 +78,8 @@ test.describe("size matrix", () => {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto("/e/example-highlife");
         await expect(page.getByRole("heading", { name: "Highlife Night" })).toBeVisible();
-        await expect(page.getByText(/\d{1,2}(?::\d{2})?\s*(?:AM|PM)/).first()).toBeVisible();
-        await expect(page.getByText(/GH¢\s*109\.64/).first()).toBeVisible();
+        await expect(page.getByText(/\d{1,2}(?::\d{2})?\s*(?:AM|PM)/).locator("visible=true").first()).toBeVisible();
+        await expect(page.getByText(/GH¢\s*109\.64/).locator("visible=true").first()).toBeVisible();
         await expect(page.getByText("Prices include all fees").first()).toBeVisible();
         const whatsapp = page.getByRole("link", { name: "Get tickets on WhatsApp" });
         if (size.width < 1280) await expect(whatsapp).toBeVisible();
