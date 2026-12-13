@@ -386,7 +386,7 @@ function Details(props: CheckoutPayProps) {
                 </span>
                 <ChevronRight />
               </button>
-              <button type="button" className="ck-choice" onClick={props.onToggleCoupon}>
+              <button type="button" className="ck-choice ck-coupon" onClick={props.onToggleCoupon}>
                 <TagIcon />
                 <span className="ck-choice-copy">
                   <span className="ck-choice-title">{PAY_COPY.couponAsk}</span>
@@ -417,6 +417,7 @@ function Details(props: CheckoutPayProps) {
                 </button>
                 {breakdown ? (
                   <div className="ck-break">
+                    <div className="ck-rule" aria-hidden="true" />
                     {props.lines.map((line) => (
                       <p key={line.label}>
                         <span>{lineLabel(line.label)}</span>

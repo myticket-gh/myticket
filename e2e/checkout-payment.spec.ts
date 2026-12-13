@@ -91,6 +91,19 @@ test.describe("checkout payment", () => {
     await rememberConsent(page);
   });
 
+  test("closing the pay sheet returns focus to Get tickets after it unmounts", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/e/example-highlife");
+    const opener = page.getByRole("button", { name: "Get tickets" });
+    await opener.click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    const layer = page.locator(".sc-layer");
+    await expect(page.getByRole("dialog", { name: /Pay for/ })).toBeVisible();
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect(layer).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+
   test("MoMo test payment reaches the confirmation page", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await reachPay(page);
