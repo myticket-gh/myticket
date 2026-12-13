@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
@@ -509,14 +509,21 @@ export function CheckoutFlow({
   if (previewId) {
     const pending = previewId === "s05" || previewId === "s05c" || previewId === "s05g";
     const coupon = previewId === "s04c" || previewId === "s04d";
+    if (pending) {
+      return (
+        <PendingFrame onClose={onClose}>
+          <PreviewPay id={previewId} event={event} />
+        </PendingFrame>
+      );
+    }
     return (
       <BottomSheet
         open={open}
         onClose={onClose}
-        title={coupon ? "Add a coupon" : pending ? "Payment" : "Pay for 1 ticket"}
-        subtitle={coupon ? event.title : pending ? undefined : "No account needed"}
+        title={coupon ? "Add a coupon" : "Pay for 1 ticket"}
+        subtitle={coupon ? event.title : "No account needed"}
         lead={
-          coupon || pending ? undefined : (
+          coupon ? undefined : (
             <button type="button" className="ck-iconbtn" aria-label="Back" onClick={onClose}>
               <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
                 <path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -524,7 +531,7 @@ export function CheckoutFlow({
             </button>
           )
         }
-        panelClassName="sc-checkout"
+        panelClassName={coupon ? "sc-checkout sc-checkout-fit" : "sc-checkout"}
         openerRef={openerRef}
       >
         <PreviewPay id={previewId} event={event} />
@@ -536,6 +543,77 @@ export function CheckoutFlow({
   const showPay = Boolean((hold || waiting) && !editing);
   const ticketWord = qty === 1 ? "ticket" : "tickets";
   const couponSheet = Boolean(couponOpen || couponError);
+
+  const payView = (hold || waiting) && !editing ? (
+        <CheckoutPay
+          screen={screen}
+          eventTitle={event.title}
+          whenLabel={when ? `${when.day}, ${when.time}` : ""}
+          tierLabel={`${hold?.tierName ?? "Tickets"} × ${hold?.quantity ?? quantity}`}
+          totalPesewas={hold?.buyerTotalPesewas ?? 0}
+          lines={priceLines(hold?.quote, Boolean(couponCode))}
+          couponCode={couponCode}
+          couponError={couponError}
+          holdMs={leftMs}
+          canExtend={holdWarns(leftMs) && screen === "s04" && extendNote !== EXTEND_COPY.already_extended}
+          extendNote={extendNote}
+          name={name}
+          phone={phone}
+          email={email}
+          onName={(value) => {
+            setName(value);
+            setFieldError((current) => ({ ...current, name: undefined }));
+          }}
+          onPhone={(value) => {
+            setPhone(value);
+            setFieldError((current) => ({ ...current, phone: undefined }));
+          }}
+          onEmail={(value) => {
+            setEmail(value);
+            setFieldError((current) => ({ ...current, email: undefined }));
+          }}
+          fieldError={fieldError}
+          coupon={coupon}
+          couponOpen={couponOpen || Boolean(couponError)}
+          onCoupon={setCoupon}
+          onToggleCoupon={() => {
+            setCouponOpen((openCoupon) => !openCoupon);
+            setCouponError("");
+          }}
+          onApplyCoupon={() => void applyCoupon()}
+          method={channel}
+          network={payNetwork}
+          onMethod={setChannel}
+          onNetwork={setNetwork}
+          banner={problem?.kind === "banner" ? problem.message : null}
+          bannerOffline={problem?.kind === "banner" && problem.message === PAY_COPY.networkDown}
+          alert={problem?.kind === "alert" ? problem.message : null}
+          onRetry={() => {
+            if (lastPay.current) void submitPay(lastPay.current);
+          }}
+          onPay={sendPay}
+          payBusy={payBusy}
+          promptMs={promptLeft}
+          promptNote={promptSaid}
+          holdAlsoEnded={leftMs <= 0}
+          onCheckStatus={() => void checkStatus()}
+          onKeepWaiting={() => setReplayNotice(false)}
+          onStartAgain={startAgain}
+          onBack={onClose}
+          onExtend={() => void extend()}
+          onTurnstileRetry={() => {
+            setProblem(null);
+            setTurnstileNonce((value) => value + 1);
+          }}
+          turnstile={<Turnstile siteKey={siteKey} resetKey={turnstileNonce} />}
+          onSimulate={() => void simulate()}
+          simulateBusy={busy}
+          blockedMessage={problem?.kind === "blocked" ? problem.message : ""}
+          submit
+        />
+  ) : null;
+
+  if (open && waiting && !editing) return <PendingFrame onClose={onClose}>{payView}</PendingFrame>;
 
   return (
     <BottomSheet
@@ -582,7 +660,7 @@ export function CheckoutFlow({
         ) : undefined
       }
       openerRef={openerRef}
-      panelClassName={showPay ? "sc-checkout" : undefined}
+      panelClassName={showPay ? (couponSheet ? "sc-checkout sc-checkout-fit" : "sc-checkout") : undefined}
     >
       {error ? (
         <p id={errorId} className="note note-danger" role="alert">
@@ -669,75 +747,30 @@ export function CheckoutFlow({
           )}
         </form>
       ) : null}
-      {(hold || waiting) && !editing ? (
-        <CheckoutPay
-          screen={screen}
-          eventTitle={event.title}
-          whenLabel={when ? `${when.day}, ${when.time}` : ""}
-          tierLabel={`${hold?.tierName ?? "Tickets"} × ${hold?.quantity ?? quantity}`}
-          totalPesewas={hold?.buyerTotalPesewas ?? 0}
-          lines={priceLines(hold?.quote, Boolean(couponCode))}
-          couponCode={couponCode}
-          couponError={couponError}
-          holdMs={leftMs}
-          canExtend={holdWarns(leftMs) && screen === "s04" && extendNote !== EXTEND_COPY.already_extended}
-          extendNote={extendNote}
-          name={name}
-          phone={phone}
-          email={email}
-          onName={(value) => {
-            setName(value);
-            setFieldError((current) => ({ ...current, name: undefined }));
-          }}
-          onPhone={(value) => {
-            setPhone(value);
-            setFieldError((current) => ({ ...current, phone: undefined }));
-          }}
-          onEmail={(value) => {
-            setEmail(value);
-            setFieldError((current) => ({ ...current, email: undefined }));
-          }}
-          fieldError={fieldError}
-          coupon={coupon}
-          couponOpen={couponOpen || Boolean(couponError)}
-          onCoupon={setCoupon}
-          onToggleCoupon={() => {
-            setCouponOpen((openCoupon) => !openCoupon);
-            setCouponError("");
-          }}
-          onApplyCoupon={() => void applyCoupon()}
-          method={channel}
-          network={payNetwork}
-          onMethod={setChannel}
-          onNetwork={setNetwork}
-          banner={problem?.kind === "banner" ? problem.message : null}
-          bannerOffline={problem?.kind === "banner" && problem.message === PAY_COPY.networkDown}
-          alert={problem?.kind === "alert" ? problem.message : null}
-          onRetry={() => {
-            if (lastPay.current) void submitPay(lastPay.current);
-          }}
-          onPay={sendPay}
-          payBusy={payBusy}
-          promptMs={promptLeft}
-          promptNote={promptSaid}
-          holdAlsoEnded={leftMs <= 0}
-          onCheckStatus={() => void checkStatus()}
-          onKeepWaiting={() => setReplayNotice(false)}
-          onStartAgain={startAgain}
-          onBack={onClose}
-          onExtend={() => void extend()}
-          onTurnstileRetry={() => {
-            setProblem(null);
-            setTurnstileNonce((value) => value + 1);
-          }}
-          turnstile={<Turnstile siteKey={siteKey} resetKey={turnstileNonce} />}
-          onSimulate={() => void simulate()}
-          simulateBusy={busy}
-          blockedMessage={problem?.kind === "blocked" ? problem.message : ""}
-          submit
-        />
-      ) : null}
+      {payView}
     </BottomSheet>
+  );
+}
+
+function PendingFrame({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const ref = useRef<HTMLElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useLayoutEffect(() => {
+    const heading = ref.current?.querySelector<HTMLElement>("#ck-wait-title");
+    (heading ?? ref.current)?.focus({ preventScroll: true });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      onCloseRef.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+  return (
+    <section ref={ref} className="ck-pending-page" tabIndex={-1} aria-label="Payment pending">
+      {children}
+    </section>
   );
 }
 

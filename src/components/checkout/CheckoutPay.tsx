@@ -97,6 +97,59 @@ function feePesewas(lines: PriceLine[] | null): number | null {
   return fees.reduce((sum, line) => sum + line.pesewas, 0);
 }
 
+function StrokeIcon({ size, children }: { size: number; children: ReactNode }) {
+  return (
+    <svg
+      className="ck-ico"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {children}
+    </svg>
+  );
+}
+
+function CardIcon() {
+  return (
+    <StrokeIcon size={20}>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M2 10h20" />
+    </StrokeIcon>
+  );
+}
+
+function TagIcon() {
+  return (
+    <StrokeIcon size={18}>
+      <path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z" />
+      <circle cx="7.5" cy="7.5" r="1" />
+    </StrokeIcon>
+  );
+}
+
+function ChevronRight() {
+  return (
+    <StrokeIcon size={18}>
+      <path d="m9 18 6-6-6-6" />
+    </StrokeIcon>
+  );
+}
+
+function ChevronDown() {
+  return (
+    <StrokeIcon size={14}>
+      <path d="m6 9 6 6 6-6" />
+    </StrokeIcon>
+  );
+}
+
 function WaitSpinner() {
   return (
     <p className="ck-wait">
@@ -306,13 +359,18 @@ function Details(props: CheckoutPayProps) {
                 aria-pressed={method === "card"}
                 onClick={() => props.onMethod?.("card")}
               >
-                <span>
+                <CardIcon />
+                <span className="ck-choice-copy">
                   <span className="ck-choice-title">{PAY_COPY.payByCardTitle}</span>
                   <span className="ck-help">{PAY_COPY.cardHelp}</span>
                 </span>
+                <ChevronRight />
               </button>
               <button type="button" className="ck-choice" onClick={props.onToggleCoupon}>
-                <span className="ck-choice-title">{PAY_COPY.couponAsk}</span>
+                <TagIcon />
+                <span className="ck-choice-copy">
+                  <span className="ck-choice-title">{PAY_COPY.couponAsk}</span>
+                </span>
                 <span className="ck-add">Add</span>
               </button>
               {props.turnstile}
@@ -327,12 +385,15 @@ function Details(props: CheckoutPayProps) {
             ) : null}
             <div className="ck-total-row">
               <span>{props.couponCode ? PAY_COPY.totalAfterCode : PAY_COPY.totalAllIn}</span>
-              <MoneyText pesewas={props.totalPesewas} />
+              <span className="ck-total-amt">
+                <MoneyText pesewas={props.totalPesewas} />
+              </span>
             </div>
             {props.lines && !props.couponCode ? (
               <>
                 <button type="button" className="ck-include" aria-expanded={breakdown} onClick={() => setBreakdown((open) => !open)}>
                   {PAY_COPY.whatsIncluded}
+                  <ChevronDown />
                 </button>
                 {breakdown ? (
                   <div className="ck-break">
@@ -471,54 +532,58 @@ export function CheckoutPay(props: CheckoutPayProps) {
     case "s05":
       body = (
         <div className="ck-pending">
-          <div className="ck-pending-mark" aria-hidden="true">
-            <svg width="36" height="36" viewBox="0 0 36 36">
-              <path d="M12 6h12a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="none" stroke="currentColor" strokeWidth="1.8" />
-              <path d="M16 27h4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            </svg>
-          </div>
-          <h3>{PAY_COPY.checkPhone}</h3>
-          <p className="sc-sr" aria-live="polite">
-            {props.promptNote ?? ""}
-          </p>
-          <p>
-            {network === "mtn" ? "MTN" : network === "telecel" ? "Telecel" : "AT Money"} sent a prompt to{" "}
-            <strong>{props.phone || "your phone"}</strong>. Enter your MoMo PIN to approve <MoneyText pesewas={props.totalPesewas} />.
-          </p>
-          <div className="ck-ring-row">
-            <svg className="ck-ring" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
-              <circle cx="26" cy="26" r="21" fill="none" stroke="var(--hm-line)" strokeWidth="6" />
-              <circle
-                cx="26"
-                cy="26"
-                r="21"
-                fill="none"
-                stroke="var(--hm-text)"
-                strokeWidth="6"
-                strokeDasharray="132"
-                strokeDashoffset="37"
-                strokeLinecap="round"
-                transform="rotate(-90 26 26)"
-              />
-            </svg>
-            <div>
-              <p className="ck-wait-title">Waiting for approval</p>
-              <p className="sc-count" aria-label={`${formatPrompt(props.promptMs ?? 0)} left to approve`}>
-                {formatPrompt(props.promptMs ?? 0)} left before the prompt expires
-              </p>
+          <div className="ck-pending-main">
+            <div className="ck-pending-mark" aria-hidden="true">
+              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="5" y="2" width="14" height="20" rx="2" />
+                <path d="M12 18h.01" />
+              </svg>
             </div>
+            <h2 id="ck-wait-title" tabIndex={-1}>
+              {PAY_COPY.checkPhone}
+            </h2>
+            <p className="sc-sr" aria-live="polite">
+              {props.promptNote ?? ""}
+            </p>
+            <p>
+              {network === "mtn" ? "MTN" : network === "telecel" ? "Telecel" : "AT Money"} sent a prompt to{" "}
+              <strong>{props.phone || "your phone"}</strong>. Enter your MoMo PIN to approve <MoneyText pesewas={props.totalPesewas} />.
+            </p>
+            <div className="ck-ring-row">
+              <svg className="ck-ring" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
+                <circle cx="26" cy="26" r="21" fill="none" stroke="var(--hm-line)" strokeWidth="6" />
+                <circle
+                  cx="26"
+                  cy="26"
+                  r="21"
+                  fill="none"
+                  stroke="var(--hm-text)"
+                  strokeWidth="6"
+                  strokeDasharray="132"
+                  strokeDashoffset="37"
+                  strokeLinecap="round"
+                  transform="rotate(-90 26 26)"
+                />
+              </svg>
+              <div>
+                <p className="ck-wait-title">Waiting for approval</p>
+                <p className="sc-count" aria-label={`${formatPrompt(props.promptMs ?? 0)} left to approve`}>
+                  {formatPrompt(props.promptMs ?? 0)} left before the prompt expires
+                </p>
+                <WaitSpinner />
+              </div>
+            </div>
+            <h3>No prompt?</h3>
+            <PromptSteps network={network} />
+            <p>{PAY_COPY.keepOpen}. We&apos;ll move on once the network confirms. Approve only one prompt.</p>
           </div>
-          <h4>No prompt?</h4>
-          <PromptSteps network={network} />
-          <p>{PAY_COPY.keepOpen}. We&apos;ll move on once the network confirms. Approve only one prompt.</p>
-          <WaitSpinner />
           <div className="ck-pending-actions">
             <Button type="button" variant="quiet" onClick={props.onRetry}>
               Resend prompt
             </Button>
-            <Button type="button" variant="quiet" onClick={() => props.onMethod?.("card")}>
+            <button type="button" className="ck-other-way" onClick={() => props.onMethod?.("card")}>
               {PAY_COPY.otherWay}
-            </Button>
+            </button>
           </div>
         </div>
       );

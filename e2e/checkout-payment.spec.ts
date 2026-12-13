@@ -274,7 +274,7 @@ test.describe("checkout payment", () => {
       return statusCalls === seen;
     }).toBe(true);
     const openCount = statusCalls;
-    await page.getByRole("button", { name: "Close" }).click();
+    await page.keyboard.press("Escape");
     await page.clock.fastForward(12_000);
     await expect.poll(async () => {
       const seen = statusCalls;
@@ -444,7 +444,9 @@ test.describe("checkout preview accessibility", () => {
           await page.setViewportSize(size);
           const response = await page.goto(`/preview/g1/${id}`);
           expect(response?.status(), `${id} ${size.width}`).toBe(200);
-          await expect(page.getByRole("dialog")).toBeVisible();
+          const pagePending = id === "s05" || id === "s05c" || id === "s05g";
+          if (pagePending) await expect(page.locator(".ck-pending-page")).toBeVisible();
+          else await expect(page.getByRole("dialog")).toBeVisible();
           await expectAccessible(page);
         }
       }
@@ -457,7 +459,8 @@ test.describe("checkout preview accessibility", () => {
       await page.setViewportSize(size);
       for (const id of ["s04", "s05"] as const) {
         await page.goto(`/preview/g1/${id}`);
-        await expect(page.getByRole("dialog")).toBeVisible();
+        if (id === "s05") await expect(page.locator(".ck-pending-page")).toBeVisible();
+        else await expect(page.getByRole("dialog")).toBeVisible();
         await noHorizontalScroll(page);
       }
     }
@@ -467,21 +470,17 @@ test.describe("checkout preview accessibility", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/preview/g1/s05");
-    const sheet = page.locator(".sc-sheet");
-    await expect(sheet).toBeVisible();
-    const motion = await sheet.evaluate((node) => {
-      const style = getComputedStyle(node);
+    const pending = page.locator(".ck-pending-page");
+    await expect(pending).toBeVisible();
+    await expect(page.locator(".sc-sheet")).toHaveCount(0);
+    const motion = await pending.evaluate((node) => {
       const spin = node.querySelector(".sc-spin");
       const spinStyle = spin ? getComputedStyle(spin) : null;
       return {
-        duration: style.transitionDuration,
-        transform: style.transform,
         spinDisplay: spinStyle?.display ?? "none",
         spinAnimation: spinStyle?.animationName ?? "none",
       };
     });
-    expect(motion.duration === "0s" || motion.duration === "0ms").toBe(true);
-    expect(motion.transform === "none" || motion.transform === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
     expect(motion.spinDisplay).toBe("none");
     await expect(page.getByText("Loading…")).toBeVisible();
     const toast = await page.evaluate(() => {
