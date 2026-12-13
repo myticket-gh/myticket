@@ -36,6 +36,20 @@ export const EXTEND_COPY = {
   already_extended: "You've already added 5 minutes once.",
 } as const;
 
+/** Frame s04c. The coupon route returns a code and a total, not a description of the discount. */
+export function couponAppliedLine(code: string, effect?: string | null): string {
+  const clean = effect?.trim();
+  return clean ? `${code} applied: ${clean}` : `${code} applied.`;
+}
+
+/** Frame s04d. Other coupon errors stay as checkoutMessage wrote them. */
+export function couponProblemLine(code: string, error: string): string {
+  if (error === CHECKOUT_COPY.wrong) return "We can't find that code. Check the spelling.";
+  if (error === CHECKOUT_COPY.expired) return `${code} has expired.`;
+  if (error === CHECKOUT_COPY.used_up) return `${code} has been used up.`;
+  return error;
+}
+
 export function extendMessage(code: string | undefined): string {
   switch (code) {
     case "not_active":

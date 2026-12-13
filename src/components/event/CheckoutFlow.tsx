@@ -271,7 +271,7 @@ export function CheckoutFlow({
       };
       setHold(next);
       writeHold(event.slug, next);
-      setCouponOpen(false);
+      if ((total ?? next.buyerTotalPesewas) === 0) setCouponOpen(false);
     } catch {
       setBusy(false);
       setProblem(classifyPayProblem({ status: 0 }));
@@ -575,7 +575,10 @@ export function CheckoutFlow({
           fieldError={fieldError}
           coupon={coupon}
           couponOpen={couponOpen || Boolean(couponError)}
-          onCoupon={setCoupon}
+          onCoupon={(value) => {
+            setCoupon(value);
+            setCouponError("");
+          }}
           onToggleCoupon={() => {
             setCouponOpen((openCoupon) => !openCoupon);
             setCouponError("");
@@ -639,7 +642,7 @@ export function CheckoutFlow({
       }
       subtitle={couponSheet ? event.title : showPay && !waiting ? "No account needed" : undefined}
       lead={
-        showPay && !waiting ? (
+        showPay && !waiting && !couponSheet ? (
           <button
             type="button"
             className="ck-iconbtn"

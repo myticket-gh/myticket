@@ -154,9 +154,11 @@ test.describe("checkout payment", () => {
     await page.getByRole("button", { name: "Have a coupon?" }).click();
     await page.getByLabel("Coupon code").fill("NOPE");
     await page.getByRole("button", { name: "Apply coupon" }).click();
-    await expect(page.getByText("That coupon isn't valid for this event.")).toBeVisible();
+    await expect(page.getByText("We can't find that code. Check the spelling.")).toBeVisible();
     await page.getByLabel("Coupon code").fill("SAVE");
     await page.getByRole("button", { name: "Apply coupon" }).click();
+    await expect(page.getByText("SAVE applied.")).toBeVisible();
+    await page.getByRole("button", { name: "Use coupon" }).click();
     await expect(page.locator(".sc-pay-lines").getByText("Code SAVE")).toBeVisible();
     await expect(page.locator(".sc-pay-lines").getByText("Total after code")).toBeVisible();
     await expect(page.getByText("Tickets", { exact: true })).toHaveCount(0);
@@ -358,6 +360,8 @@ test.describe("checkout payment", () => {
     await page.getByRole("button", { name: "Have a coupon?" }).click();
     await page.getByLabel("Coupon code").fill("HALF50");
     await page.getByRole("button", { name: "Apply coupon" }).click();
+    await expect(page.getByText("HALF50 applied.")).toBeVisible();
+    await page.getByRole("button", { name: "Use coupon" }).click();
     const pay = page.getByRole("button", { name: /^Pay GH¢/ });
     await expect(pay).toBeVisible();
     await expect(page.getByRole("button", { name: "Remove code" })).toHaveCount(0);

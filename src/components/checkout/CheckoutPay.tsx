@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { CodeField } from "@/components/ui/CodeField";
 import { MoneyText } from "@/components/ui/MoneyText";
 import { TextField } from "@/components/ui/TextControl";
-import { checkoutMessage, NO_MONEY_YET, PAY_COPY } from "@/lib/checkout/copy";
+import { checkoutMessage, couponAppliedLine, couponProblemLine, NO_MONEY_YET, PAY_COPY } from "@/lib/checkout/copy";
 import {
   formatPrompt,
   promptNetwork,
@@ -26,6 +26,7 @@ export type CheckoutPayProps = {
   lines: PriceLine[] | null;
   couponCode: string | null;
   couponError: string;
+  couponEffect?: string | null;
   holdMs: number;
   canExtend: boolean;
   extendNote: string;
@@ -150,6 +151,24 @@ function ChevronDown() {
   );
 }
 
+function CheckIcon() {
+  return (
+    <StrokeIcon size={14}>
+      <path d="M20 6 9 17l-5-5" />
+    </StrokeIcon>
+  );
+}
+
+function AlertIcon() {
+  return (
+    <StrokeIcon size={14}>
+      <path d="M12 8v5" />
+      <path d="M12 17h.01" />
+      <path d="M10.3 3.8 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0z" />
+    </StrokeIcon>
+  );
+}
+
 function WaitSpinner() {
   return (
     <p className="ck-wait">
@@ -196,6 +215,8 @@ function PromptSteps({ network, totalPesewas }: { network: PayNetwork; totalPese
 
 function CouponView(props: CheckoutPayProps) {
   const applied = props.screen === "s04c" || (Boolean(props.couponCode) && !props.couponError);
+  const code = props.couponCode || props.coupon || "";
+  const problem = props.couponError ? couponProblemLine(code, props.couponError) : "";
   return (
     <div className="ck-coupon-view">
       <div className="sheet-scroll">
@@ -203,42 +224,57 @@ function CouponView(props: CheckoutPayProps) {
           id="pay-coupon"
           label={PAY_COPY.couponLabel}
           autoComplete="off"
+          tone={applied ? "ok" : problem ? "bad" : undefined}
+          describedBy={applied ? "pay-coupon-ok" : problem ? "pay-coupon-error" : undefined}
           value={props.coupon ?? props.couponCode ?? ""}
-          error={props.couponError}
           onChange={(event) => props.onCoupon?.(event.target.value)}
         />
         {applied ? (
-          <p className="ck-ok" role="status">
-            {props.couponCode} applied. The total below is what the server will charge.
+          <p id="pay-coupon-ok" className="ck-ok" role="status">
+            <CheckIcon />
+            {couponAppliedLine(props.couponCode ?? "", props.couponEffect)}
           </p>
         ) : null}
-        <div className="ck-total sc-pay-lines">
-          {props.couponCode ? (
-            <p>
-              Code <strong>{props.couponCode}</strong>
+        {problem ? (
+          <p id="pay-coupon-error" className="ck-bad" role="alert">
+            <AlertIcon />
+            {problem}
+          </p>
+        ) : null}
+        {problem ? null : (
+        <div className="ck-total ck-sum sc-pay-lines">
+          {props.lines?.map((line) => (
+            <p key={line.label}>
+              <span>{line.label}</span>
+              <MoneyText pesewas={line.pesewas} />
             </p>
-          ) : null}
-          <p>
-            <span>{applied ? PAY_COPY.totalAfterCode : PAY_COPY.totalAllIn}</span>{" "}
+          ))}
+          <p className="ck-sum-total">
+            <span>Total</span>
             <MoneyText pesewas={props.totalPesewas} />
           </p>
         </div>
+        )}
       </div>
       <div className="sheet-action">
         {applied ? (
           <Button type="button" className="ck-pay-btn" onClick={props.onToggleCoupon}>
             {PAY_COPY.useCoupon}
           </Button>
+        ) : problem ? (
+          <>
+            <Button type="button" className="ck-pay-btn" onClick={() => props.onCoupon?.("")}>
+              {PAY_COPY.tryAnother}
+            </Button>
+            <Button type="button" variant="quiet" onClick={props.onToggleCoupon}>
+              {PAY_COPY.payWithout}
+            </Button>
+          </>
         ) : (
           <>
             <Button type="button" className="ck-pay-btn" onClick={props.onApplyCoupon} disabled={!props.coupon?.trim()}>
               {PAY_COPY.couponApply}
             </Button>
-            {props.couponError ? (
-              <Button type="button" variant="secondary" onClick={() => props.onCoupon?.("")}>
-                {PAY_COPY.tryAnother}
-              </Button>
-            ) : null}
             <Button type="button" variant="quiet" onClick={props.onToggleCoupon}>
               {PAY_COPY.payWithout}
             </Button>
@@ -495,8 +531,8 @@ function Details(props: CheckoutPayProps) {
         </div>
       ) : null}
       {blocked ? (
-        <div className="ck-overlay">
-          <div className="ck-dialog" role="alertdialog" aria-labelledby="ck-block-title">
+        <div className="ck-overlay ck-block-overlay">
+          <div className="ck-dialog ck-block" role="alertdialog" aria-labelledby="ck-block-title">
             <h3 id="ck-block-title">{props.screen === "s04h" ? PAY_COPY.salesHeldTitle : "New sales are paused"}</h3>
             <p role="status">{props.screen === "s04h" ? PAY_COPY.salesHeldBody : props.blockedMessage}</p>
             <Button type="button" className="ck-pay-btn" onClick={props.onBack}>
