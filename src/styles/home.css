@@ -40,6 +40,8 @@ body:has(.hm-root) {
 }
 
 .hm-root {
+  display: flex;
+  flex-direction: column;
   --hm-page: #f7f7f7;
   --hm-soft: #efefef;
   --hm-card: #ffffff;
@@ -63,6 +65,10 @@ body:has(.hm-root) {
   font-size: 16px;
   font-weight: 400;
   line-height: 1.5;
+}
+
+.hm-root > main {
+  flex: 1 0 auto;
 }
 
 @media (min-width: 430px) {

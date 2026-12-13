@@ -61,6 +61,8 @@ export function CheckoutFlow({
   siteKey: siteKeyProp,
   openerRef,
   tierWindows,
+  initialTierId,
+  initialQuantity,
 }: {
   event: PublicEvent;
   open: boolean;
@@ -68,6 +70,9 @@ export function CheckoutFlow({
   siteKey?: string;
   openerRef?: RefObject<HTMLButtonElement | null>;
   tierWindows?: Record<string, TierWindow>;
+  /** Client-side only. The hold is still created in this sheet. */
+  initialTierId?: string;
+  initialQuantity?: number;
 }) {
   const [tierId, setTierId] = useState(
     event.tiers.find((item) => item.remaining > 0 && !tierWindows?.[item.id])?.id ??
@@ -105,6 +110,12 @@ export function CheckoutFlow({
       return current;
     });
   }, [maxQty]);
+
+  useEffect(() => {
+    if (!open || !initialTierId) return;
+    setTierId(initialTierId);
+    if (typeof initialQuantity === "number" && initialQuantity > 0) setQuantity(initialQuantity);
+  }, [open, initialTierId, initialQuantity]);
 
   useEffect(() => {
     if (!open) return;
@@ -176,6 +187,7 @@ export function CheckoutFlow({
       tierId: tier.id,
       tierName: tier.name,
       buyerTotalPesewas: body.buyerTotalPesewas ?? 0,
+      quantity: nextQty,
       quote: body.quote,
     };
     writeHold(event.slug, next);

@@ -38,8 +38,8 @@ const SIZES = [
 const SEEDED = [
   ["example-highlife", "Highlife Night"],
   ["example-listening", "Free Listening Session"],
-  ["example-ended", "Sales ended"],
-  ["example-paused", "Sales paused"],
+  ["example-ended", "Tech Meetup Accra: Building for Mobile Money"],
+  ["example-paused", "Street Art Walk"],
   ...Object.values(HOMEPAGE_SLUGS)
     .filter((slug) => slug !== "example-highlife" && slug !== "example-listening")
     .map((slug) => [slug, ""]),
@@ -92,6 +92,36 @@ async function coveredByBar(page: Page): Promise<{ bad: boolean; name: string; k
         });
       }),
   );
+}
+
+async function flushFocusScroll(page: Page) {
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))),
+  );
+}
+
+async function placeBrowseLink(page: Page, gapAboveCover: number) {
+  const placed = await page.evaluate((gap) => {
+    const target = [...document.querySelectorAll("a")].find(
+      (node) => node instanceof HTMLElement && node.textContent?.trim() === "Browse events",
+    );
+    const bar = document.querySelector(".ev-card-action");
+    const banner = document.querySelector(".mt-consent");
+    if (!(target instanceof HTMLElement) || !(bar instanceof HTMLElement)) return false;
+    let top = bar.getBoundingClientRect().top;
+    if (banner instanceof HTMLElement && banner.getClientRects().length > 0) {
+      top = Math.min(top, banner.getBoundingClientRect().top);
+    }
+    const delta = target.getBoundingClientRect().bottom - (top - gap);
+    window.scrollBy(0, delta);
+    const focusable = [...document.querySelectorAll<HTMLElement>("a, button")].filter(
+      (node) => !node.hasAttribute("disabled") && node.getClientRects().length > 0 && !node.closest("[role='dialog']"),
+    );
+    const index = focusable.indexOf(target);
+    focusable[Math.max(0, index - 1)]?.focus({ preventScroll: true });
+    return true;
+  }, gapAboveCover);
+  expect(placed).toBe(true);
 }
 
 async function noHorizontalScroll(page: Page) {
@@ -165,8 +195,128 @@ test.describe("event page", () => {
     expect(payPaint.weight).toBe("700");
     await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByText(/is held/)).toBeVisible();
+    await expect(page.getByText(/1 ticket held for/)).toBeVisible();
     await expect(buy).toBeEnabled();
+  });
+
+  test("desktop keeps one tier selected and sends that tier to checkout", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/e/example-highlife");
+    await page.getByRole("button", { name: "Add one General" }).click();
+    await expect(page.getByRole("button", { name: "Remove one General" })).toBeVisible();
+    await page.getByRole("button", { name: "Add one Regular" }).click();
+    await expect(page.getByRole("button", { name: "Add one General" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove one Regular" })).toBeVisible();
+    await expect(page.locator(".ev-step")).toHaveCount(1);
+    await expect(page.locator(".ev-step")).toContainText("1");
+    await expect(page.locator(".ev-tier-live")).toHaveText("Regular selected, quantity 1.");
+    const regular = (await page.locator(".ev-desk-tier", { hasText: "Regular" }).locator(".sc-money").innerText()).replace(/\s+/g, " ");
+    const total = (await page.locator(".ev-bar-desk .ev-price").innerText()).replace(/\s+/g, " ");
+    expect(total).toBe(regular);
+    await page.getByRole("button", { name: "Continue" }).click();
+    const dialog = page.getByRole("dialog", { name: "Choose tickets" });
+    await expect(dialog.getByRole("radio", { name: /Regular/ })).toBeChecked();
+    await expect(dialog.getByRole("group", { name: "Tickets", exact: true })).toContainText("1");
+  });
+
+  test("a control 0, 1 or 2px clear of the bar does not scroll, and a covered one ends clear", async ({ page }) => {
+    test.setTimeout(180_000);
+    const sizes = [
+      { width: 320, height: 568 },
+      { width: 390, height: 844 },
+      { width: 844, height: 390 },
+      { width: 1024, height: 600 },
+    ];
+    for (const consent of ["dismissed", "shown"] as const) {
+      if (consent === "shown") await page.addInitScript(() => localStorage.removeItem("myticket_consent"));
+      for (const size of sizes) {
+        await page.setViewportSize(size);
+        await page.goto("/e/example-highlife");
+        const banner = page.getByRole("dialog", { name: "Privacy choices" });
+        if (consent === "shown") await expect(banner).toBeVisible();
+        else await expect(banner).toHaveCount(0);
+        const link = page.getByRole("link", { name: "Browse events" });
+        const where = `${consent} ${size.width}x${size.height}`;
+
+        for (const gap of [0, 1, 2]) {
+          await placeBrowseLink(page, gap);
+          await flushFocusScroll(page);
+          const before = await page.evaluate(() => window.scrollY);
+          await page.keyboard.press("Tab");
+          await flushFocusScroll(page);
+          const after = await page.evaluate(() => window.scrollY);
+          await expect(link).toBeFocused();
+          expect(Math.abs(after - before), `${where} gap ${gap}`).toBeLessThanOrEqual(1);
+        }
+
+        await placeBrowseLink(page, 2);
+        await flushFocusScroll(page);
+        await page.evaluate(() => {
+          const target = [...document.querySelectorAll("a")].find(
+            (node) => node instanceof HTMLElement && node.textContent?.trim() === "Browse events",
+          );
+          const bar = document.querySelector(".ev-card-action");
+          const consentBanner = document.querySelector(".mt-consent");
+          if (!(target instanceof HTMLElement) || !(bar instanceof HTMLElement)) return;
+          let top = bar.getBoundingClientRect().top;
+          if (consentBanner instanceof HTMLElement && consentBanner.getClientRects().length > 0) {
+            top = Math.min(top, consentBanner.getBoundingClientRect().top);
+          }
+          window.scrollBy(0, target.getBoundingClientRect().bottom - (top + 24));
+        });
+        await page.keyboard.press("Tab");
+        await flushFocusScroll(page);
+        await expect(link).toBeFocused();
+        const covered = await page.evaluate(() => {
+          const active = document.activeElement;
+          const bar = document.querySelector(".ev-card-action");
+          const consentBanner = document.querySelector(".mt-consent");
+          if (!(active instanceof HTMLElement) || !(bar instanceof HTMLElement)) return { clear: false, bottom: 0, top: 0 };
+          let top = bar.getBoundingClientRect().top;
+          if (consentBanner instanceof HTMLElement && consentBanner.getClientRects().length > 0) {
+            top = Math.min(top, consentBanner.getBoundingClientRect().top);
+          }
+          const bottom = active.getBoundingClientRect().bottom;
+          return { clear: bottom <= top + 1, bottom, top };
+        });
+        expect(covered.clear, `${where} bottom ${covered.bottom} cover ${covered.top}`).toBe(true);
+      }
+    }
+  });
+
+  test("a paused event at 1440 has the paused card and no ticket card", async ({ page }) => {
+    const hiddenOnPaused = [
+      page.getByRole("heading", { name: "About this event" }),
+      page.getByRole("heading", { name: "Location" }),
+      page.getByRole("heading", { name: /^More from / }),
+      page.getByRole("heading", { name: /^More like this/ }),
+      page.getByRole("button", { name: "Report this event" }),
+    ];
+
+    for (const width of [390, 1024, 1440]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await page.goto("/e/example-paused");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Street Art Walk");
+      for (const locator of hiddenOnPaused) await expect(locator).toHaveCount(0);
+      if (width === 390 || width === 1440) {
+        await expect(page.locator("p.ev-notice")).toHaveCSS("margin-top", "12px");
+      }
+      if (width === 1440) {
+        await expect(page.locator(".ev-card-body")).toBeHidden();
+        await expect(page.locator(".ev-bar-desk")).toContainText("Sales are paused");
+        await expect(page.locator(".ev-bar-desk")).toContainText("Join the waitlist to hear first");
+        await expect(page.getByRole("button", { name: "Sales paused" })).toBeDisabled();
+        await expect(page.getByText("Hosted by")).toBeHidden();
+        await expect(page.getByRole("link", { name: "Get tickets on WhatsApp" })).toHaveCount(0);
+      }
+
+      await page.goto("/e/example-highlife");
+      await expect(page.getByRole("heading", { name: "About this event" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Location" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /^More from / })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /^More like this/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Report this event" })).toBeVisible();
+    }
   });
 
   test("a read-only seed keeps Get tickets off", async ({ page }) => {
@@ -279,7 +429,7 @@ test.describe("event page", () => {
             seen.add(hit.key);
             if (hit.bad) failures.push(hit.name);
           }
-          const cards = page.locator(".sc-related a");
+          const cards = page.locator(".sc-related a:visible");
           expect(await cards.count()).toBeGreaterThan(0);
           for (let index = 0; index < (await cards.count()); index += 1) {
             await cards.nth(index).focus();
