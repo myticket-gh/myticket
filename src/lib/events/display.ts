@@ -1,4 +1,4 @@
-import { loadExampleEvents } from "@/lib/events/home";
+import { seedHomeEvent } from "@/lib/events/home";
 import { homepageSeedId } from "@/lib/events/slugs";
 import type { PublicEvent } from "@/lib/events/types";
 
@@ -6,7 +6,7 @@ import type { PublicEvent } from "@/lib/events/types";
 export function displayEventFromSeed(slug: string, now = new Date()): PublicEvent | null {
   const id = homepageSeedId(slug);
   if (!id) return null;
-  const home = loadExampleEvents(now).find((item) => item.id === id);
+  const home = seedHomeEvent(id, now);
   if (!home) return null;
   const start = new Date(home.startsAt);
   return {

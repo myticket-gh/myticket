@@ -120,6 +120,8 @@ describe("read-only seed pages", () => {
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     const now = new Date("2026-12-09T12:00:00.000Z");
     const seed = displayEventFromSeed("detty-december-block-party", now);
+    const started = displayEventFromSeed("jazz-at-the-lighthouse", new Date("2026-12-13T18:00:00.000Z"));
+    expect(started?.title).toBe("Jazz at the Lighthouse");
     expect(seed?.displayOnly).toBe(true);
     expect(seed?.title).toBe("Detty December Block Party");
     expect(seed?.tiers).toEqual([]);
