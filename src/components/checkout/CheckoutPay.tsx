@@ -73,6 +73,16 @@ const NETWORKS: { id: PayNetwork; label: string; color: string }[] = [
   { id: "at", label: "AT Money", color: "#0057B8" },
 ];
 
+function heldUntil(holdMs: number): string {
+  const at = new Date(Date.now() + Math.max(0, holdMs));
+  const clock = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(at);
+  return `Your tickets are held until ${clock}. Need more time? You can add 5 minutes once.`;
+}
+
 function lineLabel(label: string): string {
   if (label === "Tickets") return "Ticket";
   if (label === "Booking fee") return "Booking fee (6% + GH¢ 1.50)";
@@ -376,7 +386,7 @@ function Details(props: CheckoutPayProps) {
         <div className="ck-overlay">
           <div className="ck-dialog" role="alertdialog" aria-labelledby="ck-hold-title">
             <h3 id="ck-hold-title">{PAY_COPY.holdLeftTitle}</h3>
-            <p>{PAY_COPY.holdLeftBody}</p>
+            <p>{heldUntil(props.holdMs)}</p>
             <Button type="button" className="ck-pay-btn" onClick={props.onExtend}>
               {PAY_COPY.addFive}
             </Button>
