@@ -12,9 +12,11 @@ type Props = {
   className?: string;
   openerRef?: { readonly current: HTMLElement | null };
   panelClassName?: string;
+  subtitle?: string;
+  lead?: ReactNode;
 };
 
-export function BottomSheet({ open, onClose, title, children, className, openerRef, panelClassName = "" }: Props) {
+export function BottomSheet({ open, onClose, title, children, className, openerRef, panelClassName = "", subtitle, lead }: Props) {
   const titleId = useId();
   const layerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -93,9 +95,28 @@ export function BottomSheet({ open, onClose, title, children, className, openerR
       >
         <div className="sc-grab" aria-hidden="true" />
         <div className="sc-sheet-head sheet-head">
-          <h2 id={titleId}>{title}</h2>
-          <button ref={closeRef} type="button" className="sc-btn sc-btn-quiet sheet-close" onClick={onClose}>
-            Close
+          {lead}
+          <div className="sc-sheet-titles">
+            <h2 id={titleId}>{title}</h2>
+            {subtitle ? <p className="sc-sheet-sub">{subtitle}</p> : null}
+          </div>
+          <button
+            ref={closeRef}
+            type="button"
+            className="sc-btn sc-btn-quiet sheet-close"
+            aria-label={panelClassName.includes("sc-checkout") ? "Close" : undefined}
+            onClick={onClose}
+          >
+            {panelClassName.includes("sc-checkout") ? (
+              <>
+                <span className="sc-sr">Close</span>
+                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                  <path d="M4 4l10 10M14 4L4 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              </>
+            ) : (
+              "Close"
+            )}
           </button>
         </div>
         <div className="sheet-body">{children}</div>

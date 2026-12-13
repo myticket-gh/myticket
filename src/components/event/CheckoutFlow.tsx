@@ -117,6 +117,7 @@ export function CheckoutFlow({
   const [promptSaid, setPromptSaid] = useState("");
   const [statusPending, setStatusPending] = useState(true);
   const [payBusy, setPayBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
   const lastPay = useRef<Record<string, string> | null>(null);
   const errorId = useId();
   const siteKey = siteKeyProp || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -231,6 +232,7 @@ export function CheckoutFlow({
     };
     writeHold(event.slug, next);
     setHold(next);
+    setEditing(false);
   }
 
   async function applyCoupon() {
@@ -269,6 +271,7 @@ export function CheckoutFlow({
       };
       setHold(next);
       writeHold(event.slug, next);
+      setCouponOpen(false);
     } catch {
       setBusy(false);
       setProblem(classifyPayProblem({ status: 0 }));
@@ -504,23 +507,82 @@ export function CheckoutFlow({
   const payNetwork: PayNetwork = network === "telecel" || network === "at" ? network : "mtn";
 
   if (previewId) {
-    const previewTitle = previewId === "s05" || previewId === "s05c" || previewId === "s05g" ? "Payment" : "Pay";
+    const pending = previewId === "s05" || previewId === "s05c" || previewId === "s05g";
+    const coupon = previewId === "s04c" || previewId === "s04d";
     return (
-      <BottomSheet open={open} onClose={onClose} title={previewTitle} openerRef={openerRef} panelClassName="sc-checkout">
+      <BottomSheet
+        open={open}
+        onClose={onClose}
+        title={coupon ? "Add a coupon" : pending ? "Payment" : "Pay for 1 ticket"}
+        subtitle={coupon ? event.title : pending ? undefined : "No account needed"}
+        lead={
+          coupon || pending ? undefined : (
+            <button type="button" className="ck-iconbtn" aria-label="Back" onClick={onClose}>
+              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )
+        }
+        panelClassName="sc-checkout"
+        openerRef={openerRef}
+      >
         <PreviewPay id={previewId} event={event} />
       </BottomSheet>
     );
   }
 
-  const paying = Boolean(hold || waiting);
+  const qty = hold?.quantity ?? quantity;
+  const showPay = Boolean((hold || waiting) && !editing);
+  const ticketWord = qty === 1 ? "ticket" : "tickets";
+  const couponSheet = Boolean(couponOpen || couponError);
 
   return (
     <BottomSheet
       open={open}
-      onClose={onClose}
-      title={paying ? (waiting ? "Payment" : "Pay") : free ? "Free ticket" : "Choose tickets"}
+      onClose={() => {
+        if (couponSheet) {
+          setCouponOpen(false);
+          setCouponError("");
+          return;
+        }
+        onClose();
+      }}
+      title={
+        couponSheet
+          ? "Add a coupon"
+          : showPay
+            ? waiting
+              ? "Payment"
+              : `Pay for ${qty} ${ticketWord}`
+            : free
+              ? "Free ticket"
+              : "Choose tickets"
+      }
+      subtitle={couponSheet ? event.title : showPay && !waiting ? "No account needed" : undefined}
+      lead={
+        showPay && !waiting ? (
+          <button
+            type="button"
+            className="ck-iconbtn"
+            aria-label="Back"
+            onClick={() => {
+              if (couponSheet) {
+                setCouponOpen(false);
+                setCouponError("");
+                return;
+              }
+              setEditing(true);
+            }}
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        ) : undefined
+      }
       openerRef={openerRef}
-      panelClassName={paying ? "sc-checkout" : undefined}
+      panelClassName={showPay ? "sc-checkout" : undefined}
     >
       {error ? (
         <p id={errorId} className="note note-danger" role="alert">
@@ -530,10 +592,15 @@ export function CheckoutFlow({
       <p className="visually-hidden" aria-live="polite">
         {announced}
       </p>
-      {!hold && !waiting ? (
+      {(!hold && !waiting) || editing ? (
         <form
           className="form-stack"
           onSubmit={(eventForm) => {
+            if (hold && !free) {
+              eventForm.preventDefault();
+              setEditing(false);
+              return;
+            }
             if (free) void claim(eventForm);
             else {
               eventForm.preventDefault();
@@ -602,7 +669,7 @@ export function CheckoutFlow({
           )}
         </form>
       ) : null}
-      {hold || waiting ? (
+      {(hold || waiting) && !editing ? (
         <CheckoutPay
           screen={screen}
           eventTitle={event.title}
@@ -634,7 +701,10 @@ export function CheckoutFlow({
           coupon={coupon}
           couponOpen={couponOpen || Boolean(couponError)}
           onCoupon={setCoupon}
-          onToggleCoupon={() => setCouponOpen((openCoupon) => !openCoupon)}
+          onToggleCoupon={() => {
+            setCouponOpen((openCoupon) => !openCoupon);
+            setCouponError("");
+          }}
           onApplyCoupon={() => void applyCoupon()}
           method={channel}
           network={payNetwork}

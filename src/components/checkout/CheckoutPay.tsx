@@ -1,17 +1,13 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { CodeField } from "@/components/ui/CodeField";
-import { PayMethod, type MomoNetwork } from "@/components/ui/PayMethod";
-import { HoldTimer } from "@/components/ui/HoldTimer";
 import { MoneyText } from "@/components/ui/MoneyText";
-import { SummaryCard } from "@/components/ui/SummaryCard";
 import { TextField } from "@/components/ui/TextControl";
-import { checkoutMessage, NO_MONEY_YET, PAY_COPY, REFUND_RULE } from "@/lib/checkout/copy";
-import { PHONE_HINT } from "@/lib/checkout/phone";
+import { checkoutMessage, NO_MONEY_YET, PAY_COPY } from "@/lib/checkout/copy";
 import {
   formatPrompt,
   momoSteps,
@@ -71,77 +67,24 @@ export type CheckoutPayProps = {
   submit?: boolean;
 };
 
-function networkLabel(network: PayNetwork): MomoNetwork {
-  switch (network) {
-    case "mtn":
-      return "MTN";
-    case "telecel":
-      return "Telecel";
-    case "at":
-      return "AT Money";
-    default: {
-      const unreachable: never = network;
-      return unreachable;
-    }
-  }
+const NETWORKS: { id: PayNetwork; label: string; color: string }[] = [
+  { id: "mtn", label: "MTN MoMo", color: "#FFCC00" },
+  { id: "telecel", label: "Telecel Cash", color: "#E30613" },
+  { id: "at", label: "AT Money", color: "#0057B8" },
+];
+
+function lineLabel(label: string): string {
+  if (label === "Tickets") return "Ticket";
+  if (label === "Booking fee") return "Booking fee (6% + GH¢ 1.50)";
+  if (label === "Payment fee") return "Payment fee (1.95%)";
+  return label;
 }
 
-function networkCode(label: MomoNetwork): PayNetwork {
-  switch (label) {
-    case "MTN":
-      return "mtn";
-    case "Telecel":
-      return "telecel";
-    case "AT Money":
-      return "at";
-    default: {
-      const unreachable: never = label;
-      return unreachable;
-    }
-  }
-}
-
-function PriceBlock({
-  lines,
-  totalPesewas,
-  couponCode,
-}: {
-  lines: PriceLine[] | null;
-  totalPesewas: number;
-  couponCode: string | null;
-}) {
-  if (couponCode) {
-    return (
-      <div className="ck-lines">
-        <p>
-          Code <strong>{couponCode}</strong>
-        </p>
-        <p>
-          {PAY_COPY.totalAfterCode} <MoneyText pesewas={totalPesewas} />
-        </p>
-      </div>
-    );
-  }
-  return (
-    <div className="ck-lines">
-      {lines?.map((line) => (
-        <p key={line.label}>
-          <span>{line.label}</span> <MoneyText pesewas={line.pesewas} />
-        </p>
-      ))}
-      <p>
-        Total <MoneyText pesewas={totalPesewas} />
-      </p>
-    </div>
-  );
-}
-
-function summaryLines(props: CheckoutPayProps): { label: string; value: string }[] {
-  const date = { label: "Date", value: props.whenLabel };
-  const tier = { label: props.tierLabel, value: "" };
-  if (props.couponCode) return [date, tier, { label: "Code", value: props.couponCode }];
-  const money = (props.lines ?? []).map((line) => ({ label: line.label, value: formatCedis(line.pesewas) }));
-  return [date, tier, ...money];
+function feePesewas(lines: PriceLine[] | null): number | null {
+  if (!lines) return null;
+  const fees = lines.filter((line) => line.label !== "Tickets");
+  if (fees.length === 0) return null;
+  return fees.reduce((sum, line) => sum + line.pesewas, 0);
 }
 
 function WaitSpinner() {
@@ -168,131 +111,240 @@ function PromptSteps({ network }: { network: PayNetwork }) {
   );
 }
 
+function CouponView(props: CheckoutPayProps) {
+  const applied = props.screen === "s04c" || (Boolean(props.couponCode) && !props.couponError);
+  return (
+    <div className="ck-coupon-view">
+      <div className="sheet-scroll">
+        <TextField
+          id="pay-coupon"
+          label={PAY_COPY.couponLabel}
+          autoComplete="off"
+          value={props.coupon ?? props.couponCode ?? ""}
+          error={props.couponError}
+          onChange={(event) => props.onCoupon?.(event.target.value)}
+        />
+        {applied ? (
+          <p className="ck-ok" role="status">
+            {props.couponCode} applied. The total below is what the server will charge.
+          </p>
+        ) : null}
+        <div className="ck-total sc-pay-lines">
+          {props.couponCode ? (
+            <p>
+              Code <strong>{props.couponCode}</strong>
+            </p>
+          ) : null}
+          <p>
+            <span>{applied ? PAY_COPY.totalAfterCode : PAY_COPY.totalAllIn}</span>{" "}
+            <MoneyText pesewas={props.totalPesewas} />
+          </p>
+        </div>
+      </div>
+      <div className="sheet-action">
+        {applied ? (
+          <Button type="button" className="ck-pay-btn" onClick={props.onToggleCoupon}>
+            {PAY_COPY.useCoupon}
+          </Button>
+        ) : (
+          <>
+            <Button type="button" className="ck-pay-btn" onClick={props.onApplyCoupon} disabled={!props.coupon?.trim()}>
+              {PAY_COPY.couponApply}
+            </Button>
+            {props.couponError ? (
+              <Button type="button" variant="secondary" onClick={() => props.onCoupon?.("")}>
+                {PAY_COPY.tryAnother}
+              </Button>
+            ) : null}
+            <Button type="button" variant="quiet" onClick={props.onToggleCoupon}>
+              {PAY_COPY.payWithout}
+            </Button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Details(props: CheckoutPayProps) {
   const method = props.method ?? "momo";
   const network = props.network ?? "mtn";
   const fieldError = props.fieldError ?? {};
   const freeDesign = props.screen === "m4z";
   const covered = props.screen === "free";
+  const [breakdown, setBreakdown] = useState(true);
+  const [holdTalk, setHoldTalk] = useState(true);
+  const netsId = useId();
   const busyLabel = method === "card" ? PAY_COPY.opening : PAY_COPY.sending;
+  const fees = feePesewas(props.lines);
+  const payLabel = method === "card" ? `Pay ${formatCedis(props.totalPesewas)} by card` : `Pay ${formatCedis(props.totalPesewas)} with MoMo`;
+  const couponSheet = props.screen === "s04c" || props.screen === "s04d" || Boolean(props.couponOpen);
+  const holdTalkOpen = props.canExtend && holdTalk;
+  const ended = props.screen === "tw2";
+  const blocked = props.screen === "s04h" || props.screen === "s04x" || props.screen === "s04-debt";
+  const overlay = holdTalkOpen || ended || blocked;
+
+  if (couponSheet) return <CouponView {...props} />;
+
   function submit(event: FormEvent) {
     event.preventDefault();
     if (covered || !props.submit) return;
     props.onPay?.();
   }
+
   return (
-    <form className="form-stack sc-pay-form" onSubmit={submit}>
-      <div className="sheet-scroll">
-        {props.alert ? (
-          <p className="sc-field-error" role="alert">
-            {props.alert}
-          </p>
-        ) : null}
-        {props.banner ? (
-          <div className="ck-banner">
-            <Banner kind={props.bannerOffline ? "offline" : "warning"}>{props.banner}</Banner>
-            <Button type="button" variant="secondary" onClick={props.onRetry}>
-              {PAY_COPY.tryAgain}
-            </Button>
-          </div>
-        ) : null}
-        <div className="sc-pay-inline">
-          <p className="ck-event">{props.eventTitle}</p>
-          {props.whenLabel ? <p>{props.whenLabel}</p> : null}
-          <p>{props.tierLabel}</p>
-        </div>
-        <HoldTimer remainingMs={props.holdMs} offerMoreTime={props.canExtend} onOfferMoreTime={props.onExtend} />
-        {props.extendNote ? <p role="status">{props.extendNote}</p> : null}
-        {freeDesign ? null : (
-          <>
-            <TextField
-              id="pay-name"
-              label="Name on ticket"
-              autoComplete="name"
-              maxLength={60}
-              required={props.submit}
-              value={props.name}
-              error={fieldError.name}
-              onChange={(event) => props.onName?.(event.target.value)}
-            />
-            <TextField
-              id="pay-phone"
-              label="Phone"
-              autoComplete="tel"
-              inputMode="tel"
-              required={props.submit}
-              value={props.phone}
-              hint={PHONE_HINT}
-              error={fieldError.phone}
-              onChange={(event) => props.onPhone?.(event.target.value)}
-            />
-            <TextField
-              id="pay-email"
-              label="Email"
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              required={props.submit}
-              value={props.email}
-              error={fieldError.email}
-              onChange={(event) => props.onEmail?.(event.target.value)}
-            />
-          </>
-        )}
-        <div className="sc-pay-lines">
-          <PriceBlock lines={props.lines} totalPesewas={props.totalPesewas} couponCode={props.couponCode} />
-        </div>
-        <p>{NO_MONEY_YET}</p>
-        <p>{REFUND_RULE}</p>
-        {covered ? <p role="status">{checkoutMessage("use_free_claim")}</p> : null}
-        {props.couponCode || covered ? null : (
-          <div className="ck-coupon">
-            <Button type="button" variant="quiet" onClick={props.onToggleCoupon}>
-              {PAY_COPY.couponAsk}
-            </Button>
-            {props.couponOpen ? (
+    <form className="ck-pay-form" onSubmit={submit}>
+      <div className="ck-pay-main" aria-hidden={overlay ? true : undefined}>
+        <div className="sheet-scroll">
+          {props.alert ? (
+            <p className="sc-field-error" role="alert">
+              {props.alert}
+            </p>
+          ) : null}
+          {props.banner ? (
+            <div className="ck-banner">
+              <Banner kind={props.bannerOffline ? "offline" : "warning"}>{props.banner}</Banner>
+              <Button type="button" variant="secondary" onClick={props.onRetry}>
+                {PAY_COPY.tryAgain}
+              </Button>
+            </div>
+          ) : null}
+          {props.extendNote ? <p role="status">{props.extendNote}</p> : null}
+          {freeDesign ? null : (
+            <>
+              <TextField
+                id="pay-name"
+                label="Name on ticket"
+                autoComplete="name"
+                maxLength={60}
+                required={props.submit}
+                value={props.name}
+                error={fieldError.name}
+                onChange={(event) => props.onName?.(event.target.value)}
+              />
+              <TextField
+                id="pay-email"
+                label="Email"
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                required={props.submit}
+                value={props.email}
+                error={fieldError.email}
+                onChange={(event) => props.onEmail?.(event.target.value)}
+              />
+              <div className="sc-field ck-phone" data-invalid={fieldError.phone ? "true" : "false"}>
+                <label className="sc-field-label" htmlFor="pay-phone">
+                  Phone
+                </label>
+                <div className="ck-input">
+                  <span className="ck-pre">+233</span>
+                  <input
+                    id="pay-phone"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    required={props.submit}
+                    value={props.phone}
+                    aria-invalid={fieldError.phone ? true : undefined}
+                    aria-describedby={fieldError.phone ? "pay-phone-error" : "pay-phone-help"}
+                    onChange={(event) => props.onPhone?.(event.target.value)}
+                  />
+                </div>
+                <p id="pay-phone-help" className="ck-help">
+                  {PAY_COPY.ticketHelp}
+                </p>
+                {fieldError.phone ? (
+                  <p id="pay-phone-error" className="sc-field-error" role="alert">
+                    {fieldError.phone}
+                  </p>
+                ) : null}
+              </div>
+            </>
+          )}
+          {freeDesign || covered ? null : (
+            <>
+              <h3 id={netsId} className="ck-sec">
+                {PAY_COPY.payWithMomoHead}
+              </h3>
+              <div className="ck-nets" role="group" aria-labelledby={netsId}>
+                {NETWORKS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="ck-net"
+                    aria-pressed={method === "momo" && network === item.id}
+                    onClick={() => {
+                      props.onMethod?.("momo");
+                      props.onNetwork?.(item.id);
+                    }}
+                  >
+                    <span className="ck-swatch" style={{ background: item.color }} aria-hidden="true" />
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <div className="ck-momo">
+                <span className="ck-pre">MoMo</span>
+                <span className="ck-momo-num">{props.phone || "Your phone number"}</span>
+                <button type="button" className="ck-same" onClick={() => document.getElementById("pay-phone")?.focus()}>
+                  {PAY_COPY.sameAsPhone}
+                </button>
+              </div>
+              <button
+                type="button"
+                className="ck-choice"
+                aria-pressed={method === "card"}
+                onClick={() => props.onMethod?.("card")}
+              >
+                <span>
+                  <span className="ck-choice-title">{PAY_COPY.payByCardTitle}</span>
+                  <span className="ck-help">{PAY_COPY.cardHelp}</span>
+                </span>
+              </button>
+              <button type="button" className="ck-choice" onClick={props.onToggleCoupon}>
+                <span className="ck-choice-title">{PAY_COPY.couponAsk}</span>
+                <span className="ck-add">Add</span>
+              </button>
+              {props.turnstile}
+            </>
+          )}
+          {covered ? <p role="status">{checkoutMessage("use_free_claim")}</p> : null}
+          <div className="ck-total sc-pay-lines">
+            {props.couponCode ? (
+              <p>
+                Code <strong>{props.couponCode}</strong>
+              </p>
+            ) : null}
+            <div className="ck-total-row">
+              <span>{props.couponCode ? PAY_COPY.totalAfterCode : PAY_COPY.totalAllIn}</span>
+              <MoneyText pesewas={props.totalPesewas} />
+            </div>
+            {props.lines && !props.couponCode ? (
               <>
-                <TextField
-                  id="pay-coupon"
-                  label={PAY_COPY.couponLabel}
-                  autoComplete="off"
-                  value={props.coupon ?? ""}
-                  error={props.couponError}
-                  onChange={(event) => props.onCoupon?.(event.target.value)}
-                />
-                <Button type="button" variant="secondary" onClick={props.onApplyCoupon} disabled={!props.coupon?.trim()}>
-                  {PAY_COPY.couponApply}
-                </Button>
+                <button type="button" className="ck-include" aria-expanded={breakdown} onClick={() => setBreakdown((open) => !open)}>
+                  {PAY_COPY.whatsIncluded}
+                </button>
+                {breakdown ? (
+                  <div className="ck-break">
+                    {props.lines.map((line) => (
+                      <p key={line.label}>
+                        <span>{lineLabel(line.label)}</span>
+                        <MoneyText pesewas={line.pesewas} />
+                      </p>
+                    ))}
+                  </div>
+                ) : null}
               </>
             ) : null}
+            <p className="ck-help">{PAY_COPY.feesNote}</p>
+            <p className="ck-help">{NO_MONEY_YET}</p>
           </div>
-        )}
-        {freeDesign || covered ? null : (
-          <>
-            <PayMethod
-              method={method}
-              network={networkLabel(network)}
-              onMethod={(next) => props.onMethod?.(next)}
-              onNetwork={(next) => props.onNetwork?.(networkCode(next))}
-            />
-            {method === "card" ? <p>{PAY_COPY.cardHelp}</p> : null}
-            {props.turnstile}
-            {props.couponCode ? (
-              <Button type="button" variant="quiet" onClick={props.onStartAgain}>
-                {PAY_COPY.startAgain}
-              </Button>
-            ) : null}
-          </>
-        )}
-      </div>
-      <div className="sc-pay-side">
-        <SummaryCard
-          className="sc-pay-summary"
-          title={props.eventTitle}
-          lines={summaryLines(props)}
-          totalPesewas={props.totalPesewas}
-          totalLabel={props.couponCode ? PAY_COPY.totalAfterCode : "Total"}
-        />
+          {props.couponCode && !covered ? (
+            <Button type="button" variant="quiet" onClick={props.onStartAgain}>
+              {PAY_COPY.startAgain}
+            </Button>
+          ) : null}
+        </div>
         <div className="sheet-action">
           {covered ? (
             <Button type="button" variant="quiet" onClick={props.onStartAgain}>
@@ -301,12 +353,66 @@ function Details(props: CheckoutPayProps) {
           ) : freeDesign ? (
             <Button type="button">{PAY_COPY.getFree}</Button>
           ) : (
-            <Button type={props.submit ? "submit" : "button"} busy={props.payBusy} onClick={props.submit ? undefined : props.onPay}>
-              {props.payBusy ? busyLabel : `Pay ${formatCedis(props.totalPesewas)}`}
-            </Button>
+            <>
+              {fees != null ? (
+                <p className="ck-fee-line">
+                  Includes <MoneyText pesewas={fees} /> fees · fees are non-refundable
+                </p>
+              ) : null}
+              <Button
+                type={props.submit ? "submit" : "button"}
+                className="ck-pay-btn"
+                busy={props.payBusy}
+                onClick={props.submit ? undefined : props.onPay}
+              >
+                {props.payBusy ? busyLabel : payLabel}
+              </Button>
+              <p className="ck-secure">{PAY_COPY.secured}</p>
+            </>
           )}
         </div>
       </div>
+      {holdTalkOpen ? (
+        <div className="ck-overlay">
+          <div className="ck-dialog" role="alertdialog" aria-labelledby="ck-hold-title">
+            <h3 id="ck-hold-title">{PAY_COPY.holdLeftTitle}</h3>
+            <p>{PAY_COPY.holdLeftBody}</p>
+            <Button type="button" className="ck-pay-btn" onClick={props.onExtend}>
+              {PAY_COPY.addFive}
+            </Button>
+            <Button type="button" variant="quiet" onClick={() => setHoldTalk(false)}>
+              {PAY_COPY.keepGoing}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {ended ? (
+        <div className="ck-overlay">
+          <div className="ck-dialog" role="alertdialog" aria-labelledby="ck-ended-title">
+            <div role="status">
+              <h3 id="ck-ended-title">{PAY_COPY.holdEndedTitle}</h3>
+              <p>{PAY_COPY.holdEndedBody}</p>
+            </div>
+            <Button type="button" className="ck-pay-btn" onClick={props.onStartAgain}>
+              {PAY_COPY.startAgain}
+            </Button>
+            <Button type="button" variant="quiet" onClick={props.onBack}>
+              {PAY_COPY.backToEvent}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {blocked ? (
+        <div className="ck-overlay">
+          <div className="ck-dialog" role="alertdialog" aria-labelledby="ck-block-title">
+            <h3 id="ck-block-title">{props.screen === "s04h" ? PAY_COPY.salesHeldTitle : "New sales are paused"}</h3>
+            <p role="status">{props.screen === "s04h" ? PAY_COPY.salesHeldBody : props.blockedMessage}</p>
+            <Button type="button" className="ck-pay-btn" onClick={props.onBack}>
+              {PAY_COPY.backToEvent}
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </form>
   );
 }
@@ -331,36 +437,14 @@ export function CheckoutPay(props: CheckoutPayProps) {
     case "s04d":
     case "tw1":
     case "tw1-nomore":
+    case "tw2":
+    case "s04x":
+    case "s04h":
+    case "s04-debt":
     case "nw2":
     case "m4z":
     case "free":
       body = <Details {...props} />;
-      break;
-    case "tw2":
-      body = (
-        <Notice
-          message={PAY_COPY.holdEnded}
-          action={
-            <Button type="button" onClick={props.onStartAgain}>
-              {PAY_COPY.startAgain}
-            </Button>
-          }
-        />
-      );
-      break;
-    case "s04x":
-    case "s04h":
-    case "s04-debt":
-      body = (
-        <Notice
-          message={`${props.blockedMessage ?? ""} ${PAY_COPY.notCharged}`.trim()}
-          action={
-            <Button type="button" variant="secondary" onClick={props.onBack}>
-              {PAY_COPY.backToEvent}
-            </Button>
-          }
-        />
-      );
       break;
     case "n07":
       body = (
@@ -376,16 +460,56 @@ export function CheckoutPay(props: CheckoutPayProps) {
       break;
     case "s05":
       body = (
-        <div className="ck-wait-block">
-          <p className="sc-count" aria-label={`${formatPrompt(props.promptMs ?? 0)} left to approve`}>
-            {formatPrompt(props.promptMs ?? 0)}
-          </p>
+        <div className="ck-pending">
+          <div className="ck-pending-mark" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 36 36">
+              <path d="M12 6h12a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M16 27h4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </div>
+          <h3>{PAY_COPY.checkPhone}</h3>
           <p className="sc-sr" aria-live="polite">
             {props.promptNote ?? ""}
           </p>
+          <p>
+            {network === "mtn" ? "MTN" : network === "telecel" ? "Telecel" : "AT Money"} sent a prompt to{" "}
+            <strong>{props.phone || "your phone"}</strong>. Enter your MoMo PIN to approve <MoneyText pesewas={props.totalPesewas} />.
+          </p>
+          <div className="ck-ring-row">
+            <svg className="ck-ring" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
+              <circle cx="26" cy="26" r="21" fill="none" stroke="var(--hm-line)" strokeWidth="6" />
+              <circle
+                cx="26"
+                cy="26"
+                r="21"
+                fill="none"
+                stroke="var(--hm-text)"
+                strokeWidth="6"
+                strokeDasharray="132"
+                strokeDashoffset="37"
+                strokeLinecap="round"
+                transform="rotate(-90 26 26)"
+              />
+            </svg>
+            <div>
+              <p className="ck-wait-title">Waiting for approval</p>
+              <p className="sc-count" aria-label={`${formatPrompt(props.promptMs ?? 0)} left to approve`}>
+                {formatPrompt(props.promptMs ?? 0)} left before the prompt expires
+              </p>
+            </div>
+          </div>
+          <h4>No prompt?</h4>
           <PromptSteps network={network} />
-          <p>{PAY_COPY.keepOpen}</p>
+          <p>{PAY_COPY.keepOpen}. We&apos;ll move on once the network confirms. Approve only one prompt.</p>
           <WaitSpinner />
+          <div className="ck-pending-actions">
+            <Button type="button" variant="quiet" onClick={props.onRetry}>
+              Resend prompt
+            </Button>
+            <Button type="button" variant="quiet" onClick={() => props.onMethod?.("card")}>
+              {PAY_COPY.otherWay}
+            </Button>
+          </div>
         </div>
       );
       break;

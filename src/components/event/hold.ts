@@ -4,7 +4,6 @@ export type StoredHold = {
   expiresAt: string;
   tierId: string;
   tierName: string;
-  quantity?: number;
   buyerTotalPesewas: number;
   /** Ticket count chosen when the hold was created. Missing on older stored holds. */
   quantity?: number;

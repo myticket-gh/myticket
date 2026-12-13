@@ -182,7 +182,7 @@ test.describe("event page", () => {
     await expect(dialog.getByRole("radio", { name: /Crew of 4/ })).toBeVisible();
     await dialog.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByText("No money has been taken so far.")).toBeVisible();
-    const pay = page.getByRole("button", { name: /^Pay / });
+    const pay = page.getByRole("button", { name: /^Pay GH¢/ });
     await expect(pay).toBeVisible();
     const payPaint = await pay.evaluate((node) => {
       const style = getComputedStyle(node);
@@ -192,7 +192,7 @@ test.describe("event page", () => {
     expect(payPaint.background).not.toBe("transparent");
     expect(payPaint.background).toBe("rgb(17, 17, 17)");
     expect(payPaint.padding).toBe("16px");
-    expect(payPaint.weight).toBe("600");
+    expect(payPaint.weight).toBe("700");
     await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText(/1 ticket held for/)).toBeVisible();
