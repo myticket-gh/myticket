@@ -93,6 +93,10 @@ type RemoteLookup = { status: "found"; event: PublicEvent | null } | { status: "
 /** One lookup per request. A failed lookup is not stored as "not on sale". */
 export const loadPublicEvent = cache(fetchPublicEvent);
 
+export function isPublicEventUnavailable(error: unknown): boolean {
+  return error instanceof Error && error.message === "public_event_unavailable";
+}
+
 export async function fetchPublicEvent(slug: string, key = ""): Promise<PublicEvent | null> {
   if (isLocalPreview()) {
     const stored = memoryStore().getEvent(slug, key);

@@ -1,4 +1,4 @@
-import { loadExampleEvents, type HomeEvent } from "@/lib/events/home";
+import { loadExampleEvents, type CategoryId, type HomeEvent } from "@/lib/events/home";
 
 export type RelatedCard = {
   href: string;
@@ -14,6 +14,7 @@ export type RelatedCard = {
 export type RelatedRows = {
   hostTitle: string;
   likeTitle: string;
+  likeNote: string;
   host: RelatedCard[];
   like: RelatedCard[];
 };
@@ -108,9 +109,37 @@ export function selectRelated(
   return {
     hostTitle: hostName ? `More from ${hostName}` : "",
     likeTitle: self ? `More like this in ${self.city}` : "",
+    likeNote: self ? `${categoryLabel(self.category)} · next 30 days` : "",
     host: hostSource.map((item) => toRelated(item, false)),
     like: placed.events.map((item) => toRelated(item, item.id === placed.featuredId)),
   };
+}
+
+function categoryLabel(id: CategoryId): string {
+  switch (id) {
+    case "music":
+      return "Music";
+    case "nightlife":
+      return "Nightlife";
+    case "food":
+      return "Food & drink";
+    case "art":
+      return "Arts & culture";
+    case "comedy":
+      return "Comedy";
+    case "church":
+      return "Church & gospel";
+    case "talk":
+      return "Conferences";
+    case "sport":
+      return "Sports & fitness";
+    case "family":
+      return "Family";
+    default: {
+      const unreachable: never = id;
+      return unreachable;
+    }
+  }
 }
 
 export function relatedRows(event: { slug: string; hostName: string }, now = new Date()): RelatedRows {

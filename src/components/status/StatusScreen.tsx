@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Sheet } from "@/components/home/Sheet";
 import { SiteFooter } from "@/components/shell/SiteFooter";
@@ -13,14 +13,22 @@ export function StatusScreen({
   heading,
   line,
   actions,
+  focusHeading = false,
+  loadError = false,
 }: {
   heading: string;
   line: ReactNode;
   actions: ReactNode;
+  focusHeading?: boolean;
+  loadError?: boolean;
 }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    if (focusHeading) headingRef.current?.focus();
+  }, [focusHeading]);
   const counts: CityCount[] = buildHome(new Date()).cityCounts;
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
@@ -35,9 +43,11 @@ export function StatusScreen({
         onOpenMenu={() => setMenuOpen(true)}
         onOpenSearch={() => setSearchOpen(true)}
       />
-      <main className="hm-status">
+      <main className="hm-status" data-event-load-error={loadError ? "true" : undefined}>
         <div className="hm-wrap">
-          <h1>{heading}</h1>
+          <h1 ref={headingRef} tabIndex={focusHeading ? -1 : undefined}>
+            {heading}
+          </h1>
           <p>{line}</p>
           <div className="hm-status-actions">{actions}</div>
         </div>

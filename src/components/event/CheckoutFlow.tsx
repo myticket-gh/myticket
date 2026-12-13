@@ -72,6 +72,8 @@ export function CheckoutFlow({
   openerRef,
   tierWindows,
   previewId,
+  initialTierId,
+  initialQuantity,
 }: {
   event: PublicEvent;
   open: boolean;
@@ -80,6 +82,9 @@ export function CheckoutFlow({
   openerRef?: RefObject<HTMLButtonElement | null>;
   tierWindows?: Record<string, TierWindow>;
   previewId?: CheckoutPreviewId;
+  /** Client-side only. The hold is still created in this sheet. */
+  initialTierId?: string;
+  initialQuantity?: number;
 }) {
   const [tierId, setTierId] = useState(
     event.tiers.find((item) => item.remaining > 0 && !tierWindows?.[item.id])?.id ??
@@ -128,6 +133,12 @@ export function CheckoutFlow({
       return current;
     });
   }, [maxQty]);
+
+  useEffect(() => {
+    if (!open || !initialTierId) return;
+    setTierId(initialTierId);
+    if (typeof initialQuantity === "number" && initialQuantity > 0) setQuantity(initialQuantity);
+  }, [open, initialTierId, initialQuantity]);
 
   useEffect(() => {
     if (!open || previewId) return;

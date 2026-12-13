@@ -6,6 +6,8 @@ export type StoredHold = {
   tierName: string;
   quantity?: number;
   buyerTotalPesewas: number;
+  /** Ticket count chosen when the hold was created. Missing on older stored holds. */
+  quantity?: number;
   quote?: Record<string, number | undefined>;
   couponCode?: string;
 };
@@ -18,7 +20,8 @@ export function readHold(slug: string): StoredHold | null {
   if (!raw) return null;
   try {
     const hold = JSON.parse(raw) as StoredHold;
-    if (new Date(hold.expiresAt).getTime() <= Date.now()) return null;
+    const expires = new Date(hold.expiresAt).getTime();
+    if (!Number.isFinite(expires) || expires <= Date.now()) return null;
     return hold;
   } catch {
     return null;

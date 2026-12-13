@@ -18,19 +18,19 @@ export function RelatedRow({
   title,
   events,
   max,
-  note,
+  note = "",
 }: {
   title: string;
   events: RelatedEvent[];
   max: 4 | 6;
-  note: string;
+  note?: string;
 }) {
   const shown = events.slice(0, max);
   if (shown.length === 0) return null;
   return (
     <section className="sc-stack" aria-label={title}>
       <h2>{title}</h2>
-      <p>{note}</p>
+      {note ? <p>{note}</p> : null}
       <div className="sc-related">
         {shown.map((event) => (
           <SiteLink key={`${event.title}-${event.when}`} href={event.href}>
@@ -38,7 +38,9 @@ export function RelatedRow({
             <span className="sc-related-body">
               {event.featured ? <Badge tone="featured" /> : null}
               <span className="sc-related-meta">{event.when}</span>
-              <span className="sc-related-title">{event.title}</span>
+              <span className="sc-related-title" title={event.title}>
+                {event.title}
+              </span>
               <span className="sc-related-meta" title={event.venue}>
                 {event.venue}
               </span>

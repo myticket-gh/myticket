@@ -9,11 +9,12 @@ type Props = {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  className?: string;
   openerRef?: { readonly current: HTMLElement | null };
   panelClassName?: string;
 };
 
-export function BottomSheet({ open, onClose, title, children, openerRef, panelClassName = "" }: Props) {
+export function BottomSheet({ open, onClose, title, children, className, openerRef, panelClassName = "" }: Props) {
   const titleId = useId();
   const layerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -84,12 +85,13 @@ export function BottomSheet({ open, onClose, title, children, openerRef, panelCl
     >
       <div className="sc-scrim" onClick={onClose} />
       <div
-        className={`sc-panel sc-sheet sheet ${panelClassName}`.trim()}
+        className={["sc-panel sc-sheet sheet", className, panelClassName].filter(Boolean).join(" ")}
         data-open={visible ? "true" : "false"}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
       >
+        <div className="sc-grab" aria-hidden="true" />
         <div className="sc-sheet-head sheet-head">
           <h2 id={titleId}>{title}</h2>
           <button ref={closeRef} type="button" className="sc-btn sc-btn-quiet sheet-close" onClick={onClose}>
