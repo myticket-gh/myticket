@@ -10,6 +10,7 @@ import {
   promptRemaining,
   statusPollRuns,
   orderTotalPesewas,
+  promptNetwork,
 } from "@/lib/checkout/pay-ui";
 
 describe("payment countdown", () => {
@@ -51,6 +52,18 @@ describe("payment countdown", () => {
     expect(statusPollRuns({ ...live, holdEnded: true })).toBe(false);
     expect(statusPollRuns({ ...live, waiting: false })).toBe(false);
     expect(statusPollRuns({ ...live, localStub: true })).toBe(false);
+  });
+
+  it("names the pending network and keeps Telecel and AT off the MTN dial steps", () => {
+    expect(promptNetwork("mtn")).toEqual({
+      short: "MTN",
+      name: "MTN",
+      others: "Telecel Cash and AT Money",
+      dial: true,
+    });
+    expect(promptNetwork("telecel").dial).toBe(false);
+    expect(promptNetwork("at").dial).toBe(false);
+    expect(promptNetwork("telecel").name).toBe("Telecel Cash");
   });
 
   it("reads the order total from camelCase or snake_case", () => {

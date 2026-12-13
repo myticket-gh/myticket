@@ -1,3 +1,19 @@
+let keyboardOpen = false;
+
+if (typeof window !== "undefined") {
+  window.addEventListener("keydown", (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    keyboardOpen = true;
+  });
+  window.addEventListener("pointerdown", () => {
+    keyboardOpen = false;
+  });
+}
+
+export function focusFromKeyboard(): boolean {
+  return keyboardOpen;
+}
+
 export function focusable(root: ParentNode): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])")].filter(
     (item) => item.tabIndex !== -1,

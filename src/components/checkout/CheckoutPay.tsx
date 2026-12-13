@@ -10,7 +10,7 @@ import { TextField } from "@/components/ui/TextControl";
 import { checkoutMessage, NO_MONEY_YET, PAY_COPY } from "@/lib/checkout/copy";
 import {
   formatPrompt,
-  momoSteps,
+  promptNetwork,
   type PayNetwork,
   type PayScreen,
   type PriceLine,
@@ -159,17 +159,37 @@ function WaitSpinner() {
   );
 }
 
-function PromptSteps({ network }: { network: PayNetwork }) {
-  const steps = momoSteps(network);
-  if (!steps.known) return <p>{steps.lines[0]}</p>;
+function PromptSteps({ network, totalPesewas }: { network: PayNetwork; totalPesewas: number }) {
+  const who = promptNetwork(network);
   return (
     <>
-      <p>{PAY_COPY.momoApprove}</p>
+      <h3>No prompt?</h3>
       <ol className="ck-steps">
-        {steps.lines.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
+        <li>
+          <span className="ck-step-n" aria-hidden="true">1</span>
+          <span>
+            {who.dial ? (
+              <>
+                Dial <strong>*170#</strong>, choose <strong>My Wallet</strong>, then <strong>My Approvals</strong>.
+              </>
+            ) : (
+              PAY_COPY.otherNetwork
+            )}
+          </span>
+        </li>
+        <li>
+          <span className="ck-step-n" aria-hidden="true">2</span>
+          <span>
+            Approve the <MoneyText pesewas={totalPesewas} /> payment to Paystack.
+          </span>
+        </li>
       </ol>
+      <p className="ck-step-note">
+        These steps are for {who.name}. {who.others} buyers see their own network&apos;s steps.
+      </p>
+      <p className="ck-keep">
+        Keep this page open. We&apos;ll move on by ourselves once {who.short} confirms. Approve only one prompt.
+      </p>
     </>
   );
 }
@@ -545,9 +565,9 @@ export function CheckoutPay(props: CheckoutPayProps) {
             <p className="sc-sr" aria-live="polite">
               {props.promptNote ?? ""}
             </p>
-            <p>
-              {network === "mtn" ? "MTN" : network === "telecel" ? "Telecel" : "AT Money"} sent a prompt to{" "}
-              <strong>{props.phone || "your phone"}</strong>. Enter your MoMo PIN to approve <MoneyText pesewas={props.totalPesewas} />.
+            <p className="ck-pending-lead">
+              {promptNetwork(network).short} sent a prompt to <strong>{props.phone || "your phone"}</strong>. Enter your MoMo PIN to
+              approve <MoneyText pesewas={props.totalPesewas} />.
             </p>
             <div className="ck-ring-row">
               <svg className="ck-ring" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
@@ -570,12 +590,9 @@ export function CheckoutPay(props: CheckoutPayProps) {
                 <p className="sc-count" aria-label={`${formatPrompt(props.promptMs ?? 0)} left to approve`}>
                   {formatPrompt(props.promptMs ?? 0)} left before the prompt expires
                 </p>
-                <WaitSpinner />
               </div>
             </div>
-            <h3>No prompt?</h3>
-            <PromptSteps network={network} />
-            <p>{PAY_COPY.keepOpen}. We&apos;ll move on once the network confirms. Approve only one prompt.</p>
+            <PromptSteps network={network} totalPesewas={props.totalPesewas} />
           </div>
           <div className="ck-pending-actions">
             <Button type="button" variant="quiet" onClick={props.onRetry}>

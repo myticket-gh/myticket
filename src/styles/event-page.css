@@ -1352,7 +1352,12 @@
   align-items: center;
   gap: 8px;
   min-height: 0;
-  padding: 4px 16px 8px;
+  padding: 8px 16px 4px;
+}
+
+.hm-root .sc-checkout.sc-panel:focus,
+.hm-root .sc-checkout.sc-panel:focus-visible {
+  outline: none;
 }
 
 .sc-checkout .ck-iconbtn { grid-column: 1; }
@@ -1403,7 +1408,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 0 16px 16px;
+  padding: 10px 16px 16px;
 }
 
 .sc-checkout .sheet-scroll :focus { scroll-margin: 12px; }
@@ -1415,6 +1420,7 @@
 }
 
 .sc-checkout .sc-field { margin-top: 10px; }
+.sc-checkout .sheet-scroll > .sc-field:first-child { margin-top: 0; }
 .sc-checkout .sc-field-label { font-size: 14px; font-weight: 600; }
 
 .sc-checkout .sc-field input,
@@ -1673,18 +1679,37 @@
 .sc-checkout .ck-dialog p { margin: 6px 0 0; font-size: 14px; color: var(--hm-text-2); }
 .sc-checkout .ck-dialog .sc-btn { margin-top: 8px; }
 
+.hm-root main.ev-page.screen:has(.ck-pending-page) {
+  max-width: none;
+  padding: 0;
+}
+
+.hm-root:has(.ck-pending-page) .ev-layout { display: block; }
+
+.hm-root:has(.ck-pending-page) .ev-intro,
+.hm-root:has(.ck-pending-page) .ev-side,
+.hm-root:has(.ck-pending-page) .ev-from-desk,
+.hm-root:has(.ck-pending-page) .ev-report-slot,
+.hm-root:has(.ck-pending-page) .ev-like,
+.hm-root:has(.ck-pending-page) .ev-main > :not(.ev-purchase),
+.hm-root:has(.ck-pending-page) .ev-purchase > :not(.ck-pending-page) {
+  display: none;
+}
+
+.hm-root:has(.ck-pending-page) .ev-main { padding: 0; }
+
+.hm-root:has(.ev-page):has(.ck-pending-page) .hm-foot {
+  padding-bottom: calc(32px + env(safe-area-inset-bottom) + var(--mt-consent-reserve, 0px));
+}
+
 .ck-pending-page {
-  position: fixed;
-  z-index: 30;
-  inset: 0;
+  position: static;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   width: auto;
-  height: auto;
   min-height: 0;
   padding: 24px 16px 16px;
-  overflow: auto;
   background: var(--hm-page);
   color: var(--hm-text);
   outline: none;
@@ -1711,30 +1736,42 @@
   color: #111111;
 }
 
-.ck-pending-page h2 { margin: 22px 0 0; font-size: 26px; font-weight: 700; line-height: 1.15; }
-.ck-pending-page h3 { margin: 18px 0 8px; font-size: 17px; font-weight: 700; }
+.hm-root .ck-pending-page h2 {
+  margin: 22px 0 0;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.hm-root .ck-pending-page h2:focus,
+.hm-root .ck-pending-page h2:focus-visible { outline: none; }
+.ck-pending-page .ck-pending-lead { margin: 10px 0 0; font-size: 16px; line-height: 1.5; }
+.hm-root .ck-pending-page h3 { margin: 20px 0 10px; font-size: 17px; font-weight: 700; }
 
 .ck-pending-page .ck-ring-row {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
   margin-top: 22px;
-  padding: 14px 16px;
+  padding: 16px;
   border-radius: 20px;
   background: var(--hm-card);
 }
 .ck-pending-page .ck-ring { flex: none; }
-.ck-pending-page .ck-ring-row .ck-wait { margin: 0; }
-.ck-pending-page .ck-ring-row .sc-spin {
-  position: absolute;
-  left: 35px;
-  top: 33px;
-}
 .ck-pending-page .ck-wait-title { margin: 0; font-weight: 700; }
-.ck-pending-page .sc-count { margin: 2px 0 0; font-size: 14px; color: var(--hm-text-2); }
-.ck-pending-page .ck-steps { margin: 0; padding-left: 0; list-style: none; }
-.ck-pending-page .ck-steps li { margin: 0 0 8px; font-size: 14px; }
+.ck-pending-page .sc-count { margin: 2px 0 0; font-size: 14px; line-height: 1.45; color: var(--hm-text-2); }
+.ck-pending-page .ck-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ck-pending-page .ck-steps li { display: flex; gap: 12px; margin: 0; font-size: 14px; line-height: 1.45; }
+.ck-pending-page .ck-step-n { flex: none; width: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ck-pending-page .ck-step-note { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--hm-text-2); }
+.ck-pending-page .ck-keep { margin: 18px 0 0; font-size: 14px; line-height: 1.45; color: var(--hm-text-2); }
 
 .ck-pending-page .ck-pending-actions {
   display: flex;
@@ -1766,7 +1803,7 @@
 }
 
 @media (max-width: 767px) {
-  .ck-pending-page .ck-pending { min-height: calc(100dvh - 48px); height: auto; }
+  .ck-pending-page .ck-pending { min-height: calc(100dvh - 40px); height: auto; }
 }
 
 @media (max-width: 767px) {
@@ -1798,11 +1835,13 @@
 
   .sc-checkout .sc-grab { display: none; }
 
+  .hm-root main.ev-page.screen:has(.ck-pending-page) {
+    padding: 36px 24px 0;
+  }
+
   .ck-pending-page {
-    top: 80px;
-    z-index: 15;
-    height: auto;
-    padding: 36px 24px 48px;
+    padding: 0;
+    background: transparent;
   }
 
   .ck-pending-page .ck-pending {

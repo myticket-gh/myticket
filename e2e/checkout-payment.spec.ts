@@ -474,15 +474,16 @@ test.describe("checkout preview accessibility", () => {
     await expect(pending).toBeVisible();
     await expect(page.locator(".sc-sheet")).toHaveCount(0);
     const motion = await pending.evaluate((node) => {
-      const spin = node.querySelector(".sc-spin");
-      const spinStyle = spin ? getComputedStyle(spin) : null;
+      const ring = node.querySelector(".ck-ring");
+      const ringStyle = ring ? getComputedStyle(ring) : null;
       return {
-        spinDisplay: spinStyle?.display ?? "none",
-        spinAnimation: spinStyle?.animationName ?? "none",
+        spinner: node.querySelector(".sc-spin") !== null,
+        ringAnimation: ringStyle?.animationName ?? "none",
       };
     });
-    expect(motion.spinDisplay).toBe("none");
-    await expect(page.getByText("Loading…")).toBeVisible();
+    expect(motion.spinner).toBe(false);
+    expect(motion.ringAnimation).toBe("none");
+    await expect(page.getByText(/left before the prompt expires/)).toBeVisible();
     const toast = await page.evaluate(() => {
       const node = document.createElement("div");
       node.className = "sc-toast";

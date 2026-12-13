@@ -123,13 +123,14 @@ export function cardReturnPhase(elapsedMs: number, pending: boolean): "checking"
   return "checking";
 }
 
-export function momoSteps(network: PayNetwork): { known: boolean; lines: string[] } {
+export function promptNetwork(network: PayNetwork): { short: string; name: string; others: string; dial: boolean } {
   switch (network) {
     case "mtn":
-      return { known: true, lines: ["Dial *170#", "My Wallet", "My Approvals"] };
+      return { short: "MTN", name: "MTN", others: "Telecel Cash and AT Money", dial: true };
     case "telecel":
+      return { short: "Telecel", name: "Telecel Cash", others: "MTN and AT Money", dial: false };
     case "at":
-      return { known: false, lines: ["Look for the payment prompt on your phone and enter your PIN."] };
+      return { short: "AT Money", name: "AT Money", others: "MTN and Telecel Cash", dial: false };
     default: {
       const unreachable: never = network;
       return unreachable;

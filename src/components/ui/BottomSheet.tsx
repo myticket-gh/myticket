@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import { motionInstant, parkOutside, trapTab } from "./overlay";
+import { focusFromKeyboard, motionInstant, parkOutside, trapTab } from "./overlay";
 
 type Props = {
   open: boolean;
@@ -19,6 +19,7 @@ type Props = {
 export function BottomSheet({ open, onClose, title, children, className, openerRef, panelClassName = "", subtitle, lead }: Props) {
   const titleId = useId();
   const layerRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -41,8 +42,10 @@ export function BottomSheet({ open, onClose, title, children, className, openerR
 
   useEffect(() => {
     if (!visible) return;
-    closeRef.current?.focus();
-  }, [visible]);
+    const checkout = panelClassName.includes("sc-checkout");
+    if (checkout && !focusFromKeyboard()) panelRef.current?.focus({ preventScroll: true });
+    else closeRef.current?.focus();
+  }, [visible, panelClassName]);
 
   useLayoutEffect(() => {
     if (open) return;
@@ -87,9 +90,11 @@ export function BottomSheet({ open, onClose, title, children, className, openerR
     >
       <div className="sc-scrim" onClick={onClose} />
       <div
+        ref={panelRef}
         className={["sc-panel sc-sheet sheet", className, panelClassName].filter(Boolean).join(" ")}
         data-open={visible ? "true" : "false"}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby={titleId}
       >
