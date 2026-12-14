@@ -1491,6 +1491,12 @@
   color: var(--hm-text-2);
 }
 
+.sc-checkout .ck-fees {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
 .sc-checkout .ck-sec {
   margin: 16px 0 8px;
   font-size: 17px;
@@ -1627,7 +1633,8 @@
   margin-top: 12px;
   padding: 12px 14px;
   border-radius: 20px;
-  border: 1.5px solid var(--hm-line);
+  border: 1px solid var(--hm-line);
+  box-shadow: inset 0 0 0 0.5px var(--hm-line);
   background: var(--hm-card);
 }
 
@@ -1688,7 +1695,14 @@
   text-align: center;
 }
 
-.sc-checkout .ck-secure { margin: 8px 0 0; color: var(--hm-text-2); }
+.sc-checkout .ck-secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  color: var(--hm-text-2);
+}
 
 .hm-root .sc-checkout button.ck-pay-btn {
   width: 100%;
@@ -1955,7 +1969,7 @@
     left: 0;
     width: min(560px, calc(100vw - 48px));
     height: fit-content;
-    max-height: calc(100dvh - 166px);
+    max-height: calc(100dvh - 188px);
     margin: 0 auto;
     padding: 16px 8px 8px;
     border-radius: 28px;
@@ -2015,7 +2029,7 @@
   .sc-panel.sc-sheet.sc-checkout {
     top: 88px;
     height: auto;
-    max-height: calc(100dvh - 100px);
+    max-height: calc(100dvh - 126px);
   }
 }
 

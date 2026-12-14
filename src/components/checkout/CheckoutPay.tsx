@@ -159,6 +159,24 @@ function CheckIcon() {
   );
 }
 
+function InfoMark() {
+  return (
+    <StrokeIcon size={14}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 16v-4M12 8h.01" />
+    </StrokeIcon>
+  );
+}
+
+function LockMark() {
+  return (
+    <StrokeIcon size={13}>
+      <rect x="3" y="11" width="18" height="11" rx="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </StrokeIcon>
+  );
+}
+
 function AlertIcon() {
   return (
     <StrokeIcon size={14}>
@@ -464,7 +482,10 @@ function Details(props: CheckoutPayProps) {
                 ) : null}
               </>
             ) : null}
-            <p className="ck-help">{PAY_COPY.feesNote}</p>
+            <p className="ck-help ck-fees">
+              <InfoMark />
+              <span>{PAY_COPY.feesNote}</span>
+            </p>
             <p className="ck-help">{NO_MONEY_YET}</p>
           </div>
           {props.couponCode && !covered ? (
@@ -495,7 +516,10 @@ function Details(props: CheckoutPayProps) {
               >
                 {props.payBusy ? busyLabel : payLabel}
               </Button>
-              <p className="ck-secure">{PAY_COPY.secured}</p>
+              <p className="ck-secure">
+                <LockMark />
+                <span>{PAY_COPY.secured}</span>
+              </p>
             </>
           )}
         </div>
