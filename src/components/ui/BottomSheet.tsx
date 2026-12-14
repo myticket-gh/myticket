@@ -155,6 +155,6 @@ export function BottomSheet({ open, onClose, title, children, className, openerR
     </div>
   );
 
-  if (lift) return host ? createPortal(layer, host) : null;
+  if (lift && host) return createPortal(layer, host);
   return layer;
 }
