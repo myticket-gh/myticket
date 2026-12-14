@@ -1,7 +1,10 @@
-export type SnapBlockRect = { top: number; bottom: number };
+export type SnapSegment = {
+  top: number;
+  bottom: number;
+  kind: "block" | "row" | "heading";
+};
 
-/** Direct pay-sheet blocks used for desktop scroll snapping (order preserved). */
-export const CHECKOUT_SNAP_BLOCK_SELECTOR = [
+const MAIN_BLOCK_SELECTOR = [
   ".sheet-scroll > .sc-field-error",
   ".sheet-scroll > .ck-banner",
   ".sheet-scroll > .sc-field",
@@ -10,80 +13,117 @@ export const CHECKOUT_SNAP_BLOCK_SELECTOR = [
   ".sheet-scroll > .ck-nets",
   ".sheet-scroll > .ck-momo",
   ".sheet-scroll > button.ck-choice",
-  ".sheet-scroll > .ck-total",
   ".sheet-scroll > .ck-ok",
   ".sheet-scroll > .ck-bad",
   ".sheet-scroll > .sc-btn-quiet",
 ].join(", ");
 
-export function readSnapBlocks(scroll: HTMLElement): SnapBlockRect[] {
-  const scrollRect = scroll.getBoundingClientRect();
-  const st = scroll.scrollTop;
-  const nodes = Array.from(scroll.querySelectorAll<HTMLElement>(CHECKOUT_SNAP_BLOCK_SELECTOR)).filter((el) =>
-    scroll.contains(el),
-  );
-  return nodes.map((el) => {
-    const r = el.getBoundingClientRect();
-    return { top: r.top - scrollRect.top + st, bottom: r.bottom - scrollRect.top + st };
-  });
+export const CHECKOUT_SNAP_BLOCK_SELECTOR = `${MAIN_BLOCK_SELECTOR}, .sheet-scroll > .ck-total`;
+
+function segmentFromRect(el: HTMLElement, originTop: number, kind: SnapSegment["kind"]): SnapSegment {
+  const r = el.getBoundingClientRect();
+  return { top: r.top - originTop, bottom: r.bottom - originTop, kind };
 }
 
-/**
- * Content-space Y of the scroll viewport bottom at rest (scrollTop = 0).
- * barTop should be the sticky action bar's top edge in viewport coordinates.
- */
-export function scrollContentEdgeAtRest(scrollRectTop: number, scrollTop: number, clientHeight: number): number {
-  return scrollTop + clientHeight;
-}
+/** Caller must set `scroll.scrollTop` to 0 before measuring. */
+export function readSnapSegments(scroll: HTMLElement): SnapSegment[] {
+  const originTop = scroll.getBoundingClientRect().top;
+  const segments: SnapSegment[] = [];
 
-/** Returns desired scroll content edge (scrollTop + clientHeight), or null to clear override. */
-export function pickSnapContentEdge(blocks: SnapBlockRect[], contentEdge: number, fitsWithoutOverflow: boolean): number | null {
-  if (blocks.length === 0) return null;
-  if (fitsWithoutOverflow) return null;
+  const blocks = Array.from(scroll.querySelectorAll<HTMLElement>(MAIN_BLOCK_SELECTOR));
+  for (const el of blocks) {
+    const kind = el.matches("h3.ck-sec") ? "heading" : "block";
+    segments.push(segmentFromRect(el, originTop, kind));
+  }
 
-  for (let i = 0; i < blocks.length; i += 1) {
-    const b = blocks[i];
-    if (b.top < contentEdge && b.bottom > contentEdge) {
-      const prev = i > 0 ? blocks[i - 1]! : null;
-      return Math.ceil(prev ? prev.bottom : Math.max(0, b.top));
+  for (const total of scroll.querySelectorAll<HTMLElement>(".sheet-scroll > .ck-total")) {
+    const rows = total.querySelectorAll<HTMLElement>(
+      ":scope > .ck-total-row, :scope > .ck-include, :scope > .ck-break p, :scope > .ck-fees, :scope > .ck-help",
+    );
+    for (const row of rows) {
+      segments.push(segmentFromRect(row, originTop, "row"));
     }
+    segments.push(segmentFromRect(total, originTop, "block"));
   }
 
-  for (let i = 0; i < blocks.length - 1; i += 1) {
-    const a = blocks[i]!;
-    const next = blocks[i + 1]!;
-    if (a.bottom <= contentEdge && contentEdge <= next.top) return null;
+  return segments.sort((a, b) => a.top - b.top);
+}
+
+export function passesHeadingRule(edge: number, segments: SnapSegment[]): boolean {
+  const visible = segments.filter((s) => s.bottom <= edge + 0.5);
+  if (visible.length === 0) return true;
+  const last = visible[visible.length - 1]!;
+  return last.kind !== "heading";
+}
+
+export function edgeCutsSegment(edge: number, segments: SnapSegment[]): boolean {
+  return segments.some((s) => s.top < edge - 0.5 && s.bottom > edge + 0.5);
+}
+
+/** Client height for the scroll viewport at scrollTop 0, or null to clear max-height. */
+export function pickSnapClientHeight(
+  segments: SnapSegment[],
+  naturalClient: number,
+  contentScrollHeight: number,
+): number | null {
+  if (segments.length === 0) return null;
+  if (contentScrollHeight <= naturalClient + 1) return null;
+
+  const naturalOk = !edgeCutsSegment(naturalClient, segments) && passesHeadingRule(naturalClient, segments);
+  if (naturalOk) return null;
+
+  const candidates = [...new Set(segments.map((s) => s.bottom))].sort((a, b) => b - a);
+  for (const c of candidates) {
+    if (c > naturalClient + 0.5) continue;
+    if (edgeCutsSegment(c, segments)) continue;
+    if (!passesHeadingRule(c, segments)) continue;
+    return c;
   }
-
-  if (contentEdge <= blocks[0]!.top) return null;
-
-  const last = blocks[blocks.length - 1]!;
-  if (contentEdge >= last.bottom) return null;
 
   return null;
 }
 
-export function scrollContentEdge(scroll: HTMLElement): number {
-  return scroll.scrollTop + scroll.clientHeight;
+export function scrollChromeExtra(scroll: HTMLElement): number {
+  return scroll.offsetHeight - scroll.clientHeight;
 }
 
-/** Largest max-height that keeps the scroll content edge at or above wantEdge. */
-export function maxHeightForContentEdge(scroll: HTMLElement, wantEdge: number): number {
-  const saved = scroll.style.maxHeight;
-  let lo = 0;
-  let hi = scroll.scrollHeight + 240;
-  let best = 0;
-  for (let i = 0; i < 24; i += 1) {
-    const mid = Math.ceil((lo + hi) / 2);
-    scroll.style.maxHeight = mid > 0 ? `${mid}px` : "";
-    const edge = scrollContentEdge(scroll);
-    if (edge <= wantEdge + 0.5) {
-      best = mid;
-      lo = mid + 1;
-    } else {
-      hi = mid - 1;
+export function maxHeightPxForClient(scroll: HTMLElement, wantClient: number): number {
+  return wantClient + scrollChromeExtra(scroll);
+}
+
+export function resolveSnapClientHeight(
+  scroll: HTMLElement,
+  segments: SnapSegment[],
+  naturalClient: number,
+  contentScrollHeight: number,
+): number | null {
+  let limit = naturalClient;
+  const savedMax = scroll.style.maxHeight;
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const want = pickSnapClientHeight(segments, limit, contentScrollHeight);
+    if (want == null) {
+      scroll.style.maxHeight = savedMax;
+      return null;
     }
+    scroll.style.maxHeight = `${maxHeightPxForClient(scroll, want)}px`;
+    const actual = scroll.clientHeight;
+    if (!edgeCutsSegment(actual, segments) && passesHeadingRule(actual, segments)) {
+      scroll.style.maxHeight = savedMax;
+      return want;
+    }
+    limit = actual - 1;
   }
-  scroll.style.maxHeight = saved;
-  return best;
+  scroll.style.maxHeight = savedMax;
+  return null;
+}
+
+export function computeSnapMaxHeightPx(
+  scroll: HTMLElement,
+  naturalClient: number,
+  contentScrollHeight: number,
+  segments: SnapSegment[],
+): number | null {
+  const wantClient = resolveSnapClientHeight(scroll, segments, naturalClient, contentScrollHeight);
+  if (wantClient == null) return null;
+  return maxHeightPxForClient(scroll, wantClient);
 }
