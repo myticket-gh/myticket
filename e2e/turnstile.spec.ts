@@ -13,13 +13,13 @@ test("reserve and pay each render a Turnstile widget and the server accepts the 
   const dialog = page.getByRole("dialog");
   const reserveId = await expectWidget(dialog);
   await dialog.getByRole("button", { name: "Continue" }).click();
-  await expect(dialog.getByRole("group", { name: "How do you want to pay?" })).toBeVisible();
+  await expect(dialog.getByRole("group", { name: "Pay with Mobile Money" })).toBeVisible();
   const payId = await expectWidget(dialog);
   expect(payId).not.toBe(reserveId);
   await dialog.getByLabel("Name on ticket").fill("Ama Mensah");
   await dialog.getByLabel("Phone").fill("0244000000");
   await dialog.getByLabel("Email").fill("ama@example.test");
-  await dialog.getByRole("button", { name: /Pay/ }).click();
+  await dialog.getByRole("button", { name: /^Pay GH¢/ }).click();
   await expect(dialog.getByText("The bot check didn't pass")).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "Mark test payment successful" })).toBeVisible();
 });

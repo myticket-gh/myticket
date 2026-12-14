@@ -133,6 +133,7 @@ export function BuyBar({
     const coverTop = () => {
       const bar = document.querySelector(".ev-card-action");
       if (!(bar instanceof HTMLElement) || getComputedStyle(bar).position !== "fixed") return null;
+      if (bar.getClientRects().length === 0) return null;
       let top = bar.getBoundingClientRect().top;
       const banner = document.querySelector(".mt-consent");
       if (banner instanceof HTMLElement && banner.getClientRects().length > 0) {
@@ -142,7 +143,7 @@ export function BuyBar({
     };
     const nudge = (target: HTMLElement) => {
       if (!target.isConnected || document.activeElement !== target) return;
-      if (target.closest(".ev-card-action, [role='dialog']")) return;
+      if (target.closest(".ev-card-action, [role='dialog'], .ck-pending-page")) return;
       const top = coverTop();
       if (top == null) return;
       const item = target.getBoundingClientRect();
@@ -340,6 +341,7 @@ export function BuyBar({
           initialQuantity={pick?.quantity}
           open={open}
           tierWindows={preview?.tierWindows}
+          previewId={preview?.checkout}
           onClose={() => {
             setOpen(false);
             refreshHold();

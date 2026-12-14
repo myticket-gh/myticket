@@ -48,7 +48,7 @@ test.describe("slice 1 checkout", () => {
     await page.getByRole("button", { name: "Get tickets" }).click();
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByText("No money has been taken so far.")).toBeVisible();
-    await expect(page.getByRole("dialog").getByText(/GH¢\s*109\.64 all in/)).toBeVisible();
+    await expect(page.getByRole("dialog").getByText(/GH¢\s*109\.64/).first()).toBeVisible();
     await page.getByLabel("Name on ticket").fill("Ama Mensah");
     await page.getByLabel("Phone", { exact: true }).fill("0240000000");
     await page.getByLabel("Email").fill("ama@example.test");

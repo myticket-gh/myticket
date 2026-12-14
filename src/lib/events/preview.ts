@@ -1,3 +1,4 @@
+import { isCheckoutPreview, type CheckoutPreviewId } from "@/lib/checkout/pay-ui";
 import type { PublicEvent, PublicTier } from "@/lib/events/types";
 
 export type TierWindow = "upcoming" | "ended";
@@ -17,6 +18,7 @@ export type EventPreview = {
   salesEnded?: boolean;
   tierWindows?: Record<string, TierWindow>;
   startCheckout?: boolean;
+  checkout?: CheckoutPreviewId;
   report?: "open" | "sent" | "blocked";
   hold?: PreviewHold;
   lineup?: { name: string; role: string; time: string }[];
@@ -248,6 +250,13 @@ export function previewView(state: string, now = Date.now()): PreviewView | null
         preview: { startCheckout: true },
       };
     default:
+      if (isCheckoutPreview(state)) {
+        return {
+          kind: "event",
+          event: event({ slug: "harbour-highlife", title: "Harbour Highlife" }),
+          preview: { startCheckout: true, checkout: state },
+        };
+      }
       return null;
   }
 }

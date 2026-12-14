@@ -6,15 +6,19 @@ export function SummaryCard({
   title,
   lines,
   totalPesewas,
+  totalLabel = "Total",
   action,
+  className = "",
 }: {
   title: string;
   lines: { label: string; value: string }[];
   totalPesewas: number;
-  action: ReactNode;
+  totalLabel?: string;
+  action?: ReactNode;
+  className?: string;
 }) {
   return (
-    <aside className="sc-summary">
+    <aside className={`sc-summary ${className}`.trim()}>
       <h2>{title}</h2>
       {lines.map((line) => (
         <p key={line.label}>
@@ -22,7 +26,7 @@ export function SummaryCard({
         </p>
       ))}
       <p>
-        Total <MoneyText pesewas={totalPesewas} />
+        {totalLabel} <MoneyText pesewas={totalPesewas} />
       </p>
       {action}
     </aside>

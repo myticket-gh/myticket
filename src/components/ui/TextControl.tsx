@@ -27,17 +27,27 @@ export function TextButton({ className = "", children, ...rest }: ButtonHTMLAttr
 type FieldProps = {
   label: string;
   error?: string;
+  hint?: string;
+  tone?: "ok" | "bad";
+  describedBy?: string;
 } & InputHTMLAttributes<HTMLInputElement>;
 
-export function TextField({ label, error, id, ...rest }: FieldProps) {
+export function TextField({ label, error, hint, tone, describedBy, id, ...rest }: FieldProps) {
   const fieldId = id ?? label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const errorId = `${fieldId}-error`;
+  const hintId = `${fieldId}-hint`;
+  const described = [hint ? hintId : "", error ? errorId : "", describedBy ?? ""].filter(Boolean).join(" ");
   return (
-    <div className="sc-field" data-invalid={error ? "true" : "false"}>
+    <div className="sc-field" data-invalid={error || tone === "bad" ? "true" : "false"} data-tone={tone}>
       <label className="sc-field-label" htmlFor={fieldId}>
         {label}
       </label>
-      <input {...rest} id={fieldId} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} />
+      <input {...rest} id={fieldId} aria-invalid={error || tone === "bad" ? true : undefined} aria-describedby={described || undefined} />
+      {hint ? (
+        <p id={hintId} className="sc-field-hint">
+          {hint}
+        </p>
+      ) : null}
       {error ? (
         <p id={errorId} className="sc-field-error" role="alert">
           {error}

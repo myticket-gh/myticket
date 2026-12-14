@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { Confirmation } from "@/components/checkout/Confirmation";
+import "@/styles/home.css";
 
 export const metadata: Metadata = {
   title: "Your ticket",

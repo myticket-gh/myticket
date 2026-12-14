@@ -640,6 +640,15 @@ export function loadExampleEvents(now: Date): HomeEvent[] {
   return events.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
+/** A homepage seed, including one the homepage has already dropped because it started. */
+export function seedHomeEvent(id: string, now: Date): HomeEvent | null {
+  const seed = SEEDS.find((item) => item.id === id);
+  if (!seed) return null;
+  const starts = resolve(seed.schedule, now);
+  if (!starts) return null;
+  return toEvent(seed, starts);
+}
+
 function categoryName(id: CategoryId): string {
   for (const category of CATEGORIES) {
     if (category.id === id) return category.name;

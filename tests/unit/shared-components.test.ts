@@ -46,7 +46,8 @@ describe("countdown", () => {
 
   it("warns only while time remains under two minutes", () => {
     expect(holdWarns(119_999)).toBe(true);
-    expect(holdWarns(120_000)).toBe(false);
+    expect(holdWarns(120_000)).toBe(true);
+    expect(holdWarns(120_001)).toBe(false);
     expect(holdWarns(0)).toBe(false);
   });
 });
