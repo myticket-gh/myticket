@@ -2027,15 +2027,6 @@
     margin-top: 6px;
   }
 
-  .sc-panel.sc-sheet.sc-checkout:not(.sc-checkout-fit) .hm-root .sc-checkout button.ck-choice {
-    margin-top: 6px;
-    padding: 10px 12px;
-  }
-
-  .sc-panel.sc-sheet.sc-checkout:not(.sc-checkout-fit) .hm-root .sc-checkout button.ck-coupon {
-    padding: 8px 12px;
-  }
-
   .sc-panel.sc-sheet.sc-checkout:not(.sc-checkout-fit) .ck-total {
     margin-top: 8px;
     padding: 10px 12px;
@@ -2068,6 +2059,32 @@
 
   .sc-panel.sc-sheet.sc-checkout:not(.sc-checkout-fit) .ck-secure {
     margin-top: 6px;
+  }
+
+  /*
+   * Short desktops: shrink the scrollport so its bottom edge sits in section gaps,
+   * not through text (overseer). Does not apply at 1440×1180 (height > 899).
+   */
+  @media (max-height: 899px) {
+    .sc-panel.sc-sheet.sc-checkout:not(.sc-checkout-fit) .sheet-scroll {
+      scroll-padding-bottom: 4px;
+    }
+
+    .sc-panel.sc-sheet.sc-checkout:not(.sc-checkout-fit) .sheet-action {
+      padding-top: clamp(32px, 5.5dvh, 48px);
+    }
+  }
+
+  @media (max-height: 770px) {
+    .sc-panel.sc-sheet.sc-checkout:not(.sc-checkout-fit) .sheet-action {
+      padding-top: 62px;
+    }
+  }
+
+  @media (max-height: 700px) {
+    .sc-panel.sc-sheet.sc-checkout:not(.sc-checkout-fit) .sheet-action {
+      padding-top: 44px;
+    }
   }
 
   .sc-checkout .sc-grab { display: none; }
