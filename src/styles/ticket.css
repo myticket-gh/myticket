@@ -780,6 +780,19 @@ body:has(.pass-fixed) {
 
 .by-grab { width: 36px; height: 4px; border-radius: 4px; background: #e2e2e2; margin: 4px auto 12px; }
 .by-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.by-title { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.by-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #fbebc4;
+  color: #6b4a00;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+:root[data-theme="dark"] .by-mark { background: #3a2e10; }
 .by-head h2 { margin: 0; font-size: 20px; font-weight: 700; }
 .by-x {
   width: 44px;
@@ -872,6 +885,13 @@ body:has(.pass-fixed) {
 .hm-root a.cf-btn-wallet { background: #000000; color: #ffffff; font-size: 17px; }
 .hm-root button.cf-btn-quiet,
 .hm-root a.cf-btn-quiet { background: #efefef; color: #111111; font-size: 17px; }
+.hm-root button.cf-btn-google {
+  background: #ffffff;
+  color: #111111;
+  box-shadow: inset 0 0 0 1.5px #e2e2e2;
+  font-size: 17px;
+  gap: 10px;
+}
 .hm-root button.cf-btn-ghost,
 .hm-root a.cf-btn-ghost {
   background: transparent;
@@ -908,7 +928,14 @@ body:has(.pass-fixed) {
 }
 .hm-root .by-foot button.cf-btn-link { width: 100%; color: #5c5c5c; font-weight: 600; font-size: 15px; }
 :root[data-theme="dark"] .hm-root .by-foot button.cf-btn-link { color: #a8a8a8; }
-:root[data-theme="dark"] .hm-root .tk-page button.cf-btn-link { color: #f3ede3; }
+:root[data-theme="dark"] .hm-root .tk-page button.cf-btn-link { color: #ff8a63; }
+:root[data-theme="dark"] .hm-root .tk-page button.cf-btn-secondary,
+:root[data-theme="dark"] .hm-root .tk-page a.cf-btn-secondary { background: #f3ede3; color: #14110e; }
+:root[data-theme="dark"] .hm-root button.cf-btn-google {
+  background: #1c1814;
+  color: #f3ede3;
+  box-shadow: inset 0 0 0 1.5px #3a332b;
+}
 .hm-root .tk-help a,
 .hm-root .cf-help a { font-weight: 700; color: #111111; }
 :root[data-theme="dark"] .hm-root .tk-help a,

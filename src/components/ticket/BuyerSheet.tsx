@@ -8,10 +8,12 @@ import { CloseIcon } from "./icons";
 
 export function BuyerSheet({
   title,
+  leading,
   onClose,
   children,
 }: {
   title: string;
+  leading?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -39,7 +41,10 @@ export function BuyerSheet({
       <div ref={panel} className="by-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="by-grab" aria-hidden="true" />
         <div className="by-head">
-          <h2 id={titleId}>{title}</h2>
+          <div className="by-title">
+            {leading}
+            <h2 id={titleId}>{title}</h2>
+          </div>
           <button type="button" className="by-x" aria-label="Close" onClick={onClose}>
             <CloseIcon />
           </button>

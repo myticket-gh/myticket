@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { EventShell } from "@/components/event/EventShell";
 import { ConfirmView, type ConfirmModel } from "@/components/checkout/ConfirmView";
 import { BuyerSheet } from "@/components/ticket/BuyerSheet";
-import { AlertIcon, CheckIcon, PlusIcon, RefreshIcon, ShareIcon, WalletIcon } from "@/components/ticket/icons";
+import { AlertIcon, CheckIcon, GoogleMark, PlusIcon, RefreshIcon, ShareIcon, TicketMark, WalletIcon } from "@/components/ticket/icons";
 import { PassScreen } from "@/components/ticket/PassScreen";
 import { TicketStateView } from "@/components/ticket/TicketStateView";
 import { qrSvg } from "@/lib/tickets/qr";
@@ -226,13 +226,22 @@ function AccountPreview() {
             Paid GH¢ 543.60 with MTN MoMo
           </p>
         </div>
-        <BuyerSheet title="Save these tickets to an account" onClose={() => undefined}>
+        <BuyerSheet
+          title="Save these tickets to an account"
+          leading={
+            <span className="by-mark" aria-hidden="true">
+              <TicketMark />
+            </span>
+          }
+          onClose={() => undefined}
+        >
           <p className="by-muted">Keep them if you change phones, see them on any device, and find receipts later. Takes 10 seconds.</p>
           <div className="by-foot">
             <button type="button" className="cf-btn cf-btn-secondary">
               Continue as kofi.d@gmail.com
             </button>
-            <button type="button" className="cf-btn cf-btn-quiet">
+            <button type="button" className="cf-btn cf-btn-google">
+              <GoogleMark />
               Continue with Google
             </button>
             <p className="by-muted">We&apos;ll email a 6-digit code. Your phone 024 ••• 7781 from checkout is saved to your profile.</p>
