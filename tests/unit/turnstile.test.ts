@@ -20,4 +20,25 @@ describe("turnstile", () => {
     expect(await turnstileOk({ token: "local-turnstile-ok", secret: undefined, environment: "local" })).toBe(true);
     expect(await turnstileOk({ token: "nope", secret: undefined, environment: "local" })).toBe(false);
   });
+
+  it("rejects a Cloudflare test secret in production without calling siteverify", async () => {
+    const fetchImpl = async () => {
+      throw new Error("production must not send a test secret");
+    };
+    const secrets = [
+      "1x0000000000000000000000000000000AA",
+      "2x0000000000000000000000000000000AA",
+      "3x0000000000000000000000000000000AA",
+    ];
+    for (const secret of secrets) {
+      expect(
+        await turnstileOk({
+          token: "XXXX.DUMMY.TOKEN.XXXX",
+          secret,
+          environment: "production",
+          fetchImpl,
+        }),
+      ).toBe(false);
+    }
+  });
 });

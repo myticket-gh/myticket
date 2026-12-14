@@ -1,3 +1,5 @@
+import { isTurnstileDummyKey } from "@/lib/turnstile/staging-keys";
+
 export async function turnstileOk(input: {
   token: string | null;
   secret: string | undefined;
@@ -6,6 +8,7 @@ export async function turnstileOk(input: {
   fetchImpl?: typeof fetch;
 }): Promise<boolean> {
   const { token, secret, environment } = input;
+  if (environment === "production" && secret && isTurnstileDummyKey(secret)) return false;
   if (environment !== "local") {
     if (!secret || !token) return false;
   } else if (!secret) {
