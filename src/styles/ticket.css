@@ -363,6 +363,7 @@ body:has(.pass-fixed) {
 }
 
 .desk-h { margin: 0 0 16px; font-size: 28px; font-weight: 700; }
+:root[data-theme="dark"] .desk-tk .cf-card-meta { color: #5c5c5c; }
 .desk-tk {
   display: flex;
   gap: 14px;

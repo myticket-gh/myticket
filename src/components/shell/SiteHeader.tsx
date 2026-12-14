@@ -47,6 +47,14 @@ export function SiteHeader({
             placeholder="Search events"
             value={query}
             onChange={(event) => onQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              const trimmed = event.currentTarget.value.trim();
+              const params = new URLSearchParams();
+              if (trimmed) params.set("q", trimmed);
+              window.location.assign(trimmed ? `/search?${params.toString()}` : "/search");
+            }}
             autoComplete="off"
           />
         </form>
