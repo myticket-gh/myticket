@@ -637,6 +637,48 @@ test.describe("checkout payment", () => {
           .toBe(1);
       }
 
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+      });
+
+      await expect
+        .poll(
+          async () =>
+            page.evaluate(
+              () =>
+                new Promise<{ styleMutations: number; applies: number }>((resolve) => {
+                  const scroll = document.querySelector<HTMLElement>(".sc-checkout .sheet-scroll");
+                  if (!scroll) {
+                    resolve({ styleMutations: 0, applies: 0 });
+                    return;
+                  }
+                  window.__myticketCheckoutSnapApplies = 0;
+                  let styleMutations = 0;
+                  const mo = new MutationObserver((records) => {
+                    for (const record of records) {
+                      if (record.type === "attributes" && record.attributeName === "style") styleMutations += 1;
+                    }
+                  });
+                  mo.observe(scroll, { attributes: true, attributeFilter: ["style"] });
+                  const started = performance.now();
+                  const tick = () => {
+                    if (performance.now() - started >= 500) {
+                      mo.disconnect();
+                      resolve({
+                        styleMutations,
+                        applies: window.__myticketCheckoutSnapApplies ?? 0,
+                      });
+                      return;
+                    }
+                    requestAnimationFrame(tick);
+                  };
+                  requestAnimationFrame(tick);
+                }),
+            ),
+          { timeout: 20_000 },
+        )
+        .toEqual({ styleMutations: 0, applies: 0 });
+
       const churn = await page.evaluate(
         () =>
           new Promise<{ styleMutations: number; applies: number; rafFrames: number }>((resolve) => {
