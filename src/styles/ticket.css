@@ -353,7 +353,10 @@ body:has(.pass-fixed) {
   .hm-root:has(.pass-fixed) .hm-foot,
   .hm-root:has(.pass-fixed) .hm-foot a,
   .hm-root:has(.pass-fixed) .hm-foot h2,
-  .hm-root:has(.pass-fixed) .hm-foot p {
+  .hm-root:has(.pass-fixed) .hm-foot p,
+  .hm-root:has(.pass-fixed) .hm-foot .hm-meta,
+  .hm-root:has(.pass-fixed) .hm-foot .hm-pay,
+  .hm-root:has(.pass-fixed) .hm-foot span {
     color: #f7f7f7;
   }
   .hm-root:has(.pass-fixed) .hm-foot { background: #111111; }
