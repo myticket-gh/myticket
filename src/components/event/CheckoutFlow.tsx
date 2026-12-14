@@ -532,6 +532,7 @@ export function CheckoutFlow({
           )
         }
         panelClassName={coupon ? "sc-checkout sc-checkout-fit" : "sc-checkout"}
+        portaled
         openerRef={openerRef}
       >
         <PreviewPay id={previewId} event={event} />
@@ -663,6 +664,7 @@ export function CheckoutFlow({
         ) : undefined
       }
       openerRef={openerRef}
+      portaled
       panelClassName={showPay ? (couponSheet ? "sc-checkout sc-checkout-fit" : "sc-checkout") : undefined}
     >
       {error ? (

@@ -15,9 +15,10 @@ type Props = {
   panelClassName?: string;
   subtitle?: string;
   lead?: ReactNode;
+  portaled?: boolean;
 };
 
-export function BottomSheet({ open, onClose, title, children, className, openerRef, panelClassName = "", subtitle, lead }: Props) {
+export function BottomSheet({ open, onClose, title, children, className, openerRef, panelClassName = "", subtitle, lead, portaled = false }: Props) {
   const titleId = useId();
   const layerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -31,13 +32,14 @@ export function BottomSheet({ open, onClose, title, children, className, openerR
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [wide, setWide] = useState(false);
   const checkout = panelClassName.includes("sc-checkout");
+  const lift = portaled || checkout;
   const hideClose = wide && panelClassName.includes("sc-checkout-fit");
   onCloseRef.current = onClose;
 
   useLayoutEffect(() => {
-    if (!checkout) return;
+    if (!lift) return;
     setHost(document.querySelector<HTMLElement>(".hm-root") ?? document.body);
-  }, [checkout]);
+  }, [lift]);
 
   useLayoutEffect(() => {
     const query = window.matchMedia("(min-width: 768px)");
@@ -99,7 +101,7 @@ export function BottomSheet({ open, onClose, title, children, className, openerR
       returnFocus.current = null;
       back?.focus();
     };
-  }, [mounted, host, checkout]);
+  }, [mounted, host]);
 
   if (!mounted) return null;
 
@@ -153,6 +155,6 @@ export function BottomSheet({ open, onClose, title, children, className, openerR
     </div>
   );
 
-  if (checkout) return host ? createPortal(layer, host) : null;
+  if (lift) return host ? createPortal(layer, host) : null;
   return layer;
 }
