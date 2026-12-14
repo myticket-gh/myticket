@@ -1304,7 +1304,8 @@
 }
 
 .sc-panel.sc-sheet.sc-checkout {
-  top: 72px;
+  top: 62px;
+  box-shadow: 0 -12px 40px rgba(22, 18, 14, 0.22);
   right: 0;
   bottom: 0;
   left: 0;
@@ -1339,6 +1340,7 @@
   :root:not([data-theme="light"]) .hm-root .sc-checkout button.ck-net:not([aria-pressed="true"]),
   :root:not([data-theme="light"]) .sc-checkout .ck-momo {
     border-color: var(--hm-field);
+    box-shadow: inset 0 0 0 0.5px var(--hm-field);
   }
 
   :root:not([data-theme="light"]) .sc-checkout .sc-field input,
@@ -1354,6 +1356,7 @@
 :root[data-theme="dark"] .hm-root .sc-checkout button.ck-net:not([aria-pressed="true"]),
 :root[data-theme="dark"] .sc-checkout .ck-momo {
   border-color: var(--hm-field);
+  box-shadow: inset 0 0 0 0.5px var(--hm-field);
 }
 
 :root[data-theme="dark"] .sc-checkout .sc-field input,
@@ -1511,7 +1514,8 @@
   min-height: 64px;
   padding: 8px 4px;
   border-radius: 14px;
-  border: 1.5px solid #8c8170;
+  border: 1px solid #8c8170;
+  box-shadow: inset 0 0 0 0.5px #8c8170;
   background: var(--hm-card);
   color: var(--hm-text);
   font-size: 13px;
@@ -1527,6 +1531,7 @@
 
 .hm-root .sc-checkout button.ck-net[aria-pressed="true"] {
   border: 2px solid var(--hm-text);
+  box-shadow: none;
 }
 
 :root[data-theme="dark"] .hm-root .sc-checkout button.ck-net[aria-pressed="true"] {
@@ -1554,7 +1559,8 @@
   margin-top: 8px;
   padding: 0 8px 0 14px;
   border-radius: 14px;
-  border: 1.5px solid #8c8170;
+  border: 1px solid #8c8170;
+  box-shadow: inset 0 0 0 0.5px #8c8170;
   background: var(--hm-card);
 }
 
@@ -1587,7 +1593,8 @@
   margin-top: 8px;
   padding: 12px 14px;
   border-radius: 20px;
-  border: 1.5px solid var(--hm-line);
+  border: 1px solid var(--hm-line);
+  box-shadow: inset 0 0 0 0.5px var(--hm-line);
   background: var(--hm-card);
   color: var(--hm-text);
   text-align: left;
@@ -1608,7 +1615,7 @@
   transform: translateY(-50%);
 }
 
-.hm-root .sc-checkout button.ck-choice[aria-pressed="true"] { border: 2px solid var(--hm-text); }
+.hm-root .sc-checkout button.ck-choice[aria-pressed="true"] { border: 2px solid var(--hm-text); box-shadow: none; }
 
 .sc-checkout .ck-ico { flex: none; }
 .sc-checkout .ck-choice-copy { flex: 1; min-width: 0; }

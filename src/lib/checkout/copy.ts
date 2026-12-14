@@ -109,7 +109,7 @@ export const PAY_COPY = {
   salesHeldTitle: "Sales are on hold for now",
   salesHeldBody:
     "My Ticket has paused new sales for this event while we check something. You haven't been charged. Tickets already bought are still valid.",
-  ticketHelp: "Your ticket is sent by email. Included in the price.",
+  ticketHelp: "Ticket sent by email. Included in the price.",
   sameAsPhone: "same as phone",
   payWithMomoHead: "Pay with Mobile Money",
   payByCardTitle: "Pay by card",
