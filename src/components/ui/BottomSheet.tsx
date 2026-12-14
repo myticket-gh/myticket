@@ -99,7 +99,7 @@ export function BottomSheet({ open, onClose, title, children, className, openerR
       returnFocus.current = null;
       back?.focus();
     };
-  }, [mounted, host]);
+  }, [mounted, host, checkout]);
 
   if (!mounted) return null;
 
