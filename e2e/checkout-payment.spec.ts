@@ -463,8 +463,49 @@ test.describe("checkout payment", () => {
     expect(label).toBe(`Pay GH¢ ${(charged / 100).toFixed(2)} with MoMo`);
   });
 
+  const SNAP_BLOCK_SELECTOR = [
+    ".sheet-scroll > .sc-field-error",
+    ".sheet-scroll > .ck-banner",
+    ".sheet-scroll > .sc-field",
+    ".sheet-scroll > [role='status']",
+    ".sheet-scroll > h3.ck-sec",
+    ".sheet-scroll > .ck-nets",
+    ".sheet-scroll > .ck-momo",
+    ".sheet-scroll > button.ck-choice",
+    ".sheet-scroll > .ck-total .ck-total-row",
+    ".sheet-scroll > .ck-total .ck-include",
+    ".sheet-scroll > .ck-total .ck-break p",
+    ".sheet-scroll > .ck-total .ck-fees",
+    ".sheet-scroll > .ck-total > .ck-help",
+    ".sheet-scroll > .ck-ok",
+    ".sheet-scroll > .ck-bad",
+    ".sheet-scroll > .sc-btn-quiet",
+  ].join(", ");
+
   async function waitForSnap(page: Page) {
-    await expect(page.locator('.sc-checkout .sheet-scroll[data-snap-ready="true"]')).toBeVisible({ timeout: 10_000 });
+    await expect
+      .poll(
+        async () =>
+          page.evaluate((selector) => {
+            const scroll = document.querySelector<HTMLElement>(".sc-checkout .sheet-scroll");
+            if (!scroll || scroll.dataset.snapReady !== "true") return false;
+            scroll.scrollTop = 0;
+            const origin = scroll.getBoundingClientRect().top;
+            const edge = scroll.clientHeight;
+            const blocks = Array.from(scroll.querySelectorAll<HTMLElement>(selector)).map((el) => {
+              const r = el.getBoundingClientRect();
+              return { top: r.top - origin, bottom: r.bottom - origin, tag: el.className };
+            });
+            for (const b of blocks) {
+              if (b.top < edge - 0.5 && b.bottom > edge + 0.5) return false;
+            }
+            const visible = blocks.filter((b) => b.bottom <= edge + 0.5);
+            const last = visible[visible.length - 1];
+            return !last?.tag.includes("ck-sec");
+          }, SNAP_BLOCK_SELECTOR),
+        { timeout: 15_000 },
+      )
+      .toBe(true);
   }
 
   test("desktop pay resting scroll does not cut through snap blocks", async ({ page }) => {
@@ -480,31 +521,12 @@ test.describe("checkout payment", () => {
       await page.setViewportSize(size);
       await page.goto("/preview/g1/s04");
       await waitForSnap(page);
-      const snap = await page.evaluate(() => {
+      const snap = await page.evaluate((selector) => {
         const scroll = document.querySelector<HTMLElement>(".sc-checkout .sheet-scroll");
         if (!scroll) return { ok: false as const, reason: "missing" };
         scroll.scrollTop = 0;
         const origin = scroll.getBoundingClientRect().top;
         const edge = scroll.clientHeight;
-        const selector = [
-          ".sheet-scroll > .sc-field-error",
-          ".sheet-scroll > .ck-banner",
-          ".sheet-scroll > .sc-field",
-          ".sheet-scroll > [role='status']",
-          ".sheet-scroll > h3.ck-sec",
-          ".sheet-scroll > .ck-nets",
-          ".sheet-scroll > .ck-momo",
-          ".sheet-scroll > button.ck-choice",
-          ".sheet-scroll > .ck-total",
-          ".sheet-scroll > .ck-total .ck-total-row",
-          ".sheet-scroll > .ck-total .ck-include",
-          ".sheet-scroll > .ck-total .ck-break p",
-          ".sheet-scroll > .ck-total .ck-fees",
-          ".sheet-scroll > .ck-total > .ck-help",
-          ".sheet-scroll > .ck-ok",
-          ".sheet-scroll > .ck-bad",
-          ".sheet-scroll > .sc-btn-quiet",
-        ].join(", ");
         const blocks = Array.from(scroll.querySelectorAll<HTMLElement>(selector)).map((el) => {
           const r = el.getBoundingClientRect();
           return { top: r.top - origin, bottom: r.bottom - origin, tag: el.className };
@@ -516,7 +538,7 @@ test.describe("checkout payment", () => {
         const last = visible[visible.length - 1];
         if (last?.tag.includes("ck-sec")) return { ok: false as const, edge, loneHeading: true };
         return { ok: true as const, edge };
-      });
+      }, SNAP_BLOCK_SELECTOR);
       expect(snap.ok, `${size.width}x${size.height} ${JSON.stringify(snap)}`).toBe(true);
     }
   });
@@ -528,17 +550,70 @@ test.describe("checkout payment", () => {
     const scroll = page.locator(".sc-checkout .sheet-scroll");
     const maxAtRest = await scroll.evaluate((el) => el.style.maxHeight);
     await scroll.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
+      el.scrollTop = Math.max(0, el.scrollHeight - el.clientHeight);
     });
     await expect.poll(async () => scroll.evaluate((el) => el.style.maxHeight)).toBe(maxAtRest);
-    const endClear = await page.evaluate(() => {
-      const root = document.querySelector<HTMLElement>(".sheet-scroll");
-      const action = document.querySelector<HTMLElement>(".sheet-action");
-      const last = document.querySelector<HTMLElement>(".ck-total > .ck-help:last-of-type");
-      if (!root || !action || !last) return { ok: false };
-      return { ok: last.getBoundingClientRect().bottom <= action.getBoundingClientRect().top + 1 };
-    });
-    expect(endClear.ok).toBe(true);
+    await expect
+      .poll(async () => scroll.evaluate((el) => el.dataset.snapReady), { timeout: 15_000 })
+      .toBe("true");
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const scrollEl = document.querySelector<HTMLElement>(".sheet-scroll");
+            const action = document.querySelector<HTMLElement>(".sheet-action");
+            const last = document.querySelector<HTMLElement>(".ck-total > .ck-help:last-of-type");
+            if (!scrollEl || scrollEl.dataset.snapReady !== "true" || !action || !last) return false;
+            const maxScroll = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
+            if (scrollEl.scrollTop < maxScroll - 1) scrollEl.scrollTop = maxScroll;
+            return last.getBoundingClientRect().bottom <= action.getBoundingClientRect().top + 1;
+          }),
+        { timeout: 15_000 },
+      )
+      .toBe(true);
+  });
+
+  test("desktop pay snaps total-card rows on tall viewports", async ({ page }) => {
+    const sizes = [
+      { width: 1280, height: 1160 },
+      { width: 1440, height: 1080 },
+    ];
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await page.goto("/preview/g1/s04");
+      await waitForSnap(page);
+      const tall = await page.evaluate(() => {
+        const scroll = document.querySelector<HTMLElement>(".sc-checkout .sheet-scroll");
+        const panel = document.querySelector<HTMLElement>(".sc-panel.sc-checkout");
+        const action = document.querySelector<HTMLElement>(".sc-checkout .sheet-action");
+        if (!scroll || !panel || !action) return { ok: false as const, reason: "missing" };
+        scroll.scrollTop = 0;
+        const origin = scroll.getBoundingClientRect().top;
+        const edge = scroll.clientHeight;
+        const rows = Array.from(
+          scroll.querySelectorAll<HTMLElement>(
+            ".ck-total > .ck-total-row, .ck-total > .ck-include, .ck-total > .ck-break p, .ck-total > .ck-fees, .ck-total > .ck-help",
+          ),
+        ).map((el) => {
+          const r = el.getBoundingClientRect();
+          return r.bottom - origin;
+        });
+        const onRowEdge = rows.some((bottom) => Math.abs(bottom - edge) <= 2);
+        const gapBelow = window.innerHeight - panel.getBoundingClientRect().bottom;
+        const total = scroll.querySelector<HTMLElement>(".ck-total");
+        const totalTop = total ? total.getBoundingClientRect().top - origin : null;
+        const totalInView = totalTop != null && totalTop < edge - 8;
+        return {
+          ok: onRowEdge && gapBelow <= 100 && totalInView,
+          edge,
+          rows,
+          gapBelow,
+          totalInView,
+          onRowEdge,
+        };
+      });
+      expect(tall.ok, `${size.width}x${size.height} ${JSON.stringify(tall)}`).toBe(true);
+    }
   });
 
   test("desktop pay tab focus stays above the action bar after snap", async ({ page }) => {

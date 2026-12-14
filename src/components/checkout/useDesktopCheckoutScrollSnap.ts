@@ -14,6 +14,7 @@ type Args = {
 export function useDesktopCheckoutScrollSnap({ enabled, scrollRef, actionRef, mainRef }: Args) {
   const frameRef = useRef(0);
   const lastMaxRef = useRef<string>("");
+  const applyGenRef = useRef(0);
 
   useLayoutEffect(() => {
     if (!enabled) return;
@@ -24,55 +25,63 @@ export function useDesktopCheckoutScrollSnap({ enabled, scrollRef, actionRef, ma
 
     const media = window.matchMedia("(min-width: 768px)");
 
-    const apply = () => {
-      scroll.dataset.snapReady = "false";
-      if (!media.matches) {
-        if (lastMaxRef.current !== "") {
-          scroll.style.maxHeight = "";
-          lastMaxRef.current = "";
-        }
-        scroll.dataset.snapReady = "true";
-        return;
-      }
-
-      const savedScroll = scroll.scrollTop;
-      scroll.scrollTop = 0;
-      scroll.style.maxHeight = "";
-      const naturalClient = scroll.clientHeight;
-      const contentScrollHeight = scroll.scrollHeight;
-      const segments = readSnapSegments(scroll);
-      scroll.scrollTop = savedScroll;
-      const nextPx = computeSnapMaxHeightPx(scroll, naturalClient, contentScrollHeight, segments);
-      const next = nextPx == null ? "" : `${nextPx}px`;
-
-      if (lastMaxRef.current === next) {
-        if (next !== "") scroll.style.maxHeight = next;
-        scroll.dataset.snapReady = "true";
-        return;
-      }
-
-      const prevNum = lastMaxRef.current ? parseFloat(lastMaxRef.current) : 0;
-      const nextNum = next ? parseFloat(next) : 0;
-      if (lastMaxRef.current !== "" && next !== "" && Math.abs(prevNum - nextNum) <= 0.5) {
-        scroll.style.maxHeight = next;
-        lastMaxRef.current = next;
-        scroll.dataset.snapReady = "true";
-        return;
-      }
-
-      scroll.style.maxHeight = next;
-      lastMaxRef.current = next;
-      scroll.dataset.snapReady = "true";
-    };
-
     const schedule = () => {
       cancelAnimationFrame(frameRef.current);
       frameRef.current = requestAnimationFrame(apply);
     };
 
-    schedule();
-
     const ro = new ResizeObserver(schedule);
+
+    const apply = () => {
+      const gen = ++applyGenRef.current;
+      scroll.dataset.snapReady = "false";
+      ro.disconnect();
+
+      try {
+        if (!media.matches) {
+          if (lastMaxRef.current !== "") {
+            scroll.style.maxHeight = "";
+            lastMaxRef.current = "";
+          }
+          if (gen === applyGenRef.current) scroll.dataset.snapReady = "true";
+          return;
+        }
+
+        const savedScroll = scroll.scrollTop;
+        let next = lastMaxRef.current;
+        try {
+          scroll.scrollTop = 0;
+          scroll.style.maxHeight = "";
+          const naturalClient = scroll.clientHeight;
+          const contentScrollHeight = scroll.scrollHeight;
+          const segments = readSnapSegments(scroll);
+          const nextPx = computeSnapMaxHeightPx(scroll, naturalClient, contentScrollHeight, segments);
+          next = nextPx == null ? "" : `${nextPx}px`;
+        } finally {
+          if (gen === applyGenRef.current) scroll.scrollTop = savedScroll;
+        }
+
+        if (gen !== applyGenRef.current) {
+          if (scroll.style.maxHeight !== lastMaxRef.current) scroll.style.maxHeight = lastMaxRef.current;
+          return;
+        }
+
+        if (next === lastMaxRef.current) {
+          if (scroll.style.maxHeight !== next) scroll.style.maxHeight = next;
+          scroll.dataset.snapReady = "true";
+          return;
+        }
+
+        lastMaxRef.current = next;
+        if (scroll.style.maxHeight !== next) scroll.style.maxHeight = next;
+        scroll.dataset.snapReady = "true";
+      } finally {
+        ro.observe(main);
+        ro.observe(action);
+      }
+    };
+
+    schedule();
     ro.observe(main);
     ro.observe(action);
 

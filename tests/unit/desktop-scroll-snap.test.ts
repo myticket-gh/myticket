@@ -28,19 +28,19 @@ describe("pickSnapClientHeight", () => {
     expect(pickSnapClientHeight(blocks, 100, 300)).toBe(80);
   });
 
-  it("returns the same snap at scrollTop 0 and scrollTop N (pure segments)", () => {
-    const long: SnapSegment[] = [
-      { top: 0, bottom: 100, kind: "block" },
-      { top: 108, bottom: 160, kind: "heading" },
-      { top: 168, bottom: 230, kind: "block" },
-      { top: 238, bottom: 500, kind: "block" },
+  it("snaps to a total-card row boundary instead of stopping before the card", () => {
+    const segments: SnapSegment[] = [
+      { top: 520, bottom: 598.9, kind: "block" },
+      { top: 598.9, bottom: 648, kind: "row" },
+      { top: 656, bottom: 696, kind: "row" },
+      { top: 704, bottom: 760, kind: "row" },
+      { top: 768, bottom: 785.2, kind: "row" },
+      { top: 793, bottom: 815, kind: "row" },
+      { top: 598.9, bottom: 815, kind: "total-shell" },
     ];
-    const natural = 210;
-    const content = 520;
-    const a = pickSnapClientHeight(long, natural, content);
-    const b = pickSnapClientHeight(long, natural, content);
-    expect(a).toBe(b);
-    expect(a).toBe(100);
+    expect(edgeCutsSegment(785.2, segments)).toBe(false);
+    expect(edgeCutsSegment(640, segments)).toBe(true);
+    expect(pickSnapClientHeight(segments, 799, 900)).toBe(785.2);
   });
 
   it("rejects a lone section heading at the bottom", () => {

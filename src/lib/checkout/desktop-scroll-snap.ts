@@ -1,7 +1,7 @@
 export type SnapSegment = {
   top: number;
   bottom: number;
-  kind: "block" | "row" | "heading";
+  kind: "block" | "row" | "heading" | "total-shell";
 };
 
 const MAIN_BLOCK_SELECTOR = [
@@ -43,7 +43,7 @@ export function readSnapSegments(scroll: HTMLElement): SnapSegment[] {
     for (const row of rows) {
       segments.push(segmentFromRect(row, originTop, "row"));
     }
-    segments.push(segmentFromRect(total, originTop, "block"));
+    segments.push(segmentFromRect(total, originTop, "total-shell"));
   }
 
   return segments.sort((a, b) => a.top - b.top);
@@ -57,7 +57,10 @@ export function passesHeadingRule(edge: number, segments: SnapSegment[]): boolea
 }
 
 export function edgeCutsSegment(edge: number, segments: SnapSegment[]): boolean {
-  return segments.some((s) => s.top < edge - 0.5 && s.bottom > edge + 0.5);
+  return segments.some((s) => {
+    if (s.kind === "total-shell") return false;
+    return s.top < edge - 0.5 && s.bottom > edge + 0.5;
+  });
 }
 
 /** Client height for the scroll viewport at scrollTop 0, or null to clear max-height. */
