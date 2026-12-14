@@ -2003,6 +2003,7 @@
 
   /* Pay dialog vertical rhythm (s04 / s04h-dt). SPEC-s04-b1 + capture-all.html s04 sheet-body. Phone sheet unchanged. */
   .sc-panel.sc-sheet.sc-checkout:not(.sc-checkout-fit) .sc-sheet-head {
+    flex-shrink: 0;
     padding-bottom: 2px;
   }
 
@@ -2111,6 +2112,10 @@
     flex: none;
     overflow: visible;
     scroll-padding-bottom: 0;
+  }
+
+  .hm-root .sc-panel.sc-sheet.sc-checkout:not(.sc-checkout-fit) .sheet-action {
+    background: transparent;
   }
 }
 
