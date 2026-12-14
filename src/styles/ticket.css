@@ -273,6 +273,7 @@
 
 /* Live ticket keeps the drawn look in both appearance settings. */
 :root[data-theme="dark"] .hm-root:has(.pass-fixed),
+:root:not([data-theme="light"]) .hm-root:has(.pass-fixed),
 :root[data-theme="light"] .hm-root:has(.pass-fixed),
 .hm-root:has(.pass-fixed) {
   --hm-page: #f7f7f7;
@@ -345,6 +346,16 @@ body:has(.pass-fixed) {
   }
   .desk-tickets { display: block; color: #111111; }
   .pass-fixed:has(.desk-tickets) .pass-screen { margin-left: 0; }
+  .hm-root:has(.pass-fixed) .hm-nav { background: #efefef; color: #111111; }
+  .hm-root:has(.pass-fixed) .hm-nav a,
+  .hm-root:has(.pass-fixed) .hm-logo { color: #111111; background: transparent; }
+  .hm-root:has(.pass-fixed) .hm-foot,
+  .hm-root:has(.pass-fixed) .hm-foot a,
+  .hm-root:has(.pass-fixed) .hm-foot h2,
+  .hm-root:has(.pass-fixed) .hm-foot p {
+    color: #f7f7f7;
+  }
+  .hm-root:has(.pass-fixed) .hm-foot { background: #111111; }
 }
 
 .desk-h { margin: 0 0 16px; font-size: 28px; font-weight: 700; }
@@ -511,8 +522,8 @@ body:has(.pass-fixed) {
 
 .qr-plate svg {
   display: block;
-  width: min(188px, 100%);
-  height: auto;
+  width: min(188px, calc(100vw - 96px));
+  height: min(188px, calc(100vw - 96px));
   background: #ffffff;
 }
 
@@ -595,8 +606,24 @@ body:has(.pass-fixed) {
 .pass-opening { margin: 16px; }
 
 @media (max-height: 420px) {
-  .qr-plate svg { width: min(160px, 42vh); }
-  .pass-poster { height: 64px; }
+  .qr-plate,
+  .qr-plate svg {
+    width: min(160px, 42vh);
+    height: min(160px, 42vh);
+  }
+  .pass-poster { height: 72px; }
+}
+
+@media (max-width: 389px) {
+  .pass-action-row { flex-wrap: wrap; }
+  .hm-root .pass-action-row a.cf-btn-wallet,
+  .hm-root .pass-action-row button.cf-btn-wallet,
+  .hm-root .pass-action-row a.cf-btn-transfer,
+  .hm-root .pass-action-row button.cf-btn-transfer {
+    width: 100%;
+    flex: 1 1 100%;
+    white-space: normal;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -653,7 +680,10 @@ body:has(.pass-fixed) {
   text-decoration: none;
 }
 :root[data-theme="dark"] .tk-row { background: #1c1814; color: #f3ede3; box-shadow: inset 0 0 0 1px #3a332b; }
-.tk-dim { opacity: 0.55; }
+.tk-dim .cf-card-title { color: #5c5c5c; }
+.tk-dim .cf-card-meta { color: #595959; }
+:root[data-theme="dark"] .tk-dim .cf-card-title { color: #c8c0b6; }
+:root[data-theme="dark"] .tk-dim .cf-card-meta { color: #b8b8b8; }
 .tk-badge {
   align-self: flex-start;
   margin-top: 14px;

@@ -264,9 +264,7 @@ export function PassScreen({
             Show backup code
           </button>
           {backupCode ? (
-            <p className="backup-code">
-              Backup code <span>{backupCode}</span>
-            </p>
+            <p className="backup-code">{backupCode}</p>
           ) : null}
         </div>
       )}

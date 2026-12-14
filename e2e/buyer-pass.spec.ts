@@ -143,7 +143,7 @@ test.describe("buyer confirmation and pass", () => {
     await expect(page.getByRole("heading", { name: "Second charge" })).toBeVisible();
     await expect(page.getByText(/full amount, including fees/)).toBeVisible();
     await page.goto("/preview/g1/tk4");
-    await expect(page.getByText("Ended")).toBeVisible();
+    await expect(page.getByText("Ended", { exact: true })).toBeVisible();
     await page.goto("/preview/g1/tk6");
     await expect(page.getByText("Needs signal once")).toBeVisible();
     await page.goto("/preview/g1/pass-missing");

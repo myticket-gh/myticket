@@ -66,7 +66,7 @@ test.describe("slice 1 checkout", () => {
     await page.getByRole("button", { name: /Pay GH¢/ }).click();
     await page.getByRole("button", { name: "Mark test payment successful" }).click();
     const tip = page.getByRole("dialog", { name: "Keep My Ticket one tap away" });
-    await expect(tip.or(page.getByRole("heading", { name: "You're in, Ama." }))).toBeVisible();
+    await expect(page.getByRole("heading", { name: "You're in, Ama." })).toBeVisible();
     if (await tip.isVisible()) await tip.getByRole("button", { name: "Not now" }).click();
     await expect(page.getByRole("heading", { name: "You're in, Ama." })).toBeVisible();
     await expect(page.getByText(/Paid GH¢\s*109\.64/)).toBeVisible();

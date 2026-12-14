@@ -87,7 +87,7 @@ test.describe("ticket screens", () => {
         await expect(page.getByText("Example", { exact: true })).toHaveCount(0);
         await expect(page.getByRole("heading", { name: "Long Name Night" })).toBeVisible();
         await expect(page.locator(".qr-plate svg").first()).toBeVisible();
-        await expect(page.getByRole("button", { name: "A".repeat(60) })).toBeVisible();
+        await expect(page.getByRole("tab", { name: "A".repeat(60) })).toBeVisible();
         await expectPassFits(page, size.width, size.height);
         await expectAccessible(page);
         await page.goto("/find");
@@ -121,7 +121,7 @@ test.describe("ticket screens", () => {
     await page.getByLabel("Type the phone number again").fill("0200000000");
     await page.getByRole("button", { name: "Claim free ticket" }).click();
     const tip = page.getByRole("dialog", { name: "Keep My Ticket one tap away" });
-    await expect(tip.or(page.getByRole("heading", { name: "You're in" }))).toBeVisible();
+    await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
     if (await tip.isVisible()) await tip.getByRole("button", { name: "Not now" }).click();
     await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
     await expect(page.getByText("Free ticket")).toBeVisible();
@@ -143,7 +143,7 @@ test.describe("ticket screens", () => {
     await page.getByRole("button", { name: "Claim free ticket" }).click();
     const firstTip = page.getByRole("dialog", { name: "Keep My Ticket one tap away" });
     const firstOpen = page.getByRole("link", { name: "Open my ticket" });
-    await expect(firstTip.or(firstOpen)).toBeVisible();
+    await expect(firstOpen).toBeVisible();
     if (await firstTip.isVisible()) await firstTip.getByRole("button", { name: "Not now" }).click();
     await firstOpen.click();
     await expect(page.getByText("Kojo Boateng")).toBeVisible();
@@ -156,7 +156,7 @@ test.describe("ticket screens", () => {
     await page.getByRole("button", { name: "Claim free ticket" }).click();
     const secondTip = page.getByRole("dialog", { name: "Keep My Ticket one tap away" });
     const secondOpen = page.getByRole("link", { name: "Open my ticket" });
-    await expect(secondTip.or(secondOpen)).toBeVisible();
+    await expect(secondOpen).toBeVisible();
     if (await secondTip.isVisible()) await secondTip.getByRole("button", { name: "Not now" }).click();
     await secondOpen.click();
     await expect(page.getByText("Ama Mensah")).toBeVisible();
@@ -176,9 +176,8 @@ test.describe("ticket screens", () => {
     await page.getByRole("button", { name: "Claim free ticket" }).click();
     const tip = page.getByRole("dialog", { name: "Keep My Ticket one tap away" });
     const open = page.getByRole("link", { name: "Open my ticket" });
-    await expect(tip.or(open)).toBeVisible();
-    if (await tip.isVisible()) await tip.getByRole("button", { name: "Not now" }).click();
     await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
+    if (await tip.isVisible()) await tip.getByRole("button", { name: "Not now" }).click();
     await page.waitForFunction(() => document.documentElement.dataset.passCached === "true");
     await open.click();
     await expect(page.locator(".qr-plate svg")).toBeVisible();
@@ -206,7 +205,7 @@ test.describe("ticket screens", () => {
     await page.getByRole("button", { name: "Mark test payment successful" }).click();
     const tip = page.getByRole("dialog", { name: "Keep My Ticket one tap away" });
     const open = page.getByRole("link", { name: "Open my ticket" });
-    await expect(tip.or(open)).toBeVisible();
+    await expect(open).toBeVisible();
     if (await tip.isVisible()) await tip.getByRole("button", { name: "Not now" }).click();
     await expect(page.getByRole("heading", { name: "You're in, Ama." })).toBeVisible();
     await expect(page.getByText(/Paid GH¢\s*109\.64/)).toBeVisible();
