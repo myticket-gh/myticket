@@ -104,6 +104,84 @@ test.describe("checkout payment", () => {
     await expect(opener).toBeFocused();
   });
 
+  test("the pay title sits beside Back and the scrim covers the header", async ({ page }) => {
+    async function titleInk() {
+      return page.getByRole("heading", { name: /Pay for/ }).evaluate((el) => {
+        const node = el.firstChild;
+        if (!node) return 0;
+        const range = document.createRange();
+        range.setStart(node, 0);
+        range.setEnd(node, 1);
+        return range.getBoundingClientRect().x;
+      });
+    }
+    async function tabStaysInDialog() {
+      const dialog = page.getByRole("dialog", { name: /Pay for/ });
+      await dialog.focus();
+      for (let i = 0; i < 12; i += 1) await page.keyboard.press("Tab");
+      const inside = await page.evaluate(() => Boolean(document.activeElement?.closest("[role='dialog']")));
+      expect(inside).toBe(true);
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/e/example-highlife");
+    const opener = page.getByRole("button", { name: "Get tickets" });
+    await opener.click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("dialog", { name: /Pay for/ })).toBeVisible();
+    expect(await titleInk()).toBeGreaterThan(66);
+    expect(await titleInk()).toBeLessThan(82);
+    await tabStaysInDialog();
+    const phoneHit = await page.evaluate(() => document.elementFromPoint(195, 24)?.classList.contains("sc-scrim") ?? false);
+    expect(phoneHit).toBe(true);
+    await page.mouse.click(195, 24);
+    await expect(page.locator(".sc-layer")).toHaveCount(0);
+    await expect(opener).toBeFocused();
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => sessionStorage.clear());
+    await page.goto("/e/example-highlife");
+    await page.getByRole("button", { name: "Add one General" }).click();
+    const deskOpener = page.locator(".ev-buy-desk");
+    await deskOpener.click();
+    await page.getByRole("dialog").getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("dialog", { name: /Pay for/ })).toBeVisible();
+    expect(await titleInk()).toBeGreaterThan(508);
+    expect(await titleInk()).toBeLessThan(534);
+    await tabStaysInDialog();
+    const desk = await page.evaluate(() => {
+      const nav = document.querySelector(".hm-nav");
+      if (!nav) return false;
+      const box = nav.getBoundingClientRect();
+      return document.elementFromPoint(box.left + 120, box.top + box.height / 2)?.classList.contains("sc-scrim") ?? false;
+    });
+    expect(desk).toBe(true);
+    await page.evaluate(() => {
+      const nav = document.querySelector(".hm-nav");
+      if (!nav) return;
+      const box = nav.getBoundingClientRect();
+      const node = document.elementFromPoint(box.left + 120, box.top + box.height / 2);
+      if (node instanceof HTMLElement) node.click();
+    });
+    await expect(page.locator(".sc-layer")).toHaveCount(0);
+    await expect(deskOpener).toBeFocused();
+  });
+
+  test("desktop coupon dialogs have no Close circle", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/preview/g1/s04c");
+    await expect(page.getByRole("heading", { name: "Add a coupon" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Close" })).toBeVisible();
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/preview/g1/s04c");
+    await expect(page.getByRole("heading", { name: "Add a coupon" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Close" })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Add a coupon" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".sc-layer")).toHaveCount(0);
+  });
+
   test("MoMo test payment reaches the confirmation page", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await reachPay(page);
