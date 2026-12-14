@@ -463,7 +463,8 @@ test.describe("checkout payment", () => {
     expect(label).toBe(`Pay GH¢ ${(charged / 100).toFixed(2)} with MoMo`);
   });
 
-  test("desktop pay resting scroll does not cut through snap blocks", async ({ page }) => {
+  test("desktop pay resting scroll does not cut through snap blocks", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "desktop snap runs in Chromium");
     const sizes = [
       { width: 1024, height: 600 },
       { width: 1024, height: 768 },
