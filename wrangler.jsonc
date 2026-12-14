@@ -16,6 +16,10 @@
   },
   "observability": { "enabled": true },
   "vars": {
-    "ENVIRONMENT": "staging"
+    "ENVIRONMENT": "staging",
+    // Published always-pass Turnstile dummies. Staging worker only.
+    // https://developers.cloudflare.com/turnstile/troubleshooting/testing/
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA"
   }
 }

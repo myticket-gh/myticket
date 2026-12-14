@@ -1,7 +1,24 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { NextConfig } from "next";
+
+import { parseJsonc, stagingWorkersBuildSiteKey, turnstileTestKeyProblems } from "./src/lib/turnstile/staging-keys";
+
+const wrangler = parseJsonc(readFileSync(join(process.cwd(), "wrangler.jsonc"), "utf8"));
+const turnstileProblems = turnstileTestKeyProblems(wrangler);
+if (turnstileProblems.length > 0) {
+  throw new Error(`Turnstile test keys are staging-only: ${turnstileProblems.join(", ")}`);
+}
+const stagingSiteKey = stagingWorkersBuildSiteKey({
+  workersCi: process.env.WORKERS_CI,
+  config: wrangler,
+  alreadySet: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+});
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  ...(stagingSiteKey ? { env: { NEXT_PUBLIC_TURNSTILE_SITE_KEY: stagingSiteKey } } : {}),
   async headers() {
     return [
       {
