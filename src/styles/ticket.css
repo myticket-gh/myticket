@@ -732,6 +732,7 @@ body:has(.pass-fixed) {
 :root[data-theme="dark"] .tk-tabs button[aria-selected="true"] { background: #f3ede3; color: #14110e; }
 .tk-stack { display: grid; gap: 8px; }
 .tk-note { margin: 12px 0 0; font-size: 13px; color: #5c5c5c; }
+:root[data-theme="dark"] .tk-note { color: #a8a8a8; }
 .mt2-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
 .mt2-list li {
   display: flex;
