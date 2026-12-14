@@ -616,6 +616,68 @@ test.describe("checkout payment", () => {
     }
   });
 
+  test("checkout pay snap stays idle after settle", async ({ page }, testInfo) => {
+    test.skip(!["chromium", "webkit-iphone"].includes(testInfo.project.name));
+
+    const sizes = [
+      { width: 1280, height: 720 },
+      { width: 1280, height: 1160 },
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+    ];
+
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await page.goto("/preview/g1/s04");
+      if (size.width >= 768) {
+        await waitForSnap(page);
+      } else {
+        await expect
+          .poll(async () => page.locator('.sc-checkout .sheet-scroll[data-snap-ready="true"]').count())
+          .toBe(1);
+      }
+
+      const churn = await page.evaluate(
+        () =>
+          new Promise<{ styleMutations: number; applies: number; rafFrames: number }>((resolve) => {
+            const scroll = document.querySelector<HTMLElement>(".sc-checkout .sheet-scroll");
+            if (!scroll) {
+              resolve({ styleMutations: 0, applies: 0, rafFrames: 0 });
+              return;
+            }
+            window.__myticketCheckoutSnapApplies = 0;
+            let styleMutations = 0;
+            const mo = new MutationObserver((records) => {
+              for (const record of records) {
+                if (record.type === "attributes" && record.attributeName === "style") styleMutations += 1;
+              }
+            });
+            mo.observe(scroll, { attributes: true, attributeFilter: ["style"] });
+
+            let rafFrames = 0;
+            const started = performance.now();
+            const tick = () => {
+              rafFrames += 1;
+              if (performance.now() - started >= 1000) {
+                mo.disconnect();
+                resolve({
+                  styleMutations,
+                  applies: window.__myticketCheckoutSnapApplies ?? 0,
+                  rafFrames,
+                });
+                return;
+              }
+              requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+          }),
+      );
+
+      expect(churn.styleMutations, `${size.width}x${size.height} style mutations`).toBe(0);
+      expect(churn.applies, `${size.width}x${size.height} applies`).toBe(0);
+    }
+  });
+
   test("desktop pay tab focus stays above the action bar after snap", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/preview/g1/s04");
