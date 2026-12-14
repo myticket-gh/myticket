@@ -185,9 +185,10 @@
 
 :root[data-theme="dark"] .cf-receipt-note { color: #a8a8a8; }
 
-.cf-help { margin-top: 16px; color: #5c5c5c; font-size: 14px; }
+.cf-help { margin-top: 16px; color: #5c5c5c; font-size: 14px; display: flex; gap: 8px; align-items: center; }
 :root[data-theme="dark"] .cf-help { color: #a8a8a8; }
-.cf-help a { color: inherit; font-weight: 700; }
+.cf-help a { color: #111111; font-weight: 700; }
+:root[data-theme="dark"] .cf-help a { color: #ff8a63; }
 
 .cf-actions {
   display: flex;
@@ -709,7 +710,8 @@ body:has(.pass-fixed) {
 .tk-body .cf-btn + .cf-btn { margin-top: 8px; }
 .tk-help { margin-top: auto; padding-top: 16px; display: flex; gap: 8px; align-items: center; color: #5c5c5c; font-size: 14px; }
 :root[data-theme="dark"] .tk-help { color: #a8a8a8; }
-.tk-help a { color: inherit; font-weight: 700; }
+.tk-help a { color: #111111; font-weight: 700; }
+:root[data-theme="dark"] .tk-help a { color: #ff8a63; }
 .tk-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
 .tk-tabs button {
   min-height: 44px;
@@ -908,7 +910,9 @@ body:has(.pass-fixed) {
 :root[data-theme="dark"] .hm-root .by-foot button.cf-btn-link { color: #a8a8a8; }
 :root[data-theme="dark"] .hm-root .tk-page button.cf-btn-link { color: #f3ede3; }
 .hm-root .tk-help a,
-.hm-root .cf-help a { font-weight: 700; color: inherit; }
+.hm-root .cf-help a { font-weight: 700; color: #111111; }
+:root[data-theme="dark"] .hm-root .tk-help a,
+:root[data-theme="dark"] .hm-root .cf-help a { color: #ff8a63; }
 
 :root[data-theme="dark"] .hm-root .cf-page button.cf-btn-secondary,
 :root[data-theme="dark"] .hm-root .cf-page a.cf-btn-secondary { background: #f3ede3; color: #14110e; }

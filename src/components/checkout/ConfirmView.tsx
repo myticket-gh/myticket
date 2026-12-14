@@ -1,5 +1,5 @@
 import { MoneyText } from "@/components/ui/MoneyText";
-import { ChatIcon, CheckIcon, MailIcon, ReceiptIcon, WalletIcon, WifiOffIcon } from "@/components/ticket/icons";
+import { ChatIcon, CheckIcon, HelpIcon, MailIcon, ReceiptIcon, WalletIcon, WifiOffIcon } from "@/components/ticket/icons";
 import { givenName, ticketCountLabel } from "@/lib/tickets/pass-ui";
 
 export type ConfirmKind = "paid" | "free" | "late_paid" | "late_refund" | "duplicate";
@@ -166,7 +166,10 @@ export function ConfirmView({ model }: { model: ConfirmModel }) {
         ) : null}
         {refund ? (
           <p className="cf-help">
-            Need help? <a href="/help">Help centre</a>
+            <HelpIcon />
+            <span>
+              Need help? <a href="/help">Help centre</a>
+            </span>
           </p>
         ) : null}
       </div>
