@@ -123,6 +123,19 @@ test.describe("checkout payment", () => {
       expect(inside).toBe(true);
     }
 
+    // A live hold counts toward the example organiser's GH¢ 3,000 cap for 10 minutes.
+    // This check only needs the sheet, so the hold stays off that meter.
+    await page.route("**/api/checkout/hold", async (route) => {
+      await route.fulfill({
+        json: {
+          ok: true,
+          holdId: crypto.randomUUID(),
+          orderId: crypto.randomUUID(),
+          expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+          buyerTotalPesewas: 10964,
+        },
+      });
+    });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/e/example-highlife");
     const opener = page.getByRole("button", { name: "Get tickets" });
