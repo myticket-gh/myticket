@@ -2099,3 +2099,18 @@
   }
 }
 
+/* Pinned Pay bar only while the desktop pay dialog fits.
+   Content height 988.59375px at 1440×1180. Cap is 100dvh - 188px, so it fits
+   from 1177px tall. Shorter windows scroll the bar with the form. */
+@media (min-width: 768px) and (max-height: 1176px) {
+  .sc-panel.sc-sheet.sc-checkout:not(.sc-checkout-fit) .ck-pay-main {
+    overflow: auto;
+  }
+
+  .sc-panel.sc-sheet.sc-checkout:not(.sc-checkout-fit) .sheet-scroll {
+    flex: none;
+    overflow: visible;
+    scroll-padding-bottom: 0;
+  }
+}
+

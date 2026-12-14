@@ -1,8 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-
-import { useDesktopCheckoutScrollSnap } from "@/components/checkout/useDesktopCheckoutScrollSnap";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
@@ -313,9 +311,6 @@ function Details(props: CheckoutPayProps) {
   const covered = props.screen === "free";
   const [breakdown, setBreakdown] = useState(true);
   const [holdTalk, setHoldTalk] = useState(true);
-  const mainRef = useRef<HTMLDivElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const actionRef = useRef<HTMLDivElement>(null);
   const netsId = useId();
   const busyLabel = method === "card" ? PAY_COPY.opening : PAY_COPY.sending;
   const fees = feePesewas(props.lines);
@@ -325,13 +320,6 @@ function Details(props: CheckoutPayProps) {
   const ended = props.screen === "tw2";
   const blocked = props.screen === "s04h" || props.screen === "s04x" || props.screen === "s04-debt";
   const overlay = holdTalkOpen || ended || blocked;
-
-  useDesktopCheckoutScrollSnap({
-    enabled: !couponSheet && !overlay,
-    mainRef,
-    scrollRef,
-    actionRef,
-  });
 
   if (couponSheet) return <CouponView {...props} />;
 
@@ -343,8 +331,8 @@ function Details(props: CheckoutPayProps) {
 
   return (
     <form className="ck-pay-form" onSubmit={submit}>
-      <div className="ck-pay-main" ref={mainRef} aria-hidden={overlay ? true : undefined}>
-        <div className="sheet-scroll" ref={scrollRef}>
+      <div className="ck-pay-main" aria-hidden={overlay ? true : undefined}>
+        <div className="sheet-scroll">
           {props.alert ? (
             <p className="sc-field-error" role="alert">
               {props.alert}
@@ -506,7 +494,7 @@ function Details(props: CheckoutPayProps) {
             </Button>
           ) : null}
         </div>
-        <div className="sheet-action" ref={actionRef}>
+        <div className="sheet-action">
           {covered ? (
             <Button type="button" variant="quiet" onClick={props.onStartAgain}>
               {PAY_COPY.startAgain}
