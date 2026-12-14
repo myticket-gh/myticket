@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { TicketPass } from "@/components/ticket/TicketPass";
+import "@/styles/home.css";
 
 export const metadata: Metadata = {
   title: "Your ticket",

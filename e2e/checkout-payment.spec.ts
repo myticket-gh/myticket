@@ -202,7 +202,10 @@ test.describe("checkout payment", () => {
     await page.getByRole("button", { name: /^Pay GH¢/ }).click();
     await page.getByRole("button", { name: "Mark test payment successful" }).click();
     await expect(page).toHaveURL(/\/c\//);
-    await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
+    const tip = page.getByRole("dialog", { name: "Keep My Ticket one tap away" });
+    await expect(tip.or(page.getByRole("heading", { name: "You're in, Ama." }))).toBeVisible();
+    if (await tip.isVisible()) await tip.getByRole("button", { name: "Not now" }).click();
+    await expect(page.getByRole("heading", { name: "You're in, Ama." })).toBeVisible();
   });
 
   test("card pay only redirects to Paystack's hosted page", async ({ page }) => {

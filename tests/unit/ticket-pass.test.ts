@@ -33,6 +33,7 @@ describe("ticket pass screen", () => {
         backupCode: null,
         onShowBackup: () => undefined,
         googleWalletUrl: null,
+        walletLabel: null,
       }),
     );
     expect(html).toContain("Long Name Night");
@@ -40,7 +41,7 @@ describe("ticket pass screen", () => {
     expect(html).toContain("A".repeat(60));
     expect(html).toContain("阿梅");
     expect(html).toContain("🎉");
-    expect(html).toContain("Add to Home Screen");
+    expect(html).toContain("Ticket 1 of");
     expect(html).toContain("countdown-num");
     expect(html).not.toContain("Apple Wallet");
     expect(html).not.toContain("Google Wallet");
@@ -55,12 +56,13 @@ describe("ticket pass screen", () => {
         backupCode: null,
         onShowBackup: () => undefined,
         googleWalletUrl: "https://pay.google.com/gp/v/save/example-jwt",
+        walletLabel: "Add to Google Wallet",
       }),
     );
-    expect(withWallet).toContain("enUS_add_to_google_wallet_add-wallet-badge.svg");
-    expect(withWallet).toContain('alt="Add to Google Wallet"');
     expect(withWallet).toContain("https://pay.google.com/gp/v/save/example-jwt");
-    expect(withWallet).not.toContain(">Add to Google Wallet<");
+    expect(withWallet).toContain("Show backup code");
+    expect(withWallet).toContain("Add to Google Wallet");
+    expect(withWallet).not.toContain("enUS_add_to_google_wallet_add-wallet-badge.svg");
     expect(html).not.toContain("Show backup code</button>HNK");
     expect(html).toContain("#FFFFFF");
   });
