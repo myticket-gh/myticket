@@ -463,6 +463,54 @@ test.describe("checkout payment", () => {
     expect(label).toBe(`Pay GH¢ ${(charged / 100).toFixed(2)} with MoMo`);
   });
 
+  test("desktop pay resting scroll does not cut through snap blocks", async ({ page }) => {
+    const sizes = [
+      { width: 1024, height: 600 },
+      { width: 1024, height: 768 },
+      { width: 1280, height: 720 },
+      { width: 1280, height: 771 },
+      { width: 1366, height: 768 },
+      { width: 1440, height: 900 },
+    ];
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await page.goto("/preview/g1/s04");
+      await expect(page.locator(".sc-checkout")).toBeVisible();
+      const snap = await page.evaluate(() => {
+        const scroll = document.querySelector<HTMLElement>(".sc-checkout .sheet-scroll");
+        const action = document.querySelector<HTMLElement>(".sc-checkout .sheet-action");
+        if (!scroll || !action) return { ok: false as const, reason: "missing" };
+        const selector = [
+          ".sheet-scroll > .sc-field-error",
+          ".sheet-scroll > .ck-banner",
+          ".sheet-scroll > .sc-field",
+          ".sheet-scroll > [role='status']",
+          ".sheet-scroll > h3.ck-sec",
+          ".sheet-scroll > .ck-nets",
+          ".sheet-scroll > .ck-momo",
+          ".sheet-scroll > button.ck-choice",
+          ".sheet-scroll > .ck-total",
+          ".sheet-scroll > .ck-ok",
+          ".sheet-scroll > .ck-bad",
+          ".sheet-scroll > .sc-btn-quiet",
+        ].join(", ");
+        const barTop = action.getBoundingClientRect().top;
+        const scrollRect = scroll.getBoundingClientRect();
+        const st = scroll.scrollTop;
+        const blocks = Array.from(scroll.querySelectorAll<HTMLElement>(selector)).map((el) => {
+          const r = el.getBoundingClientRect();
+          return { top: r.top - scrollRect.top + st, bottom: r.bottom - scrollRect.top + st };
+        });
+        const edge = barTop - scrollRect.top + st;
+        for (const b of blocks) {
+          if (b.top < edge && b.bottom > edge) return { ok: false as const, edge, blocks, cut: b };
+        }
+        return { ok: true as const, edge, blocks };
+      });
+      expect(snap.ok, `${size.width}x${size.height} ${JSON.stringify(snap)}`).toBe(true);
+    }
+  });
+
   test("Pay stays inside the panel on a short desktop window", async ({ page }) => {
     const sizes = [
       { width: 1024, height: 600 },
