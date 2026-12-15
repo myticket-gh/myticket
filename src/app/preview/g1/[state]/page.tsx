@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import { EventSkeleton, EventView } from "@/components/event/EventView";
 import { MyTicketsPreview } from "@/components/my-tickets/MyTicketsPreview";
 import { isOrganiserFrame, OrganiserPreview } from "@/components/organizer/frames/OrganiserPreview";
+import { PublicInfoPreview } from "@/components/public-info/PublicInfoPreview";
 import { BuyerPreview } from "@/components/preview/BuyerPreview";
 import { previewView } from "@/lib/events/preview";
 import { buyerPreviewId } from "@/lib/tickets/buyer-preview";
+import { isPublicInfoId } from "@/lib/public-info/frames";
 import { myTicketsPreviewId } from "@/lib/tickets/my-tickets";
 import "@/styles/home.css";
 import "@/styles/my-tickets.css";
@@ -23,6 +25,7 @@ export default async function EventPreviewState({ params, searchParams }: Props)
   const mine = myTicketsPreviewId(state);
   if (mine) return <MyTicketsPreview id={mine} />;
   if (isOrganiserFrame(state)) return <OrganiserPreview id={state} />;
+  if (isPublicInfoId(state)) return <PublicInfoPreview id={state} />;
   const buyer = buyerPreviewId(state);
   if (buyer) {
     const count = Number(query.count);
