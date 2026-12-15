@@ -14,7 +14,7 @@
       "full": null,
       "sbs": "sbs-t1-light.png",
       "approved": "t1-light.png",
-      "overlapMae": 9.32,
+      "overlapMae": 9.51,
       "platformFonts": [
         "Inter"
       ]
@@ -28,7 +28,7 @@
       "full": null,
       "sbs": "sbs-t1-dark.png",
       "approved": "t1-dark.png",
-      "overlapMae": 8.5,
+      "overlapMae": 8.66,
       "platformFonts": [
         "Inter"
       ]
@@ -42,7 +42,7 @@
       "full": null,
       "sbs": "sbs-t1-dt-light.png",
       "approved": "t1-dt-light.png",
-      "overlapMae": 93.59,
+      "overlapMae": 93.62,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -58,7 +58,7 @@
       "full": null,
       "sbs": "sbs-t1-dt-dark.png",
       "approved": "t1-dt-dark.png",
-      "overlapMae": 22.23,
+      "overlapMae": 22.28,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -88,7 +88,7 @@
       "full": null,
       "sbs": "sbs-t2-dark.png",
       "approved": "t2-dark.png",
-      "overlapMae": 6.15,
+      "overlapMae": 6.14,
       "platformFonts": [
         "Inter"
       ]
@@ -118,7 +118,7 @@
       "full": null,
       "sbs": "sbs-t2-dt-dark.png",
       "approved": "t2-dt-dark.png",
-      "overlapMae": 6.82,
+      "overlapMae": 6.83,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -134,7 +134,7 @@
       "full": null,
       "sbs": "sbs-t3-light.png",
       "approved": "t3-light.png",
-      "overlapMae": 10.1,
+      "overlapMae": 10.25,
       "platformFonts": [
         "Inter"
       ]
@@ -148,7 +148,7 @@
       "full": null,
       "sbs": "sbs-t3-dark.png",
       "approved": "t3-dark.png",
-      "overlapMae": 11.06,
+      "overlapMae": 11.16,
       "platformFonts": [
         "Inter"
       ]
@@ -162,7 +162,7 @@
       "full": null,
       "sbs": "sbs-t3-dt-light.png",
       "approved": "t3-dt-light.png",
-      "overlapMae": 92.23,
+      "overlapMae": 92.26,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -178,7 +178,7 @@
       "full": null,
       "sbs": "sbs-t3-dt-dark.png",
       "approved": "t3-dt-dark.png",
-      "overlapMae": 24.47,
+      "overlapMae": 24.52,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -194,7 +194,7 @@
       "full": null,
       "sbs": "sbs-t4-light.png",
       "approved": "t4-light.png",
-      "overlapMae": 12.8,
+      "overlapMae": 12.87,
       "platformFonts": [
         "Inter"
       ]
@@ -222,7 +222,7 @@
       "full": null,
       "sbs": "sbs-t4-dt-light.png",
       "approved": "t4-dt-light.png",
-      "overlapMae": 90.51,
+      "overlapMae": 90.53,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -238,7 +238,7 @@
       "full": null,
       "sbs": "sbs-t4-dt-dark.png",
       "approved": "t4-dt-dark.png",
-      "overlapMae": 22.04,
+      "overlapMae": 22.06,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -434,7 +434,7 @@
       "full": null,
       "sbs": "sbs-t6-light.png",
       "approved": "t6-light.png",
-      "overlapMae": 10.07,
+      "overlapMae": 10.1,
       "platformFonts": [
         "Inter"
       ]
@@ -448,7 +448,7 @@
       "full": null,
       "sbs": "sbs-t6-dark.png",
       "approved": "t6-dark.png",
-      "overlapMae": 9.83,
+      "overlapMae": 9.93,
       "platformFonts": [
         "Inter"
       ]
@@ -462,7 +462,7 @@
       "full": null,
       "sbs": "sbs-t6-dt-light.png",
       "approved": "t6-dt-light.png",
-      "overlapMae": 98.05,
+      "overlapMae": 98.06,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -478,7 +478,7 @@
       "full": null,
       "sbs": "sbs-t6-dt-dark.png",
       "approved": "t6-dt-dark.png",
-      "overlapMae": 23.38,
+      "overlapMae": 23.41,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -508,7 +508,7 @@
       "full": null,
       "sbs": "sbs-t7-dark.png",
       "approved": "t7-dark.png",
-      "overlapMae": 6.34,
+      "overlapMae": 6.41,
       "platformFonts": [
         "Inter"
       ]
@@ -538,7 +538,7 @@
       "full": "full-t7-dt-dark.png",
       "sbs": "sbs-t7-dt-dark.png",
       "approved": "t7-dt-dark.png",
-      "overlapMae": 22.61,
+      "overlapMae": 22.62,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",

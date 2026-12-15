@@ -84,7 +84,12 @@
 .hm-root .xfer-help { margin: 6px 0 0; color: #6f6f6f; font-size: 13px; line-height: 16px; }
 .hm-root .xfer-notes { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 16px; }
 .hm-root .xfer-notes li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 14px; line-height: 18px; letter-spacing: -0.015em; }
-.hm-root .xfer-notes svg { width: 18px; height: 18px; }
+.hm-root .xfer-notes svg {
+  width: 26px;
+  height: 26px;
+  min-width: 0;
+  margin: -4px 0 -4px -8px;
+}
 .hm-root .xfer-ico-green { color: #085838; }
 .hm-root .xfer-mark {
   width: 88px;
@@ -392,6 +397,7 @@
 :root[data-theme="dark"] .hm-root .xfer-dialog { background: #14110e; }
 :root[data-theme="dark"] .hm-root .xfer-scrim { background: rgba(0, 0, 0, 0.6); }
 :root[data-theme="dark"] .hm-root .xfer-ico-green { color: #1f9a5c; }
+:root[data-theme="dark"] .hm-root .xfer-poster::after { background: #3fb27f; }
 :root[data-theme="dark"] .hm-root .xfer-card strong { color: #f5f5f5; }
 :root[data-theme="dark"] .hm-root .xfer-btn:disabled,
 :root[data-theme="dark"] .hm-root .xfer-btn[aria-disabled="true"] { background: #e2e2e2; color: #9a9a9a; }
@@ -431,6 +437,7 @@
   :root:not([data-theme="light"]) .hm-root .xfer-dialog { background: #14110e; }
   :root:not([data-theme="light"]) .hm-root .xfer-scrim { background: rgba(0, 0, 0, 0.6); }
   :root:not([data-theme="light"]) .hm-root .xfer-ico-green { color: #1f9a5c; }
+  :root:not([data-theme="light"]) .hm-root .xfer-poster::after { background: #3fb27f; }
   :root:not([data-theme="light"]) .hm-root .xfer-card strong { color: #f5f5f5; }
   :root:not([data-theme="light"]) .hm-root .xfer-btn:disabled,
   :root:not([data-theme="light"]) .hm-root .xfer-btn[aria-disabled="true"] { background: #e2e2e2; color: #9a9a9a; }
