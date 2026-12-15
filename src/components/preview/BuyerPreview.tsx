@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { EventShell } from "@/components/event/EventShell";
 import { ConfirmView, type ConfirmModel } from "@/components/checkout/ConfirmView";
 import { BuyerSheet } from "@/components/ticket/BuyerSheet";
-import { AlertIcon, CheckIcon, GoogleMark, PlusIcon, RefreshIcon, ShareIcon, TicketMark, WalletIcon } from "@/components/ticket/icons";
+import { AlertIcon, BackIcon, CheckIcon, GoogleMark, PlusIcon, RefreshIcon, ShareIcon, TicketMark, WalletIcon } from "@/components/ticket/icons";
 import { PassScreen } from "@/components/ticket/PassScreen";
 import { TicketStateView } from "@/components/ticket/TicketStateView";
 import { qrSvg } from "@/lib/tickets/qr";
@@ -123,7 +123,7 @@ function ConfirmPreview({ id }: { id: "s06" | "s06a" | "free" | "s06L" | "s06R" 
                 kind: "duplicate",
                 totalPesewas: 27180,
                 slug: "accra-sunset-sessions",
-                ticketHref: "/search",
+                ticketHref: "/preview/g1/s07",
               }
             : { ...paid, kind: "paid", wallet: { label: id === "s06a" ? google : apple } };
   const screen = id === "s06a" ? "s06a" : id;
@@ -261,7 +261,9 @@ function WalletPreview({ google }: { google: boolean }) {
     <EventShell>
       <main className="tk-page" data-buyer-screen={google ? "w1a" : "w1"}>
         <div className="tk-bar">
-          <span className="pass-top-gap" />
+          <button type="button" aria-label="Back" onClick={() => history.back()}>
+            <BackIcon />
+          </button>
           <p>Your ticket</p>
           <span className="pass-top-gap" />
         </div>
@@ -407,55 +409,93 @@ function DeskTickets() {
   );
 }
 
-function CrewPreview() {
+function CrewRows() {
   const rows = [
-    ["1", "Ama Mensah (you)", "On this phone"],
+    ["1", "Ama Mensah (you)", "phone"],
     ["2", "Kofi Darko", "Sent · claimed"],
     ["3", "Esi Owusu", "Sent · not claimed yet"],
     ["4", "Ticket 4", "Not sent"],
-  ];
+  ] as const;
+  return (
+    <>
+      <div className="tk-row">
+        <span className="cf-thumb" aria-hidden="true">
+          <span className="cf-thumb-a" />
+          <span className="cf-thumb-b" />
+        </span>
+        <span>
+          <span className="cf-card-title">{EVENT}</span>
+          <span className="cf-card-meta">Crew of 4 · {WHEN}</span>
+        </span>
+      </div>
+      <p className="tk-copy">Each person gets their own QR. Send tickets now so nobody waits at the gate.</p>
+      <ul className="mt2-list">
+        {rows.map(([n, name, state]) => (
+          <li key={n}>
+            <span className="mt2-n">{n}</span>
+            <span>
+              <p className="n">{name}</p>
+              <p className="v">
+                {state === "phone" ? (
+                  <>
+                    <span className="cf-saved-phone">On this phone</span>
+                    <span className="cf-saved-device">On this device</span>
+                  </>
+                ) : (
+                  state
+                )}
+              </p>
+            </span>
+            {n === "3" ? (
+              <button type="button" className="cf-btn cf-btn-link cf-btn-sm">
+                Resend
+              </button>
+            ) : null}
+            {n === "4" ? (
+              <button type="button" className="cf-btn cf-btn-secondary cf-btn-sm">
+                Send
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <p className="tk-note">
+        Sending closes 1 hour before the event. Unsent tickets stay on <span className="cf-saved-phone">your phone</span>
+        <span className="cf-saved-device">this device</span>.
+      </p>
+    </>
+  );
+}
+
+function CrewPreview() {
   return (
     <EventShell>
       <main className="tk-page" data-buyer-screen="mt2">
-        <div className="tk-bar">
-          <span className="pass-top-gap" />
-          <p>Crew of 4 · 4 tickets</p>
-          <span className="pass-top-gap" />
-        </div>
-        <div className="tk-body">
-          <div className="tk-row">
-            <span className="cf-thumb" aria-hidden="true">
-              <span className="cf-thumb-a" />
-              <span className="cf-thumb-b" />
-            </span>
-            <span>
-              <span className="cf-card-title">{EVENT}</span>
-              <span className="cf-card-meta">Crew of 4 · {WHEN}</span>
-            </span>
+        <div className="mt2-phone">
+          <div className="tk-bar">
+            <span className="pass-top-gap" />
+            <p>Crew of 4 · 4 tickets</p>
+            <span className="pass-top-gap" />
           </div>
-          <p className="tk-copy">Each person gets their own QR. Send tickets now so nobody waits at the gate.</p>
-          <ul className="mt2-list">
-            {rows.map(([n, name, state]) => (
-              <li key={n}>
-                <span className="mt2-n">{n}</span>
-                <span>
-                  <p className="n">{name}</p>
-                  <p className="v">{state}</p>
-                </span>
-                {n === "3" ? (
-                  <button type="button" className="cf-btn cf-btn-link cf-btn-sm">
-                    Resend
-                  </button>
-                ) : null}
-                {n === "4" ? (
-                  <button type="button" className="cf-btn cf-btn-secondary cf-btn-sm">
-                    Send
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-          <p className="tk-note">Sending closes 1 hour before the event. Unsent tickets stay on your phone.</p>
+          <div className="tk-body">
+            <CrewRows />
+          </div>
+        </div>
+        <div className="mt2-desk">
+          <p className="desk-h">My tickets</p>
+          <div className="mt2-grid">
+            <DeskTickets />
+            <div className="mt2-panel">
+              <div className="tk-bar">
+                <button type="button" aria-label="Back" onClick={() => history.back()}>
+                  <BackIcon />
+                </button>
+                <p>Crew of 4 · 4 tickets</p>
+                <span className="pass-top-gap" />
+              </div>
+              <CrewRows />
+            </div>
+          </div>
         </div>
       </main>
     </EventShell>

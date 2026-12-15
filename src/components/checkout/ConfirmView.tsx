@@ -174,7 +174,16 @@ export function ConfirmView({ model }: { model: ConfirmModel }) {
         ) : null}
       </div>
       <div className="cf-actions">
-        {refund ? (
+        {model.kind === "duplicate" ? (
+          <>
+            <a className="cf-btn cf-btn-primary" href={model.ticketHref}>
+              Open my ticket
+            </a>
+            <a className="cf-btn cf-btn-ghost" href="/search">
+              Find other events
+            </a>
+          </>
+        ) : refund ? (
           <>
             {model.slug ? (
               <a className="cf-btn cf-btn-primary" href={`/e/${model.slug}`}>
