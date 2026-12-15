@@ -52,5 +52,17 @@
   {"id": "rc1", "route": "/preview/g1/rc1", "width": 390, "height": 844, "light": "rc1-light.png", "dark": "rc1-dark.png", "liveRoute": "/tickets/[reference]/receipt"},
   {"id": "rc1-dt", "route": "/preview/g1/rc1", "width": 1440, "height": 1126, "light": "rc1-dt-light.png", "dark": "rc1-dt-dark.png", "liveRoute": "/tickets/[reference]/receipt"},
   {"id": "b7", "route": "/preview/g1/b7", "width": 390, "height": 844, "light": "b7-light.png", "dark": "b7-dark.png", "liveRoute": "/c/[reference]/ticket (cancel registration dialog)"},
-  {"id": "b7-dt", "route": "/preview/g1/b7", "width": 1440, "height": 1152, "light": "b7-dt-light.png", "dark": "b7-dt-dark.png", "liveRoute": "/c/[reference]/ticket (cancel registration dialog)"}
+  {"id": "b7-dt", "route": "/preview/g1/b7", "width": 1440, "height": 1152, "light": "b7-dt-light.png", "dark": "b7-dt-dark.png", "liveRoute": "/c/[reference]/ticket (cancel registration dialog)"},
+  {"id": "m1", "route": "/preview/g1/m1", "width": 390, "height": 844, "light": "m1-light.png", "dark": "m1-dark.png", "liveRoute": "/organizer/events/[id]/tickets"},
+  {"id": "m1-dt", "route": "/preview/g1/m1", "width": 1440, "height": 900, "light": "m1-dt-light.png", "dark": "m1-dt-dark.png", "liveRoute": "/organizer/events/[id]/tickets"},
+  {"id": "m2", "route": "/preview/g1/m2", "width": 390, "height": 844, "light": "m2-light.png", "dark": "m2-dark.png", "liveRoute": "/organizer/events/[id]/tickets (edit panel)"},
+  {"id": "m2-dt", "route": "/preview/g1/m2", "width": 1440, "height": 1100, "light": "m2-dt-light.png", "dark": "m2-dt-dark.png", "liveRoute": "/organizer/events/[id]/tickets (edit panel)"},
+  {"id": "m8", "route": "/preview/g1/m8", "width": 390, "height": 844, "light": "m8-light.png", "dark": "m8-dark.png", "liveRoute": "/organizer/events/[id]/guests"},
+  {"id": "m8-dt", "route": "/preview/g1/m8", "width": 1440, "height": 900, "light": "m8-dt-light.png", "dark": "m8-dt-dark.png", "liveRoute": "/organizer/events/[id]/guests"},
+  {"id": "m8d", "route": "/preview/g1/m8d", "width": 390, "height": 844, "light": "m8d-light.png", "dark": "m8d-dark.png", "liveRoute": "/organizer/events/[id]/guests (download dialog)"},
+  {"id": "m8d-dt", "route": "/preview/g1/m8d", "width": 1440, "height": 1100, "light": "m8d-dt-light.png", "dark": "m8d-dt-dark.png", "liveRoute": "/organizer/events/[id]/guests (download dialog)"},
+  {"id": "m9", "route": "/preview/g1/m9", "width": 390, "height": 844, "light": "m9-light.png", "dark": "m9-dark.png", "liveRoute": "/organizer/events/[id]/guests (guest detail)"},
+  {"id": "m9-dt", "route": "/preview/g1/m9", "width": 1440, "height": 1100, "light": "m9-dt-light.png", "dark": "m9-dt-dark.png", "liveRoute": "/organizer/events/[id]/guests (guest detail)"},
+  {"id": "es4", "route": "/preview/g1/es4", "width": 390, "height": 844, "light": "es4-light.png", "dark": "es4-dark.png", "liveRoute": "/organizer/events/[id] (no sales yet)"},
+  {"id": "es4-dt", "route": "/preview/g1/es4", "width": 1440, "height": 900, "light": "es4-dt-light.png", "dark": "es4-dt-dark.png", "liveRoute": "/organizer/events/[id] (no sales yet)"}
 ]

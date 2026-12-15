@@ -2,10 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { OrganiserChrome } from "@/components/organizer/Chrome";
+import { EmptySales } from "@/components/organizer/frames/EmptySales";
 import { verifyAndMark } from "@/lib/checkout/server";
 import { isConfigMissing } from "@/lib/env/myticket";
 import { formatCedis } from "@/lib/fees/quote";
-import { FREE_PACKS, loadCoupons, loadOrganiser } from "@/lib/organizer/actions";
+import { FREE_PACKS, loadCoupons, loadOrganiser, loadSales } from "@/lib/organizer/actions";
+import { eventCapacity, eventWhenLabel } from "@/lib/organizer/live-frames";
 
 export default async function EventEditor({
   params,
@@ -35,9 +37,30 @@ export default async function EventEditor({
   if (!event) notFound();
   const coupons = await loadCoupons(id);
   const publicHref = event.visibility === "private" && event.privateKey ? `/e/${event.slug}?k=${event.privateKey}` : `/e/${event.slug}`;
+  let sales: { ticketsSold: number; facePesewas: number } | null = null;
+  try {
+    sales = await loadSales(id);
+  } catch {
+    sales = null;
+  }
+  const noSales = sales != null && sales.ticketsSold === 0 && sales.facePesewas === 0;
+  const organiserName = "name" in data && data.name ? data.name : "Organiser";
 
   return (
     <OrganiserChrome title={event.title} notice={notice} wide>
+      {noSales ? (
+        <EmptySales
+          title={event.title}
+          when={eventWhenLabel(event.startsAt)}
+          sold={0}
+          capacity={eventCapacity(event.tiers)}
+          path={publicHref}
+          backHref="/organizer/events"
+          organiserName={organiserName}
+          posterHref={`/organizer/events/${event.id}/poster`}
+          framed={false}
+        />
+      ) : null}
       <p>
         {event.status} · {event.visibility}
       </p>
@@ -65,6 +88,10 @@ export default async function EventEditor({
       )}
       <p>
         <Link href={`/organizer/events/${event.id}/dashboard`}>Dashboard</Link>
+        {" · "}
+        <Link href={`/organizer/events/${event.id}/tickets`}>Ticket types</Link>
+        {" · "}
+        <Link href={`/organizer/events/${event.id}/guests`}>Guest list</Link>
         {" · "}
         <Link href={`/organizer/events/${event.id}/sales`}>Sales</Link>
         {" · "}
