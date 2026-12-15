@@ -4,6 +4,7 @@ import { submitEventReport } from "@/lib/reports/submit";
 export async function POST(request: Request) {
   let body: {
     eventId?: string;
+    event?: string;
     type?: string;
     details?: string;
     contact?: string;
@@ -17,6 +18,7 @@ export async function POST(request: Request) {
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
   const result = await submitEventReport({
     eventId: body.eventId ?? "",
+    event: body.event ?? "",
     type: body.type ?? "",
     details: body.details ?? "",
     contact: body.contact ?? null,

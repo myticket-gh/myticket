@@ -166,9 +166,8 @@ jobs:
         run: npm run sbs -- --ids s06,tk5-dt --themes light,dark
         env:
           CI: "true"
-      - name: Design check (non-blocking)
+      - name: Design check
         run: npm run design-check
-        continue-on-error: true
         env:
           CI: "true"
       - name: Upload side-by-side and design-check artifacts

@@ -93,7 +93,8 @@ describe("step 021 leftovers", () => {
   });
 
   it("does not prefetch pages that are not built", () => {
-    expect(prefetchTarget("/help")).toBe(false);
+    expect(prefetchTarget("/about")).toBe(false);
+    expect(prefetchTarget("/help")).toBe(true);
     expect(prefetchTarget("/#sell")).toBe(true);
     expect(prefetchTarget("/")).toBe(true);
     expect(prefetchTarget("/find")).toBe(true);

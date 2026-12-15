@@ -117,7 +117,7 @@ test.describe("not-found page", () => {
   test("returns 404 and stays clean in light and dark", async ({ page }) => {
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
-      const response = await page.goto("/help");
+      const response = await page.goto("/about");
       expect(response?.status(), scheme).toBe(404);
       await expect(page).toHaveTitle("Page not found");
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);

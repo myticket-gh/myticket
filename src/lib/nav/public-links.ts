@@ -47,18 +47,9 @@ export function previewErrorAction(environment: AppEnvironment, trigger: string 
 
 /** Routes linked from the public chrome that do not have a page yet. */
 const UNBUILT_PATHS = new Set([
-  "/help",
   "/free",
-  "/pricing",
   "/featured",
-  "/faqs",
-  "/contact",
-  "/refunds",
-  "/report",
   "/about",
-  "/terms",
-  "/privacy",
-  "/cookies",
   "/delete-my-data",
 ]);
 
