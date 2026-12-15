@@ -116,10 +116,10 @@ export function HelpScreen() {
         <section className="pi-card pi-stuck">
           <h2>Still stuck?</h2>
           <p className="pi-copy">We reply on WhatsApp 8 AM to 10 PM, every day.</p>
-          <a className="pi-btn" href="https://wa.me/233300000000">
+          <a className="pi-btn sm" href="https://wa.me/233300000000">
             <ChatIcon /> Chat on WhatsApp
           </a>
-          <a className="pi-btn quiet" href="mailto:help@myticket.gh">
+          <a className="pi-btn quiet sm" href="mailto:help@myticket.gh">
             <MailIcon /> Email help@myticket.gh
           </a>
           <span className="pi-badge">PLACEHOLDER · real number and email to come</span>
@@ -322,7 +322,7 @@ export function ContactScreen({ sent = false, siteKey }: { sent?: boolean; siteK
   if (done) {
     return (
       <PublicInfoChrome>
-        <div className="pi-sent-wrap">
+        <div className="pi-sent-wrap pi-split">
           <div className="pi-body pi-sent">
             <span className="pi-check" aria-hidden="true">
               <svg viewBox="0 0 24 24">
@@ -353,7 +353,7 @@ export function ContactScreen({ sent = false, siteKey }: { sent?: boolean; siteK
         <div className="pi-body">
         <h1 className="pi-h">Contact us</h1>
         <p className="pi-lead">Fastest on WhatsApp. We reply within a few hours.</p>
-        <a className="pi-btn" href="https://wa.me/233300000000">
+        <a className="pi-btn sm" href="https://wa.me/233300000000">
           <ChatIcon /> WhatsApp +233 30 000 0000
         </a>
         <span className="pi-badge">PLACEHOLDER · real contacts to come</span>
@@ -581,33 +581,33 @@ function Chevron() {
 }
 
 function HubIcon({ name }: { name: string }) {
+  const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   if (name === "/refunds") {
     return (
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-        <rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M3 10h18" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        <rect x="2" y="5" width="20" height="14" rx="2" {...stroke} />
+        <path d="M2 10h20" {...stroke} />
       </svg>
     );
   }
   if (name === "/pricing") {
     return (
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-        <path d="M6 8h12l-1 12H7L6 8Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        <rect x="2" y="7" width="20" height="14" rx="2" {...stroke} />
+        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" {...stroke} />
       </svg>
     );
   }
   if (name === "/gate-scanner") {
     return (
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-        <path d="M5 9V6h3M16 6h3v3M19 15v3h-3M8 18H5v-3" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10" {...stroke} />
       </svg>
     );
   }
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <rect x="4" y="6" width="16" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M8 6V5h8v1M8 12h8" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2" {...stroke} />
     </svg>
   );
 }
