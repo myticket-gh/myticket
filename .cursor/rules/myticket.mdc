@@ -1,0 +1,13 @@
+---
+description: Standing rules for My Ticket. The full page is AGENTS.md.
+alwaysApply: true
+---
+
+# My Ticket
+
+Read `AGENTS.md` and follow it. Short form:
+
+- Approved frames beat `docs/DECISIONS.md`, which beats skills (D-228). Flag skill conflicts.
+- Every screen works from 320 to 1920, light and dark. No horizontal scroll. A sticky bar must not cover a primary. tk1 at 1024×600 is a known failure; do not loosen that check and do not restyle the header here.
+- Env names are `MYTICKET_*` only. Staging only. Never Supabase prod. `PAYOUT_RELEASE_ENABLED` stays off. Cloudflare stays on the free plan.
+- Reports list skills one line each. Proof is screenshots, side-by-sides, and command output. Never video. Reproduce a bug before fixing it.

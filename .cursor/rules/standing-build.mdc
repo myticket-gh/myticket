@@ -1,0 +1,8 @@
+---
+description: Pointer. The standing rules are in AGENTS.md and .cursor/rules/myticket.mdc.
+alwaysApply: false
+---
+
+# Standing build rules
+
+The standing rules live in `AGENTS.md`. `.cursor/rules/myticket.mdc` points at that page.

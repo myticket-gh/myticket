@@ -190,7 +190,10 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
 
   return (
     <EventShell>
-      <main className={reason === "paused" ? "screen ev-page is-paused" : "screen ev-page"}>
+      <main
+        className={reason === "paused" ? "screen ev-page is-paused" : "screen ev-page"}
+        data-sample-fallback={event.displayOnly ? "displayOnly" : undefined}
+      >
         <div className="ev-layout">
           <div className="ev-left">
             <div className="ev-intro">
@@ -274,8 +277,8 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
                 </p>
               ) : null}
               {reason === "display_only" ? (
-                <p className="ev-prose" role="status">
-                  Tickets for this event aren&apos;t on sale yet.
+                <p className="ev-prose" role="status" data-sample-fallback="displayOnly">
+                  Sample listing. Tickets are not on sale.
                 </p>
               ) : null}
               {reason === "sold_out" || reason === "waitlist_offer" ? (

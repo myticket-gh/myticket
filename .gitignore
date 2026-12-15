@@ -15,3 +15,4 @@ coverage
 supabase/.temp
 tsconfig.tsbuildinfo
 .open-next
+artifacts
