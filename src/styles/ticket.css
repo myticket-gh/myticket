@@ -119,7 +119,7 @@
 .tk-row .cf-card-meta { display: block; }
 .cf-late-paid .sc-money,
 .cf-receipt .sc-money {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: inherit;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -275,7 +275,9 @@
     box-shadow: inset 0 0 0 1px #e2e2e2;
   }
   .hm-root .cf-actions a.cf-btn-wallet,
-  .hm-root .cf-actions button.cf-btn-wallet {
+  .hm-root .cf-actions button.cf-btn-wallet,
+  .hm-root .cf-actions a.cf-btn-quiet,
+  .hm-root .cf-actions button.cf-btn-quiet {
     white-space: nowrap;
     padding: 0 4px;
     font-size: 17px;
@@ -716,6 +718,7 @@ body:has(.pass-fixed) {
   text-decoration: none;
 }
 :root[data-theme="dark"] .tk-row { background: #1c1814; color: #f3ede3; box-shadow: inset 0 0 0 1px #3a332b; }
+.tk-dim .cf-thumb { opacity: 0.45; }
 .tk-dim .cf-card-title { color: #5c5c5c; }
 .tk-dim .cf-card-meta { color: #595959; }
 :root[data-theme="dark"] .tk-dim .cf-card-title { color: #c8c0b6; }
