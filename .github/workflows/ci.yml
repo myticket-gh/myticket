@@ -42,6 +42,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run check:suppressions
 
   typecheck:
     runs-on: ubuntu-latest
@@ -161,3 +162,19 @@ jobs:
       - run: npm run test:e2e
         env:
           CI: "true"
+      - name: Side-by-side proof for s06 and tk5-dt
+        run: npm run sbs -- --ids s06,tk5-dt --themes light,dark
+        env:
+          CI: "true"
+      - name: Design check (non-blocking)
+        run: npm run design-check
+        continue-on-error: true
+        env:
+          CI: "true"
+      - name: Upload side-by-side and design-check artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-proof
+          path: artifacts/
+          if-no-files-found: error

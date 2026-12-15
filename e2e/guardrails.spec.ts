@@ -1,8 +1,20 @@
+import fs from "node:fs";
+import path from "node:path";
+
 import { expect, test, type Page } from "@playwright/test";
 
+import { layoutSizes } from "./layout-sizes";
 import { BUYER_PREVIEW_IDS } from "../src/lib/tickets/buyer-preview";
 
-const narrow = { width: 320, height: 568 };
+type MappedFrame = { route: string };
+const mappedRoutes = JSON.parse(fs.readFileSync(path.join(process.cwd(), "design/frame-map.json"), "utf8")) as MappedFrame[];
+const overflowRoutes = [
+  ...new Set(mappedRoutes.map((frame) => frame.route)),
+  "/",
+  "/e/example-highlife",
+  "/preview/g1/s04",
+];
+
 const shortDesktop = { width: 1024, height: 600 };
 const phone = { width: 390, height: 844 };
 const desktop = { width: 1440, height: 900 };
@@ -65,15 +77,17 @@ async function openPreview(page: Page, id: string, size: { width: number; height
 }
 
 test.describe("guardrails", () => {
-  test("no horizontal scroll at 320 and at 1024×600", async ({ page, browserName }) => {
+  test("no horizontal scroll at the 19 buyer-pass sizes", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "the width check runs on Chromium");
-    test.setTimeout(180_000);
+    test.setTimeout(900_000);
     await remember(page, "light");
-    for (const size of [narrow, shortDesktop]) {
-      for (const id of BUYER_PREVIEW_IDS) {
-        await openPreview(page, id, size);
+    for (const size of layoutSizes) {
+      expect(layoutSizes).toHaveLength(19);
+      await page.setViewportSize(size);
+      for (const route of overflowRoutes) {
+        await page.goto(route);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-        expect(overflow, `${id} at ${size.width}x${size.height}`).toBeLessThanOrEqual(1);
+        expect(overflow, `${route} at ${size.width}x${size.height}`).toBeLessThanOrEqual(1);
       }
     }
   });
@@ -109,6 +123,37 @@ test.describe("guardrails", () => {
         expect(covered, `${id} at ${fraction * 100}%`).toEqual([]);
       }
     }
+  });
+
+  test("tk1 at 1024×600 keeps the primary clear of the sticky header", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "the sticky check runs on Chromium");
+    // Known bug: the sticky site header covers the tk1 primary at 1024×600.
+    // The header fix is held for a later batch. Do not delete this test or loosen the overlap check.
+    test.fail(true, "known: sticky header covers the tk1 primary at 1024×600");
+    await remember(page, "light");
+    await openPreview(page, "tk1", shortDesktop);
+    const covered: string[] = [];
+    for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+      const hits = await page.evaluate((at) => {
+        const root = document.documentElement;
+        const max = root.scrollHeight - window.innerHeight;
+        window.scrollTo(0, Math.max(0, max * at));
+        const header = document.querySelector("header.hm-nav-wrap");
+        if (!header) return [];
+        const band = header.getBoundingClientRect();
+        if (getComputedStyle(header).position === "static" || band.bottom <= 0) return [];
+        const found: string[] = [];
+        for (const node of document.querySelectorAll(".tk-body .cf-btn-primary")) {
+          const box = node.getBoundingClientRect();
+          if (box.width === 0 || box.bottom <= 0 || box.top >= window.innerHeight) continue;
+          const overlaps = box.top < band.bottom && box.bottom > band.top && box.left < band.right && box.right > band.left;
+          if (overlaps) found.push(`${Math.round(at * 100)}% top ${Math.round(box.top)} header ${Math.round(band.bottom)}`);
+        }
+        return found;
+      }, fraction);
+      covered.push(...hits);
+    }
+    expect(covered).toEqual([]);
   });
 
   test("screen colours stay on the frame palette", async ({ page, browserName }) => {

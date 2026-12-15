@@ -115,7 +115,7 @@ export function AdminMfaEnrollClient() {
       {state.phase === "qr" ? (
         <div style={{ marginTop: 24 }}>
           {/* Supabase serves an SVG data URL; next/image does not help here */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- authenticator QR is an SVG data URL; next/image does not render it */}
           <img
             src={state.qrCode}
             alt="QR code to add this admin account to your authenticator app"

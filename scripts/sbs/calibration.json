@@ -1,0 +1,16 @@
+{
+  "maxMeanAbs": 110,
+  "note": "Mean absolute channel difference from 0 to 255, after scaling the build shot to the approved width. Calibrated on the merged 023c screens on 2026-12-15. Phone screens sat between 9 and 61. Desktop light shots sat higher (85 to 106.5) because the live header and footer are not the frame prototype chrome. The worst sample was s06L-dt light at 106.5, so the gate is 110. A run with DESIGN_CHECK_MAX=80 fails those desktop light shots.",
+  "samples": [
+    { "id": "s06", "theme": "light", "mae": 24.11 },
+    { "id": "s06", "theme": "dark", "mae": 18.48 },
+    { "id": "s06-dt", "theme": "light", "mae": 100.53 },
+    { "id": "s06L-dt", "theme": "light", "mae": 106.5 },
+    { "id": "s06R-dt", "theme": "light", "mae": 104.3 },
+    { "id": "tk5-dt", "theme": "light", "mae": 93.87 },
+    { "id": "tk5-dt", "theme": "dark", "mae": 24.06 },
+    { "id": "mt2-dt", "theme": "light", "mae": 85.93 },
+    { "id": "a12", "theme": "light", "mae": 61.46 },
+    { "id": "w1", "theme": "dark", "mae": 16.92 }
+  ]
+}

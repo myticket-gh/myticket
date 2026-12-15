@@ -323,7 +323,8 @@ test.describe("event page", () => {
   test("a read-only seed keeps Get tickets off", async ({ page }) => {
     await page.goto("/e/detty-december-block-party");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Detty December Block Party");
-    await expect(page.getByText("Tickets for this event aren't on sale yet.")).toBeVisible();
+    await expect(page.getByText("Sample listing. Tickets are not on sale.")).toBeVisible();
+    await expect(page.locator("[data-sample-fallback='displayOnly']").first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Get tickets" })).toBeDisabled();
   });
 

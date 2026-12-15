@@ -1,26 +1,8 @@
 ---
-description: Standing rules for My Ticket screen work. Approved frames win over DECISIONS.md, which wins over skills.
-alwaysApply: true
+description: Pointer. The standing rules are in AGENTS.md and .cursor/rules/myticket.mdc.
+alwaysApply: false
 ---
 
 # Standing build rules
 
-Approved frames win over `docs/DECISIONS.md` (D-228). `docs/DECISIONS.md` wins over skills. Take sizes, spacing, type, and colour from the frame source or computed CSS.
-
-- Every screen works from 320 to 1920 wide, including 1024×600. No horizontal scroll.
-- WCAG 2.2 AA in light and dark. Hit targets are 44px unless a decision says otherwise.
-- In dark mode a main primary button is a light fill with dark text. Black primaries are allowed on s06L, s06R, duplicate, the tk screens, pass-missing, pass-error, and the Android install button (pw1a). s06 keeps the cream secondary `#f3ede3` on `#14110e`.
-- No motion beyond D-216: a sheet slide, a spinner with static "Loading…", and the QR countdown ring with a numeric reduced-motion fallback.
-- No "Example" or demo labels, and no prototype status bars or browser-chrome strips.
-- A sticky or fixed bar must not cover text or an action. Check at 0, 25, 50, 75, and 100 percent of scroll. Confirmation (s06, s06L, s06R, duplicate) is the guarded set. Ticket pages still keep the sticky site header; on tk1 at 1024×600 the primary ends under that header (top 26, header bottom 68). That overlap is UNCERTAIN, not restyled here.
-- Do not bring back scroll-snap, and do not pad a height to force a fit.
-- Add nothing that was not asked for. Mark anything uncertain UNCERTAIN.
-- `home.css` loads after `ticket.css`. A ticket rule that must survive that order includes `.hm-root` in the selector.
-- Push with the existing git credential. Never `GH_TOKEN`, never force-push. Open the PR into `build/001-foundations` and do not merge it.
-- Never touch Supabase production or the sokochat org. Never read `PAYSTACK_*`, `WHATSAPP_*`, or `META_*`. No secrets in output.
-
-These rules are also checked, not only written down:
-
-- Horizontal scroll at the 19 widths: `e2e/buyer-pass.spec.ts`. The short matrix at 320 and 1024×600: `e2e/guardrails.spec.ts`.
-- Sticky overlap, off-palette colour, dark primaries, and the frame metrics (type, fee weight, dimmed poster, desktop column, tabs, dialogs): `e2e/guardrails.spec.ts`, which the existing e2e CI job runs.
-- One command for side-by-sides: `npm run sbs`. The frame-to-route map is `scripts/sbs/frames.json`. Shots land in `/cursor/stores/bot/sbs-057/` unless `SBS_OUT` is set.
+The standing rules live in `AGENTS.md`. `.cursor/rules/myticket.mdc` points at that page.

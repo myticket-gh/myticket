@@ -15,9 +15,9 @@ type Frame = {
   dark?: string;
 };
 
-const frames = JSON.parse(
-  fs.readFileSync(path.join(process.cwd(), "scripts/sbs/frames.json"), "utf8"),
-) as Frame[];
+const mapPath = path.join(process.cwd(), "design/frame-map.json");
+const frames = JSON.parse(fs.readFileSync(mapPath, "utf8")) as Frame[];
+const legacy = JSON.parse(fs.readFileSync(path.join(process.cwd(), "scripts/sbs/frames.json"), "utf8")) as Frame[];
 
 function solid(width: number, height: number, rgba: [number, number, number, number]) {
   const png = new PNG({ width, height });
@@ -47,6 +47,16 @@ describe("side-by-side frame map", () => {
     for (const id of ["s06", "s06-dt", "s06L", "s06R", "free", "duplicate", "tk5", "tk5-dt", "w1", "w1a", "a12", "mt1", "mt2", "mt2-dt", "s07"]) {
       expect(ids).toContain(id);
     }
+    expect(legacy).toEqual(frames);
+    for (const frame of frames) {
+      for (const file of [frame.light, frame.dark]) {
+        if (!file) continue;
+        expect(fs.existsSync(path.join(process.cwd(), "design/approved", file)), file).toBe(true);
+      }
+    }
+    const driver = fs.readFileSync(path.join(process.cwd(), "scripts/sbs.mjs"), "utf8");
+    const browser = fs.readFileSync(path.join(process.cwd(), "scripts/sbs/browser.mjs"), "utf8");
+    expect(`${driver}\n${browser}`).not.toMatch(/sudo|fc-cache|FONTCONFIG_FILE/);
   });
 });
 
