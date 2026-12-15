@@ -78,9 +78,10 @@ test.describe("my tickets", () => {
         const header = await page.locator("header.hm-nav-wrap").boundingBox();
         const title = await page.getByRole("heading", { level: 1 }).boundingBox();
         expect(header && title && title.y >= header.y + header.height - 1).toBeTruthy();
-        const transfer = page.getByRole("button", { name: "Transfer" });
+        const transfer = page.getByRole("link", { name: "Transfer" });
         await transfer.scrollIntoViewIfNeeded();
         await expect(transfer).toBeVisible();
+        await expect(transfer).toHaveAttribute("href", "/tickets/sunset_sessions/transfer");
         const wallet = page.getByRole("link", { name: "Send the Wallet pass to my phone" });
         await wallet.scrollIntoViewIfNeeded();
         await expect(wallet).toBeVisible();
