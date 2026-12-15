@@ -99,8 +99,8 @@ export function GuestsScreen({
               <button className="og-icon" type="button" aria-label="Add a guest" title="Adding guest-list tickets is not in this batch">
                 <PlusIcon />
               </button>
-              <button className="og-icon" type="button" aria-label="Sort guests" onClick={() => setSort((value) => (value === "newest" ? "name" : "newest"))}>
-                <SortIcon />
+              <button className="og-icon" type="button" aria-label="Scan tickets">
+                <ScanIcon />
               </button>
               <button className="og-icon" type="button" aria-label="Download guest list" onClick={() => setDownload(true)}>
                 <DownIcon />
@@ -216,7 +216,7 @@ function GuestRow({
       {swipe === "out" && guest.pricePesewas === 0 ? (
         <Action live={live} eventId={eventId} guest={guest} kind="not-going" label="Not going" className="og-quiet" onMark={onMark} />
       ) : guest.notGoing ? (
-        <span className="og-quiet">Not going</span>
+        <span className="og-badge og-badge-ended">Not going</span>
       ) : guest.checkedInAt ? (
         <span className="og-badge og-badge-in">✓ In {formatClock(guest.checkedInAt)}</span>
       ) : swipe === "in" || !guest.checkedInAt ? (
@@ -410,10 +410,17 @@ function PlusIcon() {
   );
 }
 
-function SortIcon() {
+function ScanIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M8 7h11M8 12h8M8 17h5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -421,7 +428,7 @@ function SortIcon() {
 function DownIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 5v10M8 11l4 4 4-4M6 19h12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 5v14M19 12l-7 7-7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
