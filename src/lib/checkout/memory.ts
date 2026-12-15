@@ -1,3 +1,4 @@
+import { freeTicketRedemptionFits } from "@/lib/checkout/free-allowance";
 import { quoteOrder, type FeeQuote } from "@/lib/fees/quote";
 import { loadExampleEvents } from "@/lib/events/home";
 import type { PublicEvent, PublicTier, SalesSummary } from "@/lib/events/types";
@@ -481,6 +482,24 @@ class MemoryStore {
         discountPesewas: coupon.kind === "fixed" ? coupon.amountOffPesewas ?? 0 : 0,
       },
     ]);
+    if (quote.ticketPesewas === 0) {
+      const people = order.quantity * order.admitsCount;
+      const alreadyUsed = this.orders
+        .filter((item) => {
+          if (item.id === order.id || item.eventId !== order.eventId || item.facePesewas !== 0) return false;
+          if (item.status === "paid") return true;
+          if (item.status !== "held" && item.status !== "pending_payment") return false;
+          const held = this.holds.find((hold) => hold.id === item.holdId);
+          return Boolean(held && held.status === "active" && held.expiresAt > Date.now());
+        })
+        .reduce((sum, item) => sum + item.quantity * item.admitsCount, 0);
+      const packLeft = this.packs
+        .filter((pack) => pack.eventId === order.eventId)
+        .reduce((sum, pack) => sum + pack.bought - pack.used, 0);
+      if (!freeTicketRedemptionFits({ people, alreadyUsed, packLeft })) {
+        return { ok: false, error: "allowance", message: checkoutMessage("allowance") };
+      }
+    }
     order.ticketPesewas = quote.ticketPesewas;
     order.bookingFeePesewas = quote.bookingFeePesewas;
     order.paymentFeePesewas = quote.paymentFeePesewas;

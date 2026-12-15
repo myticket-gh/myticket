@@ -5,6 +5,7 @@ import { AuthPreview } from "@/components/auth/SignInPreview";
 import { EventSkeleton, EventView } from "@/components/event/EventView";
 import { MyTicketsPreview } from "@/components/my-tickets/MyTicketsPreview";
 import { isOrganiserFrame, OrganiserPreview } from "@/components/organizer/frames/OrganiserPreview";
+import { isSetupFrame, OrganiserSetupPreview } from "@/components/organizer/setup/OrganiserSetupPreview";
 import { PublicInfoPreview } from "@/components/public-info/PublicInfoPreview";
 import { BuyerPreview } from "@/components/preview/BuyerPreview";
 import { isAuthFrame } from "@/lib/auth/profile";
@@ -26,6 +27,7 @@ export default async function EventPreviewState({ params, searchParams }: Props)
   const query = await searchParams;
   const mine = myTicketsPreviewId(state);
   if (mine) return <MyTicketsPreview id={mine} />;
+  if (isSetupFrame(state)) return <OrganiserSetupPreview id={state} />;
   if (isOrganiserFrame(state)) return <OrganiserPreview id={state} />;
   if (isPublicInfoId(state)) return <PublicInfoPreview id={state} />;
   if (isAuthFrame(state)) return <AuthPreview id={state} />;

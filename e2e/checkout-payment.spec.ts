@@ -565,7 +565,8 @@ test.describe("checkout preview accessibility", () => {
           const response = await page.goto(`/preview/g1/${id}`);
           expect(response?.status(), `${id} ${size.width}`).toBe(200);
           const pagePending = id === "s05" || id === "s05c" || id === "s05g";
-          if (pagePending) await expect(page.locator(".ck-pending-page")).toBeVisible();
+          if (id === "m4z") await expect(page.getByRole("heading", { name: "New coupon" })).toBeVisible();
+          else if (pagePending) await expect(page.locator(".ck-pending-page")).toBeVisible();
           else await expect(page.getByRole("dialog")).toBeVisible();
           await expectAccessible(page);
         }

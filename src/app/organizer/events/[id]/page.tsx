@@ -102,6 +102,11 @@ export default async function EventEditor({
         <Link href={`/organizer/events/${event.id}/whatsapp`}>WhatsApp sales</Link>
         <Link href={`/organizer/events/${event.id}/share`}>Share kit</Link>
         <Link href={`/organizer/events/${event.id}/promoters`}>Promoter links</Link>
+        <Link href={`/organizer/events/${event.id}/coupons/new`}>New coupon</Link>
+        <Link href={`/organizer/events/${event.id}/hosts`}>Hosts</Link>
+        <Link href={`/organizer/events/${event.id}/gate/roles`}>What each role can do</Link>
+        <Link href={`/organizer/events/${event.id}/lineup`}>Lineup and Good to know</Link>
+        <Link href={`/organizer/events/${event.id}/dates`}>Dates and passes</Link>
       </p>
       <p>
         <Link href={`/organizer/events/${event.id}/dashboard`}>Dashboard</Link>

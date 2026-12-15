@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { OrganiserChrome } from "@/components/organizer/Chrome";
 
 export default async function NewEvent({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
@@ -56,6 +58,9 @@ export default async function NewEvent({ searchParams }: { searchParams: Promise
           Save draft
         </button>
       </form>
+      <p>
+        <Link href="/organizer/events/new/dates">Dates and passes</Link>
+      </p>
     </OrganiserChrome>
   );
 }

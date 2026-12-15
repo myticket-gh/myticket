@@ -672,6 +672,42 @@
       "buildTop": 72,
       "buildBottom": 0
     },
+    "m4z-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 0,
+      "buildTop": 72,
+      "buildBottom": 0
+    },
+    "m8g-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 0,
+      "buildTop": 72,
+      "buildBottom": 0
+    },
+    "m10r-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 0,
+      "buildTop": 72,
+      "buildBottom": 0
+    },
+    "m11-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 0,
+      "buildTop": 72,
+      "buildBottom": 0
+    },
+    "c1l-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 0,
+      "buildTop": 72,
+      "buildBottom": 0
+    },
+    "c1m-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 0,
+      "buildTop": 72,
+      "buildBottom": 0
+    },
     "a2w-dt": {
       "approvedTop": 108,
       "approvedBottom": 405,
@@ -709,24 +745,24 @@
       "buildBottom": 0
     }
   },
-  "maskNote": "CSS pixels removed before scoring. Approved desktop top is the prototype browser strip (44) plus the drawn site header (64). Approved phone top is the status bar (47), or 85 when the frame also draws a browser address bar (s06, s06a, s06L, s06R, pw1, pw1a). Approved desktop bottom is the drawn public footer; organiser desktop frames have none. Build phone pages hide the site header, so buildTop is 0. Build public desktop header is 80 (16 padding + 64 bar). Build organiser desktop header is 72. The two crops are aligned at the top and only the overlap is scored. Help (hp1) draws a status bar and a back-arrow title row, with no address bar, so its phone top band is 47. The other 059a phone frames draw an address bar, so their top band is 85.",
+  "maskNote": "CSS pixels removed before scoring. Approved desktop top is the prototype browser strip (44) plus the drawn site header (64). Approved phone top is the status bar (47), or 85 when the frame also draws a browser address bar (s06, s06a, s06L, s06R, pw1, pw1a). Approved desktop bottom is the drawn public footer; organiser desktop frames have none. Build phone pages hide the site header, so buildTop is 0. Build public desktop header is 80 (16 padding + 64 bar). Build organiser desktop header is 72. The two crops are aligned at the top and only the overlap is scored. Help (hp1) draws a status bar and a back-arrow title row, with no address bar, so its phone top band is 47. The other 059a phone frames draw an address bar, so their top band is 85. The 060b setup phone frames draw the same status band on the approved frame and the build, so they are not cropped. Their desktop frames use the organiser header crop.",
   "margin": "Per frame and theme, score is the highest of three reloads. The threshold is that score plus the larger of 10 percent, 2 points, and the spread of the three runs. A frame with no entry uses the strictest threshold of its class (phone or desktop, light or dark).",
   "classes": {
     "phone-light": {
       "strictest": 5.63,
-      "count": 61
+      "count": 67
     },
     "phone-dark": {
       "strictest": 5.17,
-      "count": 61
+      "count": 67
     },
     "desktop-light": {
       "strictest": 3.7,
-      "count": 54
+      "count": 60
     },
     "desktop-dark": {
       "strictest": 3.77,
-      "count": 54
+      "count": 60
     }
   },
   "frames": {
@@ -3029,6 +3065,54 @@
         "score": 8.29,
         "threshold": 10.29
       }
+    },
+    "m4z": {
+      "light": { "runs": [11.17], "score": 11.17, "threshold": 13.17 },
+      "dark": { "runs": [10.25], "score": 10.25, "threshold": 12.25 }
+    },
+    "m4z-dt": {
+      "light": { "runs": [15.47], "score": 15.47, "threshold": 17.47 },
+      "dark": { "runs": [11.1], "score": 11.1, "threshold": 13.1 }
+    },
+    "m8g": {
+      "light": { "runs": [8.47], "score": 8.47, "threshold": 10.47 },
+      "dark": { "runs": [6.86], "score": 6.86, "threshold": 8.86 }
+    },
+    "m8g-dt": {
+      "light": { "runs": [21.93], "score": 21.93, "threshold": 24.12 },
+      "dark": { "runs": [9.63], "score": 9.63, "threshold": 11.63 }
+    },
+    "m10r": {
+      "light": { "runs": [9.54], "score": 9.54, "threshold": 11.54 },
+      "dark": { "runs": [8.81], "score": 8.81, "threshold": 10.81 }
+    },
+    "m10r-dt": {
+      "light": { "runs": [5.32], "score": 5.32, "threshold": 7.32 },
+      "dark": { "runs": [5.52], "score": 5.52, "threshold": 7.52 }
+    },
+    "m11": {
+      "light": { "runs": [13.96], "score": 13.96, "threshold": 15.96 },
+      "dark": { "runs": [11.83], "score": 11.83, "threshold": 13.83 }
+    },
+    "m11-dt": {
+      "light": { "runs": [7.59], "score": 7.59, "threshold": 9.59 },
+      "dark": { "runs": [6.63], "score": 6.63, "threshold": 8.63 }
+    },
+    "c1l": {
+      "light": { "runs": [12.88], "score": 12.88, "threshold": 14.88 },
+      "dark": { "runs": [12.35], "score": 12.35, "threshold": 14.35 }
+    },
+    "c1l-dt": {
+      "light": { "runs": [11.35], "score": 11.35, "threshold": 13.35 },
+      "dark": { "runs": [8.36], "score": 8.36, "threshold": 10.36 }
+    },
+    "c1m": {
+      "light": { "runs": [14.76], "score": 14.76, "threshold": 16.76 },
+      "dark": { "runs": [13.76], "score": 13.76, "threshold": 15.76 }
+    },
+    "c1m-dt": {
+      "light": { "runs": [12.03], "score": 12.03, "threshold": 14.03 },
+      "dark": { "runs": [9.85], "score": 9.85, "threshold": 11.85 }
     }
   }
 }
