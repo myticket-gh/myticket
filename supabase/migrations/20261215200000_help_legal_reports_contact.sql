@@ -105,7 +105,7 @@ create table public.contact_messages (
   created_at timestamptz not null default pg_catalog.now(),
   constraint contact_messages_email_chk check (
     pg_catalog.length(pg_catalog.btrim(email)) between 3 and 200
-    and pg_catalog.position('@' in pg_catalog.btrim(email)) > 1
+    and pg_catalog.strpos(pg_catalog.btrim(email), '@') > 1
   ),
   constraint contact_messages_topic_chk check (
     topic in ('My ticket', 'Payments and refunds', 'Selling tickets', 'Press', 'Something else')
@@ -143,7 +143,7 @@ begin
   v_message := pg_catalog.btrim(coalesce(p_message, ''));
   if pg_catalog.length(v_email) < 3
      or pg_catalog.length(v_email) > 200
-     or pg_catalog.position('@' in v_email) < 2 then
+     or pg_catalog.strpos(v_email, '@') < 2 then
     return pg_catalog.jsonb_build_object('ok', false, 'error', 'bad_email');
   end if;
   if v_topic not in ('My ticket', 'Payments and refunds', 'Selling tickets', 'Press', 'Something else') then
