@@ -36,6 +36,15 @@ export function CalendarIcon({ size = 16 }: IconProps) {
   );
 }
 
+export function ReceiptMini({ size = 16 }: IconProps) {
+  return (
+    <Stroke size={size}>
+      <path d="M7 3.5h7.2a1 1 0 0 1 1 1V19l-1.6-1-1.6 1-1.6-1-1.6 1-1.6-1L7 19V4.5a1 1 0 0 1 1-1Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M9.2 8h4.2M9.2 11h4.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </Stroke>
+  );
+}
+
 export function DownloadIcon({ size = 18 }: IconProps) {
   return (
     <Stroke size={size}>

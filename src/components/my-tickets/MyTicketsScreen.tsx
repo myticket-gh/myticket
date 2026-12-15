@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { BackIcon, CheckIcon, SendIcon, WalletIcon } from "@/components/ticket/icons";
 import type { PastBadge, PastCard, TicketListView, UpcomingCard } from "@/lib/tickets/my-tickets";
 
-import { ChevronIcon, LinkIcon, TicketIcon } from "./icons";
+import { ChevronIcon, LinkIcon, ReceiptMini, TicketIcon } from "./icons";
 import { PosterMark } from "./PosterMark";
 
 function QuantityLine({ text }: { text: string }) {
@@ -140,7 +140,8 @@ function PastRow({ card }: { card: PastCard }) {
                 Paid <strong>{card.paid.amount}</strong> · {card.paid.method}
               </span>
               {card.receiptHref ? (
-                <a href={card.receiptHref}>
+                <a className="mtk-receipt-link" href={card.receiptHref}>
+                  <ReceiptMini />
                   Receipt
                 </a>
               ) : null}
