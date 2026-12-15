@@ -2,7 +2,7 @@
 -- Not applied to a hosted database. This file runs inside supabase test db.
 
 begin;
-select plan(60);
+select plan(62);
 
 create or replace function _xfer_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -308,6 +308,25 @@ select ok(
   (public.claim_transfer_start((select v::jsonb->>'token' from _fx where k = 'offer')))->>'test_code' is null,
   'anon start does not return the code'
 );
+reset role;
+update public.ticket_transfers
+   set code_sent_at = now() - interval '2 minutes'
+ where id = (select v::uuid from _fx where k = 'transfer_id');
+select ok(
+  (public.claim_transfer_start((select v::jsonb->>'token' from _fx where k = 'offer'), true))->>'test_code' is null,
+  'reveal flag is ignored unless the caller is service_role'
+);
+update public.ticket_transfers
+   set code_sent_at = now() - interval '2 minutes'
+ where id = (select v::uuid from _fx where k = 'transfer_id');
+select set_config('myticket.xfer_token', (select v::jsonb->>'token' from _fx where k = 'offer'), true);
+select set_config('request.jwt.claim.role', 'service_role', true);
+set local role service_role;
+select ok(
+  (public.claim_transfer_start(current_setting('myticket.xfer_token', true), true))->>'test_code' ~ '^[0-9]{6}$',
+  'service role with the reveal flag returns the test code'
+);
+reset role;
 
 select set_config('myticket.return_transfer_code', 'on', true);
 update public.ticket_transfers

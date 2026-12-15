@@ -14,7 +14,7 @@
       "full": null,
       "sbs": "sbs-t1-light.png",
       "approved": "t1-light.png",
-      "overlapMae": 24.87,
+      "overlapMae": 15.07,
       "platformFonts": [
         "Inter"
       ]
@@ -28,7 +28,7 @@
       "full": null,
       "sbs": "sbs-t1-dark.png",
       "approved": "t1-dark.png",
-      "overlapMae": 14.39,
+      "overlapMae": 11.21,
       "platformFonts": [
         "Inter"
       ]
@@ -39,10 +39,10 @@
       "route": "/preview/g1/t1",
       "viewport": "1440x1032",
       "build": "build-t1-dt-1440x1032-light.png",
-      "full": "full-t1-dt-light.png",
+      "full": null,
       "sbs": "sbs-t1-dt-light.png",
       "approved": "t1-dt-light.png",
-      "overlapMae": 97.37,
+      "overlapMae": 93.31,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -55,10 +55,10 @@
       "route": "/preview/g1/t1",
       "viewport": "1440x1032",
       "build": "build-t1-dt-1440x1032-dark.png",
-      "full": "full-t1-dt-dark.png",
+      "full": null,
       "sbs": "sbs-t1-dt-dark.png",
       "approved": "t1-dt-dark.png",
-      "overlapMae": 17.06,
+      "overlapMae": 22.27,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -74,7 +74,7 @@
       "full": null,
       "sbs": "sbs-t2-light.png",
       "approved": "t2-light.png",
-      "overlapMae": 34.06,
+      "overlapMae": 32.37,
       "platformFonts": [
         "Inter"
       ]
@@ -88,7 +88,7 @@
       "full": null,
       "sbs": "sbs-t2-dark.png",
       "approved": "t2-dark.png",
-      "overlapMae": 18.47,
+      "overlapMae": 17.38,
       "platformFonts": [
         "Inter"
       ]
@@ -99,10 +99,10 @@
       "route": "/preview/g1/t2",
       "viewport": "1440x1100",
       "build": "build-t2-dt-1440x1100-light.png",
-      "full": "full-t2-dt-light.png",
+      "full": null,
       "sbs": "sbs-t2-dt-light.png",
       "approved": "t2-dt-light.png",
-      "overlapMae": 73.96,
+      "overlapMae": 122.32,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -115,10 +115,10 @@
       "route": "/preview/g1/t2",
       "viewport": "1440x1100",
       "build": "build-t2-dt-1440x1100-dark.png",
-      "full": "full-t2-dt-dark.png",
+      "full": null,
       "sbs": "sbs-t2-dt-dark.png",
       "approved": "t2-dt-dark.png",
-      "overlapMae": 16.94,
+      "overlapMae": 22.59,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -134,7 +134,7 @@
       "full": null,
       "sbs": "sbs-t3-light.png",
       "approved": "t3-light.png",
-      "overlapMae": 28.39,
+      "overlapMae": 23.16,
       "platformFonts": [
         "Inter"
       ]
@@ -148,7 +148,7 @@
       "full": null,
       "sbs": "sbs-t3-dark.png",
       "approved": "t3-dark.png",
-      "overlapMae": 30.63,
+      "overlapMae": 29.3,
       "platformFonts": [
         "Inter"
       ]
@@ -159,10 +159,10 @@
       "route": "/preview/g1/t3",
       "viewport": "1440x1076",
       "build": "build-t3-dt-1440x1076-light.png",
-      "full": "full-t3-dt-light.png",
+      "full": null,
       "sbs": "sbs-t3-dt-light.png",
       "approved": "t3-dt-light.png",
-      "overlapMae": 94.94,
+      "overlapMae": 92.03,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -175,10 +175,10 @@
       "route": "/preview/g1/t3",
       "viewport": "1440x1076",
       "build": "build-t3-dt-1440x1076-dark.png",
-      "full": "full-t3-dt-dark.png",
+      "full": null,
       "sbs": "sbs-t3-dt-dark.png",
       "approved": "t3-dt-dark.png",
-      "overlapMae": 19.5,
+      "overlapMae": 24.77,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -194,7 +194,7 @@
       "full": null,
       "sbs": "sbs-t4-light.png",
       "approved": "t4-light.png",
-      "overlapMae": 30.64,
+      "overlapMae": 24.3,
       "platformFonts": [
         "Inter"
       ]
@@ -208,7 +208,7 @@
       "full": null,
       "sbs": "sbs-t4-dark.png",
       "approved": "t4-dark.png",
-      "overlapMae": 19.6,
+      "overlapMae": 18.97,
       "platformFonts": [
         "Inter"
       ]
@@ -219,10 +219,10 @@
       "route": "/preview/g1/t4",
       "viewport": "1440x1088",
       "build": "build-t4-dt-1440x1088-light.png",
-      "full": "full-t4-dt-light.png",
+      "full": null,
       "sbs": "sbs-t4-dt-light.png",
       "approved": "t4-dt-light.png",
-      "overlapMae": 93.94,
+      "overlapMae": 90.18,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -235,10 +235,10 @@
       "route": "/preview/g1/t4",
       "viewport": "1440x1088",
       "build": "build-t4-dt-1440x1088-dark.png",
-      "full": "full-t4-dt-dark.png",
+      "full": null,
       "sbs": "sbs-t4-dt-dark.png",
       "approved": "t4-dt-dark.png",
-      "overlapMae": 17.07,
+      "overlapMae": 22.22,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -254,7 +254,7 @@
       "full": null,
       "sbs": "sbs-t4b-light.png",
       "approved": "t4b-light.png",
-      "overlapMae": 10.7,
+      "overlapMae": 8.88,
       "platformFonts": [
         "Inter"
       ]
@@ -268,7 +268,7 @@
       "full": null,
       "sbs": "sbs-t4b-dark.png",
       "approved": "t4b-dark.png",
-      "overlapMae": 20.44,
+      "overlapMae": 11.12,
       "platformFonts": [
         "Inter"
       ]
@@ -279,10 +279,10 @@
       "route": "/preview/g1/t4b",
       "viewport": "1440x900",
       "build": "build-t4b-dt-1440x900-light.png",
-      "full": "full-t4b-dt-light.png",
+      "full": null,
       "sbs": "sbs-t4b-dt-light.png",
       "approved": "t4b-dt-light.png",
-      "overlapMae": 107.88,
+      "overlapMae": 102.9,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -295,10 +295,10 @@
       "route": "/preview/g1/t4b",
       "viewport": "1440x900",
       "build": "build-t4b-dt-1440x900-dark.png",
-      "full": "full-t4b-dt-dark.png",
+      "full": null,
       "sbs": "sbs-t4b-dt-dark.png",
       "approved": "t4b-dt-dark.png",
-      "overlapMae": 20.98,
+      "overlapMae": 26.25,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -314,7 +314,7 @@
       "full": null,
       "sbs": "sbs-cx3-light.png",
       "approved": "cx3-light.png",
-      "overlapMae": 10.94,
+      "overlapMae": 14.31,
       "platformFonts": [
         "Inter"
       ]
@@ -328,7 +328,7 @@
       "full": null,
       "sbs": "sbs-cx3-dark.png",
       "approved": "cx3-dark.png",
-      "overlapMae": 8.14,
+      "overlapMae": 8.07,
       "platformFonts": [
         "Inter"
       ]
@@ -342,7 +342,7 @@
       "full": "full-cx3-dt-light.png",
       "sbs": "sbs-cx3-dt-light.png",
       "approved": "cx3-dt-light.png",
-      "overlapMae": 96.39,
+      "overlapMae": 98.3,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -358,7 +358,7 @@
       "full": "full-cx3-dt-dark.png",
       "sbs": "sbs-cx3-dt-dark.png",
       "approved": "cx3-dt-dark.png",
-      "overlapMae": 16.13,
+      "overlapMae": 19.7,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -374,7 +374,7 @@
       "full": null,
       "sbs": "sbs-t5-light.png",
       "approved": "t5-light.png",
-      "overlapMae": 23.95,
+      "overlapMae": 11.3,
       "platformFonts": [
         "Inter"
       ]
@@ -388,7 +388,7 @@
       "full": null,
       "sbs": "sbs-t5-dark.png",
       "approved": "t5-dark.png",
-      "overlapMae": 23.78,
+      "overlapMae": 14.56,
       "platformFonts": [
         "Inter"
       ]
@@ -402,7 +402,7 @@
       "full": "full-t5-dt-light.png",
       "sbs": "sbs-t5-dt-light.png",
       "approved": "t5-dt-light.png",
-      "overlapMae": 93.96,
+      "overlapMae": 93.84,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -418,7 +418,7 @@
       "full": "full-t5-dt-dark.png",
       "sbs": "sbs-t5-dt-dark.png",
       "approved": "t5-dt-dark.png",
-      "overlapMae": 25.95,
+      "overlapMae": 25.62,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -434,7 +434,7 @@
       "full": null,
       "sbs": "sbs-t6-light.png",
       "approved": "t6-light.png",
-      "overlapMae": 29.57,
+      "overlapMae": 21.29,
       "platformFonts": [
         "Inter"
       ]
@@ -448,7 +448,7 @@
       "full": null,
       "sbs": "sbs-t6-dark.png",
       "approved": "t6-dark.png",
-      "overlapMae": 15.93,
+      "overlapMae": 13.93,
       "platformFonts": [
         "Inter"
       ]
@@ -459,10 +459,10 @@
       "route": "/preview/g1/t6",
       "viewport": "1440x996",
       "build": "build-t6-dt-1440x996-light.png",
-      "full": "full-t6-dt-light.png",
+      "full": null,
       "sbs": "sbs-t6-dt-light.png",
       "approved": "t6-dt-light.png",
-      "overlapMae": 101.33,
+      "overlapMae": 97.72,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -475,10 +475,10 @@
       "route": "/preview/g1/t6",
       "viewport": "1440x996",
       "build": "build-t6-dt-1440x996-dark.png",
-      "full": "full-t6-dt-dark.png",
+      "full": null,
       "sbs": "sbs-t6-dt-dark.png",
       "approved": "t6-dt-dark.png",
-      "overlapMae": 17.92,
+      "overlapMae": 23.67,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -494,7 +494,7 @@
       "full": null,
       "sbs": "sbs-t7-light.png",
       "approved": "t7-light.png",
-      "overlapMae": 24.74,
+      "overlapMae": 23.58,
       "platformFonts": [
         "Inter"
       ]
@@ -508,7 +508,7 @@
       "full": null,
       "sbs": "sbs-t7-dark.png",
       "approved": "t7-dark.png",
-      "overlapMae": 11.06,
+      "overlapMae": 9.89,
       "platformFonts": [
         "Inter"
       ]
@@ -522,7 +522,7 @@
       "full": "full-t7-dt-light.png",
       "sbs": "sbs-t7-dt-light.png",
       "approved": "t7-dt-light.png",
-      "overlapMae": 103.42,
+      "overlapMae": 99.52,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -538,7 +538,7 @@
       "full": "full-t7-dt-dark.png",
       "sbs": "sbs-t7-dt-dark.png",
       "approved": "t7-dt-dark.png",
-      "overlapMae": 17.53,
+      "overlapMae": 22.47,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",

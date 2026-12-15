@@ -50,7 +50,7 @@
   border-radius: 18px;
   padding: 12px;
 }
-.hm-root .xfer-card strong { display: block; font-size: 16px; font-weight: 700; }
+.hm-root .xfer-card strong { display: block; font-size: 16px; font-weight: 700; color: #161616; }
 .hm-root .xfer-card span, .hm-root .xfer-muted { color: #6f6f6f; font-size: 14px; line-height: 1.45; }
 .hm-root .xfer-poster {
   width: 64px;
@@ -80,9 +80,9 @@
   font: 400 16px/1.3 Inter, sans-serif;
   padding: 0 14px;
 }
-.hm-root .xfer-help { margin: 8px 0 0; color: #6f6f6f; font-size: 14px; line-height: 1.45; }
-.hm-root .xfer-notes { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 12px; }
-.hm-root .xfer-notes li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 15px; line-height: 1.4; }
+.hm-root .xfer-help { margin: 6px 0 0; color: #6f6f6f; font-size: 13px; line-height: 1.3; }
+.hm-root .xfer-notes { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.hm-root .xfer-notes li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 13.5px; line-height: 1.25; letter-spacing: -0.011em; }
 .hm-root .xfer-notes svg { margin-top: 1px; }
 .hm-root .xfer-mark {
   width: 64px;
@@ -95,8 +95,8 @@
   justify-content: center;
   margin: 8px 0 14px;
 }
-.hm-root .xfer-headline { margin: 0; font-size: 32px; line-height: 1.1; letter-spacing: -0.03em; font-weight: 700; }
-.hm-root .xfer-lead { margin: 8px 0 16px; font-size: 16px; line-height: 1.45; overflow-wrap: break-word; }
+.hm-root .xfer-headline { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -0.03em; font-weight: 700; }
+.hm-root .xfer-lead { margin: 6px 0 14px; font-size: 15px; line-height: 1.35; overflow-wrap: break-word; }
 .hm-root .xfer-lead strong { font-weight: 700; }
 .hm-root .xfer-kicker { margin: 0 0 4px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; }
 .hm-root .xfer-link { display: block; margin: 8px 0 0; overflow-wrap: anywhere; font-size: 14px; }
@@ -105,7 +105,8 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 64px;
+  height: 66px;
+  min-height: 66px;
   box-sizing: border-box;
   border: 0;
   border-radius: 999px;
@@ -147,7 +148,18 @@
   padding: 8px 0;
   min-height: 44px;
   font: 700 14px/1.2 Inter, sans-serif;
-  color: #161616;
+  color: #d9441e;
+}
+.hm-root .xfer-test-tag {
+  display: inline-flex;
+  margin: 8px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b4a00;
+  background: #fbebc4;
+  border-radius: 6px;
+  padding: 2px 6px;
+  letter-spacing: 0.02em;
 }
 .hm-root .xfer-center { max-width: 440px; margin: 48px auto; text-align: center; }
 .hm-root .xfer-stub {
@@ -213,7 +225,7 @@
     bottom: 0;
     z-index: 4;
     margin: 0;
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    padding: 10px 16px calc(22px + env(safe-area-inset-bottom));
     background: #f7f7f7;
     border-top: 1px solid #e2e2e2;
     box-sizing: border-box;
@@ -249,16 +261,34 @@
   }
 }
 
+@media (max-width: 1023px) {
+  .hm-root .xfer-page[data-preview="true"]::before {
+    content: "";
+    display: block;
+    height: 36px;
+  }
+  .hm-root .xfer-page.xfer-layout-center[data-preview="true"] .xfer-wrap {
+    min-height: calc(100dvh - 36px);
+  }
+}
+
 @media (min-width: 1024px) {
-  .hm-root .xfer-page { min-height: calc(100dvh - 88px); }
-  .hm-root .xfer-wrap { width: min(1080px, calc(100% - 64px)); padding-top: 28px; }
+  .hm-root:has(.xfer-page) > main.xfer-page { flex: 0 1 auto; }
+  .hm-root .xfer-page { min-height: 0; }
+  .hm-root .xfer-wrap {
+    width: min(100%, calc(var(--hm-content) + 2 * var(--hm-gutter)));
+    padding: 28px var(--hm-gutter) 8px;
+    box-sizing: border-box;
+  }
   .hm-root .xfer-top { display: flex; gap: 12px; justify-content: flex-start; margin-bottom: 18px; }
   .hm-root .xfer-top h1 { text-align: left; font-size: 34px; }
   .hm-root .xfer-icon-spacer { display: none; }
+  .hm-root .xfer-layout-split .xfer-headline { font-size: 40px; line-height: 1.1; }
   .hm-root .xfer-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 20px;
+    grid-template-columns: minmax(0, 760px) 368px;
+    gap: 24px;
+    justify-content: start;
     align-items: start;
   }
   .hm-root .xfer-side {
@@ -277,12 +307,7 @@
     max-width: 440px;
     margin: 8px auto 0;
   }
-  .hm-root .xfer-layout-center .xfer-wrap {
-    min-height: calc(100dvh - 180px);
-    display: flex;
-    flex-direction: column;
-  }
-  .hm-root .xfer-layout-center .xfer-grid { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .hm-root .xfer-layout-center .xfer-wrap { padding-top: 72px; padding-bottom: 24px; }
   .hm-root .xfer-center .xfer-headline { font-size: 28px; }
   .hm-root .xfer-dialog { width: min(560px, 100%); }
   .hm-root .xfer-layout-return .xfer-grid { display: block; max-width: 720px; margin: 0 auto; }
@@ -316,9 +341,11 @@
 :root[data-theme="dark"] .hm-root .xfer-help,
 :root[data-theme="dark"] .hm-root .xfer-dialog p { color: #c8c8c8; }
 :root[data-theme="dark"] .hm-root .xfer-btn { background: #111; color: #fff; }
+:root[data-theme="dark"] .hm-root .xfer-card strong { color: #f5f5f5; }
 :root[data-theme="dark"] .hm-root .xfer-btn:disabled,
-:root[data-theme="dark"] .hm-root .xfer-btn[aria-disabled="true"] { background: #2a2622; color: #8a8a8a; }
-:root[data-theme="dark"] .hm-root .xfer-textbtn { color: #f5f5f5; }
+:root[data-theme="dark"] .hm-root .xfer-btn[aria-disabled="true"] { background: #e6e6e6; color: #9a9a9a; }
+:root[data-theme="dark"] .hm-root .xfer-textbtn { color: #f0643e; }
+:root[data-theme="dark"] .hm-root .xfer-test-tag { color: #f0b323; background: #3a2e10; }
 :root[data-theme="dark"] .hm-root .xfer-badge { background: #3a3018; color: #f0d48a; }
 :root[data-theme="dark"] .hm-root .xfer-side { background: #14110e; border-color: #3a342c; }
 :root[data-theme="dark"] .hm-root .xfer-digit-on { border-color: #f5f5f5; }
@@ -344,9 +371,11 @@
   :root:not([data-theme="light"]) .hm-root .xfer-help,
   :root:not([data-theme="light"]) .hm-root .xfer-dialog p { color: #c8c8c8; }
   :root:not([data-theme="light"]) .hm-root .xfer-btn { background: #111; color: #fff; }
+  :root:not([data-theme="light"]) .hm-root .xfer-card strong { color: #f5f5f5; }
   :root:not([data-theme="light"]) .hm-root .xfer-btn:disabled,
-  :root:not([data-theme="light"]) .hm-root .xfer-btn[aria-disabled="true"] { background: #2a2622; color: #8a8a8a; }
-  :root:not([data-theme="light"]) .hm-root .xfer-textbtn { color: #f5f5f5; }
+  :root:not([data-theme="light"]) .hm-root .xfer-btn[aria-disabled="true"] { background: #e6e6e6; color: #9a9a9a; }
+  :root:not([data-theme="light"]) .hm-root .xfer-textbtn { color: #f0643e; }
+  :root:not([data-theme="light"]) .hm-root .xfer-test-tag { color: #f0b323; background: #3a2e10; }
   :root:not([data-theme="light"]) .hm-root .xfer-badge { background: #3a3018; color: #f0d48a; }
   :root:not([data-theme="light"]) .hm-root .xfer-side { background: #14110e; border-color: #3a342c; }
   :root:not([data-theme="light"]) .hm-root .xfer-digit-on { border-color: #f5f5f5; }

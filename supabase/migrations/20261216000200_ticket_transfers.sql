@@ -411,7 +411,7 @@ begin
 end;
 $fn$;
 
-create or replace function private.transfer_issue_code(p_id uuid)
+create or replace function private.transfer_issue_code(p_id uuid, p_reveal boolean default false)
 returns text
 language plpgsql
 security definer
@@ -432,8 +432,13 @@ begin
      set code_hash = private.transfer_hash(v_code || claim_token_hash),
          code_sent_at = pg_catalog.now()
    where id = p_id;
-  v_reveal := session_user in ('postgres', 'supabase_admin')
-    and coalesce(pg_catalog.current_setting('myticket.return_transfer_code', true), '') = 'on';
+  v_reveal := (
+    p_reveal
+    and coalesce(pg_catalog.current_setting('request.jwt.claim.role', true), '') = 'service_role'
+  ) or (
+    session_user in ('postgres', 'supabase_admin')
+    and coalesce(pg_catalog.current_setting('myticket.return_transfer_code', true), '') = 'on'
+  );
   if v_reveal then
     return v_code;
   end if;
@@ -496,7 +501,7 @@ begin
 end;
 $fn$;
 
-create or replace function private.claim_transfer_start(p_token text)
+create or replace function private.claim_transfer_start(p_token text, p_reveal boolean default false)
 returns jsonb
 language plpgsql
 security definer
@@ -528,7 +533,7 @@ begin
      where id = v_row.id;
   end if;
 
-  v_code := private.transfer_issue_code(v_row.id);
+  v_code := private.transfer_issue_code(v_row.id, p_reveal);
   v_lookup := private.claim_transfer_lookup(p_token);
   if v_code is null then
     return v_lookup || pg_catalog.jsonb_build_object('ok', true, 'delivery', 'not_sent');
@@ -1016,7 +1021,16 @@ language sql
 security definer
 set search_path = ''
 as $$
-  select private.claim_transfer_start(p_token);
+  select private.claim_transfer_start(p_token, false);
+$$;
+
+create or replace function public.claim_transfer_start(p_token text, p_reveal boolean)
+returns jsonb
+language sql
+security definer
+set search_path = ''
+as $$
+  select private.claim_transfer_start(p_token, coalesce(p_reveal, false));
 $$;
 
 create or replace function public.claim_transfer_verify(p_token text, p_code text, p_holder_name text)
@@ -1134,9 +1148,9 @@ revoke all on function private.expire_due_transfers(uuid) from public, anon, aut
 revoke all on function private.transfer_first_name(text, text) from public, anon, authenticated;
 revoke all on function private.transfer_ticket(uuid, text) from public, anon, authenticated;
 revoke all on function private.transfer_by_token(text) from public, anon, authenticated;
-revoke all on function private.transfer_issue_code(uuid) from public, anon, authenticated;
+revoke all on function private.transfer_issue_code(uuid, boolean) from public, anon, authenticated;
 revoke all on function private.claim_transfer_lookup(text) from public, anon, authenticated;
-revoke all on function private.claim_transfer_start(text) from public, anon, authenticated;
+revoke all on function private.claim_transfer_start(text, boolean) from public, anon, authenticated;
 revoke all on function private.claim_transfer_verify(text, text, text) from public, anon, authenticated;
 revoke all on function private.cancel_transfer(uuid) from public, anon, authenticated;
 revoke all on function private.ticket_transfer_for_reference(text) from public, anon, authenticated;
@@ -1150,6 +1164,7 @@ revoke all on function public.my_ticket_transfers() from public, anon;
 revoke all on function public.expire_due_ticket_transfers() from public, anon, authenticated;
 revoke all on function public.seal_rotated_ticket(text, text, text, text, text, text) from public, anon, authenticated;
 revoke all on function public.claim_transfer_start(text) from public;
+revoke all on function public.claim_transfer_start(text, boolean) from public;
 revoke all on function public.claim_transfer_verify(text, text, text) from public;
 revoke all on function public.claim_transfer_lookup(text) from public;
 revoke all on function public.ticket_transfer_readable(uuid) from public, anon;
@@ -1159,6 +1174,7 @@ grant execute on function public.cancel_transfer(uuid) to authenticated;
 grant execute on function public.ticket_transfer_for_reference(text) to authenticated;
 grant execute on function public.my_ticket_transfers() to authenticated;
 grant execute on function public.claim_transfer_start(text) to anon, authenticated;
+grant execute on function public.claim_transfer_start(text, boolean) to anon, authenticated, service_role;
 grant execute on function public.claim_transfer_verify(text, text, text) to anon, authenticated;
 grant execute on function public.claim_transfer_lookup(text) to anon, authenticated;
 grant execute on function public.ticket_transfer_readable(uuid) to authenticated;

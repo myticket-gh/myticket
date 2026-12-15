@@ -18,8 +18,22 @@ function BanIcon() {
 function TagIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 12 L12 4 H19 V11 L11 19 Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <circle cx="15.5" cy="8.5" r="1" fill="currentColor" />
+      <path d="M3.5 12.2 10.2 5.5h8.3v8.3l-6.7 6.7a1.6 1.6 0 0 1-2.3 0l-6-6a1.6 1.6 0 0 1 0-2.3Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="15.2" cy="8.8" r="1.15" fill="currentColor" />
+    </svg>
+  );
+}
+
+function TicketNoteIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M5 8.2A2.2 2.2 0 0 1 7.2 6h9.6A2.2 2.2 0 0 1 19 8.2v1.6a1.7 1.7 0 0 0 0 3.4v1.6A2.2 2.2 0 0 1 16.8 17H7.2A2.2 2.2 0 0 1 5 14.8v-1.6a1.7 1.7 0 0 0 0-3.4V8.2Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <path d="M12 8.5v7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="1.6 1.8" />
     </svg>
   );
 }
@@ -131,7 +145,7 @@ export function TransferScreen({ model, confirm = false }: { model: TransferMode
     model.frame === "code" ? "Claim ticket" : model.frame === "used" ? "Claim a ticket" : model.frame === "returned" ? "Ticket" : "Transfer ticket";
 
   return (
-    <main className={`xfer-page xfer-layout-${layout}`} data-buyer-screen={model.frame}>
+    <main className={`xfer-page xfer-layout-${layout}`} data-buyer-screen={model.frame} data-preview={model.live ? undefined : "true"}>
       <div className="xfer-wrap">
         {nav ? (
           <div className="xfer-top">
@@ -204,7 +218,7 @@ function body(model: TransferModel) {
             <span>Your QR stops working the moment you transfer.</span>
           </li>
           <li>
-            <SendIcon size={18} />
+            <TicketNoteIcon />
             <span>Your friend gets a new QR in their name.</span>
           </li>
           <li>
@@ -273,7 +287,7 @@ function body(model: TransferModel) {
         <p className="xfer-help">{claimIntro(model)}</p>
         <ul className="xfer-notes">
           <li>
-            <SendIcon size={18} />
+            <TicketNoteIcon />
             <span>Once claimed, the ticket and a new QR are yours. Claim by {model.cutoff}.</span>
           </li>
           <li>
@@ -355,6 +369,7 @@ function CodeStep({ model, digits, onDigits }: { model: TransferModel; digits: s
           />
         ))}
       </div>
+      {model.testCodeLabel ? <p className="xfer-test-tag">{model.testCodeLabel}</p> : null}
       <div className="xfer-code-row">
         <span className="xfer-muted">{model.resendLabel}</span>
         <button type="button" className="xfer-textbtn">

@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 
 import { isLocalPreview } from "@/lib/checkout/memory";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { transferTestCodesEnabled } from "@/lib/tickets/transfer-test-codes";
 
 function text(form: FormData, key: string): string {
   const value = form.get(key);
@@ -54,9 +55,15 @@ export async function verifyClaim(form: FormData): Promise<void> {
   const holder = text(form, "holder");
   if (step === "start") {
     if (isLocalPreview()) redirect(`/claim/${encodeURIComponent(token)}/code`);
-    const supabase = await createClient();
-    await supabase.rpc("claim_transfer_start", { p_token: token });
-    redirect(`/claim/${encodeURIComponent(token)}/code?name=${encodeURIComponent(holder)}`);
+    const reveal = transferTestCodesEnabled();
+    const service = reveal ? createServiceClient() : null;
+    const supabase = service ?? (await createClient());
+    const started = service
+      ? await supabase.rpc("claim_transfer_start", { p_token: token, p_reveal: true })
+      : await supabase.rpc("claim_transfer_start", { p_token: token });
+    const testCode = service ? readField(started.data, "test_code") : "";
+    const codeQuery = /^\d{6}$/.test(testCode) ? `&code=${encodeURIComponent(testCode)}` : "";
+    redirect(`/claim/${encodeURIComponent(token)}/code?name=${encodeURIComponent(holder)}${codeQuery}`);
   }
   const code = codeFrom(form);
   const again = `/claim/${encodeURIComponent(token)}/code?name=${encodeURIComponent(holder)}`;

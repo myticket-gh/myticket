@@ -220,11 +220,24 @@ suite(() => {
     expect(start.delivery).toBe("not_sent");
     expect(String(start.test_code)).toMatch(/^[0-9]{6}$/);
 
+    await sql`select set_config('myticket.return_transfer_code', 'off', false)`;
+    await sql`update public.ticket_transfers set code_sent_at = now() - interval '2 minutes' where id = ${transfer.id}::uuid`;
+    const hidden = await asUser(recipient, "authenticated", async (tx) => (await call(tx, "claim_transfer_start", [offer.token, true]))[0] as Row);
+    expect((hidden.result as Row).test_code).toBeUndefined();
+    await sql`update public.ticket_transfers set code_sent_at = now() - interval '2 minutes' where id = ${transfer.id}::uuid`;
+    const revealed = await sql.begin(async (tx) => {
+      await tx.unsafe(`select set_config('request.jwt.claim.role', 'service_role', true)`);
+      await tx.unsafe(`set local role service_role`);
+      return (await call(tx, "claim_transfer_start", [offer.token, true]))[0] as Row;
+    });
+    const revealedCode = String((revealed.result as Row).test_code);
+    expect(revealedCode).toMatch(/^[0-9]{6}$/);
+
     const wrong = await asUser(stranger, "authenticated", async (tx) => (await call(tx, "claim_transfer_verify", [offer.token, "000000", "Stranger"]))[0] as Row);
     expect((wrong.result as Row).error).toBe("wrong_code");
-    const claimed = await asUser(null, "anon", async (tx) => (await call(tx, "claim_transfer_verify", [offer.token, start.test_code, "Kofi Darko"]))[0] as Row);
+    const claimed = await asUser(null, "anon", async (tx) => (await call(tx, "claim_transfer_verify", [offer.token, revealedCode, "Kofi Darko"]))[0] as Row);
     expect((claimed.result as Row).ok).toBe(true);
-    const second = await asUser(null, "anon", async (tx) => (await call(tx, "claim_transfer_verify", [offer.token, start.test_code, "Kofi Darko"]))[0] as Row);
+    const second = await asUser(null, "anon", async (tx) => (await call(tx, "claim_transfer_verify", [offer.token, revealedCode, "Kofi Darko"]))[0] as Row);
     expect((second.result as Row).error).toBe("unavailable");
     const [holder] = await sql<{ holder_name: string; revocation: number }[]>`select holder_name, revocation from public.tickets where id = ${ticket}::uuid`;
     expect(holder.holder_name).toBe("Kofi Darko");

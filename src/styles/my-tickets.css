@@ -467,9 +467,9 @@
 .mtk-poster-gold { background: #f0b323; color: #111111; }
 .mtk-poster-gold::before { background: #111111; }
 .mtk-poster-gold::after { background: #0e5a3a; }
-.mtk-poster-ash { background: #c8c4bc; color: #fff; }
-.mtk-poster-ash::before { background: #f0b323; }
-.mtk-poster-ash::after { background: #8fbf9a; }
+.mtk-poster-ash { background: #909090; color: #fff; }
+.mtk-poster-ash::before { background: #f8d898; }
+.mtk-poster-ash::after { background: #90b0a0; }
 .mtk-pill-transfer { background: #ececec; color: #3a3a3a; display: inline-flex; align-items: center; gap: 4px; }
 .mtk-poster-card { width: 96px; height: 100%; min-height: 140px; align-self: stretch; }
 .mtk-poster-card > span { font-size: 18px; line-height: 0.95; padding: 0 8px 0 10px; }
@@ -536,6 +536,11 @@
 .mtk-dialog .mtk-btn { margin-top: 12px; }
 
 @media (max-width: 1023px) {
+  .hm-root .mtk-page[data-preview="true"]::before {
+    content: "";
+    display: block;
+    height: 47px;
+  }
   .hm-root:has(.mtk-page) > header.hm-nav-wrap,
   .hm-root:has(.mtk-page) > footer.hm-foot { display: none; }
   :root[data-theme="dark"] .hm-root:has(.mtk-page) { background: #14110e; color: #f3ede3; }
@@ -554,6 +559,7 @@
 }
 
 @media (min-width: 1024px) {
+  .hm-root:has(.mtk-page[data-preview="true"]) > main.mtk-page { flex: 0 1 auto; }
   .mtk-page { min-height: 0; background: transparent; }
   .mtk-phone { display: none; }
   .mtk-device { display: inline; }

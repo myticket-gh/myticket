@@ -33,7 +33,7 @@ export function transferPreviewId(state: string): string | null {
 export function TransferPreview({ id }: { id: string }) {
   if (id === "t5" || id === "t5-dt") {
     return (
-      <TicketsShell screen="t5">
+      <TicketsShell screen="t5" preview>
         <MyTicketsScreen {...sampleTransferredList(true)} />
       </TicketsShell>
     );

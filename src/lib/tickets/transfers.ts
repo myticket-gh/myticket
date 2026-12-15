@@ -33,6 +33,7 @@ export type TransferModel = {
   helpHref: string;
   error: string | null;
   claimPath: string | null;
+  testCodeLabel: string | null;
 };
 
 export function sampleTransfer(frame: TransferFrame, live: boolean): TransferModel {
@@ -57,6 +58,7 @@ export function sampleTransfer(frame: TransferFrame, live: boolean): TransferMod
     helpHref: "/help",
     error: null,
     claimPath: null,
+    testCodeLabel: null,
   };
 }
 
