@@ -6,12 +6,12 @@ import { base64UrlToBytes, bytesToBase64Url, FIXED_WINDOW, secondsLeft, timeWind
 import { WORST_TICKET_NAMES } from "@/lib/tickets/examples";
 import { newTicketKey, signWindow } from "@/lib/tickets/keys";
 import type { PassPayload } from "@/lib/tickets/pass";
+import { passStorageKey, readPassCache, writePassCache, type CachedPass } from "@/lib/tickets/pass-cache";
+import { eventHasEnded, ghanaWhen, ghanaWhenShort, liveWallet, multiDayLabel, multiDaySpan, walletPlatform, type WalletPlatform } from "@/lib/tickets/pass-ui";
 import { qrSvg } from "@/lib/tickets/qr";
-import { readTicketPayment } from "@/lib/tickets/stored-payment";
 
 import { PassFrame, PassScreen } from "./PassScreen";
-
-type Cached = PassPayload & { offsetMs: number };
+import { TicketStateView } from "./TicketStateView";
 
 const CACHE = "myticket-pass-v1";
 
@@ -28,7 +28,9 @@ export function TicketPass({
   heading?: "h1" | "h2";
   framed?: boolean;
 }) {
-  const [pass, setPass] = useState<Cached | null>(null);
+  const [pass, setPass] = useState<CachedPass | null>(null);
+  const [online, setOnline] = useState(true);
+  const [platform, setPlatform] = useState<WalletPlatform>("desktop");
   const [selected, setSelected] = useState(0);
   const [svg, setSvg] = useState("");
   const [seconds, setSeconds] = useState<number | null>(null);
@@ -45,8 +47,8 @@ export function TicketPass({
         await cacheShell().catch(() => undefined);
         return;
       }
-      const key = storageKey(reference, token);
-      const cached = readCache(key);
+      const key = passStorageKey(reference, token);
+      const cached = readPassCache(key);
       try {
         const query = reference ? `reference=${encodeURIComponent(reference)}` : `token=${encodeURIComponent(token ?? "")}`;
         const response = await fetch(`/api/tickets/pass?${query}`);
@@ -58,7 +60,7 @@ export function TicketPass({
         const body = (await response.json()) as PassPayload;
         const offsetMs = body.serverNow - Date.now();
         const next = { ...body, offsetMs };
-        writeCache(key, next);
+        writePassCache(key, next);
         if (!stop) setPass(next);
         await cacheShell(query, body).catch(() => undefined);
       } catch {
@@ -117,31 +119,71 @@ export function TicketPass({
     };
   }, []);
 
+  useEffect(() => {
+    setOnline(navigator.onLine);
+    setPlatform(walletPlatform(navigator.userAgent, window.matchMedia("(min-width: 1024px)").matches));
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+
   const ticket = pass?.tickets[selected] ?? pass?.tickets[0];
+  const span = pass ? multiDaySpan(pass.startsAt, pass.endsAt) : null;
+  const wallet = ticket ? liveWallet(platform, ticket.googleWalletUrl, span != null) : null;
+  const ended = pass ? eventHasEnded(pass.endsAt) : false;
+
+  if (problem === "missing" || problem === "error" || (pass && ended)) {
+    const state = problem === "missing" ? (
+      <TicketStateView
+        screen="pass-missing"
+        cards={[{ title: "Ticket", meta: "Check the link from your email or WhatsApp" }]}
+        badge="Not found"
+        headline="We could not find that ticket"
+        body="Check the link from your email or WhatsApp."
+        primary={{ label: "Find my tickets", href: "/find" }}
+      />
+    ) : problem === "error" && !online ? (
+      <TicketStateView
+        screen="tk6"
+        cards={[{ title: "Ticket", meta: "Not saved on this phone yet" }]}
+        badge="Needs signal once"
+        tone="gold"
+        headline="Open this ticket once with signal"
+        body="This ticket hasn't been saved to this phone yet. Connect to data or Wi-Fi for a few seconds and it will work offline after that."
+        primary={{ label: "Try again", onClick: () => window.location.reload() }}
+      />
+    ) : problem === "error" ? (
+      <TicketStateView
+        screen="pass-error"
+        cards={[{ title: "Ticket", meta: "Try again in a moment" }]}
+        badge="Couldn't open"
+        headline="We could not open the ticket"
+        body="Check the link and try again in a moment."
+        primary={{ label: "Try again", onClick: () => window.location.reload() }}
+      />
+    ) : pass ? (
+      <TicketStateView
+        screen="tk4"
+        cards={[{ title: pass.title, meta: [pass.tierName, ghanaWhenShort(pass.startsAt)].filter(Boolean).join(" · "), dimmed: true }]}
+        badge="Ended"
+        headline="Hope you enjoyed it"
+        body={`${pass.title} has ended.`}
+        primary={pass.slug ? { label: "Rate this event", href: `/e/${pass.slug}` } : undefined}
+        secondary={{ label: "Find events", href: "/search" }}
+      />
+    ) : null;
+    if (!framed) return state;
+    return <PassFrame screen={problem === "missing" ? "pass-missing" : problem === "error" ? "pass-error" : "tk4"}>{state}</PassFrame>;
+  }
 
   const body = (
     <>
       {!pass && !problem ? framed ? <h1>Opening your ticket</h1> : <p>Opening your ticket.</p> : null}
-      {problem === "missing" ? (
-        framed ? (
-          <>
-            <h1>We could not find that ticket</h1>
-            <p>Check the link from your email or WhatsApp.</p>
-          </>
-        ) : (
-          <p>We could not find that ticket. Check the link from your email or WhatsApp.</p>
-        )
-      ) : null}
-      {problem === "error" ? (
-        framed ? (
-          <>
-            <h1>We could not open the ticket</h1>
-            <p>Check the link and try again in a moment.</p>
-          </>
-        ) : (
-          <p>We could not open the ticket. Check the link and try again in a moment.</p>
-        )
-      ) : null}
       {pass && ticket ? (
         <>
           <PassScreen
@@ -154,7 +196,14 @@ export function TicketPass({
             seconds={seconds}
             backupCode={backup}
             onShowBackup={() => setBackup(ticket.backupCode)}
-            googleWalletUrl={ticket.googleWalletUrl ?? null}
+            googleWalletUrl={wallet ? ticket.googleWalletUrl : null}
+            walletLabel={wallet?.label ?? null}
+            venue={pass.venue}
+            whenLabel={ghanaWhen(pass.startsAt)}
+            tierName={pass.tierName}
+            dayLabel={span ? multiDayLabel(pass.startsAt, span) : ""}
+            footerNote={span ? "Passes for more than one day have no Wallet backup. Show this live ticket each day." : ""}
+            offlineReady
           />
           <p className="visually-hidden" aria-live="polite">
             {announce}
@@ -197,28 +246,6 @@ async function examplePass(): Promise<PassPayload> {
     tierName: "General",
     tickets,
   };
-}
-
-function storageKey(reference?: string, token?: string): string {
-  return `myticket-pass:${reference ?? token ?? "example"}`;
-}
-
-function readCache(key: string): Cached | null {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Cached;
-    if (!parsed?.tickets?.length || typeof parsed.offsetMs !== "number") return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(key: string, pass: Cached) {
-  const reference = key.startsWith("myticket-pass:") ? key.slice("myticket-pass:".length) : "";
-  const payment = reference ? readTicketPayment(reference) : null;
-  localStorage.setItem(key, JSON.stringify(payment ? { ...pass, payment } : pass));
 }
 
 async function cacheShell(query?: string, pass?: PassPayload) {

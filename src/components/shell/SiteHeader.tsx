@@ -3,6 +3,7 @@
 import { headerHref } from "@/lib/nav/public-links";
 
 import { SiteLink } from "./SiteLink";
+import { useTicketHref } from "./use-ticket-href";
 
 import { MenuIcon, SearchIcon } from "../home/icons";
 
@@ -21,6 +22,7 @@ export function SiteHeader({
   onOpenMenu: () => void;
   onOpenSearch: () => void;
 }) {
+  const ticket = useTicketHref();
   return (
     <header className="hm-nav-wrap">
       <div className="hm-nav">
@@ -45,14 +47,22 @@ export function SiteHeader({
             placeholder="Search events"
             value={query}
             onChange={(event) => onQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              const trimmed = event.currentTarget.value.trim();
+              const params = new URLSearchParams();
+              if (trimmed) params.set("q", trimmed);
+              window.location.assign(trimmed ? `/search?${params.toString()}` : "/search");
+            }}
             autoComplete="off"
           />
         </form>
         <button type="button" className="hm-icon-btn hm-search-open" aria-label="Search" aria-haspopup="dialog" aria-controls="hm-search-sheet" onClick={onOpenSearch}>
           <SearchIcon />
         </button>
-        {signedIn ? (
-          <SiteLink className="hm-ticket" href={headerHref.ticket}>
+        {signedIn || ticket.cached ? (
+          <SiteLink className="hm-ticket" href={ticket.href}>
             Your ticket
           </SiteLink>
         ) : null}

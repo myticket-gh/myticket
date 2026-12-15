@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { SiteHeader } from "@/components/shell/SiteHeader";
 import { SiteLink } from "@/components/shell/SiteLink";
+import { useTicketHref } from "@/components/shell/use-ticket-href";
 import { headerHref } from "@/lib/nav/public-links";
 import {
   CITIES,
@@ -39,6 +40,7 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
   const [cityOpen, setCityOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [showMore, setShowMore] = useState(false);
+  const ticket = useTicketHref();
 
   const now = useMemo(() => new Date(home.now), [home.now]);
   const lists = displayedLists(home, { city, when, category, price, query });
@@ -219,7 +221,11 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
       <SiteFooter counts={cityCounts} onCity={chooseCity} />
       <Sheet open={menuOpen} title="Menu" from="top" sheetId="hm-menu-sheet" onClose={closeMenu}>
         <nav className="hm-sheet-nav" aria-label="Menu">
-          {signedIn ? <SiteLink href={headerHref.ticket}>Your ticket</SiteLink> : <SiteLink href="/auth/sign-in">Sign in</SiteLink>}
+          {signedIn || ticket.cached ? (
+            <SiteLink href={ticket.href}>Your ticket</SiteLink>
+          ) : (
+            <SiteLink href="/auth/sign-in">Sign in</SiteLink>
+          )}
           <SiteLink href="/#sell" onClick={closeMenu}>
             Sell tickets
           </SiteLink>

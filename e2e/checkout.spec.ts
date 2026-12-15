@@ -65,8 +65,12 @@ test.describe("slice 1 checkout", () => {
     await page.getByLabel("Email").fill("ama@example.test");
     await page.getByRole("button", { name: /Pay GH¢/ }).click();
     await page.getByRole("button", { name: "Mark test payment successful" }).click();
-    await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
-    await expect(page.getByText("Ama Mensah is on the list for")).toBeVisible();
+    const tip = page.getByRole("dialog", { name: "Keep My Ticket one tap away" });
+    await expect(page.getByRole("heading", { name: "You're in, Ama." })).toBeVisible();
+    if (await tip.isVisible()) await tip.getByRole("button", { name: "Not now" }).click();
+    await expect(page.getByRole("heading", { name: "You're in, Ama." })).toBeVisible();
+    await expect(page.getByText(/Paid GH¢\s*109\.64/)).toBeVisible();
+    await page.getByRole("link", { name: "Open my ticket" }).click();
     await expect(page.locator(".qr-plate svg")).toBeVisible();
     await expectAccessible(page);
     const card = await page.request.get("/e/example-highlife/opengraph-image");
