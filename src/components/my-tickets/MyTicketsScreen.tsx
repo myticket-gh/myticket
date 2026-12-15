@@ -58,17 +58,19 @@ function UpcomingCards({
   cards,
   selected,
   readyIds,
+  listOnly,
   onSelect,
 }: {
   cards: UpcomingCard[];
   selected: string;
   readyIds: ReadonlySet<string>;
+  listOnly: boolean;
   onSelect: (id: string) => void;
 }) {
   return (
     <div className="mtk-list">
       {cards.map((card) => {
-        const on = card.id === selected;
+        const on = !listOnly && card.id === selected;
         const ready = card.offline === "ready" || readyIds.has(card.id);
         return (
           <button
@@ -83,8 +85,17 @@ function UpcomingCards({
               <span className="mtk-when">{card.listWhen}</span>
               <span className="mtk-name">{card.title}</span>
               <span className="mtk-muted mtk-venue">{card.venue}</span>
-              <span className={`mtk-pill mtk-pill-${card.quantityTone}`}>{card.quantityLabel}</span>
-              {ready ? (
+              {card.transferred ? (
+                <span className="mtk-pill mtk-pill-transfer">
+                  <SendIcon size={14} />
+                  {card.transferred.label}
+                </span>
+              ) : (
+                <span className={`mtk-pill mtk-pill-${card.quantityTone}`}>{card.quantityLabel}</span>
+              )}
+              {card.transferred ? (
+                <span className="mtk-muted mtk-status">{card.transferred.note}</span>
+              ) : ready ? (
                 <span className="mtk-ready">
                   <CheckIcon size={14} />
                   Ready offline on <DevicePhrase />
@@ -179,7 +190,7 @@ export function MyTicketsScreen(view: TicketListView) {
   const count = view.upcoming.length;
   const upcomingLabel = count > 0 && view.mode !== "empty" && view.mode !== "loading" ? `Upcoming · ${count}` : "Upcoming";
   const upcomingOn = view.mode !== "past";
-  const width = view.mode === "upcoming" && count > 0 ? "wide" : "mid";
+  const width = view.listOnly ? "mid" : view.mode === "upcoming" && count > 0 ? "wide" : "mid";
 
   return (
     <div className={`mtk-wrap mtk-wrap-${width}`}>
@@ -249,20 +260,20 @@ export function MyTicketsScreen(view: TicketListView) {
         {view.mode === "upcoming" && current ? (
           <div className="mtk-split">
             <div className="mtk-col">
-              <UpcomingCards cards={view.upcoming} selected={current.id} readyIds={readyIds} onSelect={setSelected} />
-              <a className="mtk-btn mtk-btn-primary mtk-open-phone" href={current.openHref}>
+              <UpcomingCards cards={view.upcoming} selected={current.id} readyIds={readyIds} listOnly={view.listOnly === true} onSelect={setSelected} />
+              {view.listOnly ? null : <a className="mtk-btn mtk-btn-primary mtk-open-phone" href={current.openHref}>
                 Open ticket · {current.openLabel}
-              </a>
-              <a className="mtk-miss" href={view.findHref}>
+              </a>}
+              {view.listOnly ? null : <a className="mtk-miss" href={view.findHref}>
                 <LinkIcon />
                 <span>
                   <strong>Missing a ticket?</strong>
                   <span className="mtk-muted">Bought as a guest with another email or phone? Link it here.</span>
                 </span>
                 <ChevronIcon />
-              </a>
+              </a>}
             </div>
-            <aside className="mtk-detail" aria-label={current.title}>
+            {view.listOnly ? null : <aside className="mtk-detail" aria-label={current.title}>
               <PosterMark tone={current.poster} label={current.heroLabel} size="hero" />
               <div className="mtk-detail-copy">
                 <h2>{current.title}</h2>
@@ -281,19 +292,28 @@ export function MyTicketsScreen(view: TicketListView) {
                 <a className="mtk-btn mtk-btn-primary" href={current.openHref}>
                   Open ticket
                 </a>
-                <button type="button" className="mtk-btn mtk-btn-quiet mtk-btn-sm" aria-describedby="mtk-transfer-note">
-                  <SendIcon size={16} />
-                  Transfer
-                </button>
-                <p id="mtk-transfer-note" className="mtk-sr">
-                  Transfers are not available yet.
-                </p>
+                {view.live ? (
+                  <a className="mtk-btn mtk-btn-quiet mtk-btn-sm" href={`/tickets/${encodeURIComponent(current.reference)}/transfer`}>
+                    <SendIcon size={16} />
+                    Transfer
+                  </a>
+                ) : (
+                  <button type="button" className="mtk-btn mtk-btn-quiet mtk-btn-sm" aria-describedby="mtk-transfer-note">
+                    <SendIcon size={16} />
+                    Transfer
+                  </button>
+                )}
+                {view.live ? null : (
+                  <p id="mtk-transfer-note" className="mtk-sr">
+                    Transfers are not available yet.
+                  </p>
+                )}
                 <a className="mtk-btn mtk-btn-quiet mtk-btn-sm" href={current.walletHref}>
                   <WalletIcon size={16} />
                   Send the Wallet pass to my phone
                 </a>
               </div>
-            </aside>
+            </aside>}
           </div>
         ) : null}
 
