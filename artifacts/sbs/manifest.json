@@ -14,7 +14,7 @@
       "full": null,
       "sbs": "sbs-t1-light.png",
       "approved": "t1-light.png",
-      "overlapMae": 11.35,
+      "overlapMae": 9.32,
       "platformFonts": [
         "Inter"
       ]
@@ -28,7 +28,7 @@
       "full": null,
       "sbs": "sbs-t1-dark.png",
       "approved": "t1-dark.png",
-      "overlapMae": 10.5,
+      "overlapMae": 8.5,
       "platformFonts": [
         "Inter"
       ]
@@ -42,7 +42,7 @@
       "full": null,
       "sbs": "sbs-t1-dt-light.png",
       "approved": "t1-dt-light.png",
-      "overlapMae": 93.56,
+      "overlapMae": 93.59,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -58,7 +58,7 @@
       "full": null,
       "sbs": "sbs-t1-dt-dark.png",
       "approved": "t1-dt-dark.png",
-      "overlapMae": 22.36,
+      "overlapMae": 22.23,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -74,7 +74,7 @@
       "full": null,
       "sbs": "sbs-t2-light.png",
       "approved": "t2-light.png",
-      "overlapMae": 21.71,
+      "overlapMae": 10.92,
       "platformFonts": [
         "Inter"
       ]
@@ -88,7 +88,7 @@
       "full": null,
       "sbs": "sbs-t2-dark.png",
       "approved": "t2-dark.png",
-      "overlapMae": 15.81,
+      "overlapMae": 6.15,
       "platformFonts": [
         "Inter"
       ]
@@ -102,7 +102,7 @@
       "full": null,
       "sbs": "sbs-t2-dt-light.png",
       "approved": "t2-dt-light.png",
-      "overlapMae": 120.95,
+      "overlapMae": 123.24,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -118,7 +118,7 @@
       "full": null,
       "sbs": "sbs-t2-dt-dark.png",
       "approved": "t2-dt-dark.png",
-      "overlapMae": 22.99,
+      "overlapMae": 18.84,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -134,7 +134,7 @@
       "full": null,
       "sbs": "sbs-t3-light.png",
       "approved": "t3-light.png",
-      "overlapMae": 19.9,
+      "overlapMae": 10.1,
       "platformFonts": [
         "Inter"
       ]
@@ -148,7 +148,7 @@
       "full": null,
       "sbs": "sbs-t3-dark.png",
       "approved": "t3-dark.png",
-      "overlapMae": 28.63,
+      "overlapMae": 22.59,
       "platformFonts": [
         "Inter"
       ]
@@ -162,7 +162,7 @@
       "full": null,
       "sbs": "sbs-t3-dt-light.png",
       "approved": "t3-dt-light.png",
-      "overlapMae": 92.48,
+      "overlapMae": 92.23,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -178,7 +178,7 @@
       "full": null,
       "sbs": "sbs-t3-dt-dark.png",
       "approved": "t3-dt-dark.png",
-      "overlapMae": 24.78,
+      "overlapMae": 24.51,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -194,7 +194,7 @@
       "full": null,
       "sbs": "sbs-t4-light.png",
       "approved": "t4-light.png",
-      "overlapMae": 21.1,
+      "overlapMae": 12.8,
       "platformFonts": [
         "Inter"
       ]
@@ -208,7 +208,7 @@
       "full": null,
       "sbs": "sbs-t4-dark.png",
       "approved": "t4-dark.png",
-      "overlapMae": 18.8,
+      "overlapMae": 12.52,
       "platformFonts": [
         "Inter"
       ]
@@ -222,7 +222,7 @@
       "full": null,
       "sbs": "sbs-t4-dt-light.png",
       "approved": "t4-dt-light.png",
-      "overlapMae": 90.9,
+      "overlapMae": 90.51,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -238,7 +238,7 @@
       "full": null,
       "sbs": "sbs-t4-dt-dark.png",
       "approved": "t4-dt-dark.png",
-      "overlapMae": 22.42,
+      "overlapMae": 22.04,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -254,7 +254,7 @@
       "full": null,
       "sbs": "sbs-t4b-light.png",
       "approved": "t4b-light.png",
-      "overlapMae": 8.03,
+      "overlapMae": 4.48,
       "platformFonts": [
         "Inter"
       ]
@@ -268,7 +268,7 @@
       "full": null,
       "sbs": "sbs-t4b-dark.png",
       "approved": "t4b-dark.png",
-      "overlapMae": 7.85,
+      "overlapMae": 4.38,
       "platformFonts": [
         "Inter"
       ]
@@ -282,7 +282,7 @@
       "full": null,
       "sbs": "sbs-t4b-dt-light.png",
       "approved": "t4b-dt-light.png",
-      "overlapMae": 102.88,
+      "overlapMae": 102.91,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -298,7 +298,7 @@
       "full": null,
       "sbs": "sbs-t4b-dt-dark.png",
       "approved": "t4b-dt-dark.png",
-      "overlapMae": 26.68,
+      "overlapMae": 26.49,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -314,7 +314,7 @@
       "full": null,
       "sbs": "sbs-cx3-light.png",
       "approved": "cx3-light.png",
-      "overlapMae": 7.52,
+      "overlapMae": 3.6,
       "platformFonts": [
         "Inter"
       ]
@@ -328,7 +328,7 @@
       "full": null,
       "sbs": "sbs-cx3-dark.png",
       "approved": "cx3-dark.png",
-      "overlapMae": 6.29,
+      "overlapMae": 3.31,
       "platformFonts": [
         "Inter"
       ]
@@ -342,7 +342,7 @@
       "full": "full-cx3-dt-light.png",
       "sbs": "sbs-cx3-dt-light.png",
       "approved": "cx3-dt-light.png",
-      "overlapMae": 97.6,
+      "overlapMae": 96.12,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -358,7 +358,7 @@
       "full": "full-cx3-dt-dark.png",
       "sbs": "sbs-cx3-dt-dark.png",
       "approved": "cx3-dt-dark.png",
-      "overlapMae": 20.11,
+      "overlapMae": 20.04,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -434,7 +434,7 @@
       "full": null,
       "sbs": "sbs-t6-light.png",
       "approved": "t6-light.png",
-      "overlapMae": 18.1,
+      "overlapMae": 10.07,
       "platformFonts": [
         "Inter"
       ]
@@ -448,7 +448,7 @@
       "full": null,
       "sbs": "sbs-t6-dark.png",
       "approved": "t6-dark.png",
-      "overlapMae": 13.59,
+      "overlapMae": 9.83,
       "platformFonts": [
         "Inter"
       ]
@@ -462,7 +462,7 @@
       "full": null,
       "sbs": "sbs-t6-dt-light.png",
       "approved": "t6-dt-light.png",
-      "overlapMae": 98.22,
+      "overlapMae": 98.05,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -478,7 +478,7 @@
       "full": null,
       "sbs": "sbs-t6-dt-dark.png",
       "approved": "t6-dt-dark.png",
-      "overlapMae": 23.72,
+      "overlapMae": 23.38,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -494,7 +494,7 @@
       "full": null,
       "sbs": "sbs-t7-light.png",
       "approved": "t7-light.png",
-      "overlapMae": 19.03,
+      "overlapMae": 7.6,
       "platformFonts": [
         "Inter"
       ]
@@ -508,7 +508,7 @@
       "full": null,
       "sbs": "sbs-t7-dark.png",
       "approved": "t7-dark.png",
-      "overlapMae": 8.89,
+      "overlapMae": 6.34,
       "platformFonts": [
         "Inter"
       ]
@@ -522,7 +522,7 @@
       "full": "full-t7-dt-light.png",
       "sbs": "sbs-t7-dt-light.png",
       "approved": "t7-dt-light.png",
-      "overlapMae": 99.65,
+      "overlapMae": 99.95,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -538,7 +538,7 @@
       "full": "full-t7-dt-dark.png",
       "sbs": "sbs-t7-dt-dark.png",
       "approved": "t7-dt-dark.png",
-      "overlapMae": 22.58,
+      "overlapMae": 22.61,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",

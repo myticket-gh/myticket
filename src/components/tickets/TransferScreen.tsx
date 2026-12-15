@@ -24,16 +24,16 @@ function TagIcon() {
   );
 }
 
-function TicketNoteIcon() {
+function TicketNoteIcon({ tone = "ink" }: { tone?: "ink" | "green" }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={tone === "green" ? "xfer-ico-green" : undefined} width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
       <path
-        d="M5 8.2A2.2 2.2 0 0 1 7.2 6h9.6A2.2 2.2 0 0 1 19 8.2v1.6a1.7 1.7 0 0 0 0 3.4v1.6A2.2 2.2 0 0 1 16.8 17H7.2A2.2 2.2 0 0 1 5 14.8v-1.6a1.7 1.7 0 0 0 0-3.4V8.2Z"
+        d="M4.2 8.4A2.2 2.2 0 0 1 6.4 6.2h11.2a2.2 2.2 0 0 1 2.2 2.2v1.2a1.8 1.8 0 0 0 0 3.6v1.2a2.2 2.2 0 0 1-2.2 2.2H6.4a2.2 2.2 0 0 1-2.2-2.2v-1.2a1.8 1.8 0 0 0 0-3.6V8.4Z"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="1.7"
       />
-      <path d="M12 8.5v7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="1.6 1.8" />
+      <path d="M12 8.2v7.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="1.5 2.1" strokeLinecap="round" />
     </svg>
   );
 }
@@ -49,8 +49,14 @@ function ClockIcon() {
 
 function TicketIcon() {
   return (
-    <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 8 a2 2 0 0 0 2-2 h12 a2 2 0 0 0 2 2 v2 a2 2 0 0 1 0 4 v2 a2 2 0 0 0-2 2 H6 a2 2 0 0 0-2-2 v-2 a2 2 0 0 1 0-4 Z" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    <svg width="38" height="26" viewBox="2 4 32 18" aria-hidden="true">
+      <path
+        d="M2.4 7.2A3 3 0 0 1 5.4 4.2h25.2a3 3 0 0 1 3 3v2.2a2.7 2.7 0 0 0 0 5.4v2.2a3 3 0 0 1-3 3H5.4a3 3 0 0 1-3-3v-2.2a2.7 2.7 0 0 0 0-5.4V7.2Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.15"
+      />
+      <path d="M18 7v12" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="2.2 3.1" strokeLinecap="round" />
     </svg>
   );
 }
@@ -145,7 +151,11 @@ export function TransferScreen({ model, confirm = false }: { model: TransferMode
     model.frame === "code" ? "Claim ticket" : model.frame === "used" ? "Claim a ticket" : model.frame === "returned" ? "Ticket" : "Transfer ticket";
 
   return (
-    <main className={`xfer-page xfer-layout-${layout}`} data-buyer-screen={model.frame} data-preview={model.live ? undefined : "true"}>
+    <main
+      className={`xfer-page xfer-layout-${layout}${confirm && model.frame === "offer" ? " xfer-confirm" : ""}`}
+      data-buyer-screen={model.frame}
+      data-preview={model.live ? undefined : "true"}
+    >
       <div className="xfer-wrap">
         {nav ? (
           <div className="xfer-top">
@@ -155,8 +165,8 @@ export function TransferScreen({ model, confirm = false }: { model: TransferMode
           </div>
         ) : null}
         <div className="xfer-grid">
-          <div className="xfer-main">{model.frame === "code" ? <CodeStep model={model} digits={digits} onDigits={setDigits} /> : body(model)}</div>
-          <div className="xfer-side">{actions(model, { sent, cancelled, code, digits })}</div>
+          <div className="xfer-main">{model.frame === "code" ? <CodeStep model={model} digits={digits} onDigits={setDigits} /> : body(model, confirm)}</div>
+          <div className="xfer-side">{actions(model, { sent, cancelled, code, digits }, confirm)}</div>
         </div>
       </div>
       {confirm && model.frame === "offer" ? (
@@ -193,11 +203,25 @@ export function TransferScreen({ model, confirm = false }: { model: TransferMode
   );
 }
 
-function body(model: TransferModel) {
+function emphasizeContact(text: string, contact: string) {
+  const at = contact ? text.indexOf(contact) : -1;
+  if (at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <strong>{contact}</strong>
+      {text.slice(at + contact.length)}
+    </>
+  );
+}
+
+function body(model: TransferModel, confirm = false) {
   if (model.frame === "offer") {
     return (
       <>
         <EventCard model={model} />
+        {confirm ? null : (
+          <>
         <label className="xfer-label" htmlFor="xfer-contact">
           Friend&apos;s email or phone
         </label>
@@ -233,6 +257,8 @@ function body(model: TransferModel) {
           </li>
         </ul>
         {model.error ? <p className="xfer-error">{model.error}</p> : null}
+          </>
+        )}
       </>
     );
   }
@@ -240,10 +266,10 @@ function body(model: TransferModel) {
     return (
       <>
         <span className="xfer-mark" aria-hidden="true">
-          <SendIcon size={28} />
+          <SendIcon size={36} />
         </span>
         <h2 className="xfer-headline">Ticket sent to {model.friend}.</h2>
-        <p className="xfer-lead">{sentBody(model)}</p>
+        <p className="xfer-lead">{emphasizeContact(sentBody(model), model.contact)}</p>
         <EventCard model={model} />
         <ul className="xfer-notes">
           <li>
@@ -287,7 +313,7 @@ function body(model: TransferModel) {
         <p className="xfer-help">{claimIntro(model)}</p>
         <ul className="xfer-notes">
           <li>
-            <TicketNoteIcon />
+            <TicketNoteIcon tone="green" />
             <span>Once claimed, the ticket and a new QR are yours. Claim by {model.cutoff}.</span>
           </li>
           <li>
@@ -315,7 +341,7 @@ function body(model: TransferModel) {
     return (
       <>
         <span className="xfer-mark" aria-hidden="true">
-          <RefreshIcon size={28} />
+          <RefreshIcon size={36} />
         </span>
         <h2 className="xfer-headline">Transfer cancelled</h2>
         <p className="xfer-lead">The ticket is back with you. {model.friend}&apos;s claim link no longer works.</p>
@@ -382,8 +408,9 @@ function CodeStep({ model, digits, onDigits }: { model: TransferModel; digits: s
   );
 }
 
-function actions(model: TransferModel, hrefs: { sent: string; cancelled: string; code: string; digits: string }) {
+function actions(model: TransferModel, hrefs: { sent: string; cancelled: string; code: string; digits: string }, confirm = false) {
   if (model.frame === "offer") {
+    if (confirm) return null;
     if (!model.live) return <Primary href="/preview/g1/t2" label="Continue" />;
     return (
       <form id="xfer-offer" className="xfer-form" method="get">
