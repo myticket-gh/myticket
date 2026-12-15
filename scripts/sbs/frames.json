@@ -105,5 +105,17 @@
   {"id": "po1", "route": "/preview/g1/po1", "width": 390, "height": 844, "light": "po1-light.png", "dark": "po1-dark.png", "liveRoute": "/organizer/payouts/change"},
   {"id": "po1-dt", "route": "/preview/g1/po1", "width": 1440, "height": 900, "light": "po1-dt-light.png", "dark": "po1-dt-dark.png", "liveRoute": "/organizer/payouts/change"},
   {"id": "po2", "route": "/preview/g1/po2", "width": 390, "height": 844, "light": "po2-light.png", "dark": "po2-dark.png", "liveRoute": "/organizer/payouts"},
-  {"id": "po2-dt", "route": "/preview/g1/po2", "width": 1440, "height": 900, "light": "po2-dt-light.png", "dark": "po2-dt-dark.png", "liveRoute": "/organizer/payouts"}
+  {"id": "po2-dt", "route": "/preview/g1/po2", "width": 1440, "height": 900, "light": "po2-dt-light.png", "dark": "po2-dt-dark.png", "liveRoute": "/organizer/payouts"},
+  {"id": "a2w", "route": "/preview/g1/a2w", "width": 390, "height": 844, "light": "a2w-light.png", "dark": "a2w-dark.png", "liveRoute": "/auth/sign-in/whatsapp"},
+  {"id": "a2w-dt", "route": "/preview/g1/a2w", "width": 1440, "height": 1038, "light": "a2w-dt-light.png", "dark": "a2w-dt-dark.png", "liveRoute": "/auth/sign-in/whatsapp"},
+  {"id": "a3", "route": "/preview/g1/a3", "width": 390, "height": 844, "light": "a3-light.png", "dark": "a3-dark.png", "liveRoute": "/auth/profile"},
+  {"id": "a3-dt", "route": "/preview/g1/a3", "width": 1440, "height": 1106, "light": "a3-dt-light.png", "dark": "a3-dt-dark.png", "liveRoute": "/auth/profile"},
+  {"id": "a3e", "route": "/preview/g1/a3e", "width": 390, "height": 844, "light": "a3e-light.png", "dark": "a3e-dark.png", "liveRoute": "/auth/profile?state=missing-phone"},
+  {"id": "a3e-dt", "route": "/preview/g1/a3e", "width": 1440, "height": 1052, "light": "a3e-dt-light.png", "dark": "a3e-dt-dark.png", "liveRoute": "/auth/profile?state=missing-phone"},
+  {"id": "a3v", "route": "/preview/g1/a3v", "width": 390, "height": 844, "light": "a3v-light.png", "dark": "a3v-dark.png", "liveRoute": "/auth/profile/verify"},
+  {"id": "a3v-dt", "route": "/preview/g1/a3v", "width": 1440, "height": 946, "light": "a3v-dt-light.png", "dark": "a3v-dt-dark.png", "liveRoute": "/auth/profile/verify"},
+  {"id": "a3ve", "route": "/preview/g1/a3ve", "width": 390, "height": 844, "light": "a3ve-light.png", "dark": "a3ve-dark.png", "liveRoute": "/auth/profile/verify?state=wrong-code"},
+  {"id": "a3ve-dt", "route": "/preview/g1/a3ve", "width": 1440, "height": 934, "light": "a3ve-dt-light.png", "dark": "a3ve-dt-dark.png", "liveRoute": "/auth/profile/verify?state=wrong-code"},
+  {"id": "a4", "route": "/preview/g1/a4", "width": 390, "height": 844, "light": "a4-light.png", "dark": "a4-dark.png", "liveRoute": "/auth/passkey"},
+  {"id": "a4-dt", "route": "/preview/g1/a4", "width": 1440, "height": 3173, "light": "a4-dt-light.png", "dark": "a4-dt-dark.png", "liveRoute": "/auth/passkey"}
 ]
