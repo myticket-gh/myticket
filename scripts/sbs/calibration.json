@@ -429,7 +429,7 @@
     "lg1": {
       "approvedTop": 85,
       "approvedBottom": 0,
-      "buildTop": 0,
+      "buildTop": 85,
       "buildBottom": 0
     },
     "lg1-dt": {
@@ -441,7 +441,7 @@
     "lg2": {
       "approvedTop": 85,
       "approvedBottom": 0,
-      "buildTop": 0,
+      "buildTop": 85,
       "buildBottom": 0
     },
     "lg2-dt": {
@@ -453,7 +453,7 @@
     "lg3": {
       "approvedTop": 85,
       "approvedBottom": 0,
-      "buildTop": 0,
+      "buildTop": 85,
       "buildBottom": 0
     },
     "lg3-dt": {
@@ -465,7 +465,7 @@
     "ck1": {
       "approvedTop": 85,
       "approvedBottom": 0,
-      "buildTop": 0,
+      "buildTop": 85,
       "buildBottom": 0
     },
     "ck1-dt": {
@@ -477,7 +477,7 @@
     "hp1": {
       "approvedTop": 47,
       "approvedBottom": 0,
-      "buildTop": 0,
+      "buildTop": 47,
       "buildBottom": 0
     },
     "hp1-dt": {
@@ -489,7 +489,7 @@
     "fq1": {
       "approvedTop": 85,
       "approvedBottom": 0,
-      "buildTop": 0,
+      "buildTop": 85,
       "buildBottom": 0
     },
     "fq1-dt": {
@@ -501,7 +501,7 @@
     "pr1": {
       "approvedTop": 85,
       "approvedBottom": 0,
-      "buildTop": 0,
+      "buildTop": 85,
       "buildBottom": 0
     },
     "pr1-dt": {
@@ -513,7 +513,7 @@
     "ct1": {
       "approvedTop": 85,
       "approvedBottom": 0,
-      "buildTop": 0,
+      "buildTop": 85,
       "buildBottom": 0
     },
     "ct1-dt": {
@@ -525,7 +525,7 @@
     "ct2": {
       "approvedTop": 85,
       "approvedBottom": 0,
-      "buildTop": 0,
+      "buildTop": 85,
       "buildBottom": 0
     },
     "ct2-dt": {
@@ -537,7 +537,7 @@
     "gs1": {
       "approvedTop": 85,
       "approvedBottom": 0,
-      "buildTop": 0,
+      "buildTop": 85,
       "buildBottom": 0
     },
     "gs1-dt": {
@@ -549,7 +549,7 @@
     "rp2": {
       "approvedTop": 85,
       "approvedBottom": 0,
-      "buildTop": 0,
+      "buildTop": 85,
       "buildBottom": 0
     },
     "rp2-dt": {
