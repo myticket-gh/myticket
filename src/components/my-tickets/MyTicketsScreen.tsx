@@ -8,6 +8,17 @@ import type { PastBadge, PastCard, TicketListView, UpcomingCard } from "@/lib/ti
 import { ChevronIcon, LinkIcon, TicketIcon } from "./icons";
 import { PosterMark } from "./PosterMark";
 
+function QuantityLine({ text }: { text: string }) {
+  const mark = text.indexOf(" · ");
+  if (mark === -1) return <p className="mtk-qty">{text}</p>;
+  return (
+    <p className="mtk-qty">
+      <strong>{text.slice(0, mark)}</strong>
+      <span>{text.slice(mark)}</span>
+    </p>
+  );
+}
+
 function DevicePhrase() {
   return (
     <>
@@ -254,10 +265,10 @@ export function MyTicketsScreen(view: TicketListView) {
               <PosterMark tone={current.poster} label={current.heroLabel} size="hero" />
               <div className="mtk-detail-copy">
                 <h2>{current.title}</h2>
-                <p>
+                <p className="mtk-place">
                   {current.detailWhen} · {current.detailPlace}
                 </p>
-                <p className="mtk-muted">{current.detailMeta}</p>
+                <QuantityLine text={current.detailMeta} />
                 {current.offline === "ready" || readyIds.has(current.id) ? (
                   <p className="mtk-ready">
                     <CheckIcon size={14} />
