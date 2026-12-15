@@ -134,6 +134,13 @@ export function SignInClient() {
           </>
         )}
         <Link
+          href="/auth/sign-in/whatsapp"
+          className="link"
+          style={{ textAlign: "center", display: "block", padding: 12 }}
+        >
+          Use WhatsApp instead
+        </Link>
+        <Link
           href="/auth/sign-in/more"
           className="link"
           style={{ textAlign: "center", display: "block", padding: 12 }}
