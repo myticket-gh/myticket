@@ -100,14 +100,21 @@ export async function platformFontFamilies(page) {
   return names;
 }
 
+function shotTheme(frame, theme) {
+  // a6-dk is the dedicated dark reference and shares the a6 route (D-212).
+  if (frame.light && frame.light === frame.dark && String(frame.light).endsWith("-dk.png")) return "dark";
+  return theme;
+}
+
 export async function preparePage(page, frame, theme, base) {
+  const applied = shotTheme(frame, theme);
   await page.addInitScript((value) => {
     localStorage.setItem("myticket_consent", "declined");
     localStorage.setItem("myticket-appearance", value);
     document.documentElement.setAttribute("data-theme", value);
-  }, theme);
+  }, applied);
   await page.setViewportSize({ width: frame.width, height: frame.height });
-  await page.emulateMedia({ colorScheme: theme });
+  await page.emulateMedia({ colorScheme: applied });
   await page.goto(`${base}${frame.route}`, { waitUntil: "networkidle" });
   await page.addStyleTag({ content: fontFaceCss() });
   await page.evaluate(async () => {

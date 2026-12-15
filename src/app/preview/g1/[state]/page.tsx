@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { EventSkeleton, EventView } from "@/components/event/EventView";
+import { MyTicketsPreview } from "@/components/my-tickets/MyTicketsPreview";
 import { isOrganiserFrame, OrganiserPreview } from "@/components/organizer/frames/OrganiserPreview";
 import { BuyerPreview } from "@/components/preview/BuyerPreview";
 import { previewView } from "@/lib/events/preview";
 import { buyerPreviewId } from "@/lib/tickets/buyer-preview";
+import { myTicketsPreviewId } from "@/lib/tickets/my-tickets";
 import "@/styles/home.css";
+import "@/styles/my-tickets.css";
 
 type Props = { params: Promise<{ state: string }>; searchParams: Promise<{ count?: string }> };
 
@@ -17,6 +20,8 @@ export const metadata: Metadata = {
 export default async function EventPreviewState({ params, searchParams }: Props) {
   const { state } = await params;
   const query = await searchParams;
+  const mine = myTicketsPreviewId(state);
+  if (mine) return <MyTicketsPreview id={mine} />;
   if (isOrganiserFrame(state)) return <OrganiserPreview id={state} />;
   const buyer = buyerPreviewId(state);
   if (buyer) {
