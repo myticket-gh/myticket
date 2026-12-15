@@ -13,20 +13,40 @@ const GETTING_IN =
 
 export const SAMPLE_ORGANISER = "Kasa Collective";
 
-function PinIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" strokeWidth="2" />
-      <circle cx="12" cy="10" r="2.2" fill="currentColor" />
-    </svg>
-  );
-}
+const GLYPH = {
+  alert: '<path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3M12 9v4M12 17h.01"/>',
+  chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  door: '<path d="M13 4h3a2 2 0 0 1 2 2v14M2 20h3M13 20h9M10 12v.01M13 4.6v16.2a1 1 0 0 1-1.2 1L5 20V5.6a2 2 0 0 1 1.5-1.9l4-1A2 2 0 0 1 13 4.6"/>',
+  down: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  pin: '<path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  plus: '<path d="M5 12h14M12 5v14"/>',
+  scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/>',
+  share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  ticket: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+} as const;
 
-function DownIcon() {
+function Glyph({ name, size = 18, className }: { name: keyof typeof GLYPH; size?: number; className?: string }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 4v12M7 12l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: GLYPH[name] }}
+    />
   );
 }
 
@@ -69,7 +89,7 @@ export function GettingInScreen({
           Venue
         </label>
         <div className="mp-field-icon">
-          <PinIcon />
+          <Glyph name="pin" />
           <input className="mp-field" id="venue" name="venue" defaultValue={venue} maxLength={120} />
         </div>
         <label className="mp-label" htmlFor="instructions">
@@ -85,12 +105,10 @@ export function GettingInScreen({
           <input name="holdersOnly" type="checkbox" defaultChecked={holdersOnly} />
           <span className="og-switch-ui" />
         </label>
-        <h2 className="mp-label">Buyers see it like this</h2>
+        <hr className="mp-rule" />
+        <h2 className="mp-sec">Buyers see it like this</h2>
         <div className="mp-card mp-preview">
-          <svg className="mp-door" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 3h9a2 2 0 0 1 2 2v14H6V3Z" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="M15 12h.01" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-          </svg>
+          <Glyph className="mp-door" name="door" size={20} />
           <div>
             <h2>Getting in</h2>
             <p>{buyerPreview(text) || "Your instructions show here."}</p>
@@ -133,7 +151,7 @@ export function TicketQrScreen({
         <input type="hidden" name="action" value="ticket-qr" />
         <input type="hidden" name="eventId" value={eventId} />
         <p className="mp-meta">How tickets for {title} get scanned at the gate.</p>
-        <h2 className="mp-label">QR mode</h2>
+        <h2 className="mp-sec">QR mode</h2>
         <label className="mp-choice">
           <input type="radio" name="qrMode" value="rotating" defaultChecked={!fixedQr} />
           <span>
@@ -158,7 +176,10 @@ export function TicketQrScreen({
           <span className="og-switch-ui" />
         </label>
         <div className="mp-note">
-          <p>On by default. Turn it off for high-risk events (big demand, resale worries). Guests then use only the live rotating QR and their backup code.</p>
+          <p>
+            <Glyph name="info" />
+            On by default. Turn it off for high-risk events (big demand, resale worries). Guests then use only the live rotating QR and their backup code.
+          </p>
         </div>
         <p className="mp-meta">Turning it off only affects new passes. Passes already added keep working.</p>
       </form>
@@ -206,18 +227,28 @@ export function WhatsappScreen({
           <label className="mp-sr" htmlFor="wa-code">
             Event code
           </label>
-          <input className="mp-field" id="wa-code" name="code" defaultValue={code.toUpperCase()} readOnly={!canEdit} maxLength={16} style={{ border: 0, padding: 0, fontWeight: 700, fontSize: 22, background: "transparent" }} />
+          <input className="mp-field" id="wa-code" name="code" defaultValue={code.toUpperCase()} readOnly={!canEdit} maxLength={16} style={{ border: 0, boxShadow: "none", padding: 0, fontWeight: 700, fontSize: 22, background: "transparent" }} />
           <CopyButton value={code.toUpperCase()} icon />
         </div>
         <p className="mp-meta">Buyers can type this code in the My Ticket chat, or tap &quot;Get tickets on WhatsApp&quot; on your event page.</p>
         <a className="mp-soft" href={share} style={{ marginTop: 14 }}>
+          <Glyph name="share" size={16} />
           Share WhatsApp link
         </a>
         <p className="mp-kicker">RULES</p>
         <ul className="mp-rules">
-          <li>Up to 10 tickets per order, and per phone number for this event.</li>
-          <li>Tickets are held for 10 minutes while the buyer pays.</li>
-          <li>Same prices, coupons, waitlist and limits as your event page.</li>
+          <li>
+            <Glyph name="ticket" />
+            Up to 10 tickets per order, and per phone number for this event.
+          </li>
+          <li>
+            <Glyph name="clock" />
+            Tickets are held for 10 minutes while the buyer pays.
+          </li>
+          <li>
+            <Glyph name="shield" />
+            Same prices, coupons, waitlist and limits as your event page.
+          </li>
         </ul>
         {canEdit ? null : <p className="mp-meta">Only the event owner can change WhatsApp sales.</p>}
       </form>
@@ -257,8 +288,10 @@ export async function ShareScreen({
       viewHref={viewHref}
       title="Share your event"
       backHref={backHref}
+      pin
       action={
         <a className="mp-wa" href={wa}>
+          <Glyph name="chat" />
           Share on WhatsApp
         </a>
       }
@@ -269,7 +302,7 @@ export async function ShareScreen({
         <CopyButton value={url} />
       </div>
       <p className="mp-meta">Opens your event page. Works on any phone, with or without the app.</p>
-      <h2 className="mp-label">QR poster</h2>
+      <h2 className="mp-sec">QR poster</h2>
       <article className="mp-poster" aria-label={`${title} poster`}>
         <div className="mp-poster-art">
           {posterTitle.split("\n").map((line) => (
@@ -292,10 +325,10 @@ export async function ShareScreen({
       </p>
       <div className="mp-stack">
         <a className="mp-btn mp-cream-dark" href={pdfHref}>
-          <DownIcon /> Download poster (PDF, A4)
+          <Glyph name="down" /> Download poster (PDF, A4)
         </a>
         <a className="mp-soft" href={pngHref}>
-          <DownIcon /> Download QR only (PNG)
+          <Glyph name="down" /> Download QR only (PNG)
         </a>
       </div>
       <p className="mp-sr">{eventId}</p>
@@ -337,20 +370,19 @@ export function PromotersScreen({
       organiserName={organiserName}
       viewHref={viewHref}
       title="Promoter links"
-      backHref={sheet ? backHref : backHref}
+      backHref={backHref}
+      pin={!sheet}
       action={
         sheet ? null : (
           <Link className="mp-btn" href={newHref}>
-            + New promoter link
+            <Glyph name="plus" />
+            New promoter link
           </Link>
         )
       }
     >
-      {sheet ? (
-        <div className="mp-sheet-layer">
-          <div className="mp-sheet-back" />
-        </div>
-      ) : null}
+      {sheet ? <div className="mp-sheet-back" /> : null}
+      {sheet ? <div className="mp-sheet-layer" /> : null}
       {sheet ? null : (
         <>
           <p className="mp-meta">Give each promoter their own link. You see opens and tickets sold per link, so you know who to pay.</p>
@@ -403,8 +435,14 @@ export function PromotersScreen({
             </tbody>
           </table>
           <div className="mp-note">
-            <p>A sale counts for a link when the buyer pays within 7 days of opening it. The last link opened wins.</p>
-            <p>Promoters never see buyers&apos; names, phones or emails. Paying promoters is between you and them.</p>
+            <p>
+              <Glyph name="info" />
+              A sale counts for a link when the buyer pays within 7 days of opening it. The last link opened wins.
+            </p>
+            <p>
+              <Glyph name="lock" />
+              Promoters never see buyers&apos; names, phones or emails. Paying promoters is between you and them.
+            </p>
           </div>
         </>
       )}
@@ -417,7 +455,7 @@ export function PromotersScreen({
               <p className="mp-meta">{eventTitle}</p>
             </div>
             <Link className="og-icon" href={closeHref} aria-label="Close">
-              ×
+              <Glyph name="x" />
             </Link>
           </div>
           <form action="/api/organizer" method="post">
@@ -498,7 +536,9 @@ export function ManageFreeScreen({
         </Link>
       </section>
       <Link className="mp-jump" href={guestsHref}>
-        <i aria-hidden="true">☺</i>
+        <i aria-hidden="true">
+          <Glyph name="users" />
+        </i>
         <span className="mp-jump-copy">
           <strong>Guests</strong>
           <span className="mp-sub">{going} going</span>
@@ -506,7 +546,9 @@ export function ManageFreeScreen({
         <span className="mp-chev" aria-hidden="true">›</span>
       </Link>
       <Link className="mp-jump" href={hostsHref}>
-        <i aria-hidden="true">☺</i>
+        <i aria-hidden="true">
+          <Glyph name="users" />
+        </i>
         <span className="mp-jump-copy">
           <strong>Hosts and gate staff</strong>
           <span className="mp-sub">{hosts} people</span>
@@ -551,7 +593,7 @@ export function DashboardFreeScreen({
       <div className="mp-tools">
         <span className="mp-pill">Free · open</span>
         <Link className="mp-icon-btn" href={shareHref} aria-label="Share event">
-          ↑
+          <Glyph name="share" />
         </Link>
       </div>
       <p className="mp-dash-kicker">{when}</p>
@@ -567,7 +609,10 @@ export function DashboardFreeScreen({
         <span>+{today} today</span>
       </p>
       <section className="mp-warn mp-alert">
-        <h2>Free tickets running out</h2>
+        <h2>
+          <Glyph className="mp-alert-icon" name="alert" size={20} />
+          Free tickets running out
+        </h2>
         <p>
           {left} left. When they run out, sign-ups stop. Add a pack to keep them open.
         </p>
@@ -578,9 +623,11 @@ export function DashboardFreeScreen({
       <p className="mp-meta">{FRAME_PACK_LINE}</p>
       <div className="mp-pair">
         <Link className="mp-soft" href={gateHref}>
+          <Glyph name="scan" />
           Gate staff
         </Link>
         <Link className="mp-soft" href={guestsHref}>
+          <Glyph name="users" />
           Guest list
         </Link>
       </div>
@@ -625,11 +672,20 @@ export function PayoutChangeScreen({
       <input className="mp-field" id="new-momo" name="newNumber" defaultValue={newNumber} inputMode="tel" autoComplete="tel" readOnly={newNumber.length > 0} />
       <p className="mp-meta">Must be registered in the same name as your Ghana Card: {accountName.toUpperCase()}.</p>
       <ul className="mp-rules">
-        <li>We&apos;ll ask you to confirm it&apos;s you with a code.</li>
-        <li>Payouts pause for 24 hours after a change. We tell your old number on WhatsApp and email you.</li>
+        <li>
+          <Glyph name="shield" />
+          We&apos;ll ask you to confirm it&apos;s you with a code.
+        </li>
+        <li>
+          <Glyph name="clock" />
+          Payouts pause for 24 hours after a change. We tell your old number on WhatsApp and email you.
+        </li>
       </ul>
       <p className="mp-help">
-        Need help? <a href="/help">Help centre</a>
+        <Glyph name="help" size={16} />
+        <span>
+          Need help? <a href="/help">Help centre</a>
+        </span>
       </p>
     </ManageFrame>
   );
@@ -671,12 +727,9 @@ export function PayoutChangedScreen({
       }
     >
       <div className="mp-clock" aria-hidden="true">
-        <svg width="26" height="26" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2" />
-          <path d="M12 8v5l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
+        <Glyph name="clock" size={26} />
       </div>
-      <h2 className="mp-figure" style={{ fontSize: 28 }}>
+      <h2 className="mp-figure" style={{ fontSize: 26 }}>
         Payout account changed
       </h2>
       <p className="mp-meta">
@@ -692,14 +745,20 @@ export function PayoutChangedScreen({
           <strong>{formatCedis(pendingPesewas)}</strong>
         </div>
       </div>
-      <p className="mp-meta">{oldLine}</p>
+      <p className="mp-icon-line">
+        <Glyph name="chat" />
+        <span>{oldLine}</span>
+      </p>
       <DisplayAction
         tone="danger"
         label="Not you? Freeze payouts"
         note="Freezing payouts is not available from this screen. Nothing was frozen."
       />
       <p className="mp-help">
-        Need help? <a href="/help">Help centre</a>
+        <Glyph name="help" size={16} />
+        <span>
+          Need help? <a href="/help">Help centre</a>
+        </span>
       </p>
     </ManageFrame>
   );
