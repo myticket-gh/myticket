@@ -174,7 +174,7 @@ function Cell({ value }: { value: RoleCell }) {
   if (value === "yes") {
     return (
       <span className="os-yes" aria-label="yes">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
           <path d="M5 12.5 10 17.5 19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
