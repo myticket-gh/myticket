@@ -25,7 +25,13 @@ export function ChevronIcon() {
 export function ChatIcon() {
   return (
     <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-      <path d="M6 7.5h14a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 20 17.5H11l-4.2 3v-3H6A1.5 1.5 0 0 1 4.5 16V9A1.5 1.5 0 0 1 6 7.5Z" fill="none" stroke="currentColor" strokeWidth="1.7" />
+      <path
+        d="M13 4.4a7.8 7.8 0 0 0-6.7 11.8L5 21.4l5-1.4A7.8 7.8 0 1 0 13 4.4Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

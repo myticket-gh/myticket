@@ -168,7 +168,7 @@ export function ProfileScreen({
   return (
     <AuthShell preview={preview} nav="setup" phoneTitle="Create account" step="2 of 2" onBack={onBack} bar={button("bar")}>
       <div className="si-grid">
-        <div>
+        <div className="si-fill">
           <h2 className="si-h2">{greeting}</h2>
           <p className="si-sub">{signedLine}</p>
           <label className="si-label" htmlFor="si-name">
@@ -181,7 +181,7 @@ export function ProfileScreen({
             <label htmlFor="si-phone">Phone number</label>
             <span>Required</span>
           </div>
-          <div className={error || preview ? "si-field si-focus" : "si-field"}>
+          <div className={error ? "si-field si-bad-field" : preview ? "si-field si-focus" : "si-field"}>
             <span className="si-prefix">
               <GhanaFlag /> +233
             </span>
@@ -200,7 +200,7 @@ export function ProfileScreen({
             />
           </div>
           {error ? (
-            <p className="si-error" id="si-phone-error" role="alert">
+            <p className="si-error si-missing" id="si-phone-error" role="alert">
               <AlertIcon />
               <span>Add your phone number to continue. It&apos;s your backup at the gate.</span>
             </p>
@@ -275,7 +275,7 @@ export function VerifyScreen({
   return (
     <AuthShell preview={preview} nav="signed" phoneTitle="Create account" step="2 of 2" signedName={signedName} onBack={onBack} bar={button("bar")}>
       <div className="si-grid">
-        <div>
+        <div className="si-fill">
           <h2 className="si-h2">Check your WhatsApp</h2>
           <p className="si-sub">
             {preview ? (
@@ -302,13 +302,19 @@ export function VerifyScreen({
             </p>
           )}
           {wrong ? (
-            <button type="button" className="si-link" onClick={onResend}>
-              Send a new code
+            <div className="si-actions">
+              <button type="button" className="si-link" onClick={onResend}>
+                Send a new code
+              </button>
+              <button type="button" className="si-link" onClick={onChangeNumber}>
+                Change number
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="si-link" onClick={onChangeNumber}>
+              Change number
             </button>
-          ) : null}
-          <button type="button" className="si-link" onClick={onChangeNumber}>
-            Change number
-          </button>
+          )}
           {wrong ? null : (
             <p className="si-row">
               <ShieldIcon />
