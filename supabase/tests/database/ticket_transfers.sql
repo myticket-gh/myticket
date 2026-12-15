@@ -86,6 +86,8 @@ insert into public.ticket_scans (ticket_id, client_scan_id, admitted, verdict)
 values ('d7d7d7d7-d7d7-d7d7-d7d7-d7d7d7d7d7d9', 'xfer-scan', true, 'valid');
 
 create temp table _fx (k text primary key, v text);
+-- _xfer_as switches to anon or authenticated for the rest of the transaction.
+grant select, insert, update, delete on table _fx to anon, authenticated, service_role;
 insert into _fx (k, v) values
   ('old_token', 'oldtokenoldtokenoldtoken01'),
   ('old_key', 'old-public-key'),
