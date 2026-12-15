@@ -30,7 +30,7 @@ export function TicketStateView({
   body?: string;
   primary?: TicketAction;
   secondary?: TicketAction;
-  note?: string;
+  note?: ReactNode;
   tabs?: ReactNode;
 }) {
   return (

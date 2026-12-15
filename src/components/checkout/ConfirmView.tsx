@@ -141,7 +141,7 @@ export function ConfirmView({ model }: { model: ConfirmModel }) {
               </p>
             ) : null}
             {typeof model.feePesewas === "number" ? (
-              <p>
+              <p className="cf-receipt-fee">
                 <span>Fees (non-refundable)</span>
                 <MoneyText pesewas={model.feePesewas} />
               </p>

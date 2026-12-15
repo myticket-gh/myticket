@@ -10,7 +10,6 @@ import { PassScreen } from "@/components/ticket/PassScreen";
 import { TicketStateView } from "@/components/ticket/TicketStateView";
 import { qrSvg } from "@/lib/tickets/qr";
 import type { BuyerPreviewId } from "@/lib/tickets/buyer-preview";
-import { walletButtonLabel } from "@/lib/tickets/pass-ui";
 
 const EVENT = "Accra Sunset Sessions";
 const WHEN = "Sat 19 Dec · 4 PM";
@@ -256,7 +255,7 @@ function AccountPreview() {
 }
 
 function WalletPreview({ google }: { google: boolean }) {
-  const label = google ? "Add to Google Wallet" : walletButtonLabel("ios");
+  const label = useWideLabel(google ? "Add to Google Wallet" : "Add to Apple Wallet");
   return (
     <EventShell>
       <main className="tk-page" data-buyer-screen={google ? "w1a" : "w1"}>
@@ -514,7 +513,12 @@ function TicketPreview({ id }: { id: "tk1" | "tk2" | "tk3" | "tk4" | "tk5" | "tk
           { title: "Kasa Collective Live", meta: "Sent to Kofi · no longer yours", dimmed: true, poster: "gold" },
           { title: "Comedy Night Osu", meta: "Refunded · event cancelled", dimmed: true, poster: "forest" },
         ]}
-        note="Tickets are saved on this phone. Open each one once with signal so it works offline at the gate."
+        note={
+          <>
+            Tickets are saved on <span className="cf-saved-phone">this phone</span>
+            <span className="cf-saved-device">this device</span>. Open each one once with signal so it works offline at the gate.
+          </>
+        }
         tabs={
           <div className="tk-tabs" role="tablist" aria-label="Tickets">
             <button type="button" role="tab" aria-selected="true">

@@ -190,6 +190,7 @@
 
 .cf-receipt > p + p { margin-top: 8px; }
 .cf-receipt .sc-money { font-weight: 800; }
+.cf-receipt .cf-receipt-fee .sc-money { font-weight: 400; }
 .cf-receipt-note {
   display: block !important;
   margin-top: 6px !important;
