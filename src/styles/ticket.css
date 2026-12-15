@@ -36,6 +36,8 @@
   justify-content: center;
 }
 
+:root[data-theme="dark"] .cf-mark { background: #3fb27f; }
+
 .cf-mark-sand {
   background: #efefef;
   color: #111111;
@@ -49,7 +51,7 @@
 .cf-title {
   margin: 22px 0 0;
   font-size: 34px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.02em;
 }
@@ -70,14 +72,14 @@
   background: #ffffff;
   color: #111111;
   border-radius: 20px;
-  padding: 12px 14px;
-  box-shadow: inset 0 0 0 1px #e2e2e2;
+  padding: 16px;
+  box-shadow: inset 0 0 0 1.5px #e2e2e2;
 }
 
 :root[data-theme="dark"] .cf-card {
   background: #1c1814;
   color: #f3ede3;
-  box-shadow: inset 0 0 0 1px #3a332b;
+  box-shadow: inset 0 0 0 1.5px #3a332b;
 }
 
 .cf-thumb {
@@ -100,16 +102,29 @@
 
 .cf-thumb-a { width: 60px; height: 60px; right: -18px; top: -20px; background: #f0b323; }
 .cf-thumb-b { width: 40px; height: 40px; left: -12px; bottom: -16px; background: #0e5a3a; }
+.cf-thumb-gold { background: #f0b323; }
+.cf-thumb-gold .cf-thumb-a { background: #111111; }
+.cf-thumb-gold .cf-thumb-b { background: #0e5a3a; }
+.cf-thumb-forest { background: #0e5a3a; }
+.cf-thumb-forest .cf-thumb-a { background: #f0b323; }
+.cf-thumb-forest .cf-thumb-b { background: #111111; }
+.tk-row .cf-thumb { width: 56px; height: 56px; border-radius: 12px; }
+.tk-row .cf-thumb-a { width: 35px; height: 35px; right: -9px; top: -10px; }
+.tk-row .cf-thumb-b { width: 24px; height: 24px; left: -7px; bottom: -8px; }
 
 .cf-card-title { margin: 0; font-weight: 700; }
 .cf-card .cf-card-title,
 .cf-card .cf-card-meta,
 .tk-row .cf-card-title,
 .tk-row .cf-card-meta { display: block; }
-.cf-lead .sc-money,
 .cf-late-paid .sc-money,
 .cf-receipt .sc-money {
   font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cf-lead .sc-money {
+  font-family: inherit;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -154,14 +169,14 @@
   background: #ffffff;
   color: #111111;
   border-radius: 20px;
-  padding: 12px 14px;
-  box-shadow: inset 0 0 0 1px #e2e2e2;
+  padding: 16px;
+  box-shadow: inset 0 0 0 1.5px #e2e2e2;
 }
 
 :root[data-theme="dark"] .cf-receipt {
   background: #1c1814;
   color: #f3ede3;
-  box-shadow: inset 0 0 0 1px #3a332b;
+  box-shadow: inset 0 0 0 1.5px #3a332b;
 }
 
 .cf-receipt > p {
@@ -235,6 +250,10 @@
 :root[data-theme="dark"] .cf-page .cf-btn-ghost { color: #f3ede3; box-shadow: inset 0 0 0 1.5px #f3ede3; }
 :root[data-theme="dark"] .cf-page .cf-btn-primary { background: #111111; color: #ffffff; }
 
+@media (min-width: 768px) {
+  .hm-root:has(.cf-page) > header.hm-nav-wrap { position: static; }
+}
+
 @media (min-width: 1024px) {
   .cf-saved-phone { display: none; }
   .cf-saved-device { display: inline; }
@@ -248,12 +267,18 @@
   }
   .cf-actions {
     position: sticky;
-    top: 88px;
+    top: 24px;
     margin-top: 0;
     padding: 20px;
     background: #ffffff;
     border-radius: 28px;
     box-shadow: inset 0 0 0 1px #e2e2e2;
+  }
+  .hm-root .cf-actions a.cf-btn-wallet,
+  .hm-root .cf-actions button.cf-btn-wallet {
+    white-space: nowrap;
+    padding: 0 4px;
+    font-size: 17px;
   }
   :root[data-theme="dark"] .cf-actions {
     background: #1c1814;
@@ -532,6 +557,11 @@ body:has(.pass-fixed) {
   background: #ffffff;
 }
 
+.pass-multi .qr-plate svg {
+  width: min(180px, calc(100vw - 96px));
+  height: min(180px, calc(100vw - 96px));
+}
+
 .pass-count { margin: 10px 0 0; font-size: 13px; color: #5c5c5c; }
 .pass-count b { color: #0e5a3a; font-weight: 700; }
 .pass-count-reduced { display: none; }
@@ -612,7 +642,8 @@ body:has(.pass-fixed) {
 
 @media (max-height: 420px) {
   .qr-plate,
-  .qr-plate svg {
+  .qr-plate svg,
+  .pass-multi .qr-plate svg {
     width: min(160px, 42vh);
     height: min(160px, 42vh);
   }

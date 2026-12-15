@@ -4,7 +4,9 @@ import { BackIcon, HelpIcon } from "./icons";
 
 export type TicketAction = { label: string; href?: string; onClick?: () => void };
 
-export type TicketCard = { title: string; meta: string; dimmed?: boolean; href?: string };
+export type TicketPoster = "ember" | "gold" | "forest";
+
+export type TicketCard = { title: string; meta: string; dimmed?: boolean; href?: string; poster?: TicketPoster };
 
 export function TicketStateView({
   screen,
@@ -46,7 +48,7 @@ export function TicketStateView({
           {cards.map((card) => {
             const inner = (
               <>
-                <span className="cf-thumb" aria-hidden="true">
+                <span className={card.poster === "gold" || card.poster === "forest" ? `cf-thumb cf-thumb-${card.poster}` : "cf-thumb"} aria-hidden="true">
                   <span className="cf-thumb-a" />
                   <span className="cf-thumb-b" />
                 </span>
@@ -73,12 +75,14 @@ export function TicketStateView({
         {primary ? <Action className="cf-btn cf-btn-primary" action={primary} /> : null}
         {secondary ? <Action className="cf-btn cf-btn-quiet" action={secondary} /> : null}
         {note ? <p className="tk-note">{note}</p> : null}
-        <p className="tk-help">
-          <HelpIcon />
-          <span>
-            Need help? <a href="/help">Help centre</a>
-          </span>
-        </p>
+        {screen === "tk5" ? null : (
+          <p className="tk-help">
+            <HelpIcon />
+            <span>
+              Need help? <a href="/help">Help centre</a>
+            </span>
+          </p>
+        )}
       </div>
     </div>
   );

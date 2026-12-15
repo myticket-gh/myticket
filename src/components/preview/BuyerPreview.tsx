@@ -470,9 +470,9 @@ function TicketPreview({ id }: { id: "tk1" | "tk2" | "tk3" | "tk4" | "tk5" | "tk
         screen="tk5"
         bar="My tickets"
         cards={[
-          { title: EVENT, meta: `General · ${WHEN}` },
-          { title: "Kasa Collective Live", meta: "Sent to Kofi · no longer yours", dimmed: true },
-          { title: "Comedy Night Osu", meta: "Refunded · event cancelled", dimmed: true },
+          { title: EVENT, meta: `General · ${WHEN}`, poster: "ember" },
+          { title: "Kasa Collective Live", meta: "Sent to Kofi · no longer yours", dimmed: true, poster: "gold" },
+          { title: "Comedy Night Osu", meta: "Refunded · event cancelled", dimmed: true, poster: "forest" },
         ]}
         note="Tickets are saved on this phone. Open each one once with signal so it works offline at the gate."
         tabs={
