@@ -966,9 +966,9 @@ button.og-guest-copy {
   .og-top {
     display: flex;
     align-items: center;
-    gap: 18px;
-    min-height: 72px;
-    padding: 0 28px;
+    gap: 28px;
+    min-height: 64px;
+    padding: 0 32px;
     border-bottom: 1px solid var(--line);
     background: var(--paper);
     flex-wrap: wrap;
@@ -980,10 +980,10 @@ button.og-guest-copy {
     gap: 10px;
     text-decoration: none;
     color: var(--ink);
-    font-family: var(--display);
-    font-weight: 800;
+    font-family: var(--body);
+    font-weight: 700;
     font-size: 22px;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
     min-height: 44px;
   }
 
@@ -1007,7 +1007,7 @@ button.og-guest-copy {
 
   .og-nav {
     display: flex;
-    gap: 18px;
+    gap: 28px;
     align-items: center;
     flex-wrap: wrap;
   }

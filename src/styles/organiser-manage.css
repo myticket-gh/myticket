@@ -891,20 +891,6 @@
     padding: 28px 0 16px;
   }
 
-  /* These pages only. The shared organiser header stays on the display face. */
-  .og-root:has(.mp-page) .og-top {
-    gap: 28px;
-    min-height: 64px;
-    padding: 0 32px;
-  }
-
-  .og-root:has(.mp-page) .og-brand {
-    font-family: var(--body);
-    font-weight: 700;
-    font-size: 22px;
-    letter-spacing: -0.02em;
-  }
-
   .mp-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 380px;
