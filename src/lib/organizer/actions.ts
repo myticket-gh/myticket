@@ -9,6 +9,14 @@ import { STAND_IN_POSTER } from "@/lib/events/load";
 import { ConfigMissingError, readPaystackSecret } from "@/lib/env/myticket";
 import { createTestRecipient } from "@/lib/payments/paystack";
 import { checkInLocal, notGoingLocal, saveTierLocal, ticketIdsFromForm, tierInput } from "@/lib/organizer/live-frames";
+import {
+  loadManaged,
+  normalizeCode,
+  saveGettingInLocal,
+  savePromoterLocal,
+  saveTicketQrLocal,
+  saveWhatsappLocal,
+} from "@/lib/organizer/manage-data";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
 export type OrganiserEvent = {
@@ -47,6 +55,11 @@ const NOTICES: Record<string, string> = {
   "pack-mismatch": "The amount did not match, so the tickets were not added. The payment is being refunded.",
   paystack_missing: "Buying a pack needs the Paystack test key. Nothing was saved.",
   config_missing: "Payments are not configured yet. Nothing was saved.",
+  owner_only: "Only the event owner can change WhatsApp sales.",
+  needs_code: "The event code needs 4 to 16 letters or numbers.",
+  qr_locked: "The QR mode locks once tickets go on sale.",
+  link_invalid: "That promoter link was not saved. Use a new code of letters and numbers.",
+  settings_unavailable: "Those settings were not saved. The database update is not applied.",
 };
 
 export const FREE_PACKS = [50, 100, 150, 250].map((size) => {
@@ -343,6 +356,24 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
     const saved = notGoingLocal(eventId, guestId);
     go(back, saved.ok ? "not_going_saved" : saved.error);
   }
+  const eventId = String(form.get("eventId") ?? "");
+  if (action === "getting-in") {
+    saveGettingInLocal(eventId, String(form.get("venue") ?? ""), String(form.get("instructions") ?? ""), form.get("holdersOnly") === "on");
+    go(`/organizer/events/${eventId}/getting-in`, "saved");
+  }
+  if (action === "ticket-qr") {
+    const managed = await loadManaged(eventId);
+    const notice = saveTicketQrLocal(eventId, form.get("qrMode") === "fixed", form.get("wallet") === "on", managed?.ticketsSold ?? 0);
+    go(`/organizer/events/${eventId}/ticket-qr`, notice);
+  }
+  if (action === "whatsapp-sales") {
+    const notice = saveWhatsappLocal(eventId, form.get("sales") === "on", String(form.get("code") ?? ""));
+    go(`/organizer/events/${eventId}/whatsapp`, notice);
+  }
+  if (action === "promoter-link") {
+    const notice = savePromoterLocal(eventId, String(form.get("name") ?? ""), String(form.get("code") ?? ""), String(form.get("note") ?? ""));
+    go(`/organizer/events/${eventId}/promoters`, notice);
+  }
   go("/organizer");
 }
 
@@ -484,7 +515,60 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
   if (action === "recipient") {
     await saveRemoteRecipient(org.id, String(org.display_name), form);
   }
+  if (action === "getting-in" || action === "ticket-qr" || action === "whatsapp-sales" || action === "promoter-link") {
+    await saveRemoteManage(supabase, action, form);
+  }
   go("/organizer");
+}
+
+async function saveRemoteManage(supabase: Awaited<ReturnType<typeof createClient>>, action: string, form: FormData): Promise<never> {
+  const eventId = String(form.get("eventId") ?? "");
+  const managed = await loadManaged(eventId);
+  if (!managed || managed.local) go("/organizer", "settings_unavailable");
+  if (action === "getting-in") {
+    const venue = String(form.get("venue") ?? "").trim().slice(0, 120);
+    const instructions = String(form.get("instructions") ?? "").slice(0, 500);
+    const holders = form.get("holdersOnly") === "on";
+    const venueWrite = await supabase.from("events").update({ venue_name: venue }).eq("id", eventId);
+    const textWrite = await supabase.from("event_getting_in").upsert({
+      event_id: eventId,
+      instructions,
+      holders_only: holders,
+      updated_at: new Date().toISOString(),
+    });
+    go(`/organizer/events/${eventId}/getting-in`, venueWrite.error || textWrite.error ? "settings_unavailable" : "saved");
+  }
+  if (action === "ticket-qr") {
+    const fixed = form.get("qrMode") === "fixed";
+    if (fixed && managed.ticketsSold > 0 && !managed.fixedQr) go(`/organizer/events/${eventId}/ticket-qr`, "qr_locked");
+    const write = await supabase
+      .from("events")
+      .update({ fixed_qr: fixed, wallet_backup_qr: form.get("wallet") === "on" })
+      .eq("id", eventId);
+    go(`/organizer/events/${eventId}/ticket-qr`, write.error ? "settings_unavailable" : "saved");
+  }
+  if (action === "whatsapp-sales") {
+    if (managed.role !== "owner") go(`/organizer/events/${eventId}/whatsapp`, "owner_only");
+    const code = normalizeCode(String(form.get("code") ?? "")).slice(0, 16);
+    if (code.length < 4) go(`/organizer/events/${eventId}/whatsapp`, "needs_code");
+    const write = await supabase.from("events").update({ whatsapp_sales: form.get("sales") === "on", whatsapp_code: code }).eq("id", eventId);
+    const ownerOnly = write.error?.code === "42501" || write.error?.message.includes("owner_only");
+    go(`/organizer/events/${eventId}/whatsapp`, write.error ? (ownerOnly ? "owner_only" : "settings_unavailable") : "saved");
+  }
+  if (action !== "promoter-link") go("/organizer");
+  const name = String(form.get("name") ?? "").trim().slice(0, 80);
+  const code = normalizeCode(String(form.get("code") ?? "")).slice(0, 24);
+  if (!name || !code) go(`/organizer/events/${eventId}/promoters`, "link_invalid");
+  const write = await supabase.from("promoter_links").insert({
+    event_id: eventId,
+    name,
+    code,
+    note: String(form.get("note") ?? "").trim().slice(0, 160),
+    opens_count: 0,
+    tickets_count: 0,
+    sales_pesewas: 0,
+  });
+  go(`/organizer/events/${eventId}/promoters`, write.error ? "link_invalid" : "saved");
 }
 
 async function saveRemoteRecipient(organizerId: string, displayName: string, form: FormData): Promise<never> {
