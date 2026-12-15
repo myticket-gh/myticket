@@ -5,6 +5,7 @@ import { OrganiserChrome } from "@/components/organizer/Chrome";
 import { EventHeldCard, MoneyLoadError } from "@/components/organizer/MoneyPanels";
 import { LimitMeter } from "@/components/sales/LimitMeter";
 import { loadOrganiser } from "@/lib/organizer/actions";
+import { FRAME_PACK_LINE, loadFreeUsage } from "@/lib/organizer/manage-data";
 import { formatHeldRelease, loadEventMoney } from "@/lib/organizer/money";
 import { loadSalesLimit } from "@/lib/sales/limits";
 
@@ -32,6 +33,7 @@ export default async function EventDashboardPage({ params }: { params: Promise<{
   const releaseLabel = formatHeldRelease(event.endsAt);
   const organizerId = "organizerId" in data ? data.organizerId : undefined;
   const limit = await loadSalesLimit(organizerId, event.id);
+  const freeUsage = await loadFreeUsage(event.id);
 
   return (
     <OrganiserChrome title={event.title} wide>
@@ -58,6 +60,16 @@ export default async function EventDashboardPage({ params }: { params: Promise<{
           We couldn&apos;t load the sales limit.
         </p>
       )}
+      {freeUsage?.runningOut ? (
+        <section className="note note-warn" aria-labelledby="free-dash">
+          <h2 id="free-dash">Free tickets running out</h2>
+          <p>
+            {freeUsage.left} left. When they run out, sign-ups stop. Add a pack to keep them open. {freeUsage.used} of {freeUsage.allowance} free tickets
+            {freeUsage.today > 0 ? `, +${freeUsage.today} today` : ""}.
+          </p>
+          <p className="meta">{FRAME_PACK_LINE}</p>
+        </section>
+      ) : null}
       <div className="money-actions">
         <Link className="btn btn-quiet" href={`/organizer/events/${event.id}/gate`}>
           Gate staff

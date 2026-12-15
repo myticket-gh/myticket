@@ -7,6 +7,7 @@ import { verifyAndMark } from "@/lib/checkout/server";
 import { isConfigMissing } from "@/lib/env/myticket";
 import { formatCedis } from "@/lib/fees/quote";
 import { FREE_PACKS, loadCoupons, loadOrganiser, loadSales } from "@/lib/organizer/actions";
+import { loadFreeUsage } from "@/lib/organizer/manage-data";
 import { eventCapacity, eventWhenLabel } from "@/lib/organizer/live-frames";
 
 export default async function EventEditor({
@@ -45,6 +46,7 @@ export default async function EventEditor({
   }
   const noSales = sales != null && sales.ticketsSold === 0 && sales.facePesewas === 0;
   const organiserName = "name" in data && data.name ? data.name : "Organiser";
+  const freeUsage = await loadFreeUsage(id);
 
   return (
     <OrganiserChrome title={event.title} notice={notice} wide>
@@ -86,6 +88,21 @@ export default async function EventEditor({
       ) : (
         <p className="meta">Publish to get the public link.</p>
       )}
+      {freeUsage?.runningOut ? (
+        <section className="note note-warn" aria-labelledby="free-running">
+          <h2 id="free-running">
+            {freeUsage.used} of {freeUsage.allowance} free tickets used
+          </h2>
+          <p>When they run out, sign-ups stop. Add a pack to keep them open.</p>
+        </section>
+      ) : null}
+      <p className="mp-links">
+        <Link href={`/organizer/events/${event.id}/getting-in`}>Getting in</Link>
+        <Link href={`/organizer/events/${event.id}/ticket-qr`}>Ticket QR and Wallet</Link>
+        <Link href={`/organizer/events/${event.id}/whatsapp`}>WhatsApp sales</Link>
+        <Link href={`/organizer/events/${event.id}/share`}>Share kit</Link>
+        <Link href={`/organizer/events/${event.id}/promoters`}>Promoter links</Link>
+      </p>
       <p>
         <Link href={`/organizer/events/${event.id}/dashboard`}>Dashboard</Link>
         {" · "}

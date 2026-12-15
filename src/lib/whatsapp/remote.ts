@@ -20,6 +20,7 @@ export type CatalogueEvent = {
   slug: string;
   title: string;
   whatsappSales: boolean;
+  whatsappCode?: string;
   status: string;
   tiers: CatalogueTier[];
 };
@@ -274,6 +275,7 @@ function mapEvent(value: unknown): CatalogueEvent[] {
       slug: row.slug,
       title: typeof row.title === "string" ? row.title : "Event",
       whatsappSales: row.whatsapp_sales !== false,
+      whatsappCode: typeof row.whatsapp_code === "string" ? row.whatsapp_code : undefined,
       status: typeof row.status === "string" ? row.status : "published",
       tiers,
     },
