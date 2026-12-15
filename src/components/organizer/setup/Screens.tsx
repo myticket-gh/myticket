@@ -50,8 +50,8 @@ function GripIcon() {
 
 function PencilIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <path d="M4 20h4l11-11-4-4L4 16v4Z" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" />
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M4 20h4l11-11-4-4L4 16v4Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -147,7 +147,7 @@ function ShellFrame({
           <span className="og-done" aria-hidden="true" />
         </div>
         <Notes notice={notice} gap={gap} />
-        <div className={split ? "os-split" : undefined}>
+        <div className={split ? "os-split os-body" : "os-body"}>
           <div>{children}</div>
           {split ? (
             <div className="os-desk-dock">
@@ -353,7 +353,7 @@ export function LineupScreen({
         <p className="os-lead">Both show on your event page under the date. Leave anything empty to hide it.</p>
         <h2 className="os-h">Lineup</h2>
         {rows.map((artist, index) => (
-          <div className="os-row" key={`${artist.name}-${index}`}>
+          <div className="os-row os-artist" key={`${artist.name}-${index}`}>
             <span className="os-grip" aria-hidden="true"><GripIcon /></span>
             <div className="os-main">
               <input className="os-inline" name="artistName" aria-label={`Artist ${index + 1}`} value={artist.name} onChange={(event) => setRows((current) => current.map((row, rowIndex) => rowIndex === index ? { ...row, name: event.target.value } : row))} />
