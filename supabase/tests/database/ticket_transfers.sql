@@ -48,10 +48,13 @@ select 'd4d4d4d4-d4d4-d4d4-d4d4-d4d4d4d4d4d4', p.id, 'xfer-org', 'Xfer Org'
  where p.user_id = 'd1d1d1d1-d1d1-d1d1-d1d1-d1d1d1d1d1d1'
 on conflict (id) do nothing;
 
+-- Publishing is blocked except through publish_event. The test role is not a superuser.
+do $$ begin perform set_config('myticket.allow_publish', 'on', true); end $$;
 insert into public.events (id, organizer_id, title, slug, status, starts_at, ends_at, venue_name)
 values
   ('d5d5d5d5-d5d5-d5d5-d5d5-d5d5d5d5d5d5', 'd4d4d4d4-d4d4-d4d4-d4d4-d4d4d4d4d4d4', 'Accra Sunset Sessions', 'xfer-sunset', 'published', now() + interval '3 days', now() + interval '3 days 4 hours', 'Skybar 25'),
   ('d5d5d5d5-d5d5-d5d5-d5d5-d5d5d5d5d5d6', 'd4d4d4d4-d4d4-d4d4-d4d4-d4d4d4d4d4d4', 'Soon Show', 'xfer-soon', 'published', now() + interval '30 minutes', now() + interval '2 hours', 'Yard');
+do $$ begin perform set_config('myticket.allow_publish', 'off', true); end $$;
 
 insert into public.orders (id, organizer_id, event_id, buyer_profile_id, status, buyer_name, buyer_email)
 select 'd6d6d6d6-d6d6-d6d6-d6d6-d6d6d6d6d6d6', 'd4d4d4d4-d4d4-d4d4-d4d4-d4d4d4d4d4d4', 'd5d5d5d5-d5d5-d5d5-d5d5-d5d5d5d5d5d5', p.id, 'paid', 'Ama Mensah', 'ama@example.test'
