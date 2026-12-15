@@ -245,7 +245,7 @@ export function PricingScreen() {
 export function GateScreen() {
   return (
     <PublicInfoChrome>
-      <div className="pi-split">
+      <div className="pi-split pi-wide">
       <div className="pi-body">
         <h1 className="pi-h">Scan tickets with any phone</h1>
         <p className="pi-lead">No app to install. Works with no internet at the gate.</p>
@@ -349,7 +349,7 @@ export function ContactScreen({ sent = false, siteKey }: { sent?: boolean; siteK
 
   return (
     <PublicInfoChrome>
-      <form className="pi-split" onSubmit={onSubmit}>
+      <form className="pi-split pi-wide" onSubmit={onSubmit}>
         <div className="pi-body">
         <h1 className="pi-h">Contact us</h1>
         <p className="pi-lead">Fastest on WhatsApp. We reply within a few hours.</p>
@@ -455,7 +455,7 @@ export function ReportScreen({ siteKey }: { siteKey?: string }) {
 
   return (
     <PublicInfoChrome>
-      <form className="pi-split" onSubmit={onSubmit}>
+      <form className="pi-split pi-wide" onSubmit={onSubmit}>
         <div className="pi-body">
         <h1 className="pi-h">Report an event</h1>
         <p className="pi-lead">Tell us about an event that looks fake, unsafe or breaks our rules. Reports are private.</p>
@@ -476,7 +476,7 @@ export function ReportScreen({ siteKey }: { siteKey?: string }) {
         <label className="pi-label" htmlFor="report-details">
           Details
         </label>
-        <textarea className="pi-field" id="report-details" name="details" required rows={4} placeholder="What happened? Add dates, names or links." />
+        <textarea className="pi-field pi-details" id="report-details" name="details" required rows={4} placeholder="What happened? Add dates, names or links." />
         <label className="pi-label" htmlFor="report-email">
           Your email (so we can reply)
         </label>
