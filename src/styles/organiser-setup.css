@@ -495,7 +495,7 @@ input.os-field.is-strong {
 
 .os-roles [role="row"] {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 50px 64px 46px;
+  grid-template-columns: minmax(0, 1fr) 50px 58px 52px;
   align-items: center;
   gap: 2px;
   min-height: 44px;
@@ -652,12 +652,12 @@ input.os-field.is-strong {
 }
 
 .os-sheet.is-guest h2 {
-  line-height: 1;
+  line-height: 1.15;
 }
 
 .os-sheet.is-guest .os-sub {
-  margin-top: -5px;
-  line-height: 1.15;
+  margin-top: 2px;
+  line-height: 1.2;
 }
 
 .os-sheet.is-guest .os-grab {
@@ -665,7 +665,7 @@ input.os-field.is-strong {
 }
 
 .os-sheet.is-guest form > .os-label {
-  margin-top: 5px;
+  margin-top: -7px;
 }
 
 .os-sheet.is-host {

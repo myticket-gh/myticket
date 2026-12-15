@@ -181,7 +181,6 @@ function Cell({ value }: { value: RoleCell }) {
     );
   }
   if (value === "no") return <span className="os-no" aria-label="no">–</span>;
-  if (value === "Check-in") return <span>Check-<br />in</span>;
   return <span>{value}</span>;
 }
 
