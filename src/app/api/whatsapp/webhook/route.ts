@@ -157,7 +157,14 @@ function depsFor(phone: string, messageId: string) {
       const list = remote ?? memoryEvents();
       remember(list);
       const needle = code.trim().toLowerCase();
-      return list.find((event) => event.slug === needle || event.title.toLowerCase().includes(needle)) ?? null;
+      return (
+        list.find(
+          (event) =>
+            event.slug === needle ||
+            event.whatsappCode === needle ||
+            event.title.toLowerCase().includes(needle),
+        ) ?? null
+      );
     },
     quote(tierId: string, quantity: number) {
       const tier = tierOf(tierId);
