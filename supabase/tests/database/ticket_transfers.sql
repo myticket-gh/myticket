@@ -490,8 +490,7 @@ select set_config('request.jwt.claim.role', '', true);
 select set_config('request.jwt.claim.sub', '', true);
 select is(
   (select status from public.ticket_transfers
-    where ticket_id = 'd7d7d7d7-d7d7-d7d7-d7d7-d7d7d7d7d7d7'
-    order by created_at desc limit 1),
+    where id = (select (v::jsonb->>'transfer_id')::uuid from _fx where k = 'offer4')),
   'expired',
   'reading a due transfer expires it'
 );
