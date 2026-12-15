@@ -72,18 +72,22 @@ export function WhatsAppCodeScreen({
           <>
             We sent a 6-digit code to
             <br />
-            <b className="si-num">{phoneLabel}</b> on WhatsApp ·{" "}
-            <button type="button" className="si-link" onClick={onChangeNumber}>
-              Change
-            </button>
+            <span className="si-phone-line">
+              <b className="si-num">{phoneLabel}</b> on WhatsApp ·{" "}
+              <button type="button" className="si-link si-inline" onClick={onChangeNumber}>
+                Change
+              </button>
+            </span>
           </>
         ) : (
           <>
             WhatsApp codes aren&apos;t available yet, so nothing was sent to{" "}
-            <b className="si-num">{phoneLabel || "your number"}</b>.{" "}
-            <button type="button" className="si-link" onClick={onChangeNumber}>
-              Change
-            </button>
+            <span className="si-phone-line">
+              <b className="si-num">{phoneLabel || "your number"}</b>.{" "}
+              <button type="button" className="si-link si-inline" onClick={onChangeNumber}>
+                Change
+              </button>
+            </span>
           </>
         )}
       </p>
@@ -107,7 +111,7 @@ export function WhatsAppCodeScreen({
       <p className="si-meta">
         <span>Code expires in 10 minutes</span>
         <span>
-          Resend in <b className="si-num">0:42</b>
+          Resend in <span className="si-num">0:42</span>
         </span>
       </p>
       <p className="si-note">
@@ -297,7 +301,7 @@ export function VerifyScreen({
           ) : (
             <p className="si-meta">
               <span>
-                Resend in <b className="si-num">0:42</b>
+                Resend in <span className="si-num">0:42</span>
               </span>
             </p>
           )}
@@ -311,7 +315,7 @@ export function VerifyScreen({
               </button>
             </div>
           ) : (
-            <button type="button" className="si-link" onClick={onChangeNumber}>
+            <button type="button" className="si-link si-drop" onClick={onChangeNumber}>
               Change number
             </button>
           )}
@@ -370,7 +374,9 @@ export function Otp({
     return (
       <div className={bad ? "si-otp si-bad" : "si-otp"} aria-hidden="true">
         {boxes.map((digit, index) => (
-          <span key={index}>{digit}</span>
+          <span key={index} className="si-otp-cell">
+            {digit}
+          </span>
         ))}
       </div>
     );
@@ -379,8 +385,8 @@ export function Otp({
   return (
     <div className={bad ? "si-otp si-bad" : "si-otp"}>
       {boxes.map((digit, index) => (
+        <label key={index} className="si-otp-cell">
         <input
-          key={index}
           ref={(node) => {
             refs.current[index] = node;
           }}
@@ -406,6 +412,7 @@ export function Otp({
             onPaste(event.clipboardData.getData("text"));
           }}
         />
+        </label>
       ))}
     </div>
   );

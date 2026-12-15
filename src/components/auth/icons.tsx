@@ -24,7 +24,7 @@ export function ChevronIcon() {
 
 export function ChatIcon() {
   return (
-    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+    <svg width="36" height="36" viewBox="0 0 26 26" aria-hidden="true">
       <path
         d="M13 4.4a7.8 7.8 0 0 0-6.7 11.8L5 21.4l5-1.4A7.8 7.8 0 1 0 13 4.4Z"
         fill="none"
@@ -75,7 +75,7 @@ export function HelpIcon() {
 
 export function KeyIcon() {
   return (
-    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+    <svg width="62" height="62" viewBox="0 0 40 40" aria-hidden="true">
       <g transform="rotate(-42 20 20)">
         <circle cx="13" cy="20" r="6" fill="none" stroke="currentColor" strokeWidth="2.2" />
         <path d="M19 20h15M28 20v4.2M32.5 20v3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />

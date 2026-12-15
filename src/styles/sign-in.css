@@ -13,6 +13,7 @@
   --si-soft: #efefef;
   --si-field: #ffffff;
   --si-danger: #9c1c14;
+  --si-otp-error: #9c1c14;
   --si-missing: #111111;
   --si-link: #111111;
   --si-bar: #f7f7f7;
@@ -52,6 +53,7 @@
   --si-soft: #221d18;
   --si-field: #1c1814;
   --si-danger: #9c1c14;
+  --si-otp-error: #ff8a80;
   --si-missing: #ff8a63;
   --si-link: #ff8a63;
   --si-bar: #1c1814;
@@ -82,6 +84,7 @@
     --si-soft: #221d18;
     --si-field: #1c1814;
     --si-danger: #9c1c14;
+    --si-otp-error: #ff8a80;
     --si-missing: #ff8a63;
     --si-link: #ff8a63;
     --si-bar: #1c1814;
@@ -232,6 +235,20 @@
   font-weight: 700;
 }
 
+.si-phone-line {
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 400;
+  color: var(--si-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .si-phone-line {
+    white-space: normal;
+  }
+}
+
 .si-sub {
   margin: 6px 0 0;
   font-size: 14px;
@@ -338,7 +355,16 @@
 }
 
 .si-error.si-danger-text {
-  color: var(--si-danger);
+  color: var(--si-otp-error);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  align-items: center;
+}
+
+.si-error.si-danger-text svg {
+  width: 16px;
+  height: 16px;
 }
 
 .si-check {
@@ -391,24 +417,36 @@
   margin-top: 14px;
 }
 
-.si-otp input,
-.si-otp span {
+.si-otp-cell {
   flex: 1;
   min-width: 0;
   height: 60px;
-  border: 0;
   border-radius: 14px;
   background: var(--si-field);
   box-shadow: inset 0 0 0 1.5px var(--si-line);
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 26px;
   font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
-  padding: 0;
 }
 
-.si-otp.si-bad input,
-.si-otp.si-bad span {
+.si-otp-cell input {
+  width: 100%;
+  height: 1.15em;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  text-align: center;
+  font: inherit;
+  line-height: 1;
+  color: inherit;
+}
+
+.si-otp.si-bad .si-otp-cell {
   box-shadow: inset 0 0 0 2px var(--si-danger);
 }
 
@@ -440,7 +478,16 @@
   text-align: left;
 }
 
-.si-link.si-center {
+.si-root .si-link.si-inline {
+  display: inline;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: inherit;
+  vertical-align: baseline;
+}
+
+.si-root .si-link.si-center {
   display: block;
   text-align: center;
   width: 100%;
@@ -448,12 +495,16 @@
   font-size: 14px;
 }
 
+.si-root .si-link.si-drop {
+  margin-top: 16px;
+}
+
 .si-actions {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 28px;
-  margin-top: 14px;
+  margin-top: 30px;
 }
 
 .si-actions .si-link {
@@ -466,7 +517,7 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  margin-top: 12px;
+  margin-top: 4px;
   font-size: 14px;
   line-height: 1.45;
 }
