@@ -62,7 +62,7 @@ export default async function EventDashboardPage({ params }: { params: Promise<{
         <Link className="btn btn-quiet" href={`/organizer/events/${event.id}/gate`}>
           Gate staff
         </Link>
-        <Link className="btn btn-quiet" href={`/organizer/events/${event.id}/sales`}>
+        <Link className="btn btn-quiet" href={`/organizer/events/${event.id}/guests`}>
           Guest list
         </Link>
       </div>

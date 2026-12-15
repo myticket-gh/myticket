@@ -8,6 +8,7 @@ import { recordLocalPackTest, startPackPurchase } from "@/lib/checkout/server";
 import { STAND_IN_POSTER } from "@/lib/events/load";
 import { ConfigMissingError, readPaystackSecret } from "@/lib/env/myticket";
 import { createTestRecipient } from "@/lib/payments/paystack";
+import { checkInLocal, notGoingLocal, saveTierLocal, ticketIdsFromForm, tierInput } from "@/lib/organizer/live-frames";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
 export type OrganiserEvent = {
@@ -34,6 +35,11 @@ const NOTICES: Record<string, string> = {
   "poster-stub": "Poster checked. File storage isn't configured, so a stand-in poster is shown instead.",
   "poster-type": "Use a JPG, PNG, or WebP poster under 5 MB.",
   saved: "Saved.",
+  checked_in: "Checked in.",
+  not_going_saved: "Marked as not going. The spot is free for the waitlist.",
+  not_going_paid: "Paid tickets aren't refunded for a change of mind. The buyer can transfer theirs.",
+  tier_unavailable: "This ticket type was not saved. The database update is not applied.",
+  checkin_unavailable: "Check-in was not saved. The database update is not applied.",
   published: "The event is live.",
   pack: "Test pack saved on this computer. No Paystack key was set, so no money moved.",
   "pack-paid": "Paystack confirmed the pack. The tickets are added.",
@@ -319,6 +325,24 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
     const saved = store.saveRecipient({ accountName: name, network, status: "pending" });
     go("/organizer/get-paid", saved.status === "needs_fix" ? "needs_fix" : "pending");
   }
+  if (action === "save-tier" || action === "check-in" || action === "not-going") {
+    const eventId = String(form.get("eventId") ?? "");
+    const back = `/organizer/events/${eventId}/${action === "save-tier" ? "tickets" : "guests"}`;
+    if (action === "save-tier") {
+      const year = Number(form.get("year") ?? new Date().getUTCFullYear());
+      const input = tierInput(form, Number.isInteger(year) ? year : new Date().getUTCFullYear());
+      if (!input) go(back, "needs_fix");
+      const saved = saveTierLocal({ eventId, tierId: String(form.get("tierId") ?? ""), ...input });
+      go(back, saved.ok ? "saved" : saved.error);
+    }
+    const guestId = String(form.get("guestId") ?? "");
+    if (action === "check-in") {
+      const saved = checkInLocal(eventId, guestId);
+      go(back, saved.ok ? "checked_in" : saved.error);
+    }
+    const saved = notGoingLocal(eventId, guestId);
+    go(back, saved.ok ? "not_going_saved" : saved.error);
+  }
   go("/organizer");
 }
 
@@ -424,6 +448,38 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
   if (action === "invalidate") {
     await supabase.from("coupons").update({ active: false }).eq("event_id", eventId).eq("code", String(form.get("code") ?? "").toUpperCase());
     go(`/organizer/events/${eventId}`, "saved");
+  }
+  if (action === "save-tier") {
+    const year = Number(form.get("year") ?? new Date().getUTCFullYear());
+    const input = tierInput(form, Number.isInteger(year) ? year : new Date().getUTCFullYear());
+    const back = `/organizer/events/${eventId}/tickets`;
+    if (!input) go(back, "needs_fix");
+    const { error } = await supabase.rpc("organiser_save_tier", {
+      p_event_id: eventId,
+      p_tier_id: String(form.get("tierId") ?? "") || null,
+      p_name: input.name,
+      p_price_pesewas: input.pricePesewas,
+      p_quantity: input.quantity,
+      p_sales_opens_at: input.salesOpensAt,
+      p_sales_closes_at: input.salesClosesAt,
+      p_hide_after_close: input.hideAfterClose,
+      p_max_per_order: input.maxPerOrder,
+    });
+    go(back, error ? "tier_unavailable" : "saved");
+  }
+  if (action === "check-in" || action === "not-going") {
+    const back = `/organizer/events/${eventId}/guests`;
+    const ids = ticketIdsFromForm(form);
+    if (ids.length === 0) go(back, "needs_fix");
+    const fn = action === "check-in" ? "organiser_check_in" : "organiser_mark_not_going";
+    let notice = action === "check-in" ? "checked_in" : "not_going_saved";
+    for (const ticketId of ids) {
+      const { data, error } = await supabase.rpc(fn, { p_event_id: eventId, p_ticket_id: ticketId });
+      if (error) notice = "checkin_unavailable";
+      const result = data as { ok?: boolean; error?: string } | null;
+      if (result && result.ok === false) notice = result.error === "paid" ? "not_going_paid" : "needs_fix";
+    }
+    go(back, notice);
   }
   if (action === "recipient") {
     await saveRemoteRecipient(org.id, String(org.display_name), form);
