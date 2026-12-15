@@ -180,11 +180,12 @@ test.describe("step 021 leftovers", () => {
     await expect(page.getByText("Preview error")).toHaveCount(0);
   });
 
-  test("homepage does not prefetch Help", async ({ page }) => {
+  test("homepage does not prefetch unbuilt footer pages", async ({ page }) => {
+    const unbuilt = new Set(["/free", "/featured", "/about", "/delete-my-data"]);
     const seen: string[] = [];
     page.on("request", (request) => {
       const path = new URL(request.url()).pathname;
-      if (path === "/help") seen.push(request.url());
+      if (unbuilt.has(path)) seen.push(request.url());
     });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");

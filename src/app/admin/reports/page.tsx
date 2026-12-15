@@ -17,6 +17,9 @@ const TYPE_LABEL: Record<string, string> = {
   scam: "Scam",
   pay_outside: "Pay outside the app",
   didnt_happen: "Didn't happen",
+  unsafe: "Unsafe or illegal",
+  copied: "Copied or fake organiser",
+  other: "Something else",
 };
 
 const fieldStyle = {

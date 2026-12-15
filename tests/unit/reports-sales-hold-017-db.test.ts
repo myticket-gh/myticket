@@ -831,4 +831,36 @@ suite(() => {
       await sql.end({ timeout: 2 });
     }
   }, 180_000);
+
+  it("accepts the report page reasons and stores a contact message behind RLS", async () => {
+    const sql = postgres(databaseUrl!, { max: 1 });
+    try {
+      await resetAndMigrate(sql);
+      await seed(sql);
+      for (const type of ["unsafe", "copied", "other"]) {
+        const filed = await fileReport(sql, EVENT_B, type, `Details for ${type}`, "ama.mensah@gmail.com");
+        expect(filed.ok, JSON.stringify(filed)).toBe(true);
+      }
+      const rejected = await fileReport(sql, EVENT_B, "not_a_reason", "Nope", null);
+      expect(rejected.ok).toBe(false);
+      expect(rejected.error).toBe("bad_type");
+      const [message] = await sql<{ result: Json }[]>`
+        select public.submit_contact_message('ama.mensah@gmail.com', 'My ticket', 'How can we help?') as result
+      `;
+      expect(message.result.ok).toBe(true);
+      const [guard] = await sql<{ anon_read: boolean; anon_exec: boolean; auth_exec: boolean; service_exec: boolean }[]>`
+        select
+          has_table_privilege('anon', 'public.contact_messages', 'SELECT') as anon_read,
+          has_function_privilege('anon', 'public.submit_contact_message(text,text,text)', 'EXECUTE') as anon_exec,
+          has_function_privilege('authenticated', 'public.submit_contact_message(text,text,text)', 'EXECUTE') as auth_exec,
+          has_function_privilege('service_role', 'public.submit_contact_message(text,text,text)', 'EXECUTE') as service_exec
+      `;
+      expect(guard.anon_read).toBe(false);
+      expect(guard.anon_exec).toBe(false);
+      expect(guard.auth_exec).toBe(false);
+      expect(guard.service_exec).toBe(true);
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  }, 180_000);
 });

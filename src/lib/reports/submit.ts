@@ -1,5 +1,6 @@
 import { isLocalPreview } from "@/lib/checkout/memory";
 import { allowAction } from "@/lib/rate-limit/memory";
+import { isReportType } from "@/lib/reports/reasons";
 import { appEnvironment } from "@/lib/runtime-env";
 import { createServiceClient } from "@/lib/supabase/server";
 import { turnstileOk } from "@/lib/turnstile/verify";
@@ -27,14 +28,20 @@ function reportFailure(error: string | undefined): {
   if (error === "not_found") {
     return { status: 422, body: { ok: false, error, message: "We couldn't find that event." } };
   }
+  if (error === "bad_type") {
+    return { status: 422, body: { ok: false, error, message: "Choose what is wrong with the event." } };
+  }
   return {
     status: 422,
     body: { ok: false, error: error ?? "failed", message: "That report didn't send. Try again." },
   };
 }
 
+const EVENT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export type ReportSubmitInput = {
   eventId: string;
+  event?: string | null;
   type: string;
   details: string;
   contact?: string | null;
@@ -63,14 +70,16 @@ export async function submitEventReport(input: ReportSubmitInput): Promise<{
       body: { ok: false, error: "turnstile", message: "The bot check didn't pass. Try again." },
     };
   }
-  if (!input.eventId) {
-    return { status: 422, body: { ok: false, error: "not_found", message: "We couldn't find that event." } };
-  }
+  if (!isReportType(input.type)) return reportFailure("bad_type");
+  const reference = (input.eventId || input.event || "").trim();
+  if (!reference) return reportFailure("not_found");
+  const eventId = await resolveEventId(reference, input.rpc != null);
+  if (!eventId) return reportFailure("not_found");
 
   const now = input.nowMs ?? Date.now();
   const ip = input.remoteIp && input.remoteIp.length > 0 ? input.remoteIp : "unknown";
   const preview = input.rpc == null && isLocalPreview();
-  const eventOk = preview || allowAction(`report:event:${input.eventId}:${ip}`, PER_EVENT, HOUR_MS, now);
+  const eventOk = preview || allowAction(`report:event:${eventId}:${ip}`, PER_EVENT, HOUR_MS, now);
   if (!eventOk) {
     return {
       status: 429,
@@ -94,7 +103,7 @@ export async function submitEventReport(input: ReportSubmitInput): Promise<{
   }
 
   const args = {
-    p_event_id: input.eventId,
+    p_event_id: eventId,
     p_type: input.type,
     p_details: input.details,
     p_contact: input.contact && input.contact.trim() !== "" ? input.contact.trim() : null,
@@ -114,4 +123,17 @@ export async function submitEventReport(input: ReportSubmitInput): Promise<{
   const result = data && typeof data === "object" ? (data as { ok?: boolean; error?: string }) : null;
   if (error || !result?.ok) return reportFailure(result?.error);
   return { status: 200, body: { ok: true, message: "Report sent. Thank you." } };
+}
+
+async function resolveEventId(reference: string, fromTest: boolean): Promise<string | null> {
+  if (EVENT_UUID.test(reference)) return reference;
+  const fromPath = reference.match(/\/e\/([a-z0-9-]+)/i);
+  const slug = fromPath?.[1] ?? (/^[a-z0-9-]+$/i.test(reference) ? reference : "");
+  if (!slug || fromTest) return null;
+  if (isLocalPreview()) return reference;
+  const supabase = createServiceClient();
+  if (!supabase) return null;
+  const { data } = await supabase.from("events").select("id").eq("slug", slug).maybeSingle();
+  const id = data && typeof data === "object" && "id" in data ? String((data as { id: string }).id) : "";
+  return EVENT_UUID.test(id) ? id : null;
 }
