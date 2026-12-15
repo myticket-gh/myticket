@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:3124",
+  "base": "http://127.0.0.1:3125",
   "outDir": "/agent/repos/myticket/artifacts/sbs",
   "approvedDir": "design/approved",
   "fontconfigEdits": 0,
@@ -102,7 +102,7 @@
       "full": null,
       "sbs": "sbs-t2-dt-light.png",
       "approved": "t2-dt-light.png",
-      "overlapMae": 123.24,
+      "overlapMae": 55.36,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -118,7 +118,7 @@
       "full": null,
       "sbs": "sbs-t2-dt-dark.png",
       "approved": "t2-dt-dark.png",
-      "overlapMae": 18.84,
+      "overlapMae": 6.82,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -148,7 +148,7 @@
       "full": null,
       "sbs": "sbs-t3-dark.png",
       "approved": "t3-dark.png",
-      "overlapMae": 22.59,
+      "overlapMae": 11.06,
       "platformFonts": [
         "Inter"
       ]
@@ -178,7 +178,7 @@
       "full": null,
       "sbs": "sbs-t3-dt-dark.png",
       "approved": "t3-dt-dark.png",
-      "overlapMae": 24.51,
+      "overlapMae": 24.47,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -254,7 +254,7 @@
       "full": null,
       "sbs": "sbs-t4b-light.png",
       "approved": "t4b-light.png",
-      "overlapMae": 4.48,
+      "overlapMae": 4.47,
       "platformFonts": [
         "Inter"
       ]
@@ -268,7 +268,7 @@
       "full": null,
       "sbs": "sbs-t4b-dark.png",
       "approved": "t4b-dark.png",
-      "overlapMae": 4.38,
+      "overlapMae": 4.16,
       "platformFonts": [
         "Inter"
       ]
@@ -282,7 +282,7 @@
       "full": null,
       "sbs": "sbs-t4b-dt-light.png",
       "approved": "t4b-dt-light.png",
-      "overlapMae": 102.91,
+      "overlapMae": 102.95,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -298,7 +298,7 @@
       "full": null,
       "sbs": "sbs-t4b-dt-dark.png",
       "approved": "t4b-dt-dark.png",
-      "overlapMae": 26.49,
+      "overlapMae": 26.45,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -314,7 +314,7 @@
       "full": null,
       "sbs": "sbs-cx3-light.png",
       "approved": "cx3-light.png",
-      "overlapMae": 3.6,
+      "overlapMae": 3.42,
       "platformFonts": [
         "Inter"
       ]
@@ -328,7 +328,7 @@
       "full": null,
       "sbs": "sbs-cx3-dark.png",
       "approved": "cx3-dark.png",
-      "overlapMae": 3.31,
+      "overlapMae": 3.29,
       "platformFonts": [
         "Inter"
       ]
@@ -342,7 +342,7 @@
       "full": "full-cx3-dt-light.png",
       "sbs": "sbs-cx3-dt-light.png",
       "approved": "cx3-dt-light.png",
-      "overlapMae": 96.12,
+      "overlapMae": 96.13,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",
@@ -358,7 +358,7 @@
       "full": "full-cx3-dt-dark.png",
       "sbs": "sbs-cx3-dt-dark.png",
       "approved": "cx3-dt-dark.png",
-      "overlapMae": 20.04,
+      "overlapMae": 20.05,
       "platformFonts": [
         "Inter",
         "Inter SemiBold",

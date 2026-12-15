@@ -49,14 +49,15 @@ function ClockIcon() {
 
 function TicketIcon() {
   return (
-    <svg width="38" height="26" viewBox="2 4 32 18" aria-hidden="true">
+    <svg width="35" height="25" viewBox="0 0 35 25" aria-hidden="true">
       <path
-        d="M2.4 7.2A3 3 0 0 1 5.4 4.2h25.2a3 3 0 0 1 3 3v2.2a2.7 2.7 0 0 0 0 5.4v2.2a3 3 0 0 1-3 3H5.4a3 3 0 0 1-3-3v-2.2a2.7 2.7 0 0 0 0-5.4V7.2Z"
+        d="M3.2 1.3h28.6a2 2 0 0 1 2 2v2.2a6.8 6.8 0 0 0 0 13.6v2.2a2 2 0 0 1-2 2H3.2a2 2 0 0 1-2-2v-2.2a6.8 6.8 0 0 0 0-13.6V3.3a2 2 0 0 1 2-2Z"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2.15"
+        strokeWidth="2.6"
+        strokeLinejoin="round"
       />
-      <path d="M18 7v12" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="2.2 3.1" strokeLinecap="round" />
+      <path d="M17.5 5.6v13.8" fill="none" stroke="currentColor" strokeWidth="2.3" strokeDasharray="2.3 3" strokeLinecap="round" />
     </svg>
   );
 }
