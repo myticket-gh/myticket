@@ -671,6 +671,42 @@
       "approvedBottom": 0,
       "buildTop": 72,
       "buildBottom": 0
+    },
+    "a2w-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "a3-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "a3e-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "a3v-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "a3ve-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "a4-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
     }
   },
   "maskNote": "CSS pixels removed before scoring. Approved desktop top is the prototype browser strip (44) plus the drawn site header (64). Approved phone top is the status bar (47), or 85 when the frame also draws a browser address bar (s06, s06a, s06L, s06R, pw1, pw1a). Approved desktop bottom is the drawn public footer; organiser desktop frames have none. Build phone pages hide the site header, so buildTop is 0. Build public desktop header is 80 (16 padding + 64 bar). Build organiser desktop header is 72. The two crops are aligned at the top and only the overlap is scored. Help (hp1) draws a status bar and a back-arrow title row, with no address bar, so its phone top band is 47. The other 059a phone frames draw an address bar, so their top band is 85.",
@@ -678,19 +714,19 @@
   "classes": {
     "phone-light": {
       "strictest": 5.63,
-      "count": 55
+      "count": 61
     },
     "phone-dark": {
       "strictest": 5.17,
-      "count": 55
+      "count": 61
     },
     "desktop-light": {
       "strictest": 3.7,
-      "count": 48
+      "count": 54
     },
     "desktop-dark": {
       "strictest": 3.77,
-      "count": 48
+      "count": 54
     }
   },
   "frames": {
@@ -2752,6 +2788,246 @@
         ],
         "score": 5.58,
         "threshold": 7.58
+      }
+    },
+    "a2w": {
+      "light": {
+        "runs": [
+          4.24,
+          4.24,
+          4.24
+        ],
+        "score": 4.24,
+        "threshold": 6.24
+      },
+      "dark": {
+        "runs": [
+          3.36,
+          3.36,
+          3.36
+        ],
+        "score": 3.36,
+        "threshold": 5.36
+      }
+    },
+    "a2w-dt": {
+      "light": {
+        "runs": [
+          24.87,
+          24.87,
+          24.87
+        ],
+        "score": 24.87,
+        "threshold": 27.36
+      },
+      "dark": {
+        "runs": [
+          14.42,
+          14.42,
+          14.42
+        ],
+        "score": 14.42,
+        "threshold": 16.42
+      }
+    },
+    "a3": {
+      "light": {
+        "runs": [
+          8.99,
+          8.99,
+          8.99
+        ],
+        "score": 8.99,
+        "threshold": 10.99
+      },
+      "dark": {
+        "runs": [
+          7.31,
+          7.31,
+          7.31
+        ],
+        "score": 7.31,
+        "threshold": 9.31
+      }
+    },
+    "a3-dt": {
+      "light": {
+        "runs": [
+          24.57,
+          24.57,
+          24.57
+        ],
+        "score": 24.57,
+        "threshold": 27.03
+      },
+      "dark": {
+        "runs": [
+          14.15,
+          14.15,
+          14.15
+        ],
+        "score": 14.15,
+        "threshold": 16.15
+      }
+    },
+    "a3e": {
+      "light": {
+        "runs": [
+          7.35,
+          7.35,
+          7.35
+        ],
+        "score": 7.35,
+        "threshold": 9.35
+      },
+      "dark": {
+        "runs": [
+          5.85,
+          5.85,
+          5.85
+        ],
+        "score": 5.85,
+        "threshold": 7.85
+      }
+    },
+    "a3e-dt": {
+      "light": {
+        "runs": [
+          24.37,
+          24.37,
+          24.37
+        ],
+        "score": 24.37,
+        "threshold": 26.81
+      },
+      "dark": {
+        "runs": [
+          14.29,
+          14.29,
+          14.29
+        ],
+        "score": 14.29,
+        "threshold": 16.29
+      }
+    },
+    "a3v": {
+      "light": {
+        "runs": [
+          5.09,
+          5.09,
+          5.09
+        ],
+        "score": 5.09,
+        "threshold": 7.09
+      },
+      "dark": {
+        "runs": [
+          4.51,
+          4.51,
+          4.51
+        ],
+        "score": 4.51,
+        "threshold": 6.51
+      }
+    },
+    "a3v-dt": {
+      "light": {
+        "runs": [
+          28.27,
+          28.27,
+          28.27
+        ],
+        "score": 28.27,
+        "threshold": 31.1
+      },
+      "dark": {
+        "runs": [
+          16.4,
+          16.4,
+          16.4
+        ],
+        "score": 16.4,
+        "threshold": 18.4
+      }
+    },
+    "a3ve": {
+      "light": {
+        "runs": [
+          5.33,
+          5.33,
+          5.33
+        ],
+        "score": 5.33,
+        "threshold": 7.33
+      },
+      "dark": {
+        "runs": [
+          3.37,
+          3.37,
+          3.37
+        ],
+        "score": 3.37,
+        "threshold": 5.37
+      }
+    },
+    "a3ve-dt": {
+      "light": {
+        "runs": [
+          28.05,
+          28.05,
+          28.05
+        ],
+        "score": 28.05,
+        "threshold": 30.86
+      },
+      "dark": {
+        "runs": [
+          15.8,
+          15.8,
+          15.8
+        ],
+        "score": 15.8,
+        "threshold": 17.8
+      }
+    },
+    "a4": {
+      "light": {
+        "runs": [
+          24.74,
+          24.74,
+          24.74
+        ],
+        "score": 24.74,
+        "threshold": 27.21
+      },
+      "dark": {
+        "runs": [
+          13.96,
+          13.96,
+          13.96
+        ],
+        "score": 13.96,
+        "threshold": 15.96
+      }
+    },
+    "a4-dt": {
+      "light": {
+        "runs": [
+          29.06,
+          29.06,
+          29.06
+        ],
+        "score": 29.06,
+        "threshold": 31.97
+      },
+      "dark": {
+        "runs": [
+          8.29,
+          8.29,
+          8.29
+        ],
+        "score": 8.29,
+        "threshold": 10.29
       }
     }
   }

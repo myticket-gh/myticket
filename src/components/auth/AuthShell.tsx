@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { footerHref, headerHref } from "@/lib/nav/public-links";
+import { footerHref, headerHref, prefetchTarget } from "@/lib/nav/public-links";
 import "@/styles/sign-in.css";
 
 import { BackIcon, ChevronIcon, SearchIcon } from "./icons";
@@ -153,7 +153,9 @@ export function AuthShell({
               <ul>
                 {column.links.map((link) => (
                   <li key={link.label}>
-                    <Link href={link.href}>{link.label}</Link>
+                    <Link href={link.href} prefetch={prefetchTarget(link.href) ? undefined : false}>
+                      {link.label}
+                    </Link>
                   </li>
                 ))}
               </ul>
