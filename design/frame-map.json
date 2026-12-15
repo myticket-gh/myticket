@@ -39,5 +39,18 @@
   { "id": "tk7-dt", "route": "/preview/g1/tk7", "width": 1440, "height": 1037, "light": "tk7-dt-light.png", "dark": "tk7-dt-dark.png" },
   { "id": "w1", "route": "/preview/g1/w1", "width": 390, "height": 844, "light": "w1-light.png", "dark": "w1-dark.png" },
   { "id": "w1-dt", "route": "/preview/g1/w1", "width": 1440, "height": 1100, "light": "w1-dt-light.png", "dark": "w1-dt-dark.png" },
-  { "id": "w1a", "route": "/preview/g1/w1a", "width": 390, "height": 844, "light": "w1a-light.png", "dark": "w1a-dark.png" }
+  { "id": "w1a", "route": "/preview/g1/w1a", "width": 390, "height": 844, "light": "w1a-light.png", "dark": "w1a-dark.png" },
+  {"id": "a6", "route": "/preview/g1/a6", "width": 390, "height": 844, "light": "a6-light.png", "dark": "a6-dark.png", "planned": true, "liveRoute": "/tickets"},
+  {"id": "a6-dk", "route": "/preview/g1/a6", "width": 390, "height": 844, "light": "a6-dk.png", "dark": "a6-dk.png", "planned": true, "liveRoute": "/tickets"},
+  {"id": "a6-dt", "route": "/preview/g1/a6", "width": 1440, "height": 1175, "light": "a6-dt-light.png", "dark": "a6-dt-dark.png", "planned": true, "liveRoute": "/tickets"},
+  {"id": "a7", "route": "/preview/g1/a7", "width": 390, "height": 844, "light": "a7-light.png", "dark": "a7-dark.png", "planned": true, "liveRoute": "/tickets/past"},
+  {"id": "a7-dt", "route": "/preview/g1/a7", "width": 1440, "height": 1238, "light": "a7-dt-light.png", "dark": "a7-dt-dark.png", "planned": true, "liveRoute": "/tickets/past"},
+  {"id": "es1", "route": "/preview/g1/es1", "width": 390, "height": 844, "light": "es1-light.png", "dark": "es1-dark.png", "planned": true, "liveRoute": "/tickets"},
+  {"id": "es1-dt", "route": "/preview/g1/es1", "width": 1440, "height": 1095, "light": "es1-dt-light.png", "dark": "es1-dt-dark.png", "planned": true, "liveRoute": "/tickets"},
+  {"id": "sk3", "route": "/preview/g1/sk3", "width": 390, "height": 844, "light": "sk3-light.png", "dark": "sk3-dark.png", "planned": true, "liveRoute": "/tickets"},
+  {"id": "sk3-dt", "route": "/preview/g1/sk3", "width": 1440, "height": 1215, "light": "sk3-dt-light.png", "dark": "sk3-dt-dark.png", "planned": true, "liveRoute": "/tickets"},
+  {"id": "rc1", "route": "/preview/g1/rc1", "width": 390, "height": 844, "light": "rc1-light.png", "dark": "rc1-dark.png", "planned": true, "liveRoute": "/tickets/[reference]/receipt"},
+  {"id": "rc1-dt", "route": "/preview/g1/rc1", "width": 1440, "height": 1126, "light": "rc1-dt-light.png", "dark": "rc1-dt-dark.png", "planned": true, "liveRoute": "/tickets/[reference]/receipt"},
+  {"id": "b7", "route": "/preview/g1/b7", "width": 390, "height": 844, "light": "b7-light.png", "dark": "b7-dark.png", "planned": true, "liveRoute": "/c/[reference]/ticket (cancel registration dialog)"},
+  {"id": "b7-dt", "route": "/preview/g1/b7", "width": 1440, "height": 1152, "light": "b7-dt-light.png", "dark": "b7-dt-dark.png", "planned": true, "liveRoute": "/c/[reference]/ticket (cancel registration dialog)"}
 ]
