@@ -60,7 +60,7 @@ export function EmptySales({
       <p className="og-sales-figure">{formatCedis(sold)}</p>
       <div className="og-rule" />
       <p className="og-sold">
-        {sold} of {capacity} sold
+        <strong>{sold}</strong> of {capacity} sold
       </p>
       <section className="og-empty" aria-labelledby="og-empty-title">
         <ShareIcon />

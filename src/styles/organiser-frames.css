@@ -1,10 +1,37 @@
 .og-root {
+  /* Light organiser frames use the neutral grey theme from the s06 and ticket screens. */
+  --paper: #f7f7f7;
+  --sand: #efefef;
+  --line: #e2e2e2;
+  --ink: #111111;
+  --muted: #5c5c5c;
+  --white: #ffffff;
   min-height: 100dvh;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--body);
   font-size: 16px;
   line-height: 1.35;
+}
+
+:root[data-theme="dark"] .og-root {
+  --paper: #14110e;
+  --sand: #221d18;
+  --line: #3a332b;
+  --ink: #f3ede3;
+  --muted: #b3a898;
+  --white: #1c1814;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .og-root {
+    --paper: #14110e;
+    --sand: #221d18;
+    --line: #3a332b;
+    --ink: #f3ede3;
+    --muted: #b3a898;
+    --white: #1c1814;
+  }
 }
 
 .og-root * {
@@ -18,7 +45,11 @@
 .og-main {
   width: min(960px, 100%);
   margin: 0 auto;
-  padding: 54px 16px 32px;
+  padding: 40px 16px 32px;
+}
+
+.og-root:has(.og-sheet) .og-stage > :not(.og-bar) {
+  visibility: hidden;
 }
 
 .og-bar {
@@ -73,11 +104,14 @@
 
 .og-done {
   color: var(--ink);
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 400;
   text-decoration: none;
   min-height: 44px;
+  min-width: 44px;
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
   padding: 0 4px;
 }
 
@@ -91,7 +125,7 @@
 .og-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -100,16 +134,16 @@
 .og-card,
 .og-tier {
   display: flex;
-  gap: 8px;
-  align-items: center;
+  gap: 12px;
+  align-items: flex-start;
   width: 100%;
   text-align: left;
   background: var(--white);
   color: var(--ink);
-  border: 1px solid transparent;
-  border-radius: 16px;
-  padding: 12px;
-  min-height: 68px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 10px 14px;
+  min-height: 64px;
   text-decoration: none;
   font: inherit;
   cursor: pointer;
@@ -117,7 +151,8 @@
 
 .og-card.is-selected {
   border: 2px solid var(--ink);
-  padding: 13px 13px 11px;
+  padding: 9px 13px;
+  box-shadow: 0 8px 16px rgba(17, 17, 17, 0.08);
 }
 
 .og-tier-copy {
@@ -139,6 +174,10 @@
   font-weight: 500;
 }
 
+.og-card .og-meta {
+  white-space: nowrap;
+}
+
 .og-price {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
@@ -148,20 +187,21 @@
 
 .og-side {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
   flex: none;
+  padding-top: 1px;
 }
 
 .og-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 28px;
+  min-height: 22px;
   padding: 0 10px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -193,6 +233,17 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.og-add svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  flex: none;
 }
 
 .og-fee {
@@ -201,8 +252,14 @@
   color: var(--forest);
   border-radius: 16px;
   padding: 14px 16px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
+}
+
+.og-fee strong {
+  font-weight: 700;
 }
 
 .og-scrim {
@@ -226,13 +283,28 @@
 .og-sheet {
   left: 0;
   right: 0;
-  top: 108px;
+  top: 124px;
   bottom: 0;
   display: flex;
   flex-direction: column;
   overflow: auto;
   border-radius: 28px 28px 0 0;
   padding: 8px 20px calc(16px + env(safe-area-inset-bottom));
+  background: var(--paper);
+}
+
+.og-sheet-guest {
+  top: 245px;
+}
+
+:root[data-theme="dark"] .og-sheet {
+  background: var(--white);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .og-sheet {
+    background: var(--white);
+  }
 }
 
 .og-sheet > form {
@@ -292,29 +364,40 @@
 .og-fields input,
 .og-period input,
 .og-search input {
-  min-height: 48px;
+  min-height: 52px;
   border-radius: 14px;
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--field-border);
   background: var(--white);
   color: var(--ink);
   padding: 0 14px;
   font: inherit;
-  font-weight: 500;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.og-period input.is-marked {
+  border: 2px solid var(--ink);
+}
+
+.og-search input {
+  font-size: 16px;
 }
 
 .og-price-field {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 48px;
+  min-height: 52px;
   border-radius: 14px;
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--field-border);
   background: var(--white);
   padding: 0 14px;
+  font-size: 18px;
+  font-weight: 400;
 }
 
 .og-price-field span {
-  font-weight: 600;
+  font-weight: 400;
   white-space: nowrap;
 }
 
@@ -370,7 +453,7 @@
   width: 52px;
   height: 32px;
   border-radius: 999px;
-  background: var(--sand);
+  background: #e2e2e2;
   position: relative;
   flex: none;
 }
@@ -472,10 +555,11 @@
   min-height: 44px;
   border: 0;
   border-radius: 999px;
-  padding: 0 14px;
+  padding: 0 12px;
   background: var(--sand);
   color: var(--ink);
   font: inherit;
+  font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -780,8 +864,12 @@ button.og-guest-copy {
 
 .og-sold {
   margin: 0 0 16px;
-  font-weight: 700;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
+}
+
+.og-sold strong {
+  font-weight: 700;
 }
 
 .og-empty {
@@ -991,9 +1079,25 @@ button.og-guest-copy {
   color: var(--ember);
 }
 
+:root[data-theme="dark"] .og-switch-ui {
+  background: var(--sand);
+}
+
+:root[data-theme="dark"] .og-card.is-selected {
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35);
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .og-done {
     color: var(--ember);
+  }
+
+  :root:not([data-theme="light"]) .og-switch-ui {
+    background: var(--sand);
+  }
+
+  :root:not([data-theme="light"]) .og-card.is-selected {
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35);
   }
 }
 

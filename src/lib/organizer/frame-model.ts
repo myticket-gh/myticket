@@ -74,12 +74,17 @@ export function statusLabel(status: TierStatus): string {
   return never;
 }
 
-export function allInLine(tier: TierView): string {
+export function allInParts(tier: TierView): { lead: string; price: string } {
   const quote = quoteOrder([
     { unitPricePesewas: tier.pricePesewas, quantity: 1, admitsCount: Math.max(1, tier.admitsCount) },
   ]);
   const price = quote.free ? "Free" : formatCedis(quote.buyerTotalPesewas);
-  return `Prices are what you get. Buyers see the all-in price: ${shortTier(tier.name)} ${price}.`;
+  return { lead: `Prices are what you get. Buyers see the all-in price: ${shortTier(tier.name)}`, price };
+}
+
+export function allInLine(tier: TierView): string {
+  const parts = allInParts(tier);
+  return `${parts.lead} ${parts.price}.`;
 }
 
 function accraParts(iso: string): { weekday: string; day: string; month: string; year: string } {

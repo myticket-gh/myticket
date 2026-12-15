@@ -92,17 +92,21 @@ export function GuestsScreen({
         <div className="og-bar">
           <BackButton href={backHref} />
           <h1>Guests</h1>
-          <div className="og-actions">
-            <button className="og-icon" type="button" aria-label="Add a guest" title="Adding guest-list tickets is not in this batch">
-              <PlusIcon />
-            </button>
-            <button className="og-icon" type="button" aria-label="Sort guests" onClick={() => setSort((value) => (value === "newest" ? "name" : "newest"))}>
-              <SortIcon />
-            </button>
-            <button className="og-icon" type="button" aria-label="Download guest list" onClick={() => setDownload(true)}>
-              <DownIcon />
-            </button>
-          </div>
+          {detail ? (
+            <span className="og-done" aria-hidden="true" />
+          ) : (
+            <div className="og-actions">
+              <button className="og-icon" type="button" aria-label="Add a guest" title="Adding guest-list tickets is not in this batch">
+                <PlusIcon />
+              </button>
+              <button className="og-icon" type="button" aria-label="Sort guests" onClick={() => setSort((value) => (value === "newest" ? "name" : "newest"))}>
+                <SortIcon />
+              </button>
+              <button className="og-icon" type="button" aria-label="Download guest list" onClick={() => setDownload(true)}>
+                <DownIcon />
+              </button>
+            </div>
+          )}
         </div>
         {live ? (
           <form className="og-search" action={`/organizer/events/${eventId}/guests`} method="get">
@@ -352,7 +356,7 @@ function DetailSheet({
   return (
     <>
       <button className="og-scrim" type="button" aria-label="Close guest" onClick={onClose} />
-      <section className="og-sheet" role="dialog" aria-modal="true" aria-labelledby="og-guest-title">
+      <section className="og-sheet og-sheet-guest" role="dialog" aria-modal="true" aria-labelledby="og-guest-title">
         <div className="og-grab" />
         <div className="og-who">
           <span className={`og-avatar og-avatar-${guest.tone ?? "sand"}`} aria-hidden="true">

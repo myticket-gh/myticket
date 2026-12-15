@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 
 import {
-  allInLine,
+  allInParts,
   cedisField,
   formatClock,
   formatSalesDay,
@@ -53,9 +53,13 @@ export function TicketsScreen({
         <div className="og-bar">
           <BackButton href={backHref} />
           <h1>Tickets</h1>
-          <a className="og-done" href={doneHref}>
-            Done
-          </a>
+          {editing ? (
+            <span className="og-done" aria-hidden="true" />
+          ) : (
+            <a className="og-done" href={doneHref}>
+              Done
+            </a>
+          )}
         </div>
         <p className="og-lead">Each type can open and close on its own dates.</p>
         {notice ? (
@@ -91,9 +95,9 @@ export function TicketsScreen({
           })}
         </ul>
         <button className="og-add" type="button" onClick={() => setEditing("new")}>
-          + Add a ticket type
+          <PlusMark /> Add a ticket type
         </button>
-        {highlighted ? <p className="og-fee">{allInLine(highlighted)}</p> : null}
+        {highlighted ? <FeeNote tier={highlighted} /> : null}
         {!periodsStored ? (
           <p className="og-gap">Sales periods, hide-after-close and max per order are not stored until the database update is applied.</p>
         ) : null}
@@ -112,6 +116,23 @@ export function TicketsScreen({
         </>
       ) : null}
     </OrganiserShell>
+  );
+}
+
+function FeeNote({ tier }: { tier: TierView }) {
+  const parts = allInParts(tier);
+  return (
+    <p className="og-fee">
+      {parts.lead.replace("all-in", "all\u2011in")} <strong>{parts.price}</strong>.
+    </p>
+  );
+}
+
+function PlusMark() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 4.5v15M4.5 12h15" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -173,8 +194,8 @@ function TierForm({
         </div>
         <div className="og-when">
           <span>Closes</span>
-          <input name="closesDay" aria-label="Closes on" defaultValue={closes ? formatSalesDay(closes) : ""} />
-          <input name="closesTime" aria-label="Closes at" defaultValue={closes ? formatClock(closes) : ""} />
+          <input className="is-marked" name="closesDay" aria-label="Closes on" defaultValue={closes ? formatSalesDay(closes) : ""} />
+          <input className="is-marked" name="closesTime" aria-label="Closes at" defaultValue={closes ? formatClock(closes) : ""} />
         </div>
       </div>
       <label className="og-switch">
