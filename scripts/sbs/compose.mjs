@@ -116,20 +116,212 @@ function blit(dest, src, dx, dy) {
   }
 }
 
-export function meanAbsDiff(approved, build) {
+/**
+ * Bands are CSS px. They are removed from each image, then the remaining
+ * content is aligned at the top and scored. The prototype chrome and the live
+ * header are different heights, so the same y range on both images would leave
+ * the page shifted.
+ */
+export function contentWindow(approved, build, mask) {
   const scaled = scaleToWidth(build, approved.width);
-  const rows = Math.min(approved.height, scaled.height);
+  const cssWidth = mask?.cssWidth || approved.width;
+  const scale = approved.width / cssWidth;
+  const aTop = clampBand(mask?.approvedTop, scale, approved.height);
+  const aBot = clampBand(mask?.approvedBottom, scale, approved.height - aTop);
+  const bTop = clampBand(mask?.buildTop, scale, scaled.height);
+  const bBot = clampBand(mask?.buildBottom, scale, scaled.height - bTop);
+  const rows = Math.max(0, Math.min(approved.height - aTop - aBot, scaled.height - bTop - bBot));
+  return { scaled, aTop, bTop, rows, width: approved.width };
+}
+
+function clampBand(cssPx, scale, limit) {
+  const px = Math.max(0, Math.round((cssPx ?? 0) * scale));
+  return Math.min(px, Math.max(0, limit));
+}
+
+export function meanAbsDiff(approved, build, mask) {
+  const window = contentWindow(approved, build, mask);
   let total = 0;
   let count = 0;
-  for (let y = 0; y < rows; y += 1) {
-    for (let x = 0; x < approved.width; x += 1) {
-      const ai = (y * approved.width + x) << 2;
-      const bi = (y * scaled.width + x) << 2;
-      total += Math.abs(approved.data[ai] - scaled.data[bi]);
-      total += Math.abs(approved.data[ai + 1] - scaled.data[bi + 1]);
-      total += Math.abs(approved.data[ai + 2] - scaled.data[bi + 2]);
+  for (let y = 0; y < window.rows; y += 1) {
+    const ay = window.aTop + y;
+    const by = window.bTop + y;
+    for (let x = 0; x < window.width; x += 1) {
+      const ai = (ay * approved.width + x) << 2;
+      const bi = (by * window.scaled.width + x) << 2;
+      total += Math.abs(approved.data[ai] - window.scaled.data[bi]);
+      total += Math.abs(approved.data[ai + 1] - window.scaled.data[bi + 1]);
+      total += Math.abs(approved.data[ai + 2] - window.scaled.data[bi + 2]);
       count += 3;
     }
   }
   return count === 0 ? 0 : total / count;
+}
+
+function colorCounts(png, originY, rows) {
+  const counts = new Map();
+  let total = 0;
+  const height = Math.min(png.height, originY + rows);
+  for (let y = originY; y < height; y += 1) {
+    for (let x = 0; x < png.width; x += 1) {
+      const i = (y * png.width + x) << 2;
+      const key = `${png.data[i]},${png.data[i + 1]},${png.data[i + 2]}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+      total += 1;
+    }
+  }
+  return { counts, total };
+}
+
+/** Most common exact colour in the scored area. */
+export function dominantColor(png, originY, rows) {
+  const { counts } = colorCounts(png, originY, rows);
+  let bestKey = "";
+  let best = 0;
+  for (const [key, count] of counts) {
+    if (count > best) {
+      best = count;
+      bestKey = key;
+    }
+  }
+  if (!bestKey) return null;
+  return bestKey.split(",").map((part) => Number(part));
+}
+
+/**
+ * Page background when one colour clearly leads the scored area.
+ * A sheet over a scrim has two colours in a near tie, so this returns null
+ * instead of flipping between them. A flat grey or cream page leads clearly.
+ */
+export function pageColor(png, originY, rows) {
+  const { counts, total } = colorCounts(png, originY, rows);
+  let bestKey = "";
+  let best = 0;
+  let second = 0;
+  for (const [key, count] of counts) {
+    if (count > best) {
+      second = best;
+      best = count;
+      bestKey = key;
+    } else if (count > second) {
+      second = count;
+    }
+  }
+  if (!bestKey || total === 0) return null;
+  // A scrim nearly ties the page (pw1). Cream still leads white cards, about 1.3 to 1.
+  if (best < total * 0.4 || best < second * 1.25) return null;
+  return bestKey.split(",").map((part) => Number(part));
+}
+
+function colorAt(png, x, y) {
+  const i = (y * png.width + x) << 2;
+  return [png.data[i], png.data[i + 1], png.data[i + 2]];
+}
+
+function near(a, b, slack) {
+  return Math.abs(a[0] - b[0]) <= slack && Math.abs(a[1] - b[1]) <= slack && Math.abs(a[2] - b[2]) <= slack;
+}
+
+function far(a, b) {
+  return Math.abs(a[0] - b[0]) > 40 || Math.abs(a[1] - b[1]) > 40 || Math.abs(a[2] - b[2]) > 40;
+}
+
+function fillSpan(png, y, target, slack) {
+  let min = -1;
+  let max = -1;
+  let hits = 0;
+  for (let x = 0; x < png.width; x += 1) {
+    if (!near(colorAt(png, x, y), target, slack)) continue;
+    if (min < 0) min = x;
+    max = x;
+    hits += 1;
+  }
+  if (min < 0) return null;
+  return { x: min, width: max - min + 1, hits };
+}
+
+/**
+ * Primary button fill. Text sits inside the pill, so the fill is the span
+ * between the first and last pixel of the button colour, not an unbroken run.
+ * Light pages use a near-black pill. Dark pages use a light pill. Returns null
+ * when no pill is confident.
+ */
+export function primaryButtonColor(png, originY, rows, cssWidth) {
+  const background = dominantColor(png, originY, rows);
+  if (!background) return null;
+  const darkPage = background[0] + background[1] + background[2] < 180;
+  const targets = darkPage
+    ? [
+        [255, 255, 255],
+        [243, 237, 227],
+      ]
+    : [[17, 17, 17]];
+  const scale = png.width / cssWidth;
+  const minWidth = Math.round(120 * scale);
+  const minHeight = Math.round(28 * scale);
+  const maxHeight = Math.round(72 * scale);
+  const y1 = Math.min(png.height, originY + rows);
+  let best = null;
+  for (const target of targets) {
+    if (!far(target, background)) continue;
+    let runX = 0;
+    let runW = 0;
+    let runY = 0;
+    let runH = 0;
+    const finish = () => {
+      if (runH >= minHeight && runH <= maxHeight && runW >= minWidth) {
+        const area = runW * runH;
+        if (!best) best = { area, target, x: runX, width: runW, y: runY, height: runH };
+      }
+      runH = 0;
+    };
+    for (let y = originY; y < y1; y += 1) {
+      const span = fillSpan(png, y, target, 18);
+      const solid = span && span.hits >= span.width * 0.45 && span.width >= minWidth && span.width <= png.width * 0.98;
+      const overlap = span && runH > 0 && Math.min(span.x + span.width, runX + runW) - Math.max(span.x, runX) > Math.min(span.width, runW) * 0.75;
+      if (solid && overlap) {
+        runH += 1;
+      } else {
+        finish();
+        if (solid) {
+          runX = span.x;
+          runW = span.width;
+          runY = y;
+          runH = 1;
+        }
+      }
+    }
+    finish();
+  }
+  if (!best) return null;
+  const samples = [];
+  const y = Math.min(best.y + best.height - 1, best.y + Math.max(2, Math.round(8 * scale)));
+  for (let x = best.x; x < best.x + best.width; x += 2) {
+    const color = colorAt(png, x, y);
+    if (near(color, best.target, 18)) samples.push(color);
+  }
+  if (samples.length === 0) return best.target;
+  const mid = Math.floor(samples.length / 2);
+  return [0, 1, 2].map((channel) => {
+    const values = samples.map((color) => color[channel]).sort((a, b) => a - b);
+    return values[mid];
+  });
+}
+
+export function channelDelta(a, b) {
+  if (!a || !b) return null;
+  return [Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2])];
+}
+
+export function paletteOver(delta) {
+  return Boolean(delta && delta.some((channel) => channel > 3));
+}
+
+/** Light paper (including cream) or a dark page token. A scrim or a photo is neither. */
+export function pageKind(color) {
+  if (!color) return null;
+  if (color.every((channel) => channel >= 230)) return "light";
+  const near = (target) => color.every((channel, index) => Math.abs(channel - target[index]) <= 4);
+  if (near([20, 17, 14]) || near([17, 17, 17])) return "dark";
+  return null;
 }

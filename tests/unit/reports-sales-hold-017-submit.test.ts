@@ -93,6 +93,43 @@ describe("017 report submit gate", () => {
     expect(fourth.body.error).toBe("rate_limit");
   });
 
+  it("sends the report page reasons and refuses one the frame does not draw", async () => {
+    const mod = await loadSubmit();
+    expect(mod, "submit helper").not.toBeNull();
+    const calls: Record<string, unknown>[] = [];
+    const rpc: Rpc = async (_name, args) => {
+      calls.push(args);
+      return { ok: true };
+    };
+    const sent = await mod!.submitEventReport({
+      eventId: "11111111-1111-4111-8111-111111111111",
+      type: "unsafe",
+      details: "The venue was not safe.",
+      contact: "ama.mensah@gmail.com",
+      turnstileToken: "local-turnstile-ok",
+      remoteIp: "203.0.113.40",
+      environment: "local",
+      secret: undefined,
+      rpc,
+    });
+    expect(sent.status).toBe(200);
+    expect(calls[0]?.p_type).toBe("unsafe");
+    const refused = await mod!.submitEventReport({
+      eventId: "11111111-1111-4111-8111-111111111111",
+      type: "nope",
+      details: "Not a real reason.",
+      contact: null,
+      turnstileToken: "local-turnstile-ok",
+      remoteIp: "203.0.113.41",
+      environment: "local",
+      secret: undefined,
+      rpc,
+    });
+    expect(refused.status).toBe(422);
+    expect(refused.body.error).toBe("bad_type");
+    expect(calls).toHaveLength(1);
+  });
+
   it("shows a distinct message when the contact is too long", async () => {
     const mod = await loadSubmit();
     expect(mod, "submit helper").not.toBeNull();
