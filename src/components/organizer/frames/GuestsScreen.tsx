@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 
 import {
   checkedInCsv,
@@ -38,6 +39,8 @@ export function GuestsScreen({
   csvHref,
   notice,
   gap,
+  addHref,
+  sheetOpen,
 }: {
   live: boolean;
   eventId: string;
@@ -52,6 +55,8 @@ export function GuestsScreen({
   csvHref: string;
   notice: string | null;
   gap: string | null;
+  addHref?: string;
+  sheetOpen?: boolean;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [filter, setFilter] = useState<GuestFilter>("going");
@@ -88,7 +93,8 @@ export function GuestsScreen({
 
   return (
     <OrganiserShell organiserName={organiserName} viewHref={publicHref}>
-      <div className="og-stage" inert={download || detail ? true : undefined}>
+      <div className="og-stage" inert={download || detail || sheetOpen ? true : undefined}>
+        {addHref ? <span className="os-setup" hidden /> : null}
         <div className="og-bar">
           <BackButton href={backHref} />
           <h1>Guests</h1>
@@ -96,9 +102,15 @@ export function GuestsScreen({
             <span className="og-done" aria-hidden="true" />
           ) : (
             <div className="og-actions">
-              <button className="og-icon" type="button" aria-label="Add a guest" title="Adding guest-list tickets is not in this batch">
-                <PlusIcon />
-              </button>
+              {addHref ? (
+                <Link className="og-icon" href={addHref} aria-label="Add a guest-list ticket">
+                  <PlusIcon />
+                </Link>
+              ) : (
+                <button className="og-icon" type="button" aria-label="Add a guest" title="Adding guest-list tickets is not in this batch">
+                  <PlusIcon />
+                </button>
+              )}
               <button className="og-icon" type="button" aria-label="Scan tickets">
                 <ScanIcon />
               </button>

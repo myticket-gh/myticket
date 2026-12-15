@@ -82,7 +82,7 @@ const PREVIEW_LABELS: Record<CheckoutPreviewId, string> = {
   "s05-otp": "Approval code",
   "s05-other": "Pay another way",
   n10: "Card payment did not go through",
-  m4z: "Coupon covers the ticket",
+  m4z: "New coupon",
   wo1: "Waitlist offer",
   wo2: "Waitlist offer ended",
 };

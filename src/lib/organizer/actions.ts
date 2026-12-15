@@ -9,6 +9,8 @@ import { STAND_IN_POSTER } from "@/lib/events/load";
 import { ConfigMissingError, readPaystackSecret } from "@/lib/env/myticket";
 import { createTestRecipient } from "@/lib/payments/paystack";
 import { checkInLocal, notGoingLocal, saveTierLocal, ticketIdsFromForm, tierInput } from "@/lib/organizer/live-frames";
+import { couponBlock } from "@/lib/organizer/setup-model";
+import { adoptDraftDates, saveSetupLocal, saveSetupRemote } from "@/lib/organizer/setup-save";
 import {
   loadManaged,
   normalizeCode,
@@ -60,6 +62,16 @@ const NOTICES: Record<string, string> = {
   qr_locked: "The QR mode locks once tickets go on sale.",
   link_invalid: "That promoter link was not saved. Use a new code of letters and numbers.",
   settings_unavailable: "Those settings were not saved. The database update is not applied.",
+  coupon_limit: "Co-hosts can make coupons up to 50% off.",
+  coupon_price: "A discount can't be more than the ticket price.",
+  guest_recorded: "The guest was recorded. No ticket was issued and nothing was sent.",
+  host_recorded: "The host was recorded. No link or code was sent.",
+  owner_only_guest: "Only the event owner can add a guest-list ticket.",
+  owner_only_host: "Only the event owner can add a host.",
+  owner_only_dates: "Only the event owner can change the days and passes.",
+  setup_unavailable: "That was not saved. The database update is not applied.",
+  dates_need_event: "Save the event first, then add the days and passes.",
+  day_limit: "An event can have up to 7 days.",
 };
 
 export const FREE_PACKS = [50, 100, 150, 250].map((size) => {
@@ -283,6 +295,7 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
       visibility: form.get("visibility") === "private" ? "private" : "public",
       tiers: [{ name: String(form.get("tier") ?? "General"), pricePesewas: price, quantity, admitsCount: admits }],
     });
+    adoptDraftDates(event.id);
     go(`/organizer/events/${event.id}`, "saved");
   }
   if (action === "publish") {
@@ -299,15 +312,24 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
     go(`/organizer/events/${String(form.get("eventId"))}`, "poster-stub");
   }
   if (action === "coupon") {
+    const eventId = String(form.get("eventId"));
+    const back = form.get("from") === "setup" ? `/organizer/events/${eventId}/coupons/new` : `/organizer/events/${eventId}`;
     const saved = couponFromForm(form);
-    if (!saved) go(`/organizer/events/${String(form.get("eventId"))}`, "needs_fix");
+    if (!saved) go(back, "needs_fix");
+    const prices = store.listMine().find((item) => item.id === eventId)?.tiers.map((tier) => tier.pricePesewas) ?? [];
+    const block = couponBlock(
+      "owner",
+      saved.kind === "percent" ? { kind: "percent", percent: saved.percentOff } : { kind: "fixed", amountPesewas: saved.amountOffPesewas },
+      prices,
+    );
+    if (block) go(back, block);
     store.upsertCoupon({
-      eventId: String(form.get("eventId")),
+      eventId,
       ...saved,
       uses: 0,
       active: true,
     });
-    go(`/organizer/events/${String(form.get("eventId"))}`, "saved");
+    go(`/organizer/events/${eventId}`, "saved");
   }
   if (action === "pack") {
     const eventId = String(form.get("eventId"));
@@ -374,6 +396,8 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
     const notice = savePromoterLocal(eventId, String(form.get("name") ?? ""), String(form.get("code") ?? ""), String(form.get("note") ?? ""));
     go(`/organizer/events/${eventId}/promoters`, notice);
   }
+  const setup = saveSetupLocal(action, form, "owner");
+  if (setup) go(setup.path, setup.notice);
   go("/organizer");
 }
 
@@ -445,9 +469,18 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
     go(`/organizer/events/${eventId}`, "poster-stub");
   }
   if (action === "coupon") {
+    const back = form.get("from") === "setup" ? `/organizer/events/${eventId}/coupons/new` : `/organizer/events/${eventId}`;
     const saved = couponFromForm(form);
-    if (!saved) go(`/organizer/events/${eventId}`, "needs_fix");
-    await supabase.from("coupons").insert({
+    if (!saved) go(back, "needs_fix");
+    const managed = await loadManaged(eventId);
+    if (!managed) go(back, "needs_fix");
+    const block = couponBlock(
+      managed.role,
+      saved.kind === "percent" ? { kind: "percent", percent: saved.percentOff } : { kind: "fixed", amountPesewas: saved.amountOffPesewas },
+      managed.event.tiers.map((tier) => tier.pricePesewas),
+    );
+    if (block) go(back, block);
+    const { error } = await supabase.from("coupons").insert({
       event_id: eventId,
       code: saved.code,
       kind: saved.kind,
@@ -457,6 +490,12 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
       expires_at: saved.expiresAt ? new Date(saved.expiresAt).toISOString() : null,
       active: true,
     });
+    if (error) {
+      const message = error.message ?? "";
+      if (message.includes("coupon_limit")) go(back, "coupon_limit");
+      if (message.includes("coupon_price")) go(back, "coupon_price");
+      go(back, "needs_fix");
+    }
     go(`/organizer/events/${eventId}`, "saved");
   }
   if (action === "pack") {
@@ -517,6 +556,12 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
   }
   if (action === "getting-in" || action === "ticket-qr" || action === "whatsapp-sales" || action === "promoter-link") {
     await saveRemoteManage(supabase, action, form);
+  }
+  if (action === "guest-list" || action === "host-invite" || action === "lineup" || action === "event-days") {
+    const managed = eventId ? await loadManaged(eventId) : null;
+    const role = managed?.role === "owner" ? "owner" : "cohost";
+    const setup = await saveSetupRemote(action, form, role);
+    if (setup) go(setup.path, setup.notice);
   }
   go("/organizer");
 }

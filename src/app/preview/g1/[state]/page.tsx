@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { EventSkeleton, EventView } from "@/components/event/EventView";
 import { MyTicketsPreview } from "@/components/my-tickets/MyTicketsPreview";
 import { isOrganiserFrame, OrganiserPreview } from "@/components/organizer/frames/OrganiserPreview";
+import { isSetupFrame, OrganiserSetupPreview } from "@/components/organizer/setup/OrganiserSetupPreview";
 import { BuyerPreview } from "@/components/preview/BuyerPreview";
 import { previewView } from "@/lib/events/preview";
 import { buyerPreviewId } from "@/lib/tickets/buyer-preview";
@@ -22,6 +23,7 @@ export default async function EventPreviewState({ params, searchParams }: Props)
   const query = await searchParams;
   const mine = myTicketsPreviewId(state);
   if (mine) return <MyTicketsPreview id={mine} />;
+  if (isSetupFrame(state)) return <OrganiserSetupPreview id={state} />;
   if (isOrganiserFrame(state)) return <OrganiserPreview id={state} />;
   const buyer = buyerPreviewId(state);
   if (buyer) {
