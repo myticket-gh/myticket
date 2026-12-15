@@ -44,7 +44,7 @@ create policy event_getting_in_select_member on public.event_getting_in
       select 1 from public.events e
       where e.id = event_getting_in.event_id
         and (
-          e.organizer_id in (select public.organizer_ids_for_profile())
+          e.organizer_id in (select private.organizer_ids_for_profile())
           or public.is_platform_admin()
         )
     )
@@ -57,7 +57,7 @@ create policy event_getting_in_insert_member on public.event_getting_in
     exists (
       select 1 from public.events e
       where e.id = event_getting_in.event_id
-        and e.organizer_id in (select public.organizer_ids_for_profile())
+        and e.organizer_id in (select private.organizer_ids_for_profile())
     )
   );
 
@@ -68,14 +68,14 @@ create policy event_getting_in_update_member on public.event_getting_in
     exists (
       select 1 from public.events e
       where e.id = event_getting_in.event_id
-        and e.organizer_id in (select public.organizer_ids_for_profile())
+        and e.organizer_id in (select private.organizer_ids_for_profile())
     )
   )
   with check (
     exists (
       select 1 from public.events e
       where e.id = event_getting_in.event_id
-        and e.organizer_id in (select public.organizer_ids_for_profile())
+        and e.organizer_id in (select private.organizer_ids_for_profile())
     )
   );
 
@@ -118,7 +118,7 @@ create policy promoter_links_insert_member on public.promoter_links
     exists (
       select 1 from public.events e
       where e.id = promoter_links.event_id
-        and e.organizer_id in (select public.organizer_ids_for_profile())
+        and e.organizer_id in (select private.organizer_ids_for_profile())
     )
   );
 
@@ -129,14 +129,14 @@ create policy promoter_links_update_member on public.promoter_links
     exists (
       select 1 from public.events e
       where e.id = promoter_links.event_id
-        and e.organizer_id in (select public.organizer_ids_for_profile())
+        and e.organizer_id in (select private.organizer_ids_for_profile())
     )
   )
   with check (
     exists (
       select 1 from public.events e
       where e.id = promoter_links.event_id
-        and e.organizer_id in (select public.organizer_ids_for_profile())
+        and e.organizer_id in (select private.organizer_ids_for_profile())
     )
   );
 
@@ -223,7 +223,7 @@ begin
   from public.events e
   where e.id = p_event_id;
   if v_org is null
-     or v_org not in (select public.organizer_ids_for_profile()) then
+     or v_org not in (select private.organizer_ids_for_profile()) then
     return pg_catalog.jsonb_build_object('ok', false);
   end if;
   select coalesce(pg_catalog.sum(oi.quantity * coalesce(oi.admits_count, 1)), 0)::integer
