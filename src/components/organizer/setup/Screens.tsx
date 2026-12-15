@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 
 import { BackButton, OrganiserShell } from "@/components/organizer/frames/Shell";
+import { OrganiserLegal } from "@/components/organizer/setup/Legal";
 import { formatCedis } from "@/lib/fees/quote";
 import {
   buyerPaysPesewas,
@@ -41,16 +42,16 @@ function InfoIcon() {
 
 function GripIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path d="M9 7h.01M9 12h.01M9 17h.01M15 7h.01M15 12h.01M15 17h.01" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
     </svg>
   );
 }
 
 function PencilIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path d="M4 20h4l10-10-4-4L4 16v4Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path d="M4 20h4l11-11-4-4L4 16v4Z" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -148,9 +149,14 @@ function ShellFrame({
         <Notes notice={notice} gap={gap} />
         <div className={split ? "os-split" : undefined}>
           <div>{children}</div>
-          {split ? <div className="os-desk-dock">{action}</div> : null}
+          {split ? (
+            <div className="os-desk-dock">
+              <div className="os-dock">{action}</div>
+            </div>
+          ) : null}
         </div>
         {split ? <div className="os-phone-dock">{action}</div> : null}
+        <OrganiserLegal />
       </div>
     </OrganiserShell>
   );
@@ -165,7 +171,15 @@ function Submit({ label, host, live }: { label: string; host?: boolean; live: bo
 }
 
 function Cell({ value }: { value: RoleCell }) {
-  if (value === "yes") return <span className="os-yes" aria-label="yes">✓</span>;
+  if (value === "yes") {
+    return (
+      <span className="os-yes" aria-label="yes">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M5 12.5 10 17.5 19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+    );
+  }
   if (value === "no") return <span className="os-no" aria-label="no">–</span>;
   if (value === "Check-in") return <span>Check-<br />in</span>;
   return <span>{value}</span>;
@@ -215,7 +229,7 @@ export function CouponScreen({
         <input type="hidden" name="eventId" value={eventId} />
         <input type="hidden" name="kind" value={kind} />
         <label className="os-label" htmlFor="os-code">Code</label>
-        <input id="os-code" className="os-field os-mono" name="code" value={code} maxLength={24} autoCapitalize="characters" onChange={(event) => setCode(event.target.value)} />
+        <input id="os-code" className="os-field" name="code" value={code} maxLength={24} autoCapitalize="characters" onChange={(event) => setCode(event.target.value)} />
         <span className="os-label" id="os-discount">Discount</span>
         <div className="os-seg" role="group" aria-labelledby="os-discount">
           <button type="button" aria-pressed={kind === "percent"} onClick={() => setKind("percent")}>% off</button>
@@ -223,13 +237,13 @@ export function CouponScreen({
         </div>
         <label className="os-sr" htmlFor="os-value">Discount amount</label>
         <div className="os-field" style={{ marginTop: 8 }}>
-          <input id="os-value" className="os-mono" name="value" inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} />
+          <input id="os-value" name="value" inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} />
           <span className="os-suffix">{kind === "percent" ? "% off" : "off"}</span>
         </div>
         <div className="os-card">
           <div className="os-price-row">
-            <span>{tierName}</span>
-            <span className="os-mono">
+            <span className="os-tier">{tierName}</span>
+            <span>
               {card.free || card.next !== card.struck ? <s>{card.struck}</s> : null}
               {card.free ? "Free" : card.next}
             </span>
@@ -268,7 +282,7 @@ export function RolesScreen({
         </div>
         {ROLE_ROWS.map((row) => (
           <div role="row" key={row.label}>
-            <span role="cell">{row.label}</span>
+            <span role="cell" className={row.label === "See guest list and check in" ? "os-one-line" : undefined}>{row.label}</span>
             <span role="cell"><Cell value={row.owner} /></span>
             <span role="cell"><Cell value={row.cohost} /></span>
             <span role="cell"><Cell value={row.gate} /></span>
@@ -533,7 +547,7 @@ export function GuestSheet({
           <input type="hidden" name="eventId" value={eventId} />
           <input type="hidden" name="channel" value={mode} />
           <label className="os-label" htmlFor="os-guest-name">Guest name</label>
-          <input id="os-guest-name" className="os-field is-strong" name="name" value={guest} maxLength={80} onChange={(event) => setGuest(event.target.value)} />
+          <input id="os-guest-name" className="os-field" name="name" value={guest} maxLength={80} onChange={(event) => setGuest(event.target.value)} />
           <div className="os-seg" role="group" aria-label="How to send" style={{ marginTop: 12 }}>
             <button type="button" aria-pressed={mode === "email"} onClick={() => setMode("email")}>Email</button>
             <button type="button" aria-pressed={mode === "phone"} onClick={() => setMode("phone")}>Phone</button>
@@ -541,7 +555,7 @@ export function GuestSheet({
           <label className="os-sr" htmlFor="os-guest-contact">{mode === "phone" ? "Phone" : "Email"}</label>
           <div className="os-field" style={{ marginTop: 8 }}>
             {mode === "phone" ? <span className="os-pre">🇬🇭 +233</span> : null}
-            <input id="os-guest-contact" className="os-mono" name="contact" inputMode={mode === "phone" ? "tel" : "email"} value={value} onChange={(event) => setValue(event.target.value)} />
+            <input id="os-guest-contact" name="contact" inputMode={mode === "phone" ? "tel" : "email"} value={value} onChange={(event) => setValue(event.target.value)} />
           </div>
           <p className="os-callout">
             <TicketIcon />
@@ -601,9 +615,9 @@ export function HostSheet({
                 <span className="os-rule" />
               </>
             ) : null}
-            <input id="os-host-contact" className="os-mono" name="contact" inputMode={mode === "phone" ? "tel" : "email"} value={value} onChange={(event) => setValue(event.target.value)} />
+            <input id="os-host-contact" name="contact" inputMode={mode === "phone" ? "tel" : "email"} value={value} onChange={(event) => setValue(event.target.value)} />
           </div>
-          <h3 className="os-label">Role</h3>
+          <h3 className="os-role">Role</h3>
           <button className={picked === "cohost" ? "os-choice is-on" : "os-choice"} type="button" onClick={() => setPicked("cohost")}>
             <span className="os-radio" />
             <span className="os-main">
@@ -690,6 +704,7 @@ export function HostsScreen({
               </Link>
             ) : null}
           </div>
+          <OrganiserLegal />
         </div>
       </OrganiserShell>
       {sheet ? (

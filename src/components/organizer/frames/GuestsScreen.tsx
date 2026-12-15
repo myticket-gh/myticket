@@ -17,6 +17,8 @@ import {
   type OrganiserGuest,
 } from "@/lib/organizer/frame-model";
 
+import { OrganiserLegal } from "@/components/organizer/setup/Legal";
+
 import { BackButton, CloseButton, OrganiserShell, SearchIcon } from "./Shell";
 
 const FILTERS: { id: GuestFilter; label: string }[] = [
@@ -172,6 +174,7 @@ export function GuestsScreen({
           <span className="og-phone-only"> (on a phone you can also swipe left)</span>. Not going is for free tickets and frees the spot for the
           waitlist. Paid tickets aren&apos;t refunded for a change of mind; the buyer can transfer theirs.
         </p>
+        {addHref ? <OrganiserLegal /> : null}
       </div>
       {download && example ? (
         <DownloadDialog
