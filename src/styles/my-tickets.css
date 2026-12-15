@@ -467,6 +467,10 @@
 .mtk-poster-gold { background: #f0b323; color: #111111; }
 .mtk-poster-gold::before { background: #111111; }
 .mtk-poster-gold::after { background: #0e5a3a; }
+.mtk-poster-ash { background: #c8c4bc; color: #fff; }
+.mtk-poster-ash::before { background: #f0b323; }
+.mtk-poster-ash::after { background: #8fbf9a; }
+.mtk-pill-transfer { background: #ececec; color: #3a3a3a; display: inline-flex; align-items: center; gap: 4px; }
 .mtk-poster-card { width: 96px; height: 100%; min-height: 140px; align-self: stretch; }
 .mtk-poster-card > span { font-size: 18px; line-height: 0.95; padding: 0 8px 0 10px; }
 .mtk-poster-card::before,
