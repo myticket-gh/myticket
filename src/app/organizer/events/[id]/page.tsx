@@ -107,6 +107,7 @@ export default async function EventEditor({
         <Link href={`/organizer/events/${event.id}/gate/roles`}>What each role can do</Link>
         <Link href={`/organizer/events/${event.id}/lineup`}>Lineup and Good to know</Link>
         <Link href={`/organizer/events/${event.id}/dates`}>Dates and passes</Link>
+        <Link href={`/organizer/events/${event.id}/featured`}>Get featured</Link>
       </p>
       <p>
         <Link href={`/organizer/events/${event.id}/dashboard`}>Dashboard</Link>

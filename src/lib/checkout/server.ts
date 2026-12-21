@@ -1,3 +1,4 @@
+import { markFeaturedPaidFromVerify } from "@/lib/featured/paid";
 import { createServiceClient } from "@/lib/supabase/server";
 import { quoteOrder } from "@/lib/fees/quote";
 import { verifyTransaction, chargeTestMobileMoney, initializeTestTransaction, networkToProvider, assertPaystackTestSecret, allowedPaystackUrl } from "@/lib/payments/paystack";
@@ -384,6 +385,10 @@ export async function paymentStatus(reference: string, alreadyVerified = false):
 type Marked = { ok: boolean; result: string; refund_pesewas?: number; ticketsIssued?: boolean };
 
 export async function markPaidFromVerify(reference: string, amount: number, currency: string): Promise<Marked> {
+  if (reference.startsWith("ft_")) {
+    const marked = await markFeaturedPaidFromVerify(reference, amount, currency);
+    return { ok: marked.ok, result: marked.result };
+  }
   if (isLocalPreview()) {
     const pack = memoryStore().markPackPaid(reference, amount, currency);
     if (pack) return pack;
