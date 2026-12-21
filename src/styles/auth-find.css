@@ -1064,6 +1064,13 @@ body:has(.af-root) {
     line-height: 1.7;
   }
 
+  .af-foot a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    min-width: 24px;
+  }
+
   .af-foot ul {
     list-style: none;
     margin: 0;
@@ -1125,7 +1132,7 @@ body:has(.af-root) {
   }
 
   .af-pays i:nth-child(3) {
-    background: #ed1c24;
+    background: #e2231a;
     color: #fff;
   }
 
