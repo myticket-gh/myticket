@@ -383,8 +383,9 @@ export function LiveDoor({ token }: { token: string }) {
 
   return (
     <main className={`gate ${checking || !verdict ? "" : `gate-${verdict.kind}`}`}>
-      <p>{pack ? pack.title : "Staff door"}</p>
+      {verdict && !checking ? null : <p className="gate-kicker">{pack ? pack.title : "Staff door"}</p>}
       <h1>{checking ? "Checking..." : (verdict?.title ?? (pack ? "Ready" : "Enter the door code"))}</h1>
+      {pack && !verdict && !checking ? <div className="gate-finder">Point at the ticket QR</div> : null}
       {checking || !verdict ? (
         <p role="status">{checking ? "Checking this ticket" : note || (pack ? "Point the camera, or look the guest up." : "The code was shown once to the organiser.")}</p>
       ) : (
