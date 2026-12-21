@@ -88,7 +88,7 @@ export function AccountMenu({
             );
           })}
           <li>
-            <a href={hrefs.logout}>
+            <a className="ac-logout" href={hrefs.logout}>
               <LogoutIcon />
               <span>Log out</span>
             </a>

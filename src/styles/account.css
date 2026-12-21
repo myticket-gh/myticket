@@ -13,7 +13,7 @@
   --ac-date: #111111;
   --ac-btn: #111111;
   --ac-btn-text: #ffffff;
-  --ac-scrim: rgba(17, 17, 17, 0.42);
+  --ac-scrim: rgba(0, 0, 0, 0.5);
   --ac-sheet: #ffffff;
   --ac-gold: #f0b323;
   --ac-upcoming: #c2410c;
@@ -573,6 +573,11 @@
   place-items: center;
 }
 
+.ac-empty-mark svg {
+  width: 52px;
+  height: 52px;
+}
+
 .ac-empty h2 {
   margin: 0 0 6px;
   font-size: 22px;
@@ -839,17 +844,6 @@
   .hm-root:has(.ac-page) > footer.hm-foot {
     display: none;
   }
-
-  .ac-page:has(.ac-overlay) {
-    background: #8d8d8d;
-  }
-
-  .ac-page:has(.ac-overlay) .ac-card,
-  .ac-page:has(.ac-overlay) .ac-bar,
-  .ac-page:has(.ac-overlay) .ac-section h2,
-  .ac-page:has(.ac-overlay) .ac-footer-links {
-    opacity: 0.55;
-  }
 }
 
 @media (min-width: 1024px) {
@@ -970,9 +964,6 @@
     box-shadow: 0 18px 50px rgba(0, 0, 0, 0.16);
   }
 
-  .ac-overlay:not(.ac-overlay-sheet):not(.ac-overlay-dialog) .ac-overlay-scrim {
-    background: transparent;
-  }
 
   .ac-sheet {
     top: 50%;
@@ -990,14 +981,16 @@
   }
 
   .ac-toast {
-    top: 392px;
+    top: 748px;
     right: auto;
     bottom: auto;
-    left: max(24px, calc(50% - 548px));
-    width: 248px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    font-size: 13px;
+    left: 50%;
+    width: 440px;
+    transform: translateX(-50%);
+    padding: 14px 18px;
+    border-radius: 16px;
+    font-size: 16px;
+    line-height: 1.35;
   }
 
   .ac-phone-word {
@@ -1037,11 +1030,22 @@
 .hm-root .ac-page button.ac-unblock,
 .hm-root .ac-page button.ac-icon-btn,
 .ac-overlay button.ac-icon-btn,
-.hm-root .ac-page .ac-event button,
-.ac-overlay button.ac-overlay-scrim {
+.hm-root .ac-page .ac-event button {
   background: transparent;
   color: inherit;
   font-size: 16px;
+}
+
+.ac-overlay button.ac-overlay-scrim {
+  background: var(--ac-scrim);
+  color: inherit;
+  font-size: 16px;
+}
+
+@media (min-width: 1024px) {
+  .ac-overlay:not(.ac-overlay-sheet):not(.ac-overlay-dialog) button.ac-overlay-scrim {
+    background: transparent;
+  }
 }
 
 .hm-root .ac-page button.ac-row,
@@ -1059,6 +1063,11 @@
 .hm-root .ac-page button.ac-topic.is-on {
   background: var(--ac-btn);
   color: var(--ac-btn-text);
+}
+
+:root[data-theme="dark"] .hm-root .ac-page button.ac-topic.is-on {
+  background: #ffffff;
+  color: #141210;
 }
 
 .hm-root .ac-page button.ac-choice,
@@ -1110,7 +1119,7 @@
   --ac-date: #ff8a63;
   --ac-btn: #262626;
   --ac-btn-text: #ffffff;
-  --ac-scrim: rgba(0, 0, 0, 0.62);
+  --ac-scrim: rgba(0, 0, 0, 0.65);
   --ac-sheet: #1a1a1a;
   --ac-upcoming: #ffb088;
   --ac-upcoming-bg: #3a241c;
@@ -1135,6 +1144,11 @@
   color: #ff8a63;
 }
 
+:root[data-theme="dark"] .ac-menu-list a.ac-logout,
+:root[data-theme="dark"] .ac-page button.ac-logout {
+  color: #ff8a63;
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .ac-page,
   :root:not([data-theme="light"]) .ac-overlay,
@@ -1151,7 +1165,7 @@
     --ac-date: #ff8a63;
     --ac-btn: #262626;
     --ac-btn-text: #ffffff;
-    --ac-scrim: rgba(0, 0, 0, 0.62);
+    --ac-scrim: rgba(0, 0, 0, 0.65);
     --ac-sheet: #1a1a1a;
     --ac-upcoming: #ffb088;
     --ac-upcoming-bg: #3a241c;
@@ -1173,6 +1187,16 @@
   }
 
   :root:not([data-theme="light"]) .ac-set {
+    color: #ff8a63;
+  }
+
+  :root:not([data-theme="light"]) .hm-root .ac-page button.ac-topic.is-on {
+    background: #ffffff;
+    color: #141210;
+  }
+
+  :root:not([data-theme="light"]) .ac-menu-list a.ac-logout,
+  :root:not([data-theme="light"]) .ac-page button.ac-logout {
     color: #ff8a63;
   }
 }

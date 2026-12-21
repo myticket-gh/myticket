@@ -211,7 +211,7 @@ export function SettingsScreen({
           </section>
 
           <div className="ac-footer-links">
-            <button type="button" onClick={() => setConfirm(true)}>
+            <button className="ac-logout" type="button" onClick={() => setConfirm(true)}>
               Log out
             </button>
             <a href={hrefs.deleteAccount}>Delete account</a>
