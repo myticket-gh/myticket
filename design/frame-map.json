@@ -2888,5 +2888,311 @@
     "height": 900,
     "light": "db3-dt-light.png",
     "dark": "db3-dt-dark.png"
+  },
+  {
+    "id": "m0",
+    "route": "/preview/g1/m0",
+    "width": 390,
+    "height": 1092,
+    "light": "m0-light.png",
+    "dark": "m0-dark.png",
+    "liveRoute": "/organizer/events/[id]"
+  },
+  {
+    "id": "m0-dt",
+    "route": "/preview/g1/m0",
+    "width": 1440,
+    "height": 1327,
+    "light": "m0-dt-light.png",
+    "dark": "m0-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]"
+  },
+  {
+    "id": "m13",
+    "route": "/preview/g1/m13",
+    "width": 390,
+    "height": 844,
+    "light": "m13-light.png",
+    "dark": "m13-dark.png",
+    "liveRoute": "/organizer/events/[id]"
+  },
+  {
+    "id": "m13-dt",
+    "route": "/preview/g1/m13",
+    "width": 1440,
+    "height": 1100,
+    "light": "m13-dt-light.png",
+    "dark": "m13-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]"
+  },
+  {
+    "id": "m14",
+    "route": "/preview/g1/m14",
+    "width": 390,
+    "height": 844,
+    "light": "m14-light.png",
+    "dark": "m14-dark.png",
+    "liveRoute": "/organizer/events/[id]/cancel"
+  },
+  {
+    "id": "m14-dt",
+    "route": "/preview/g1/m14",
+    "width": 1440,
+    "height": 900,
+    "light": "m14-dt-light.png",
+    "dark": "m14-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]/cancel"
+  },
+  {
+    "id": "m15",
+    "route": "/preview/g1/m15",
+    "width": 390,
+    "height": 844,
+    "light": "m15-light.png",
+    "dark": "m15-dark.png",
+    "liveRoute": "/organizer/events/[id]/visibility"
+  },
+  {
+    "id": "m15-dt",
+    "route": "/preview/g1/m15",
+    "width": 1440,
+    "height": 900,
+    "light": "m15-dt-light.png",
+    "dark": "m15-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]/visibility"
+  },
+  {
+    "id": "s16",
+    "route": "/preview/g1/s16",
+    "width": 390,
+    "height": 844,
+    "light": "s16-light.png",
+    "dark": "s16-dark.png",
+    "liveRoute": "/organizer"
+  },
+  {
+    "id": "s16-dt",
+    "route": "/preview/g1/s16",
+    "width": 1440,
+    "height": 900,
+    "light": "s16-dt-light.png",
+    "dark": "s16-dt-dark.png",
+    "liveRoute": "/organizer"
+  },
+  {
+    "id": "me1",
+    "route": "/preview/g1/me1",
+    "width": 390,
+    "height": 844,
+    "light": "me1-light.png",
+    "dark": "me1-dark.png",
+    "liveRoute": "/organizer/events"
+  },
+  {
+    "id": "me1-dt",
+    "route": "/preview/g1/me1",
+    "width": 1440,
+    "height": 1007,
+    "light": "me1-dt-light.png",
+    "dark": "me1-dt-dark.png",
+    "liveRoute": "/organizer/events"
+  },
+  {
+    "id": "md1",
+    "route": "/preview/g1/md1",
+    "width": 390,
+    "height": 844,
+    "light": "md1-light.png",
+    "dark": "md1-dark.png",
+    "liveRoute": "/organizer/events/[id]/date"
+  },
+  {
+    "id": "md1-dt",
+    "route": "/preview/g1/md1",
+    "width": 1440,
+    "height": 904,
+    "light": "md1-dt-light.png",
+    "dark": "md1-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]/date"
+  },
+  {
+    "id": "m0c",
+    "route": "/preview/g1/m0c",
+    "width": 390,
+    "height": 844,
+    "light": "m0c-light.png",
+    "dark": "m0c-dark.png",
+    "liveRoute": "/organizer/events/[id]"
+  },
+  {
+    "id": "m0c-dt",
+    "route": "/preview/g1/m0c",
+    "width": 1440,
+    "height": 900,
+    "light": "m0c-dt-light.png",
+    "dark": "m0c-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]"
+  },
+  {
+    "id": "md2",
+    "route": "/preview/g1/md2",
+    "width": 390,
+    "height": 844,
+    "light": "md2-light.png",
+    "dark": "md2-dark.png",
+    "liveRoute": "/organizer/events/[id]/date"
+  },
+  {
+    "id": "md2-dt",
+    "route": "/preview/g1/md2",
+    "width": 1440,
+    "height": 900,
+    "light": "md2-dt-light.png",
+    "dark": "md2-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]/date"
+  },
+  {
+    "id": "c1",
+    "route": "/preview/g1/c1",
+    "width": 390,
+    "height": 1576,
+    "light": "c1-light.png",
+    "dark": "c1-dark.png",
+    "liveRoute": "/organizer/events/new"
+  },
+  {
+    "id": "c1-dt",
+    "route": "/preview/g1/c1",
+    "width": 1440,
+    "height": 1550,
+    "light": "c1-dt-light.png",
+    "dark": "c1-dt-dark.png",
+    "liveRoute": "/organizer/events/new"
+  },
+  {
+    "id": "s11",
+    "route": "/preview/g1/s11",
+    "width": 390,
+    "height": 844,
+    "light": "s11-light.png",
+    "dark": "s11-dark.png",
+    "liveRoute": "/organizer/events/new/free"
+  },
+  {
+    "id": "s11-dt",
+    "route": "/preview/g1/s11",
+    "width": 1440,
+    "height": 900,
+    "light": "s11-dt-light.png",
+    "dark": "s11-dt-dark.png",
+    "liveRoute": "/organizer/events/new/free"
+  },
+  {
+    "id": "fp1",
+    "route": "/preview/g1/fp1",
+    "width": 390,
+    "height": 844,
+    "light": "fp1-light.png",
+    "dark": "fp1-dark.png",
+    "liveRoute": "/organizer/events/[id]/packs"
+  },
+  {
+    "id": "fp1-dt",
+    "route": "/preview/g1/fp1",
+    "width": 1440,
+    "height": 900,
+    "light": "fp1-dt-light.png",
+    "dark": "fp1-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]/packs"
+  },
+  {
+    "id": "m3",
+    "route": "/preview/g1/m3",
+    "width": 390,
+    "height": 844,
+    "light": "m3-light.png",
+    "dark": "m3-dark.png",
+    "liveRoute": "/organizer/events/[id]/coupons"
+  },
+  {
+    "id": "m3-dt",
+    "route": "/preview/g1/m3",
+    "width": 1440,
+    "height": 900,
+    "light": "m3-dt-light.png",
+    "dark": "m3-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]/coupons"
+  },
+  {
+    "id": "m4",
+    "route": "/preview/g1/m4",
+    "width": 390,
+    "height": 844,
+    "light": "m4-light.png",
+    "dark": "m4-dark.png",
+    "liveRoute": "/organizer/events/[id]/coupons/new"
+  },
+  {
+    "id": "m4-dt",
+    "route": "/preview/g1/m4",
+    "width": 1440,
+    "height": 900,
+    "light": "m4-dt-light.png",
+    "dark": "m4-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]/coupons/new"
+  },
+  {
+    "id": "m5",
+    "route": "/preview/g1/m5",
+    "width": 390,
+    "height": 844,
+    "light": "m5-light.png",
+    "dark": "m5-dark.png",
+    "liveRoute": "/organizer/events/[id]/coupons/[code]"
+  },
+  {
+    "id": "m5-dt",
+    "route": "/preview/g1/m5",
+    "width": 1440,
+    "height": 900,
+    "light": "m5-dt-light.png",
+    "dark": "m5-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]/coupons/[code]"
+  },
+  {
+    "id": "m10",
+    "route": "/preview/g1/m10",
+    "width": 390,
+    "height": 844,
+    "light": "m10-light.png",
+    "dark": "m10-dark.png",
+    "liveRoute": "/organizer/events/[id]/hosts"
+  },
+  {
+    "id": "m10-dt",
+    "route": "/preview/g1/m10",
+    "width": 1440,
+    "height": 900,
+    "light": "m10-dt-light.png",
+    "dark": "m10-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]/hosts"
+  },
+  {
+    "id": "sc7",
+    "route": "/preview/g1/sc7",
+    "width": 390,
+    "height": 844,
+    "light": "sc7-light.png",
+    "dark": "sc7-dark.png",
+    "liveRoute": "/organizer/events/[id]/gate"
+  },
+  {
+    "id": "sc7-dt",
+    "route": "/preview/g1/sc7",
+    "width": 1440,
+    "height": 1100,
+    "light": "sc7-dt-light.png",
+    "dark": "sc7-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]/gate"
   }
 ]

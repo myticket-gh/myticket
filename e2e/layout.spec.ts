@@ -47,11 +47,12 @@ async function expectAccessible(page: Page) {
 async function expectLayout(page: Page, size: Size) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, size.label).toBeLessThanOrEqual(1);
-  const column = await page.locator("main.screen").first().evaluate((el) => el.getBoundingClientRect().width);
+  const columnBox = page.locator("main.screen, main.hb-page").first();
+  const column = await columnBox.evaluate((el) => el.getBoundingClientRect().width);
   if (size.width < 768) expect(column, size.label).toBeGreaterThan(size.width - 8);
   if (size.width >= 768 && size.width < 1024) expect(column, size.label).toBeLessThanOrEqual(720);
   if (size.width >= 1024) {
-    const organiser = await page.locator("main.screen").first().evaluate((el) => el.classList.contains("organiser"));
+    const organiser = await columnBox.evaluate((el) => el.classList.contains("organiser") || el.classList.contains("hb-page"));
     expect(column, size.label).toBeLessThanOrEqual(organiser ? 1200 : 960);
   }
   const heading = page.getByRole("heading", { level: 1 });
@@ -197,6 +198,7 @@ test.describe("size matrix", () => {
         const card = await page.locator(".ev-card").boundingBox();
         expect(card && card.width >= 520 && card.width <= 640, `${size.label} registration card`).toBeTruthy();
         await page.goto("/organizer/events/e-highlife");
+        await expect(page.getByRole("heading", { name: "Manage event" })).toBeVisible();
         await expect(page.getByRole("heading", { name: "Highlife Night" })).toBeVisible();
         await expect(page.getByLabel("Use limit")).toBeVisible();
         await expect(page.getByLabel("Expires")).toBeVisible();
