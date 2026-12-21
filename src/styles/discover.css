@@ -546,7 +546,7 @@
     font-size: 34px;
     padding: 8px 0 4px;
   }
-  .dsc-page[data-mode="empty"] .ds-empty h1 { display: none; }
+  .dsc-page[data-mode="empty"] .ds-empty h1 { display: block; font-size: 22px; }
   .ds-layout {
     display: grid;
     grid-template-columns: 220px minmax(0, 1fr);
