@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 
-import { SignInClient } from "./sign-in-client";
+import { SignInLive } from "@/components/auth/front-door/live";
 
 export default function SignInPage() {
   return (
-    <Suspense fallback={<main className="ds-page">Loading…</main>}>
-      <SignInClient />
+    <Suspense fallback={<main className="af-root">Loading…</main>}>
+      <SignInLive />
     </Suspense>
   );
 }

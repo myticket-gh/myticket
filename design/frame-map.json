@@ -2248,6 +2248,7 @@
     "liveRoute": "/"
   },
   {
+<<<<<<< HEAD
     "id": "ad1b",
     "route": "/preview/g1/ad1b",
     "width": 390,
@@ -2390,5 +2391,185 @@
     "light": "ad14-dt-light.png",
     "dark": "ad14-dt-dark.png",
     "liveRoute": "/admin/rules"
+=======
+    "id": "a1",
+    "route": "/preview/g1/a1",
+    "width": 390,
+    "height": 844,
+    "light": "a1-light.png",
+    "dark": "a1-dark.png",
+    "liveRoute": "/auth/sign-in"
+  },
+  {
+    "id": "a1-dt",
+    "route": "/preview/g1/a1",
+    "width": 1440,
+    "height": 3173,
+    "light": "a1-dt-light.png",
+    "dark": "a1-dt-dark.png",
+    "liveRoute": "/auth/sign-in"
+  },
+  {
+    "id": "a2",
+    "route": "/preview/g1/a2",
+    "width": 390,
+    "height": 844,
+    "light": "a2-light.png",
+    "dark": "a2-dark.png",
+    "liveRoute": "/auth/sign-in"
+  },
+  {
+    "id": "a2-dt",
+    "route": "/preview/g1/a2",
+    "width": 1440,
+    "height": 1065,
+    "light": "a2-dt-light.png",
+    "dark": "a2-dt-dark.png",
+    "liveRoute": "/auth/sign-in"
+  },
+  {
+    "id": "a2b",
+    "route": "/preview/g1/a2b",
+    "width": 390,
+    "height": 844,
+    "light": "a2b-light.png",
+    "dark": "a2b-dark.png",
+    "liveRoute": "/auth/sign-in/more"
+  },
+  {
+    "id": "a2b-dt",
+    "route": "/preview/g1/a2b",
+    "width": 1440,
+    "height": 1144,
+    "light": "a2b-dt-light.png",
+    "dark": "a2b-dt-dark.png",
+    "liveRoute": "/auth/sign-in/more"
+  },
+  {
+    "id": "cx1",
+    "route": "/preview/g1/cx1",
+    "width": 390,
+    "height": 844,
+    "light": "cx1-light.png",
+    "dark": "cx1-dark.png",
+    "liveRoute": "/auth/sign-in"
+  },
+  {
+    "id": "cx1-dt",
+    "route": "/preview/g1/cx1",
+    "width": 1440,
+    "height": 959,
+    "light": "cx1-dt-light.png",
+    "dark": "cx1-dt-dark.png",
+    "liveRoute": "/auth/sign-in"
+  },
+  {
+    "id": "a2l",
+    "route": "/preview/g1/a2l",
+    "width": 390,
+    "height": 844,
+    "light": "a2l-light.png",
+    "dark": "a2l-dark.png",
+    "liveRoute": "/tap-to-sign-in"
+  },
+  {
+    "id": "a2l-dt",
+    "route": "/preview/g1/a2l",
+    "width": 1440,
+    "height": 927,
+    "light": "a2l-dt-light.png",
+    "dark": "a2l-dt-dark.png",
+    "liveRoute": "/tap-to-sign-in"
+  },
+  {
+    "id": "fm1",
+    "route": "/preview/g1/fm1",
+    "width": 390,
+    "height": 844,
+    "light": "fm1-light.png",
+    "dark": "fm1-dark.png",
+    "liveRoute": "/find"
+  },
+  {
+    "id": "fm1-dt",
+    "route": "/preview/g1/fm1",
+    "width": 1440,
+    "height": 900,
+    "light": "fm1-dt-light.png",
+    "dark": "fm1-dt-dark.png",
+    "liveRoute": "/find"
+  },
+  {
+    "id": "fm2",
+    "route": "/preview/g1/fm2",
+    "width": 390,
+    "height": 844,
+    "light": "fm2-light.png",
+    "dark": "fm2-dark.png",
+    "liveRoute": "/find"
+  },
+  {
+    "id": "fm2-dt",
+    "route": "/preview/g1/fm2",
+    "width": 1440,
+    "height": 900,
+    "light": "fm2-dt-light.png",
+    "dark": "fm2-dt-dark.png",
+    "liveRoute": "/find"
+  },
+  {
+    "id": "fm3",
+    "route": "/preview/g1/fm3",
+    "width": 390,
+    "height": 844,
+    "light": "fm3-light.png",
+    "dark": "fm3-dark.png",
+    "liveRoute": "/find"
+  },
+  {
+    "id": "fm3-dt",
+    "route": "/preview/g1/fm3",
+    "width": 1440,
+    "height": 1033,
+    "light": "fm3-dt-light.png",
+    "dark": "fm3-dt-dark.png",
+    "liveRoute": "/find"
+  },
+  {
+    "id": "fm4",
+    "route": "/preview/g1/fm4",
+    "width": 390,
+    "height": 844,
+    "light": "fm4-light.png",
+    "dark": "fm4-dark.png",
+    "liveRoute": "/find"
+  },
+  {
+    "id": "fm4-dt",
+    "route": "/preview/g1/fm4",
+    "width": 1440,
+    "height": 1087,
+    "light": "fm4-dt-light.png",
+    "dark": "fm4-dt-dark.png",
+    "liveRoute": "/find"
+  },
+  {
+    "id": "cx2",
+    "route": "/preview/g1/cx2",
+    "width": 390,
+    "height": 844,
+    "light": "cx2-light.png",
+    "dark": "cx2-dark.png",
+    "liveRoute": "/find"
+  },
+  {
+    "id": "cx2-dt",
+    "route": "/preview/g1/cx2",
+    "width": 1440,
+    "height": 959,
+    "light": "cx2-dt-light.png",
+    "dark": "cx2-dt-dark.png",
+    "liveRoute": "/find"
+>>>>>>> origin/build/001-foundations
   }
 ]
