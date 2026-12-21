@@ -171,6 +171,7 @@
 }
 
 .dc-h-lg {
+  font-family: Inter, "Inter Home", sans-serif;
   font-weight: 700;
   font-size: 26px;
   line-height: 1.08;
@@ -221,12 +222,12 @@
 }
 
 :root[data-theme="dark"] .dc-help a {
-  color: #d9441e;
+  color: #ff8a63;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .dc-help a {
-    color: #d9441e;
+    color: #ff8a63;
   }
 }
 
@@ -234,7 +235,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 0 0 28px;
+  padding: 0 0 34px;
 }
 
 .dc-btn {

@@ -320,7 +320,7 @@ export function GatePreview({ id }: { id: GateFrameId }) {
       );
     case "sc2":
       return (
-        <main className="gf-root gf-scan">
+        <main className="gf-root gf-scan gf-sc2">
           <StatusBar tone="light" />
           <GateHead badge="Not synced" tone="red" icon="alert" />
           <div className="gf-center">

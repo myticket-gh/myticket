@@ -386,21 +386,25 @@
   display: flex;
 }
 
-.gf-center-copy {
+.gf-root .gf-center-copy {
   font-size: 15px;
   color: #d8d8d8;
   margin: 12px 0 0;
   line-height: 1.5;
 }
 
-.gf-find-alt {
+.gf-sc2 .gf-center-copy {
+  margin-top: 10px;
+}
+
+.gf-root .gf-find-alt {
   text-align: center;
   color: #d8d8d8;
   font-size: 15px;
   margin: 14px 0 0;
 }
 
-.gf-find-alt-ink {
+.gf-root .gf-find-alt-ink {
   color: #000000;
   font-weight: 600;
 }
@@ -423,7 +427,7 @@
   background-position: 14px center;
 }
 
-.gf-matches {
+.gf-root .gf-matches {
   font-size: 13px;
   color: #a89c8c;
   margin: 14px 0 0;
@@ -495,11 +499,15 @@
   color: #b3a898;
 }
 
-.gf-key-help {
+.gf-root .gf-key-help {
   font-size: 14px;
   color: #a89c8c;
   margin: 8px 0 0;
-  line-height: 1.45;
+  line-height: normal;
+}
+
+.gf-sc8 .gf-key-help {
+  max-width: 338px;
 }
 
 .gf-keys {
@@ -538,6 +546,7 @@
 
 .gf-unlock {
   margin: 12px 16px 0;
+  min-height: 48px;
   border-radius: 14px;
   background: #00c853;
   color: #000000;
@@ -546,6 +555,7 @@
   gap: 10px;
   align-items: center;
   font-weight: 700;
+  line-height: 24px;
 }
 
 :root[data-theme="dark"] .gf-verdict,
@@ -581,6 +591,7 @@
   font-size: 17px;
 }
 
-.gf-sc8 .gf-key-help {
-  max-width: 342px;
+.gf-backup-actions .gf-next-light {
+  margin-top: 0;
 }
+

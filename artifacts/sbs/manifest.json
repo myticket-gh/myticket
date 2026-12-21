@@ -14,7 +14,7 @@
       "full": null,
       "sbs": "sbs-pp0-light.png",
       "approved": "pp0-light.png",
-      "overlapMae": 11.95,
+      "overlapMae": 5.02,
       "platformFonts": [
         "Inter"
       ]
@@ -28,7 +28,7 @@
       "full": null,
       "sbs": "sbs-pp0-dark.png",
       "approved": "pp0-dark.png",
-      "overlapMae": 9.76,
+      "overlapMae": 6.16,
       "platformFonts": [
         "Inter"
       ]
@@ -70,10 +70,9 @@
       "full": null,
       "sbs": "sbs-pp1-light.png",
       "approved": "pp1-light.png",
-      "overlapMae": 13.55,
+      "overlapMae": 8.32,
       "platformFonts": [
-        "Inter",
-        "Syne"
+        "Inter"
       ]
     },
     {
@@ -85,10 +84,9 @@
       "full": null,
       "sbs": "sbs-pp1-dark.png",
       "approved": "pp1-dark.png",
-      "overlapMae": 10.78,
+      "overlapMae": 7.73,
       "platformFonts": [
-        "Inter",
-        "Syne"
+        "Inter"
       ]
     },
     {
@@ -100,10 +98,9 @@
       "full": "full-pp1-dt-light.png",
       "sbs": "sbs-pp1-dt-light.png",
       "approved": "pp1-dt-light.png",
-      "overlapMae": 10.61,
+      "overlapMae": 10.48,
       "platformFonts": [
-        "Inter",
-        "Syne"
+        "Inter"
       ]
     },
     {
@@ -115,10 +112,9 @@
       "full": "full-pp1-dt-dark.png",
       "sbs": "sbs-pp1-dt-dark.png",
       "approved": "pp1-dt-dark.png",
-      "overlapMae": 8.88,
+      "overlapMae": 8.75,
       "platformFonts": [
-        "Inter",
-        "Syne"
+        "Inter"
       ]
     },
     {
@@ -392,7 +388,7 @@
       "full": null,
       "sbs": "sbs-sc1-light.png",
       "approved": "sc1-light.png",
-      "overlapMae": 6.08,
+      "overlapMae": 6.94,
       "platformFonts": [
         "Inter",
         "JetBrains Mono"
@@ -407,7 +403,7 @@
       "full": null,
       "sbs": "sbs-sc1-dark.png",
       "approved": "sc1-dark.png",
-      "overlapMae": 6.19,
+      "overlapMae": 6.62,
       "platformFonts": [
         "Inter",
         "JetBrains Mono"
@@ -422,7 +418,7 @@
       "full": null,
       "sbs": "sbs-sc2-light.png",
       "approved": "sc2-light.png",
-      "overlapMae": 14.92,
+      "overlapMae": 6.9,
       "platformFonts": [
         "Inter"
       ]
@@ -436,7 +432,7 @@
       "full": null,
       "sbs": "sbs-sc2-dark.png",
       "approved": "sc2-dark.png",
-      "overlapMae": 14.2,
+      "overlapMae": 7.1,
       "platformFonts": [
         "Inter"
       ]
@@ -478,7 +474,7 @@
       "full": null,
       "sbs": "sbs-sc4-light.png",
       "approved": "sc4-light.png",
-      "overlapMae": 6.96,
+      "overlapMae": 3.91,
       "platformFonts": [
         "Inter"
       ]
@@ -492,7 +488,7 @@
       "full": null,
       "sbs": "sbs-sc4-dark.png",
       "approved": "sc4-dark.png",
-      "overlapMae": 6.25,
+      "overlapMae": 3.95,
       "platformFonts": [
         "Inter"
       ]
@@ -506,7 +502,7 @@
       "full": null,
       "sbs": "sbs-sc5-light.png",
       "approved": "sc5-light.png",
-      "overlapMae": 18.29,
+      "overlapMae": 11.96,
       "platformFonts": [
         "Inter"
       ]
@@ -520,7 +516,7 @@
       "full": null,
       "sbs": "sbs-sc5-dark.png",
       "approved": "sc5-dark.png",
-      "overlapMae": 18.03,
+      "overlapMae": 12.49,
       "platformFonts": [
         "Inter"
       ]
@@ -534,7 +530,7 @@
       "full": null,
       "sbs": "sbs-sc6-light.png",
       "approved": "sc6-light.png",
-      "overlapMae": 15.22,
+      "overlapMae": 4.47,
       "platformFonts": [
         "Inter"
       ]
@@ -548,7 +544,7 @@
       "full": null,
       "sbs": "sbs-sc6-dark.png",
       "approved": "sc6-dark.png",
-      "overlapMae": 13.52,
+      "overlapMae": 3.84,
       "platformFonts": [
         "Inter"
       ]
@@ -562,7 +558,7 @@
       "full": null,
       "sbs": "sbs-sc8-light.png",
       "approved": "sc8-light.png",
-      "overlapMae": 11.69,
+      "overlapMae": 9.26,
       "platformFonts": [
         "Inter"
       ]
@@ -576,7 +572,7 @@
       "full": null,
       "sbs": "sbs-sc8-dark.png",
       "approved": "sc8-dark.png",
-      "overlapMae": 11.75,
+      "overlapMae": 9.32,
       "platformFonts": [
         "Inter"
       ]
