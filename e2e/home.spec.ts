@@ -478,9 +478,9 @@ test.describe("homepage", () => {
     expect(presented.rule).toContain("opacity:0");
     expect(presented.rule).toContain("cursor:pointer");
     if (presented.indicatorPosition) expect(presented.indicatorPosition).toBe("absolute");
-    await date.fill("2026-12-19");
-    await expect(dialog.getByText("Sat 19 Dec 2026")).toBeVisible();
-    await expect(date).toHaveAttribute("aria-label", "Pick a date, Sat 19 Dec 2026");
+    await date.fill("2026-12-26");
+    await expect(dialog.getByText("Sat 26 Dec 2026")).toBeVisible();
+    await expect(date).toHaveAttribute("aria-label", "Pick a date, Sat 26 Dec 2026");
     const show = await dialog.getByRole("button", { name: /^Show / }).innerText();
     expect(show).not.toBe("Show 0 events");
   });
