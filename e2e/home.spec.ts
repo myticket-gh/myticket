@@ -3,40 +3,28 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 type Size = { width: number; height: number; label: string };
 
-const MONTHS: Record<string, number> = {
-  Jan: 0,
-  Feb: 1,
-  Mar: 2,
-  Apr: 3,
-  May: 4,
-  Jun: 5,
-  Jul: 6,
-  Aug: 7,
-  Sep: 8,
-  Sept: 8,
-  Oct: 9,
-  Nov: 10,
-  Dec: 11,
-};
+function accraDayLabel(date: Date): string {
+  const weekday = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Accra", weekday: "short" }).format(date);
+  const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Accra", day: "numeric" }).format(date);
+  const month = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Accra", month: "short" }).format(date);
+  return `${weekday} ${day} ${month}`;
+}
 
-/** Turn a homepage day such as "Sat 19 Dec" into the date picker's yyyy-mm-dd and its day-first label. */
-function listedDay(label: string): { iso: string; label: string } {
-  const match = /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) (\d{1,2}) ([A-Za-z]+)$/i.exec(label);
-  if (!match) throw new Error(`Unexpected homepage day: ${label}`);
-  const day = Number(match[2]);
-  const monthName = match[3].slice(0, 1).toUpperCase() + match[3].slice(1).toLowerCase();
-  const month = MONTHS[monthName];
-  if (month === undefined) throw new Error(`Unexpected homepage month: ${label}`);
+function isoDateForListedDay(dayLabel: string): string {
   const now = new Date();
-  let year = now.getUTCFullYear();
-  const candidate = Date.UTC(year, month, day);
-  const today = Date.UTC(year, now.getUTCMonth(), now.getUTCDate());
-  if (candidate < today) year += 1;
-  const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-  const picked = new Date(Date.UTC(year, month, day, 12));
-  const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][picked.getUTCDay()];
-  const shortMonth = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Accra", month: "short" }).format(picked);
-  return { iso, label: `${weekday} ${day} ${shortMonth} ${year}` };
+  for (let offset = 0; offset < 400; offset += 1) {
+    const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offset, 12));
+    if (accraDayLabel(date).toLowerCase() === dayLabel.toLowerCase()) return date.toISOString().slice(0, 10);
+  }
+  throw new Error(`No upcoming date matches ${dayLabel}`);
+}
+
+function pickedDayLabel(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) throw new Error(`Bad date ${isoDate}`);
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12));
+  const year = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Accra", year: "numeric" }).format(date);
+  return `${accraDayLabel(date)} ${year}`;
 }
 
 const phones: Size[] = [
@@ -461,6 +449,7 @@ test.describe("homepage", () => {
     test.skip(browserName !== "webkit", "the date field is checked on WebKit");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
+    const listedDay = ((await page.locator(".hm-poster-date").first().textContent()) ?? "").trim();
     await page.getByRole("button", { name: "Filters" }).click();
     const dialog = page.getByRole("dialog", { name: "Filters" });
     const date = dialog.locator("input[type=date]");
@@ -514,11 +503,11 @@ test.describe("homepage", () => {
     expect(presented.rule).toContain("opacity:0");
     expect(presented.rule).toContain("cursor:pointer");
     if (presented.indicatorPosition) expect(presented.indicatorPosition).toBe("absolute");
-    const listed = (await page.locator(".hm-poster-date").first().innerText()).trim();
-    const picked = listedDay(listed);
-    await date.fill(picked.iso);
-    await expect(dialog.getByText(picked.label)).toBeVisible();
-    await expect(date).toHaveAttribute("aria-label", `Pick a date, ${picked.label}`);
+    const isoDate = isoDateForListedDay(listedDay);
+    const picked = pickedDayLabel(isoDate);
+    await date.fill(isoDate);
+    await expect(dialog.getByText(picked)).toBeVisible();
+    await expect(date).toHaveAttribute("aria-label", `Pick a date, ${picked}`);
     const show = await dialog.getByRole("button", { name: /^Show / }).innerText();
     expect(show).not.toBe("Show 0 events");
   });
