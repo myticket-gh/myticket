@@ -917,20 +917,20 @@
   "margin": "Per frame and theme, score is the highest of three reloads. The threshold is that score plus the larger of 10 percent, 2 points, and the spread of the three runs. A frame with no entry uses the strictest threshold of its class (phone or desktop, light or dark).",
   "classes": {
     "phone-light": {
-      "strictest": 5.63,
-      "count": 108
+      "strictest": 5.44,
+      "count": 106
     },
     "phone-dark": {
       "strictest": 5.17,
-      "count": 108
+      "count": 106
     },
     "desktop-light": {
       "strictest": 3.7,
-      "count": 101
+      "count": 99
     },
     "desktop-dark": {
       "strictest": 3.77,
-      "count": 101
+      "count": 99
     }
   },
   "frames": {
@@ -4664,6 +4664,726 @@
         ],
         "score": 15.08,
         "threshold": 17.08
+      }
+    },
+    "a1": {
+      "light": {
+        "runs": [
+          20.98,
+          20.98,
+          20.98
+        ],
+        "score": 20.98,
+        "threshold": 23.08
+      },
+      "dark": {
+        "runs": [
+          18.81,
+          18.81,
+          18.81
+        ],
+        "score": 18.81,
+        "threshold": 20.81
+      }
+    },
+    "a1-dt": {
+      "light": {
+        "runs": [
+          17.87,
+          17.87,
+          17.87
+        ],
+        "score": 17.87,
+        "threshold": 19.87
+      },
+      "dark": {
+        "runs": [
+          6.75,
+          6.75,
+          6.75
+        ],
+        "score": 6.75,
+        "threshold": 8.75
+      }
+    },
+    "a2": {
+      "light": {
+        "runs": [
+          10.42,
+          10.42,
+          10.42
+        ],
+        "score": 10.42,
+        "threshold": 12.42
+      },
+      "dark": {
+        "runs": [
+          14.79,
+          14.79,
+          14.79
+        ],
+        "score": 14.79,
+        "threshold": 16.79
+      }
+    },
+    "a2-dt": {
+      "light": {
+        "runs": [
+          7.28,
+          7.28,
+          7.28
+        ],
+        "score": 7.28,
+        "threshold": 9.28
+      },
+      "dark": {
+        "runs": [
+          6.7,
+          6.7,
+          6.7
+        ],
+        "score": 6.7,
+        "threshold": 8.7
+      }
+    },
+    "a2b": {
+      "light": {
+        "runs": [
+          16.27,
+          16.27,
+          16.27
+        ],
+        "score": 16.27,
+        "threshold": 18.27
+      },
+      "dark": {
+        "runs": [
+          13.94,
+          13.94,
+          13.94
+        ],
+        "score": 13.94,
+        "threshold": 15.94
+      }
+    },
+    "a2b-dt": {
+      "light": {
+        "runs": [
+          14.56,
+          14.56,
+          14.56
+        ],
+        "score": 14.56,
+        "threshold": 16.56
+      },
+      "dark": {
+        "runs": [
+          13.4,
+          13.4,
+          13.4
+        ],
+        "score": 13.4,
+        "threshold": 15.4
+      }
+    },
+    "cx1": {
+      "light": {
+        "runs": [
+          15.33,
+          15.33,
+          15.33
+        ],
+        "score": 15.33,
+        "threshold": 17.33
+      },
+      "dark": {
+        "runs": [
+          12.63,
+          12.63,
+          12.63
+        ],
+        "score": 12.63,
+        "threshold": 14.63
+      }
+    },
+    "cx1-dt": {
+      "light": {
+        "runs": [
+          17.58,
+          17.58,
+          17.58
+        ],
+        "score": 17.58,
+        "threshold": 19.58
+      },
+      "dark": {
+        "runs": [
+          15.22,
+          15.22,
+          15.22
+        ],
+        "score": 15.22,
+        "threshold": 17.22
+      }
+    },
+    "a2l": {
+      "light": {
+        "runs": [
+          7.47,
+          7.47,
+          7.47
+        ],
+        "score": 7.47,
+        "threshold": 9.47
+      },
+      "dark": {
+        "runs": [
+          5.59,
+          5.59,
+          5.59
+        ],
+        "score": 5.59,
+        "threshold": 7.59
+      }
+    },
+    "a2l-dt": {
+      "light": {
+        "runs": [
+          15.88,
+          15.88,
+          15.88
+        ],
+        "score": 15.88,
+        "threshold": 17.88
+      },
+      "dark": {
+        "runs": [
+          8.44,
+          8.44,
+          8.44
+        ],
+        "score": 8.44,
+        "threshold": 10.44
+      }
+    },
+    "fm1": {
+      "light": {
+        "runs": [
+          7.96,
+          7.96,
+          7.96
+        ],
+        "score": 7.96,
+        "threshold": 9.96
+      },
+      "dark": {
+        "runs": [
+          7.4,
+          7.4,
+          7.4
+        ],
+        "score": 7.4,
+        "threshold": 9.4
+      }
+    },
+    "fm1-dt": {
+      "light": {
+        "runs": [
+          17.9,
+          17.9,
+          17.9
+        ],
+        "score": 17.9,
+        "threshold": 19.9
+      },
+      "dark": {
+        "runs": [
+          10.05,
+          10.05,
+          10.05
+        ],
+        "score": 10.05,
+        "threshold": 12.05
+      }
+    },
+    "fm2": {
+      "light": {
+        "runs": [
+          5.13,
+          5.13,
+          5.13
+        ],
+        "score": 5.13,
+        "threshold": 7.13
+      },
+      "dark": {
+        "runs": [
+          4.31,
+          4.31,
+          4.31
+        ],
+        "score": 4.31,
+        "threshold": 6.31
+      }
+    },
+    "fm2-dt": {
+      "light": {
+        "runs": [
+          9.43,
+          9.43,
+          9.43
+        ],
+        "score": 9.43,
+        "threshold": 11.43
+      },
+      "dark": {
+        "runs": [
+          14.69,
+          14.69,
+          14.69
+        ],
+        "score": 14.69,
+        "threshold": 16.69
+      }
+    },
+    "fm3": {
+      "light": {
+        "runs": [
+          13.56,
+          13.56,
+          13.56
+        ],
+        "score": 13.56,
+        "threshold": 15.56
+      },
+      "dark": {
+        "runs": [
+          10.79,
+          10.79,
+          10.79
+        ],
+        "score": 10.79,
+        "threshold": 12.79
+      }
+    },
+    "fm3-dt": {
+      "light": {
+        "runs": [
+          22.92,
+          22.92,
+          22.92
+        ],
+        "score": 22.92,
+        "threshold": 25.21
+      },
+      "dark": {
+        "runs": [
+          18.63,
+          18.63,
+          18.63
+        ],
+        "score": 18.63,
+        "threshold": 20.63
+      }
+    },
+    "fm4": {
+      "light": {
+        "runs": [
+          12.25,
+          12.25,
+          12.25
+        ],
+        "score": 12.25,
+        "threshold": 14.25
+      },
+      "dark": {
+        "runs": [
+          7.93,
+          7.93,
+          7.93
+        ],
+        "score": 7.93,
+        "threshold": 9.93
+      }
+    },
+    "fm4-dt": {
+      "light": {
+        "runs": [
+          13.67,
+          13.67,
+          13.67
+        ],
+        "score": 13.67,
+        "threshold": 15.67
+      },
+      "dark": {
+        "runs": [
+          5.91,
+          5.91,
+          5.91
+        ],
+        "score": 5.91,
+        "threshold": 7.91
+      }
+    },
+    "cx2": {
+      "light": {
+        "runs": [
+          15.51,
+          15.51,
+          15.51
+        ],
+        "score": 15.51,
+        "threshold": 17.51
+      },
+      "dark": {
+        "runs": [
+          12.8,
+          12.8,
+          12.8
+        ],
+        "score": 12.8,
+        "threshold": 14.8
+      }
+    },
+    "cx2-dt": {
+      "light": {
+        "runs": [
+          17.81,
+          17.81,
+          17.81
+        ],
+        "score": 17.81,
+        "threshold": 19.81
+      },
+      "dark": {
+        "runs": [
+          15.44,
+          15.44,
+          15.44
+        ],
+        "score": 15.44,
+        "threshold": 17.44
+      }
+    },
+    "ad1b": {
+      "light": {
+        "runs": [
+          15.54,
+          15.54,
+          15.54
+        ],
+        "score": 15.54,
+        "threshold": 17.54
+      },
+      "dark": {
+        "runs": [
+          12.1,
+          12.1,
+          12.1
+        ],
+        "score": 12.1,
+        "threshold": 14.1
+      }
+    },
+    "ad1b-dt": {
+      "light": {
+        "runs": [
+          11.85,
+          11.85,
+          11.85
+        ],
+        "score": 11.85,
+        "threshold": 13.85
+      },
+      "dark": {
+        "runs": [
+          7.62,
+          7.62,
+          7.62
+        ],
+        "score": 7.62,
+        "threshold": 9.62
+      }
+    },
+    "ad1c": {
+      "light": {
+        "runs": [
+          19.49,
+          19.49,
+          19.49
+        ],
+        "score": 19.49,
+        "threshold": 21.49
+      },
+      "dark": {
+        "runs": [
+          15.94,
+          15.94,
+          15.94
+        ],
+        "score": 15.94,
+        "threshold": 17.94
+      }
+    },
+    "ad1c-dt": {
+      "light": {
+        "runs": [
+          14.86,
+          14.86,
+          14.86
+        ],
+        "score": 14.86,
+        "threshold": 16.86
+      },
+      "dark": {
+        "runs": [
+          10.8,
+          10.8,
+          10.8
+        ],
+        "score": 10.8,
+        "threshold": 12.8
+      }
+    },
+    "ad2": {
+      "light": {
+        "runs": [
+          19.66,
+          19.66,
+          19.66
+        ],
+        "score": 19.66,
+        "threshold": 21.66
+      },
+      "dark": {
+        "runs": [
+          16.64,
+          16.64,
+          16.64
+        ],
+        "score": 16.64,
+        "threshold": 18.64
+      }
+    },
+    "ad2-dt": {
+      "light": {
+        "runs": [
+          10.4,
+          10.4,
+          10.4
+        ],
+        "score": 10.4,
+        "threshold": 12.4
+      },
+      "dark": {
+        "runs": [
+          7.39,
+          7.39,
+          7.39
+        ],
+        "score": 7.39,
+        "threshold": 9.39
+      }
+    },
+    "ad5": {
+      "light": {
+        "runs": [
+          23.91,
+          23.91,
+          23.91
+        ],
+        "score": 23.91,
+        "threshold": 26.3
+      },
+      "dark": {
+        "runs": [
+          18.91,
+          18.91,
+          18.91
+        ],
+        "score": 18.91,
+        "threshold": 20.91
+      }
+    },
+    "ad5-dt": {
+      "light": {
+        "runs": [
+          15.39,
+          15.39,
+          15.39
+        ],
+        "score": 15.39,
+        "threshold": 17.39
+      },
+      "dark": {
+        "runs": [
+          11.01,
+          11.01,
+          11.01
+        ],
+        "score": 11.01,
+        "threshold": 13.01
+      }
+    },
+    "ad6": {
+      "light": {
+        "runs": [
+          24.13,
+          24.13,
+          24.13
+        ],
+        "score": 24.13,
+        "threshold": 26.54
+      },
+      "dark": {
+        "runs": [
+          21.19,
+          21.19,
+          21.19
+        ],
+        "score": 21.19,
+        "threshold": 23.31
+      }
+    },
+    "ad6-dt": {
+      "light": {
+        "runs": [
+          17.65,
+          17.65,
+          17.65
+        ],
+        "score": 17.65,
+        "threshold": 19.65
+      },
+      "dark": {
+        "runs": [
+          13.44,
+          13.44,
+          13.44
+        ],
+        "score": 13.44,
+        "threshold": 15.44
+      }
+    },
+    "ad7": {
+      "light": {
+        "runs": [
+          16.77,
+          16.77,
+          16.77
+        ],
+        "score": 16.77,
+        "threshold": 18.77
+      },
+      "dark": {
+        "runs": [
+          13.96,
+          13.96,
+          13.96
+        ],
+        "score": 13.96,
+        "threshold": 15.96
+      }
+    },
+    "ad7-dt": {
+      "light": {
+        "runs": [
+          11.48,
+          11.48,
+          11.48
+        ],
+        "score": 11.48,
+        "threshold": 13.48
+      },
+      "dark": {
+        "runs": [
+          7.88,
+          7.88,
+          7.88
+        ],
+        "score": 7.88,
+        "threshold": 9.88
+      }
+    },
+    "ad8": {
+      "light": {
+        "runs": [
+          25.12,
+          25.12,
+          25.12
+        ],
+        "score": 25.12,
+        "threshold": 27.63
+      },
+      "dark": {
+        "runs": [
+          20.62,
+          20.62,
+          20.62
+        ],
+        "score": 20.62,
+        "threshold": 22.68
+      }
+    },
+    "ad8-dt": {
+      "light": {
+        "runs": [
+          17.16,
+          17.16,
+          17.16
+        ],
+        "score": 17.16,
+        "threshold": 19.16
+      },
+      "dark": {
+        "runs": [
+          10.25,
+          10.25,
+          10.25
+        ],
+        "score": 10.25,
+        "threshold": 12.25
+      }
+    },
+    "ad14": {
+      "light": {
+        "runs": [
+          24.04,
+          24.04,
+          24.04
+        ],
+        "score": 24.04,
+        "threshold": 26.44
+      },
+      "dark": {
+        "runs": [
+          23.02,
+          23.02,
+          23.02
+        ],
+        "score": 23.02,
+        "threshold": 25.32
+      }
+    },
+    "ad14-dt": {
+      "light": {
+        "runs": [
+          12.21,
+          12.21,
+          12.21
+        ],
+        "score": 12.21,
+        "threshold": 14.21
+      },
+      "dark": {
+        "runs": [
+          10.27,
+          10.27,
+          10.27
+        ],
+        "score": 10.27,
+        "threshold": 12.27
       }
     },
     "pp0": {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { AdminOpsPreview } from "@/components/admin/AdminOpsPreview";
 import { AdminPreview } from "@/components/admin/AdminPreview";
 import { AccountPreview } from "@/components/account/AccountPreview";
 import { AccountSecurityPreview } from "@/components/account/security/AccountSecurityPreview";
@@ -19,6 +20,7 @@ import { DateChangePreview } from "@/components/date-change/DateChangePreview";
 import { BuyerPreview } from "@/components/preview/BuyerPreview";
 import { GatePreview } from "@/components/scanner/GatePreview";
 import { isAdminFrame } from "@/lib/admin/model";
+import { isAdminOpsFrame } from "@/lib/admin/ops-frames";
 import { isAccountFrame } from "@/lib/account/model";
 import { isAccountSecurityFrame } from "@/lib/account/security-frames";
 import { isFrontDoorFrame } from "@/lib/auth/front-door";
@@ -48,6 +50,7 @@ export default async function EventPreviewState({ params, searchParams }: Props)
   if (isGateFrame(state)) return <GatePreview id={state} />;
   const discover = discoverFrameId(state);
   if (discover) return <DiscoverPreview id={discover} />;
+  if (isAdminOpsFrame(state)) return <AdminOpsPreview id={state} />;
   if (isAdminFrame(state)) return <AdminPreview id={state} />;
   if (isAccountFrame(state)) return <AccountPreview id={state} />;
   if (transferPreviewId(state)) return <TransferPreview id={state} />;
