@@ -23,28 +23,42 @@ import {
 } from "./store";
 
 function asPlacement(value: string): FeaturedPlacement | null {
-  if (value === "accra_homepage" || value === "category_top" || value === "all_cities") return value;
+  if (value === "accra_homepage" || value === "discover") return "accra_homepage";
+  if (value === "category_top" || value === "category") return "category_top";
+  if (value === "all_cities") return value;
   return null;
+}
+
+function asStatus(value: string): FeaturedStatus {
+  if (value === "review") return "waiting_review";
+  if (value === "approved") return "scheduled";
+  return value as FeaturedStatus;
 }
 
 function mapRow(row: Record<string, unknown>): FeaturedSlotRow | null {
   const placement = asPlacement(String(row.placement ?? ""));
   if (!placement) return null;
+  const refusal =
+    typeof row.refusal_reason === "string"
+      ? row.refusal_reason
+      : typeof row.review_reason === "string"
+        ? row.review_reason
+        : null;
   return {
     id: String(row.id),
     eventId: String(row.event_id),
     placement,
     city: String(row.city ?? "accra"),
     category: typeof row.category === "string" ? row.category : null,
-    startDate: String(row.start_date),
-    endDate: String(row.end_date),
-    daysCount: Number(row.days_count ?? 1),
+    startDate: String(row.start_date ?? row.starts_on ?? ""),
+    endDate: String(row.end_date ?? row.ends_on ?? row.start_date ?? row.starts_on ?? ""),
+    daysCount: Number(row.days_count ?? row.days ?? 1),
     dailyRatePesewas: Number(row.daily_rate_pesewas ?? 0),
-    subtotalPesewas: Number(row.subtotal_pesewas ?? 0),
+    subtotalPesewas: Number(row.subtotal_pesewas ?? row.price_pesewas ?? 0),
     paymentFeePesewas: Number(row.payment_fee_pesewas ?? 0),
-    totalPesewas: Number(row.total_pesewas ?? 0),
-    status: String(row.status) as FeaturedStatus,
-    refusalReason: typeof row.refusal_reason === "string" ? row.refusal_reason : null,
+    totalPesewas: Number(row.total_pesewas ?? row.paid_pesewas ?? 0),
+    status: asStatus(String(row.status ?? "")),
+    refusalReason: refusal,
     receiptCode: String(row.receipt_code ?? ""),
     paymentMethodLabel: typeof row.payment_method_label === "string" ? row.payment_method_label : null,
     paystackReference: typeof row.paystack_reference === "string" ? row.paystack_reference : null,

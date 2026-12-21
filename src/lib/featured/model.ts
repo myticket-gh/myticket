@@ -307,5 +307,10 @@ export function slotTitle(slot: Pick<FeaturedSlotRow, "placement" | "category" |
 }
 
 export function occupying(status: FeaturedStatus): boolean {
-  return status === "pending_payment" || status === "waiting_review" || status === "scheduled" || status === "active";
+  return (
+    status === "pending_payment" ||
+    status === "waiting_review" ||
+    status === "scheduled" ||
+    status === "active"
+  );
 }
