@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { AdminOpsShell } from "@/components/admin/AdminOpsShell";
 import { getUserMessage } from "@/lib/errors/catalog";
 import { createClient } from "@/lib/supabase/client";
 
 export function AdminMfaVerifyClient() {
   const [factorId, setFactorId] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  const [recovery, setRecovery] = useState("");
+  const [backup, setBackup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -34,6 +36,8 @@ export function AdminMfaVerifyClient() {
   }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("backup") === "1") setBackup(true);
     ensureFactor().catch((err: unknown) => {
       setLoadError(err instanceof Error ? err.message : "Could not load MFA.");
     });
@@ -65,35 +69,60 @@ export function AdminMfaVerifyClient() {
     window.location.href = "/admin";
   }
 
-  return (
-    <main className="ds-page" style={{ paddingTop: 24 }}>
-      <p className="t-xs muted" style={{ fontWeight: 700, letterSpacing: "0.06em" }}>
-        ADMIN · SECOND STEP
-      </p>
-      <h1 style={{ fontFamily: "var(--display)", fontSize: 26, marginTop: 8 }}>
-        Enter authenticator code
-      </h1>
-      <p className="muted" style={{ marginTop: 8 }}>
-        Open your authenticator app and enter the code for My Ticket admin. Email and WhatsApp codes
-        never work here.
-      </p>
+  const digits = code.padEnd(6, " ").slice(0, 6).split("");
 
-      {loadError ? (
-        <p role="alert" style={{ marginTop: 24, color: "var(--ember-deep)" }}>
-          {loadError}
-        </p>
-      ) : (
-        <div style={{ marginTop: 24 }}>
-          <label
-            className="field"
-            style={{ flexDirection: "column", gap: 8, height: "auto", padding: 12 }}
-          >
-            <span className="label" id="admin-totp-label">
+  if (!backup) {
+    return (
+      <AdminOpsShell screen="mfa-passkey" preview={false} url="admin.myticket.gh/sign-in">
+        <section className="ao-mfa">
+          <span className="ao-badge">INTERNAL · OWNER ONLY</span>
+          <h1>Confirm it&apos;s you</h1>
+          <p>Signed in with Google as the owner account. One more step.</p>
+          <div className="ao-key" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28">
+              <circle cx="8" cy="12" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M11 12h9.2M17.2 12v3.2M20.2 12v2.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </div>
+          <button className="ao-btn" type="button" onClick={() => setBackup(true)}>
+            Use passkey or security key
+          </button>
+          <p>Uses this device&apos;s fingerprint, face or PIN, your phone, or a USB or NFC security key.</p>
+          <button className="ao-textlink" type="button" onClick={() => setBackup(true)}>
+            Use authenticator app instead
+          </button>
+          <button className="ao-textlink" type="button" onClick={() => setBackup(true)}>
+            Use a recovery code
+          </button>
+          <p>Email and WhatsApp codes never work for admin.</p>
+          {loadError ? (
+            <p role="alert">{loadError}</p>
+          ) : null}
+        </section>
+      </AdminOpsShell>
+    );
+  }
+
+  return (
+    <AdminOpsShell screen="mfa-backup" preview={false} url="admin.myticket.gh/sign-in">
+      <section className="ao-mfa">
+        <span className="ao-badge">INTERNAL · OWNER ONLY</span>
+        <h1>Use your backup</h1>
+        <p className="ao-lead">Enter the 6-digit code from your authenticator app.</p>
+        {loadError ? (
+          <p role="alert">{loadError}</p>
+        ) : (
+          <>
+            <label className="ao-field" htmlFor="admin-totp">
               6-digit code
-            </span>
+            </label>
+            <div className="ao-otp">
+              {digits.map((digit, index) => (
+                <span key={index}>{digit.trim()}</span>
+              ))}
+            </div>
             <input
               id="admin-totp"
-              aria-labelledby="admin-totp-label"
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
@@ -101,31 +130,35 @@ export function AdminMfaVerifyClient() {
               onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               disabled={!factorId}
               style={{
-                border: 0,
+                width: "min(100%, 420px)",
+                minHeight: 44,
                 fontSize: 16,
-                width: "100%",
-                background: "transparent",
-                fontFamily: "var(--mono)",
+                marginTop: 8,
               }}
             />
-          </label>
-          <Button
-            variant="primary"
-            onClick={submitCode}
-            busy={busy}
-            disabled={!factorId}
-            style={{ width: "100%" }}
-          >
-            Continue to admin
-          </Button>
-        </div>
-      )}
-
-      {status ? (
-        <p role="status" style={{ marginTop: 16, fontSize: 15 }}>
-          {status}
-        </p>
-      ) : null}
-    </main>
+            <div className="ao-or">or</div>
+            <div className="ao-field">
+              <label htmlFor="admin-recovery">Recovery code</label>
+              <input
+                id="admin-recovery"
+                value={recovery}
+                onChange={(e) => setRecovery(e.target.value)}
+                autoComplete="off"
+              />
+              <p className="ao-muted">One of the 10 codes you printed. Each works once.</p>
+            </div>
+            <button className="ao-btn" type="button" onClick={submitCode} disabled={!factorId || busy} style={{ marginTop: 16 }}>
+              Confirm
+            </button>
+            <button className="ao-textlink" type="button" onClick={() => setBackup(false)}>
+              Back to passkey
+            </button>
+          </>
+        )}
+        {status ? (
+          <p role="status">{status}</p>
+        ) : null}
+      </section>
+    </AdminOpsShell>
   );
 }

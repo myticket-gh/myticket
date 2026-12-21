@@ -6,6 +6,458 @@
   "systemAliasCount": 2,
   "shots": [
     {
+      "id": "ad1b",
+      "theme": "light",
+      "route": "/preview/g1/ad1b",
+      "viewport": "390x844",
+      "build": "build-ad1b-390x844-light.png",
+      "full": null,
+      "sbs": "sbs-ad1b-light.png",
+      "approved": "ad1b-light.png",
+      "overlapMae": 15.54,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad1b",
+      "theme": "dark",
+      "route": "/preview/g1/ad1b",
+      "viewport": "390x844",
+      "build": "build-ad1b-390x844-dark.png",
+      "full": null,
+      "sbs": "sbs-ad1b-dark.png",
+      "approved": "ad1b-dark.png",
+      "overlapMae": 12.1,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad1b-dt",
+      "theme": "light",
+      "route": "/preview/g1/ad1b-dt",
+      "viewport": "1440x900",
+      "build": "build-ad1b-dt-1440x900-light.png",
+      "full": null,
+      "sbs": "sbs-ad1b-dt-light.png",
+      "approved": "ad1b-dt-light.png",
+      "overlapMae": 11.85,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad1b-dt",
+      "theme": "dark",
+      "route": "/preview/g1/ad1b-dt",
+      "viewport": "1440x900",
+      "build": "build-ad1b-dt-1440x900-dark.png",
+      "full": null,
+      "sbs": "sbs-ad1b-dt-dark.png",
+      "approved": "ad1b-dt-dark.png",
+      "overlapMae": 7.62,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad1c",
+      "theme": "light",
+      "route": "/preview/g1/ad1c",
+      "viewport": "390x844",
+      "build": "build-ad1c-390x844-light.png",
+      "full": null,
+      "sbs": "sbs-ad1c-light.png",
+      "approved": "ad1c-light.png",
+      "overlapMae": 19.49,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad1c",
+      "theme": "dark",
+      "route": "/preview/g1/ad1c",
+      "viewport": "390x844",
+      "build": "build-ad1c-390x844-dark.png",
+      "full": null,
+      "sbs": "sbs-ad1c-dark.png",
+      "approved": "ad1c-dark.png",
+      "overlapMae": 15.94,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad1c-dt",
+      "theme": "light",
+      "route": "/preview/g1/ad1c-dt",
+      "viewport": "1440x900",
+      "build": "build-ad1c-dt-1440x900-light.png",
+      "full": null,
+      "sbs": "sbs-ad1c-dt-light.png",
+      "approved": "ad1c-dt-light.png",
+      "overlapMae": 14.86,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad1c-dt",
+      "theme": "dark",
+      "route": "/preview/g1/ad1c-dt",
+      "viewport": "1440x900",
+      "build": "build-ad1c-dt-1440x900-dark.png",
+      "full": null,
+      "sbs": "sbs-ad1c-dt-dark.png",
+      "approved": "ad1c-dt-dark.png",
+      "overlapMae": 10.8,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad2",
+      "theme": "light",
+      "route": "/preview/g1/ad2",
+      "viewport": "390x844",
+      "build": "build-ad2-390x844-light.png",
+      "full": null,
+      "sbs": "sbs-ad2-light.png",
+      "approved": "ad2-light.png",
+      "overlapMae": 19.66,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad2",
+      "theme": "dark",
+      "route": "/preview/g1/ad2",
+      "viewport": "390x844",
+      "build": "build-ad2-390x844-dark.png",
+      "full": null,
+      "sbs": "sbs-ad2-dark.png",
+      "approved": "ad2-dark.png",
+      "overlapMae": 16.64,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad2-dt",
+      "theme": "light",
+      "route": "/preview/g1/ad2-dt",
+      "viewport": "1440x1015",
+      "build": "build-ad2-dt-1440x1015-light.png",
+      "full": null,
+      "sbs": "sbs-ad2-dt-light.png",
+      "approved": "ad2-dt-light.png",
+      "overlapMae": 10.4,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad2-dt",
+      "theme": "dark",
+      "route": "/preview/g1/ad2-dt",
+      "viewport": "1440x1015",
+      "build": "build-ad2-dt-1440x1015-dark.png",
+      "full": null,
+      "sbs": "sbs-ad2-dt-dark.png",
+      "approved": "ad2-dt-dark.png",
+      "overlapMae": 7.39,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad5",
+      "theme": "light",
+      "route": "/preview/g1/ad5",
+      "viewport": "390x844",
+      "build": "build-ad5-390x844-light.png",
+      "full": null,
+      "sbs": "sbs-ad5-light.png",
+      "approved": "ad5-light.png",
+      "overlapMae": 23.91,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad5",
+      "theme": "dark",
+      "route": "/preview/g1/ad5",
+      "viewport": "390x844",
+      "build": "build-ad5-390x844-dark.png",
+      "full": null,
+      "sbs": "sbs-ad5-dark.png",
+      "approved": "ad5-dark.png",
+      "overlapMae": 18.91,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad5-dt",
+      "theme": "light",
+      "route": "/preview/g1/ad5-dt",
+      "viewport": "1440x900",
+      "build": "build-ad5-dt-1440x900-light.png",
+      "full": null,
+      "sbs": "sbs-ad5-dt-light.png",
+      "approved": "ad5-dt-light.png",
+      "overlapMae": 15.39,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad5-dt",
+      "theme": "dark",
+      "route": "/preview/g1/ad5-dt",
+      "viewport": "1440x900",
+      "build": "build-ad5-dt-1440x900-dark.png",
+      "full": null,
+      "sbs": "sbs-ad5-dt-dark.png",
+      "approved": "ad5-dt-dark.png",
+      "overlapMae": 11.01,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad6",
+      "theme": "light",
+      "route": "/preview/g1/ad6",
+      "viewport": "390x844",
+      "build": "build-ad6-390x844-light.png",
+      "full": null,
+      "sbs": "sbs-ad6-light.png",
+      "approved": "ad6-light.png",
+      "overlapMae": 24.13,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad6",
+      "theme": "dark",
+      "route": "/preview/g1/ad6",
+      "viewport": "390x844",
+      "build": "build-ad6-390x844-dark.png",
+      "full": null,
+      "sbs": "sbs-ad6-dark.png",
+      "approved": "ad6-dark.png",
+      "overlapMae": 21.19,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad6-dt",
+      "theme": "light",
+      "route": "/preview/g1/ad6-dt",
+      "viewport": "1440x900",
+      "build": "build-ad6-dt-1440x900-light.png",
+      "full": null,
+      "sbs": "sbs-ad6-dt-light.png",
+      "approved": "ad6-dt-light.png",
+      "overlapMae": 17.65,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad6-dt",
+      "theme": "dark",
+      "route": "/preview/g1/ad6-dt",
+      "viewport": "1440x900",
+      "build": "build-ad6-dt-1440x900-dark.png",
+      "full": null,
+      "sbs": "sbs-ad6-dt-dark.png",
+      "approved": "ad6-dt-dark.png",
+      "overlapMae": 13.44,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad7",
+      "theme": "light",
+      "route": "/preview/g1/ad7",
+      "viewport": "390x844",
+      "build": "build-ad7-390x844-light.png",
+      "full": null,
+      "sbs": "sbs-ad7-light.png",
+      "approved": "ad7-light.png",
+      "overlapMae": 16.77,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad7",
+      "theme": "dark",
+      "route": "/preview/g1/ad7",
+      "viewport": "390x844",
+      "build": "build-ad7-390x844-dark.png",
+      "full": null,
+      "sbs": "sbs-ad7-dark.png",
+      "approved": "ad7-dark.png",
+      "overlapMae": 13.96,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad7-dt",
+      "theme": "light",
+      "route": "/preview/g1/ad7-dt",
+      "viewport": "1440x900",
+      "build": "build-ad7-dt-1440x900-light.png",
+      "full": null,
+      "sbs": "sbs-ad7-dt-light.png",
+      "approved": "ad7-dt-light.png",
+      "overlapMae": 11.48,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad7-dt",
+      "theme": "dark",
+      "route": "/preview/g1/ad7-dt",
+      "viewport": "1440x900",
+      "build": "build-ad7-dt-1440x900-dark.png",
+      "full": null,
+      "sbs": "sbs-ad7-dt-dark.png",
+      "approved": "ad7-dt-dark.png",
+      "overlapMae": 7.88,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad8",
+      "theme": "light",
+      "route": "/preview/g1/ad8",
+      "viewport": "390x844",
+      "build": "build-ad8-390x844-light.png",
+      "full": null,
+      "sbs": "sbs-ad8-light.png",
+      "approved": "ad8-light.png",
+      "overlapMae": 25.12,
+      "platformFonts": [
+        "Inter",
+        "FreeSans"
+      ]
+    },
+    {
+      "id": "ad8",
+      "theme": "dark",
+      "route": "/preview/g1/ad8",
+      "viewport": "390x844",
+      "build": "build-ad8-390x844-dark.png",
+      "full": null,
+      "sbs": "sbs-ad8-dark.png",
+      "approved": "ad8-dark.png",
+      "overlapMae": 20.62,
+      "platformFonts": [
+        "Inter",
+        "FreeSans"
+      ]
+    },
+    {
+      "id": "ad8-dt",
+      "theme": "light",
+      "route": "/preview/g1/ad8-dt",
+      "viewport": "1440x900",
+      "build": "build-ad8-dt-1440x900-light.png",
+      "full": null,
+      "sbs": "sbs-ad8-dt-light.png",
+      "approved": "ad8-dt-light.png",
+      "overlapMae": 17.16,
+      "platformFonts": [
+        "Inter",
+        "FreeSans"
+      ]
+    },
+    {
+      "id": "ad8-dt",
+      "theme": "dark",
+      "route": "/preview/g1/ad8-dt",
+      "viewport": "1440x900",
+      "build": "build-ad8-dt-1440x900-dark.png",
+      "full": null,
+      "sbs": "sbs-ad8-dt-dark.png",
+      "approved": "ad8-dt-dark.png",
+      "overlapMae": 10.25,
+      "platformFonts": [
+        "Inter",
+        "FreeSans"
+      ]
+    },
+    {
+      "id": "ad14",
+      "theme": "light",
+      "route": "/preview/g1/ad14",
+      "viewport": "390x1100",
+      "build": "build-ad14-390x1100-light.png",
+      "full": "full-ad14-light.png",
+      "sbs": "sbs-ad14-light.png",
+      "approved": "ad14-light.png",
+      "overlapMae": 24.04,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad14",
+      "theme": "dark",
+      "route": "/preview/g1/ad14",
+      "viewport": "390x1100",
+      "build": "build-ad14-390x1100-dark.png",
+      "full": "full-ad14-dark.png",
+      "sbs": "sbs-ad14-dark.png",
+      "approved": "ad14-dark.png",
+      "overlapMae": 23.02,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad14-dt",
+      "theme": "light",
+      "route": "/preview/g1/ad14-dt",
+      "viewport": "1440x1089",
+      "build": "build-ad14-dt-1440x1089-light.png",
+      "full": null,
+      "sbs": "sbs-ad14-dt-light.png",
+      "approved": "ad14-dt-light.png",
+      "overlapMae": 12.21,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
+      "id": "ad14-dt",
+      "theme": "dark",
+      "route": "/preview/g1/ad14-dt",
+      "viewport": "1440x1089",
+      "build": "build-ad14-dt-1440x1089-dark.png",
+      "full": null,
+      "sbs": "sbs-ad14-dt-dark.png",
+      "approved": "ad14-dt-dark.png",
+      "overlapMae": 10.27,
+      "platformFonts": [
+        "Inter"
+      ]
+    },
+    {
       "id": "c1",
       "theme": "light",
       "route": "/preview/g1/c1",
