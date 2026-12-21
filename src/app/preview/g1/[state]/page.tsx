@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { AccountPreview } from "@/components/account/AccountPreview";
 import { AccountSecurityPreview } from "@/components/account/security/AccountSecurityPreview";
 import { AuthPreview } from "@/components/auth/SignInPreview";
 import { DiscoverPreview } from "@/components/discover/DiscoverPreview";
@@ -12,6 +13,7 @@ import { isOrganiserFrame, OrganiserPreview } from "@/components/organizer/frame
 import { isSetupFrame, OrganiserSetupPreview } from "@/components/organizer/setup/OrganiserSetupPreview";
 import { PublicInfoPreview } from "@/components/public-info/PublicInfoPreview";
 import { BuyerPreview } from "@/components/preview/BuyerPreview";
+import { isAccountFrame } from "@/lib/account/model";
 import { isAccountSecurityFrame } from "@/lib/account/security-frames";
 import { isAuthFrame } from "@/lib/auth/profile";
 import { previewView } from "@/lib/events/preview";
@@ -33,6 +35,7 @@ export default async function EventPreviewState({ params, searchParams }: Props)
   const query = await searchParams;
   const discover = discoverFrameId(state);
   if (discover) return <DiscoverPreview id={discover} />;
+  if (isAccountFrame(state)) return <AccountPreview id={state} />;
   if (transferPreviewId(state)) return <TransferPreview id={state} />;
   const mine = myTicketsPreviewId(state);
   if (mine) return <MyTicketsPreview id={mine} />;
