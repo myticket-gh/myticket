@@ -86,6 +86,10 @@ export async function middleware(request: NextRequest) {
       }
     }
 
+    if (request.nextUrl.pathname === "/admin/sign-in") {
+      return ctx?.getResponse() ?? NextResponse.next({ request });
+    }
+
     const allowlist = parseAdminAllowlistEmails(process.env.ADMIN_ALLOWLIST_EMAILS);
 
     if (!ctx) {
