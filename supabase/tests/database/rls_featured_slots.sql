@@ -11,7 +11,7 @@ begin
 end;
 $$;
 
-select plan(18);
+select plan(16);
 
 select _rls_test_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1');
 
