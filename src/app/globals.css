@@ -4,6 +4,8 @@
 @import "../styles/event.css";
 @import "../styles/ticket.css";
 @import "../styles/scanner.css";
+@import "../styles/date-change.css";
+@import "../styles/gate-frames.css";
 
 @font-face {
   font-family: "Inter";

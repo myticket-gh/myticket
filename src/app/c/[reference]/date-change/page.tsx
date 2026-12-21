@@ -1,4 +1,5 @@
 import { DateChoice } from "@/components/date-change/DateChoice";
+import { DateChangeProvePage } from "@/components/date-change/DateChangeProvePage";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,9 @@ export default async function TicketDateChangePage({
     .split(",")
     .map((id) => id.trim())
     .filter(Boolean);
-  if (fromQuery.length > 0) return <DateChoice ticketIds={fromQuery} />;
+  if (fromQuery.length > 0) {
+    return <DateChoice look="frame" ticketIds={fromQuery} receiptHref={`/c/${reference}`} ticketHref={`/c/${reference}/ticket`} />;
+  }
 
   try {
     const supabase = await createClient();
@@ -34,11 +37,14 @@ export default async function TicketDateChangePage({
     if (result?.ok && ticketIds.length > 0) {
       return (
         <DateChoice
+          look="frame"
           ticketIds={ticketIds}
           title={typeof result.title === "string" ? result.title : undefined}
           startsAt={typeof result.starts_at === "string" ? result.starts_at : undefined}
           endsAt={typeof result.ends_at === "string" ? result.ends_at : undefined}
           venue={typeof result.venue === "string" ? result.venue : undefined}
+          receiptHref={`/c/${reference}`}
+          ticketHref={`/c/${reference}/ticket`}
         />
       );
     }
@@ -46,10 +52,5 @@ export default async function TicketDateChangePage({
     // A guest with only the pass link is not given a choice here.
   }
 
-  return (
-    <main className="screen">
-      <h1>Prove you hold the ticket</h1>
-      <p>Open the ticket link from your email, or sign in with the same phone you bought with.</p>
-    </main>
-  );
+  return <DateChangeProvePage />;
 }

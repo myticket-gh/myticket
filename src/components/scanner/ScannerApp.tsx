@@ -100,11 +100,12 @@ export function ScannerApp({ pack, sampleText, wrongText, backupCode, nowMs }: P
 
   return (
     <main className={`gate ${verdict ? `gate-${verdict.kind}` : ""}`}>
-      <p>Door · {pack.title}</p>
+      {verdict ? null : <p className="gate-kicker">Door · {pack.title}</p>}
       <h1>{verdict?.title ?? "Ready"}</h1>
       <p role="alert">
         {verdict ? `${verdict.reason}${verdict.holderName ? `. ${verdict.holderName}` : ""}${verdict.phoneLast4 ? `. Phone ending ${verdict.phoneLast4}` : ""}${verdict.firstScannedAt ? `. First scan ${verdict.firstScannedAt}` : ""}` : "Point the camera, or look the guest up."}
       </p>
+      {!verdict ? <div className="gate-finder">Point at the ticket QR</div> : null}
       {cameraNote ? <p>{cameraNote}</p> : null}
       <video ref={videoRef} muted playsInline aria-label="Camera preview" hidden={!cameraOn} />
       {panel === "find" ? (
