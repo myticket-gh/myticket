@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:3125",
+  "base": "http://127.0.0.1:3124",
   "outDir": "/agent/repos/myticket/artifacts/sbs",
   "approvedDir": "design/approved",
   "fontconfigEdits": 0,
@@ -353,7 +353,7 @@
       "overlapMae": 25.12,
       "platformFonts": [
         "Inter",
-        "Noto Sans Symbols"
+        "FreeSans"
       ]
     },
     {
@@ -368,7 +368,7 @@
       "overlapMae": 20.62,
       "platformFonts": [
         "Inter",
-        "Noto Sans Symbols"
+        "FreeSans"
       ]
     },
     {
@@ -383,7 +383,7 @@
       "overlapMae": 17.16,
       "platformFonts": [
         "Inter",
-        "Noto Sans Symbols"
+        "FreeSans"
       ]
     },
     {
@@ -398,7 +398,7 @@
       "overlapMae": 10.25,
       "platformFonts": [
         "Inter",
-        "Noto Sans Symbols"
+        "FreeSans"
       ]
     },
     {
