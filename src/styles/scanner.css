@@ -5,6 +5,7 @@
   display: flex;
   flex-direction: column;
   padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  font-family: Inter, "Inter Home", sans-serif;
 }
 
 .gate h1 {
@@ -12,6 +13,24 @@
   font-size: clamp(2rem, 12vw, 4.5rem);
   line-height: 1;
   overflow-wrap: anywhere;
+}
+
+.gate-kicker {
+  margin: 0 0 8px;
+  color: #a89c8c;
+  font-size: 14px;
+}
+
+.gate-finder {
+  margin: 16px 0;
+  min-height: 220px;
+  border-radius: 24px;
+  background: #111111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #d8d8d8;
+  font-size: 15px;
 }
 
 .gate p,
@@ -58,6 +77,13 @@
 .gate-already {
   background: #ffb300;
   color: #000000;
+}
+
+.gate-valid .gate-kicker,
+.gate-invalid .gate-kicker,
+.gate-wrong .gate-kicker,
+.gate-already .gate-kicker {
+  color: inherit;
 }
 
 .gate-keys {
