@@ -3,6 +3,30 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 type Size = { width: number; height: number; label: string };
 
+function accraDayLabel(date: Date): string {
+  const weekday = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Accra", weekday: "short" }).format(date);
+  const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Accra", day: "numeric" }).format(date);
+  const month = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Accra", month: "short" }).format(date);
+  return `${weekday} ${day} ${month}`;
+}
+
+function isoDateForListedDay(dayLabel: string): string {
+  const now = new Date();
+  for (let offset = 0; offset < 400; offset += 1) {
+    const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offset, 12));
+    if (accraDayLabel(date).toLowerCase() === dayLabel.toLowerCase()) return date.toISOString().slice(0, 10);
+  }
+  throw new Error(`No upcoming date matches ${dayLabel}`);
+}
+
+function pickedDayLabel(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) throw new Error(`Bad date ${isoDate}`);
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12));
+  const year = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Accra", year: "numeric" }).format(date);
+  return `${accraDayLabel(date)} ${year}`;
+}
+
 const phones: Size[] = [
   { width: 320, height: 568, label: "320x568" },
   { width: 375, height: 667, label: "375x667" },
@@ -425,6 +449,7 @@ test.describe("homepage", () => {
     test.skip(browserName !== "webkit", "the date field is checked on WebKit");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
+    const listedDay = ((await page.locator(".hm-poster-date").first().textContent()) ?? "").trim();
     await page.getByRole("button", { name: "Filters" }).click();
     const dialog = page.getByRole("dialog", { name: "Filters" });
     const date = dialog.locator("input[type=date]");
@@ -478,9 +503,11 @@ test.describe("homepage", () => {
     expect(presented.rule).toContain("opacity:0");
     expect(presented.rule).toContain("cursor:pointer");
     if (presented.indicatorPosition) expect(presented.indicatorPosition).toBe("absolute");
-    await date.fill("2026-12-19");
-    await expect(dialog.getByText("Sat 19 Dec 2026")).toBeVisible();
-    await expect(date).toHaveAttribute("aria-label", "Pick a date, Sat 19 Dec 2026");
+    const isoDate = isoDateForListedDay(listedDay);
+    const picked = pickedDayLabel(isoDate);
+    await date.fill(isoDate);
+    await expect(dialog.getByText(picked)).toBeVisible();
+    await expect(date).toHaveAttribute("aria-label", `Pick a date, ${picked}`);
     const show = await dialog.getByRole("button", { name: /^Show / }).innerText();
     expect(show).not.toBe("Show 0 events");
   });

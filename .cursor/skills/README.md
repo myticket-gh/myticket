@@ -158,6 +158,16 @@ Use these skills when building or reviewing My Ticket. They are a guide, not a r
 - **unslop** — Cut AI tells from any writing.
 - **why** — Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds.
 
+### Council
+- **council** — Bring a guest from another model family in for a second opinion, a back and forth, a hand-off build, or the full plan, review, build and cold-check loop. Formerly Claudex Loop.
+- **claudex-loop** — Legacy name for the Council loop. Loads the sibling `council` skill.
+- **codex-review** — Have Codex review an existing plan while the host runs a bounded revision loop.
+- **codex-build** — Have Codex implement a work order and have another family inspect the result.
+- **jury** — Legacy `/jury` alias for Council. Loads the sibling `council` skill.
+- **claudex-route** — Recommend who should handle a task, then do one scoped handoff when asked.
+
+Copied from [chaseai-yt/council](https://github.com/chaseai-yt/council) v3.0.0, commit `e254e9cb8c26b9974e1a835d37f5a91e75939c36`, MIT. The alias folders stay beside `council` so their relative paths keep working. Copyright (c) 2026 Chase AI. `formats/CONTEXT-FORMAT.md` and `formats/ADR-FORMAT.md` are adapted from Matt Pocock's skills (https://github.com/mattpocock/skills), Copyright (c) 2026 Matt Pocock, MIT. Permission is granted to deal in this software without restriction, provided this copyright notice and permission notice are included. The software is provided as is, without warranty.
+
 Check every build on phones, iPads (both orientations), laptops, and large desktops, in light and dark mode.
 
 ## Official copies
@@ -182,3 +192,4 @@ Each row is a verbatim copy of the upstream skill, including `SKILL.md` and any 
 | `check-agent-compatibility` | https://github.com/cursor/plugins/tree/ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8/agent-compatibility/skills | `ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8` (cursor/plugins, agent-compatibility) |
 | `docs-canvas` | https://github.com/cursor/plugins/tree/ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8/docs-canvas/skills | `ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8` (cursor/plugins, docs-canvas) |
 | every folder under `pstack/skills` (60 skills) | https://github.com/cursor/plugins/tree/ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8/pstack/skills | `ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8` (cursor/plugins, pstack) |
+| `council`, `claudex-loop`, `codex-review`, `codex-build`, `jury`, `claudex-route` | https://github.com/chaseai-yt/council/tree/e254e9cb8c26b9974e1a835d37f5a91e75939c36/skills | `e254e9cb8c26b9974e1a835d37f5a91e75939c36` (2026-12-16, chaseai-yt/council v3.0.0, MIT) |
