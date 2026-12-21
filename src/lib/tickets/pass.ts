@@ -3,6 +3,7 @@ import { isLocalPreview } from "@/lib/checkout/memory";
 import { ticketRpc } from "./db";
 import { issueTickets, memoryReferenceForToken, type IssuedTicket, type OrderSnap } from "./issue";
 import { decryptBytes } from "./keys";
+import { sealRotatedTicket } from "./seal";
 import { bytesToBase64Url } from "./codec";
 import { googleSaveUrl } from "./wallet";
 
@@ -73,7 +74,8 @@ async function shape(order: OrderSnap, tickets: IssuedTicket[]): Promise<PassPay
         revocation: ticket.revocation,
         backupCode: ticket.backupCode,
         fixedQr: ticket.fixedQr,
-        googleWalletUrl: await googleSaveUrl({
+        googleWalletUrl: ticket.privateKey
+          ? await googleSaveUrl({
           token: ticket.token,
           holderName: ticket.holderName,
           privateKey: Buffer.from(ticket.privateKey, "base64url"),
@@ -83,7 +85,8 @@ async function shape(order: OrderSnap, tickets: IssuedTicket[]): Promise<PassPay
           startsAt: order.startsAt,
           endsAt: order.endsAt,
           eventId: order.eventId,
-        }),
+        })
+          : null,
       })),
     ),
   };
@@ -113,6 +116,40 @@ function orderFromToken(data: Record<string, unknown>): OrderSnap {
 
 async function revealToken(order: OrderSnap, data: Record<string, unknown>): Promise<IssuedTicket> {
   const keyId = String(data.key_id ?? "");
+  const token = String(data.public_token ?? "");
+  if (keyId === "transfer-held" || !data.private_ciphertext) {
+    return {
+      orderId: order.orderId,
+      reference: order.reference,
+      seq: Number(data.seq ?? 0),
+      token,
+      holderName: String(data.holder_name ?? ""),
+      publicKey: String(data.public_key ?? ""),
+      privateKey: "",
+      keyId,
+      backupCode: "",
+      revocation: Number(data.revocation ?? 0),
+      fixedQr: data.fixed_qr === true,
+    };
+  }
+  if (keyId === "rotated-pending") {
+    const sealed = await sealRotatedTicket(token);
+    if (sealed) {
+      return {
+        orderId: order.orderId,
+        reference: order.reference,
+        seq: Number(data.seq ?? 0),
+        token,
+        holderName: String(data.holder_name ?? ""),
+        publicKey: sealed.publicKey,
+        privateKey: sealed.privateKey,
+        keyId: sealed.keyId,
+        backupCode: sealed.backupCode,
+        revocation: Number(data.revocation ?? 0),
+        fixedQr: data.fixed_qr === true,
+      };
+    }
+  }
   const privateKey = await decryptBytes(keyId, String(data.private_ciphertext ?? ""));
   const backup = new TextDecoder().decode(await decryptBytes(keyId, String(data.backup_ciphertext ?? "")));
   return {

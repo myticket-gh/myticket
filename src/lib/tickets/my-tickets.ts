@@ -2,7 +2,7 @@ import { eventIcsHref } from "@/lib/events/calendar";
 import { formatCedis, grossUpPaymentFee, quoteOrder } from "@/lib/fees/quote";
 
 /** Poster colours sampled from the approved light frames. */
-export type PosterTone = "ink" | "forest" | "gold";
+export type PosterTone = "ink" | "forest" | "gold" | "ash";
 
 export type UpcomingCard = {
   id: string;
@@ -22,6 +22,7 @@ export type UpcomingCard = {
   openLabel: string;
   openHref: string;
   walletHref: string;
+  transferred?: { label: string; note: string } | null;
 };
 
 export type PastBadge = "attended" | "refunded" | "cancelled";
@@ -51,6 +52,7 @@ export type TicketListView = {
   eventsHref: string;
   backHref: string;
   live: boolean;
+  listOnly?: boolean;
 };
 
 export type ReceiptLine = { label: string; amount: string; strong?: boolean };
@@ -501,6 +503,32 @@ export function sampleList(mode: TicketListView["mode"], preview: boolean): Tick
     eventsHref: "/search",
     backHref: mode === "past" ? hrefs.upcoming : "/",
     live: !preview,
+  };
+}
+
+export function sampleTransferredList(preview: boolean): TicketListView {
+  const view = sampleList("upcoming", preview);
+  const sunset = view.upcoming[0];
+  const rest = view.upcoming.slice(1);
+  return {
+    ...view,
+    listOnly: true,
+    live: !preview,
+    backHref: preview ? "/preview/g1/a6" : "/tickets",
+    upcoming: sunset
+      ? [
+          {
+            ...sunset,
+            poster: "ash",
+            posterLabel: "SUN\nSET",
+            transferred: {
+              label: "Transferred",
+              note: "Sent to Kofi Darko on 28 Nov. Your QR no longer works.",
+            },
+          },
+          ...rest,
+        ]
+      : view.upcoming,
   };
 }
 
