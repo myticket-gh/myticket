@@ -744,6 +744,7 @@
   }
 
   .as-settings {
+    width: min(720px, 100%);
     max-width: 720px;
     margin: 0 auto;
     padding: 12px 24px 48px;
@@ -772,7 +773,7 @@
     position: absolute;
     bottom: auto;
     top: 8px;
-    width: min(420px, calc(100% - 48px));
+    width: min(560px, calc(100% - 32px));
   }
 
   .as-reminders {
