@@ -470,6 +470,17 @@
   color: var(--ft-page);
 }
 
+@media (max-width: 359px) {
+  .ft-presets {
+    gap: 4px;
+  }
+
+  .ft-presets button {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+}
+
 .ft-cal {
   background: var(--ft-card);
   border-radius: 20px;
