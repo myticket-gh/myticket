@@ -57,7 +57,7 @@ export function OrganiserShell({
           <Link href="/organizer">Dashboard</Link>
           <Link href="/organizer/events">Events</Link>
           <Link href="/organizer/payouts">Payouts</Link>
-          <Link href="/organizer">Featured</Link>
+          <Link href="/organizer/featured">Featured</Link>
         </nav>
         <Link className="og-view" href={viewHref}>
           View as buyer

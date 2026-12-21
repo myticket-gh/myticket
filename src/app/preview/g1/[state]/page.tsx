@@ -5,6 +5,7 @@ import { AccountSecurityPreview } from "@/components/account/security/AccountSec
 import { AuthPreview } from "@/components/auth/SignInPreview";
 import { TransferPreview, transferPreviewId } from "@/components/tickets/TransferPreview";
 import { EventSkeleton, EventView } from "@/components/event/EventView";
+import { FeaturedPreview } from "@/components/featured/FeaturedPreview";
 import { MyTicketsPreview } from "@/components/my-tickets/MyTicketsPreview";
 import { isOrganiserFrame, OrganiserPreview } from "@/components/organizer/frames/OrganiserPreview";
 import { isSetupFrame, OrganiserSetupPreview } from "@/components/organizer/setup/OrganiserSetupPreview";
@@ -13,6 +14,7 @@ import { BuyerPreview } from "@/components/preview/BuyerPreview";
 import { isAccountSecurityFrame } from "@/lib/account/security-frames";
 import { isAuthFrame } from "@/lib/auth/profile";
 import { previewView } from "@/lib/events/preview";
+import { isFeaturedFrame } from "@/lib/featured/model";
 import { buyerPreviewId } from "@/lib/tickets/buyer-preview";
 import { isPublicInfoId } from "@/lib/public-info/frames";
 import { myTicketsPreviewId } from "@/lib/tickets/my-tickets";
@@ -30,6 +32,7 @@ export default async function EventPreviewState({ params, searchParams }: Props)
   const { state } = await params;
   const query = await searchParams;
   if (transferPreviewId(state)) return <TransferPreview id={state} />;
+  if (isFeaturedFrame(state)) return <FeaturedPreview id={state} />;
   const mine = myTicketsPreviewId(state);
   if (mine) return <MyTicketsPreview id={mine} />;
   if (isSetupFrame(state)) return <OrganiserSetupPreview id={state} />;

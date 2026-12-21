@@ -1638,7 +1638,6 @@
     "height": 1688,
     "light": "fe1-light.png",
     "dark": "fe1-dark.png",
-    "planned": true,
     "liveRoute": "/organizer/events/demo/featured"
   },
   {
@@ -1648,7 +1647,6 @@
     "height": 1800,
     "light": "fe1-dt-light.png",
     "dark": "fe1-dt-dark.png",
-    "planned": true,
     "liveRoute": "/organizer/events/demo/featured"
   },
   {
@@ -1658,7 +1656,6 @@
     "height": 1688,
     "light": "fe2-light.png",
     "dark": "fe2-dark.png",
-    "planned": true,
     "liveRoute": "/organizer/events/demo/featured/preview"
   },
   {
@@ -1668,7 +1665,6 @@
     "height": 1800,
     "light": "fe2-dt-light.png",
     "dark": "fe2-dt-dark.png",
-    "planned": true,
     "liveRoute": "/organizer/events/demo/featured/preview"
   },
   {
@@ -1678,7 +1674,6 @@
     "height": 3558,
     "light": "p1-light.png",
     "dark": "p1-dark.png",
-    "planned": true,
     "liveRoute": "/organizer/events/demo/featured/dates"
   },
   {
@@ -1688,7 +1683,6 @@
     "height": 3406,
     "light": "p1-dt-light.png",
     "dark": "p1-dt-dark.png",
-    "planned": true,
     "liveRoute": "/organizer/events/demo/featured/dates"
   },
   {
@@ -1698,7 +1692,6 @@
     "height": 1688,
     "light": "fe3-light.png",
     "dark": "fe3-dark.png",
-    "planned": true,
     "liveRoute": "/organizer/featured/FT-2Q8M"
   },
   {
@@ -1708,7 +1701,6 @@
     "height": 1800,
     "light": "fe3-dt-light.png",
     "dark": "fe3-dt-dark.png",
-    "planned": true,
     "liveRoute": "/organizer/featured/FT-2Q8M"
   },
   {
@@ -1718,7 +1710,6 @@
     "height": 1688,
     "light": "fe4-light.png",
     "dark": "fe4-dark.png",
-    "planned": true,
     "liveRoute": "/organizer/featured"
   },
   {
@@ -1728,7 +1719,6 @@
     "height": 1800,
     "light": "fe4-dt-light.png",
     "dark": "fe4-dt-dark.png",
-    "planned": true,
     "liveRoute": "/organizer/featured"
   }
 ]
