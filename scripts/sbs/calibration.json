@@ -708,6 +708,66 @@
       "buildTop": 80,
       "buildBottom": 0
     },
+    "a1-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "a2-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "a2b-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "cx1-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "a2l-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "fm1-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "fm2-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "fm3-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "fm4-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "cx2-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
     "t1": {
       "approvedTop": 47,
       "approvedBottom": 0,
@@ -858,19 +918,19 @@
   "classes": {
     "phone-light": {
       "strictest": 5.63,
-      "count": 92
+      "count": 108
     },
     "phone-dark": {
       "strictest": 5.17,
-      "count": 92
+      "count": 108
     },
     "desktop-light": {
       "strictest": 3.7,
-      "count": 85
+      "count": 101
     },
     "desktop-dark": {
       "strictest": 3.77,
-      "count": 85
+      "count": 101
     }
   },
   "frames": {
