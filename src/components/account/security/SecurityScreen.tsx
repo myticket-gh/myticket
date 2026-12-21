@@ -391,7 +391,7 @@ function FormCopy(props: {
       <>
         <h2>Check your new email</h2>
         <p className="as-lede">
-          We sent a 6-digit code to <strong>{SAMPLE.newEmail}</strong> · Change
+          We sent a 6-digit code to <strong>{SAMPLE.newEmail}</strong> · <span className="as-inline-action">Change</span>
         </p>
         <CodeBoxes
           label="Email code"

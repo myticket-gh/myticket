@@ -9,8 +9,8 @@
   --as-danger: #a02018;
   --as-btn: #111111;
   --as-btn-text: #ffffff;
-  --as-disabled: #efefef;
-  --as-disabled-text: #9a9a9a;
+  --as-disabled: #e2e2e2;
+  --as-disabled-text: #5c5c5c;
   --as-help: #111111;
   --as-ok: #147a3e;
   --as-ok-bg: #e5f6ec;
@@ -27,8 +27,8 @@
 }
 
 :root[data-theme="dark"] .as-root {
-  --as-page: #111111;
-  --as-card: #1c1c1c;
+  --as-page: #14110e;
+  --as-card: #1c1814;
   --as-soft: #2a2a2a;
   --as-line: #333333;
   --as-text: #f7f7f7;
@@ -37,9 +37,9 @@
   --as-danger: #ff8a80;
   --as-btn: #111111;
   --as-btn-text: #ffffff;
-  --as-disabled: #2a2a2a;
-  --as-disabled-text: #8a8a8a;
-  --as-help: #f0643e;
+  --as-disabled: #e2e2e2;
+  --as-disabled-text: #1c1814;
+  --as-help: #ff8a63;
   --as-ok: #3fb27f;
   --as-ok-bg: #12301f;
   --as-scrim: rgba(0, 0, 0, 0.62);
@@ -53,13 +53,13 @@
   }
 
   :root:not([data-theme="light"]) .as-root .as-btn:disabled {
-    background: #2a2a2a;
-    color: #8a8a8a;
+    background: #e2e2e2;
+    color: #1c1814;
   }
 
   :root:not([data-theme="light"]) .as-root {
-    --as-page: #111111;
-    --as-card: #1c1c1c;
+    --as-page: #14110e;
+    --as-card: #1c1814;
     --as-soft: #2a2a2a;
     --as-line: #333333;
     --as-text: #f7f7f7;
@@ -68,9 +68,9 @@
     --as-danger: #ff8a80;
     --as-btn: #111111;
     --as-btn-text: #ffffff;
-    --as-disabled: #2a2a2a;
-    --as-disabled-text: #8a8a8a;
-    --as-help: #f0643e;
+    --as-disabled: #e2e2e2;
+    --as-disabled-text: #1c1814;
+    --as-help: #ff8a63;
     --as-ok: #3fb27f;
     --as-ok-bg: #12301f;
     --as-scrim: rgba(0, 0, 0, 0.62);
@@ -374,8 +374,8 @@
 }
 
 .as-btn:disabled {
-  background: #e4e4e4;
-  color: #5c5c5c;
+  background: var(--as-disabled);
+  color: var(--as-disabled-text);
 }
 
 :root[data-theme="dark"] .as-root .as-btn:not(:disabled):not(.as-soft):not(.as-danger) {
@@ -383,8 +383,30 @@
 }
 
 :root[data-theme="dark"] .as-root .as-btn:disabled {
-  background: #2a2a2a;
-  color: #8a8a8a;
+  background: #e2e2e2;
+  color: #1c1814;
+}
+
+:root[data-theme="dark"] .as-root .as-text-btn,
+:root[data-theme="dark"] .as-root .as-meta button,
+:root[data-theme="dark"] .as-root .as-links button,
+:root[data-theme="dark"] .as-root .as-links a,
+:root[data-theme="dark"] .as-root .as-quiet strong,
+:root[data-theme="dark"] .as-root .as-inline-action,
+:root[data-theme="dark"] .as-root .as-row-action {
+  color: #ff8a63;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .as-root .as-text-btn,
+  :root:not([data-theme="light"]) .as-root .as-meta button,
+  :root:not([data-theme="light"]) .as-root .as-links button,
+  :root:not([data-theme="light"]) .as-root .as-links a,
+  :root:not([data-theme="light"]) .as-root .as-quiet strong,
+  :root:not([data-theme="light"]) .as-root .as-inline-action,
+  :root:not([data-theme="light"]) .as-root .as-row-action {
+    color: #ff8a63;
+  }
 }
 
 .as-btn.as-danger {
@@ -644,8 +666,8 @@
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  background: #e5f6ec;
-  color: #147a3e;
+  background: var(--as-ok-bg);
+  color: var(--as-ok);
   display: flex;
   align-items: center;
   justify-content: center;

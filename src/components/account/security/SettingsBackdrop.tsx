@@ -76,7 +76,7 @@ export function SettingsBackdrop({
             <i>
               <KeyIcon /> Password
             </i>
-            <span>Set one</span>
+            <span className="as-row-action">Set one</span>
           </div>
         </div>
         <p className="as-section">Appearance</p>
