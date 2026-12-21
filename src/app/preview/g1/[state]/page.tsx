@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AccountPreview } from "@/components/account/AccountPreview";
+import { AccountSecurityPreview } from "@/components/account/security/AccountSecurityPreview";
 import { AuthPreview } from "@/components/auth/SignInPreview";
 import { TransferPreview, transferPreviewId } from "@/components/tickets/TransferPreview";
 import { EventSkeleton, EventView } from "@/components/event/EventView";
@@ -11,6 +12,7 @@ import { isSetupFrame, OrganiserSetupPreview } from "@/components/organizer/setu
 import { PublicInfoPreview } from "@/components/public-info/PublicInfoPreview";
 import { BuyerPreview } from "@/components/preview/BuyerPreview";
 import { isAccountFrame } from "@/lib/account/model";
+import { isAccountSecurityFrame } from "@/lib/account/security-frames";
 import { isAuthFrame } from "@/lib/auth/profile";
 import { previewView } from "@/lib/events/preview";
 import { buyerPreviewId } from "@/lib/tickets/buyer-preview";
@@ -18,6 +20,7 @@ import { isPublicInfoId } from "@/lib/public-info/frames";
 import { myTicketsPreviewId } from "@/lib/tickets/my-tickets";
 import "@/styles/home.css";
 import "@/styles/my-tickets.css";
+import "@/styles/account-security.css";
 
 type Props = { params: Promise<{ state: string }>; searchParams: Promise<{ count?: string }> };
 
@@ -36,6 +39,7 @@ export default async function EventPreviewState({ params, searchParams }: Props)
   if (isOrganiserFrame(state)) return <OrganiserPreview id={state} />;
   if (isPublicInfoId(state)) return <PublicInfoPreview id={state} />;
   if (isAuthFrame(state)) return <AuthPreview id={state} />;
+  if (isAccountSecurityFrame(state)) return <AccountSecurityPreview id={state} />;
   const buyer = buyerPreviewId(state);
   if (buyer) {
     const count = Number(query.count);
