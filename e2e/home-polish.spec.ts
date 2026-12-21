@@ -57,14 +57,14 @@ test.describe("homepage links and search", () => {
     }
   });
 
-  test("Enter in the header search keeps the query on the missing page", async ({ page }) => {
+  test("Enter in the header search keeps the query on the results page", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
     await page.locator("#hm-search").fill('highlife <script>alert("x")</script>');
     await page.locator("#hm-search").press("Enter");
     await expect(page).toHaveURL(/\/search\?q=/);
-    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
-    await expect(page.getByText('We couldn\'t find a page for “highlife <script>alert("x")</script>” yet.')).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText('highlife <script>alert("x")</script>');
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toHaveCount(0);
     const html = await page.content();
     expect(html).toContain("&lt;script&gt;");
     expect(html).not.toContain('<script>alert("x")</script>');
@@ -77,7 +77,8 @@ test.describe("homepage links and search", () => {
     await page.locator("#hm-search-sheet-input").fill("Kumasi");
     await page.locator("#hm-search-sheet-input").press("Enter");
     await expect(page).toHaveURL(/\/search\?q=Kumasi$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toHaveCount(0);
+    await expect(page.locator("#ds-q")).toHaveValue("Kumasi");
   });
 
   test("a suggestion click stays on the homepage", async ({ page }) => {

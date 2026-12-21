@@ -3,6 +3,7 @@
 src/components/home/SellBand.tsx:3 plain img, no image optimizer in this step
 src/components/ui/PosterSlot.tsx:5 plain img, same as the homepage posters
 src/components/event/EventView.tsx:202 same poster treatment as the homepage
+src/components/discover/EventCard.tsx:1 plain img, same as the homepage posters
 src/components/home/EventCard.tsx:1 plain img, no image optimizer in this step
 src/components/home/Hero.tsx:1 plain img, no image optimizer in this step
 src/app/admin/mfa/enroll/admin-mfa-enroll-client.tsx:118 authenticator QR is an SVG data URL; next/image does not render it
