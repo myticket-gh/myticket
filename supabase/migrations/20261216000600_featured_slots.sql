@@ -436,7 +436,7 @@ begin
     return jsonb_build_object('ok', false, 'error', 'not_signed_in');
   end if;
   select e.organizer_id into v_org from public.events e where e.id = p_event_id;
-  if v_org is null or v_org not in (select public.organizer_ids_for_profile()) then
+  if v_org is null or v_org not in (select private.organizer_ids_for_profile()) then
     return jsonb_build_object('ok', false, 'error', 'forbidden');
   end if;
   if p_idempotency_key is not null then
@@ -545,7 +545,7 @@ create policy featured_slots_select_member on public.featured_slots
       select 1 from public.events e
       where e.id = featured_slots.event_id
         and (
-          e.organizer_id in (select public.organizer_ids_for_profile())
+          e.organizer_id in (select private.organizer_ids_for_profile())
           or public.is_platform_admin()
         )
     )
@@ -557,7 +557,7 @@ create policy featured_slots_insert_member on public.featured_slots
     exists (
       select 1 from public.events e
       where e.id = featured_slots.event_id
-        and e.organizer_id in (select public.organizer_ids_for_profile())
+        and e.organizer_id in (select private.organizer_ids_for_profile())
     )
   );
 
