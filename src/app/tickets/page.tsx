@@ -11,7 +11,7 @@ export default async function MyTicketsPage({ searchParams }: { searchParams: Pr
   const query = await searchParams;
   const view = await loadTicketList(query.sample, "upcoming");
   if (view === "signin") redirect("/auth/sign-in?returnTo=/tickets");
-  const screen = view.mode === "loading" ? "sk3" : view.mode === "empty" ? "es1" : "a6";
+  const screen = view.listOnly ? "t5" : view.mode === "loading" ? "sk3" : view.mode === "empty" ? "es1" : "a6";
   return (
     <TicketsShell screen={screen}>
       <MyTicketsScreen {...view} />

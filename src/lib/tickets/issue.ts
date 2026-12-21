@@ -6,6 +6,7 @@ import { backupCode, base64UrlToBytes, bytesToBase64Url } from "./codec";
 import { ticketRpc } from "./db";
 import type { IssuedTicket, OrderSnap, StoredTicket } from "./issue-types";
 import { decryptBytes, encryptBytes, newTicketKey } from "./keys";
+import { sealRotatedTicket } from "./seal";
 import { enqueueTicketEmail, resetTicketMail } from "./mail";
 
 export type { IssuedTicket, OrderSnap } from "./issue-types";
@@ -90,12 +91,48 @@ async function makeRow(order: OrderSnap, seq: number): Promise<StoredTicket> {
   };
 }
 
+function heldTicket(order: OrderSnap, row: StoredTicket): IssuedTicket {
+  return {
+    orderId: order.orderId,
+    reference: order.reference,
+    seq: row.seq,
+    token: row.token,
+    holderName: row.holderName,
+    publicKey: row.publicKey,
+    privateKey: "",
+    keyId: row.keyId,
+    backupCode: "",
+    revocation: row.revocation,
+    fixedQr: row.fixedQr,
+  };
+}
+
 function holderName(buyer: string, seq: number): string {
   const name = buyer.trim().slice(0, 60) || "Guest";
   return seq === 0 ? name : `Guest of ${name}`;
 }
 
 async function reveal(order: OrderSnap, row: StoredTicket): Promise<IssuedTicket> {
+  if (row.keyId === "transfer-held" || !row.privateCiphertext) {
+    return heldTicket(order, row);
+  }
+  if (row.keyId === "rotated-pending") {
+    const sealed = await sealRotatedTicket(row.token);
+    if (!sealed) return heldTicket(order, row);
+    return {
+      orderId: order.orderId,
+      reference: order.reference,
+      seq: row.seq,
+      token: row.token,
+      holderName: row.holderName,
+      publicKey: sealed.publicKey,
+      privateKey: sealed.privateKey,
+      keyId: sealed.keyId,
+      backupCode: sealed.backupCode,
+      revocation: row.revocation,
+      fixedQr: row.fixedQr,
+    };
+  }
   const privateKey = await decryptBytes(row.keyId, row.privateCiphertext);
   const backup = new TextDecoder().decode(await decryptBytes(row.keyId, row.backupCiphertext));
   return {

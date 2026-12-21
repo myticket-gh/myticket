@@ -100,6 +100,11 @@ export async function POST(request: Request) {
   let sweepError: string | null = null;
   try {
     await sweepExpiredOutboxLeases((fn) => supabase.rpc(fn));
+    try {
+      await supabase.rpc("expire_due_ticket_transfers");
+    } catch {
+      /* A transfer sweep waits for the next minute. */
+    }
     await supabase.rpc("expire_checkout_holds");
     const pending = await supabase.rpc("list_pending_payment_refs");
     const refs = Array.isArray(pending.data) ? pending.data : [];
