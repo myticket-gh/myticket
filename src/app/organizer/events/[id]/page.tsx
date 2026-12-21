@@ -108,6 +108,9 @@ export default async function EventEditor({
             {freeUsage.used} of {freeUsage.allowance} free tickets used
           </h2>
           <p>When they run out, sign-ups stop. Add a pack to keep them open.</p>
+          <p>
+            <Link href={`${base}/packs`}>Add a pack</Link>
+          </p>
         </section>
       ) : null}
       {event.status !== "published" && event.status !== "cancelled" ? (

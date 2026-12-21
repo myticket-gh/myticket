@@ -1,0 +1,1249 @@
+.ot-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ot-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 40px);
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.ot-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.ot-top {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+}
+
+.ot-top h1,
+.ot-dialog h2 {
+  margin: 0;
+  font-family: var(--body);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.ot-top h1 {
+  text-align: center;
+  font-size: 17px;
+}
+
+.ot-top.is-create {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+}
+
+.ot-top.is-create h1 {
+  display: none;
+}
+
+.ot-minute {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.ot-save,
+.ot-done,
+.ot-link {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  background: none;
+  border: 0;
+  padding: 0 4px;
+  font-family: inherit;
+}
+
+.ot-plus {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: #111111;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.ot-h {
+  margin: 8px 0 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.ot-lead,
+.ot-help,
+.ot-meta,
+.ot-foot {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.ot-sec {
+  margin: 18px 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ot-label {
+  display: block;
+  margin: 12px 0 6px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.ot-field,
+input.ot-field,
+textarea.ot-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px #8c8170;
+  font: inherit;
+  font-family: var(--body);
+  font-size: 16px;
+}
+
+.ot-field.is-focus,
+input.ot-field.is-focus {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.ot-field input,
+.ot-field textarea {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  outline: none;
+}
+
+textarea.ot-field {
+  display: block;
+  min-height: 120px;
+  padding: 12px 14px;
+  resize: vertical;
+}
+
+.ot-hero {
+  display: flex;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.ot-poster {
+  position: relative;
+  overflow: hidden;
+  width: 104px;
+  height: 104px;
+  border-radius: 16px;
+  flex: none;
+  background: #111111;
+  color: #ffffff;
+  display: flex;
+  align-items: flex-end;
+  padding: 10px;
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.ot-poster span {
+  position: relative;
+  z-index: 1;
+}
+
+.ot-poster::before {
+  content: "";
+  position: absolute;
+  top: -16px;
+  right: -16px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #f0b323;
+}
+
+.ot-poster::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 28px;
+  background: #0e5a3a;
+}
+
+.ot-hero-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ot-change {
+  display: inline-flex;
+  margin-top: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  min-height: 44px;
+  align-items: center;
+}
+
+.ot-when {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.ot-when-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ot-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink);
+  flex: none;
+}
+
+.ot-dot.is-end {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.ot-when-row strong {
+  width: 52px;
+  flex: none;
+  font-size: 15px;
+}
+
+.ot-when-row .ot-field {
+  width: auto;
+  min-height: 48px;
+  font-size: 15px;
+}
+
+.ot-when-row .ot-date {
+  flex: 1.35;
+  min-width: 0;
+}
+
+.ot-when-row .ot-time {
+  flex: 0.85;
+  min-width: 92px;
+}
+
+.ot-stem {
+  width: 1.5px;
+  height: 14px;
+  background: var(--line);
+  margin-left: 4px;
+}
+
+.ot-when-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ot-city-chips {
+  flex-wrap: nowrap;
+}
+
+.ot-city-chips .ot-chip {
+  padding: 0 12px;
+}
+
+.ot-ok {
+  color: #0e5a3a;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ot-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--sand);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  flex: none;
+}
+
+.ot-chips,
+.ot-seg {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ot-seg {
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--sand);
+  gap: 0;
+  flex-wrap: nowrap;
+}
+
+.ot-pack-chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ot-pack-chips .ot-chip {
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 14px;
+  padding: 0 8px;
+}
+
+.ot-discount-row,
+.ot-uses-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.ot-kind {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+.ot-discount-row .ot-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.ot-apply-chips {
+  flex-wrap: nowrap;
+}
+
+.ot-apply-chips .ot-chip {
+  padding: 0 10px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.ot-uses-row > div:first-child {
+  flex: 1.05;
+}
+
+.ot-uses-row > div:last-child {
+  flex: 1.35;
+}
+
+.ot-uses-row .ot-label {
+  white-space: nowrap;
+}
+
+.ot-pack-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.ot-chip,
+.ot-seg button,
+.ot-btn,
+.ot-quiet,
+.ot-choice,
+.ot-danger {
+  font: inherit;
+  color: var(--ink);
+  min-height: 44px;
+}
+
+.ot-chip {
+  border: 0;
+  border-radius: 999px;
+  background: var(--sand);
+  padding: 0 14px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ot-chip[aria-pressed="true"],
+.ot-seg button[aria-pressed="true"] {
+  background: #111111;
+  color: #ffffff;
+}
+
+.ot-seg button {
+  flex: 1;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-weight: 700;
+  padding: 0 12px;
+}
+
+.ot-rte {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.ot-tb {
+  display: flex;
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ot-tb span {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.ot-tb span.is-on {
+  background: #111111;
+  color: #ffffff;
+}
+
+.ot-tx {
+  padding: 12px 14px 14px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.ot-tx ul {
+  margin: 8px 0 0 20px;
+  padding: 0;
+}
+
+.ot-count {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ot-card,
+.ot-dock,
+.ot-choice,
+.ot-stat,
+.ot-preview {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.ot-card,
+.ot-choice,
+.ot-preview {
+  padding: 12px 14px;
+}
+
+.ot-card {
+  margin-top: 8px;
+}
+
+.ot-tier,
+.ot-person,
+.ot-guest {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+}
+
+.ot-coupon {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+}
+
+.ot-tier svg {
+  display: block;
+  color: var(--muted);
+}
+
+.ot-tier {
+  margin-top: 8px;
+}
+
+.ot-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ot-main strong,
+.ot-coupon strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ot-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ot-price {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ot-qty {
+  width: 64px;
+  min-height: 32px;
+  margin-top: 6px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+}
+
+.ot-note-ok {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #e7f4ec;
+  color: #0e5a3a;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.ot-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+}
+
+.ot-btn {
+  width: 100%;
+  min-height: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 999px;
+  background: #111111;
+  color: #ffffff;
+  font-family: var(--body);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.ot-phone-dock {
+  margin-top: auto;
+  padding: 12px 16px 34px;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  position: sticky;
+  bottom: 0;
+}
+
+.ot-pay-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.ot-desk-dock {
+  display: none;
+}
+
+.ot-dock {
+  padding: 16px;
+}
+
+.ot-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ot-badge-ok {
+  background: #e7f4ec;
+  color: #0e5a3a;
+}
+
+.ot-badge-off {
+  background: var(--sand);
+  color: var(--muted);
+}
+
+.ot-badge-bad {
+  background: #fbe3e1;
+  color: #9c1c14;
+}
+
+.ot-badge-ink {
+  background: #111111;
+  color: #ffffff;
+}
+
+.ot-badge-gold {
+  background: #fbebc4;
+  color: #6b4a00;
+}
+
+.ot-coupon-top,
+.ot-split-row,
+.ot-choice,
+.ot-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ot-choice {
+  width: 100%;
+  margin-top: 8px;
+  min-height: 64px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ot-choice.is-on {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.ot-radio {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #c8c8c8;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.ot-choice.is-on .ot-radio {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.ot-choice.is-on .ot-radio::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--white);
+}
+
+.ot-help-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.ot-help-row a {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ot-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ot-stat {
+  padding: 12px 14px;
+}
+
+.ot-stat .k {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ot-stat .v {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.ot-guest {
+  min-height: 64px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ot-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  flex: none;
+  background: var(--sand);
+}
+
+.ot-avatar.is-gold { background: #f0b323; color: #16120e; }
+.ot-avatar.is-ok { background: #e7f4ec; color: #0e5a3a; }
+.ot-avatar.is-ink { background: #111111; color: #ffffff; }
+
+.ot-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.ot-actions button,
+.ot-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 0;
+}
+
+.ot-danger {
+  width: 100%;
+  min-height: 56px;
+  border-radius: 999px;
+  background: transparent;
+  color: #9c1c14;
+  box-shadow: inset 0 0 0 1.5px #b3261e;
+  font-weight: 700;
+  font-size: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ot-person {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  min-height: 64px;
+}
+
+.ot-person.is-lift {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.ot-trash {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: #fbe3e1;
+  color: #9c1c14;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ot-role-card {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.ot-role-card a {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.ot-lock {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fffbf0;
+  box-shadow: inset 0 0 0 1.5px #f0b323;
+}
+
+.ot-lock strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
+.ot-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(17, 17, 17, 0.48);
+  border: 0;
+}
+
+.ot-dialog {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--white);
+  border-radius: 24px;
+  padding: 20px 18px 16px;
+}
+
+.ot-dialog p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ot-dialog .ot-btn {
+  margin-top: 14px;
+}
+
+.ot-wait {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sand);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+}
+
+.ot-switch {
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  background: #d0d0d0;
+  position: relative;
+  flex: none;
+  border: 0;
+  padding: 0;
+}
+
+.ot-switch i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.ot-switch.is-on {
+  background: var(--ink);
+}
+
+.ot-switch.is-on i {
+  left: 23px;
+}
+
+.ot-wait {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.ot-legal {
+  display: none;
+}
+
+.ot-banner {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--sand);
+  font-size: 14px;
+}
+
+:root[data-theme="dark"] .ot-save,
+:root[data-theme="dark"] .ot-done,
+:root[data-theme="dark"] .ot-link,
+:root[data-theme="dark"] .ot-actions button,
+:root[data-theme="dark"] .ot-help-row a {
+  color: #f0b323;
+}
+
+:root[data-theme="dark"] .ot-btn.is-publish {
+  background: #171717;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .ot-btn,
+:root[data-theme="dark"] .ot-plus,
+:root[data-theme="dark"] .ot-chip[aria-pressed="true"],
+:root[data-theme="dark"] .ot-seg button[aria-pressed="true"],
+:root[data-theme="dark"] .ot-tb span.is-on,
+:root[data-theme="dark"] .ot-badge-ink {
+  background: #f3ede3;
+  color: #14110e;
+}
+
+:root[data-theme="dark"] .ot-seg.is-c1 button[aria-pressed="true"] {
+  background: #fafafa;
+  color: #14110e;
+}
+
+:root[data-theme="dark"] .ot-note-ok,
+:root[data-theme="dark"] .ot-badge-ok {
+  background: #12301f;
+  color: #3fb27f;
+}
+
+:root[data-theme="dark"] .ot-ok {
+  color: #3fb27f;
+}
+
+:root[data-theme="dark"] .ot-lock {
+  background: #2e2610;
+}
+
+:root[data-theme="dark"] .ot-badge-gold {
+  background: #33240f;
+  color: #f0b323;
+}
+
+:root[data-theme="dark"] .ot-badge-bad,
+:root[data-theme="dark"] .ot-trash {
+  background: #3a1612;
+  color: #ff8a80;
+}
+
+:root[data-theme="dark"] .ot-danger {
+  color: #ff8a80;
+}
+
+:root[data-theme="dark"] .ot-phone-dock,
+:root[data-theme="dark"] .ot-dialog {
+  background: #1c1814;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ot-save,
+  :root:not([data-theme="light"]) .ot-done,
+  :root:not([data-theme="light"]) .ot-link,
+  :root:not([data-theme="light"]) .ot-actions button,
+  :root:not([data-theme="light"]) .ot-help-row a {
+    color: #f0b323;
+  }
+
+  :root:not([data-theme="light"]) .ot-btn.is-publish {
+    background: #171717;
+    color: #ffffff;
+  }
+
+  :root:not([data-theme="light"]) .ot-btn,
+  :root:not([data-theme="light"]) .ot-plus,
+  :root:not([data-theme="light"]) .ot-chip[aria-pressed="true"],
+  :root:not([data-theme="light"]) .ot-seg button[aria-pressed="true"],
+  :root:not([data-theme="light"]) .ot-tb span.is-on,
+  :root:not([data-theme="light"]) .ot-badge-ink {
+    background: #f3ede3;
+    color: #14110e;
+  }
+
+  :root:not([data-theme="light"]) .ot-seg.is-c1 button[aria-pressed="true"] {
+    background: #fafafa;
+    color: #14110e;
+  }
+
+  :root:not([data-theme="light"]) .ot-note-ok,
+  :root:not([data-theme="light"]) .ot-badge-ok {
+    background: #12301f;
+    color: #3fb27f;
+  }
+
+  :root:not([data-theme="light"]) .ot-ok {
+    color: #3fb27f;
+  }
+
+  :root:not([data-theme="light"]) .ot-lock {
+    background: #2e2610;
+  }
+
+  :root:not([data-theme="light"]) .ot-badge-gold {
+    background: #33240f;
+    color: #f0b323;
+  }
+
+  :root:not([data-theme="light"]) .ot-badge-bad,
+  :root:not([data-theme="light"]) .ot-trash {
+    background: #3a1612;
+    color: #ff8a80;
+  }
+
+  :root:not([data-theme="light"]) .ot-danger {
+    color: #ff8a80;
+  }
+
+  :root:not([data-theme="light"]) .ot-phone-dock,
+  :root:not([data-theme="light"]) .ot-dialog {
+    background: #1c1814;
+  }
+}
+
+@media (max-width: 1023px) {
+  .og-root:has(.ot-phone-dock) .og-main,
+  .og-root:has(.ot-screen) .og-main {
+    padding: 40px 0 0;
+  }
+
+  .ot-screen > .ot-top,
+  .ot-screen > .ot-banner,
+  .ot-screen > .ot-body,
+  .ot-screen > .ot-h,
+  .ot-screen > .ot-lead {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .ot-body {
+    padding-bottom: 0;
+  }
+
+  .ot-phone-dock {
+    position: sticky;
+    bottom: 0;
+    margin-left: -16px;
+    margin-right: -16px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .ot-screen:has(.ot-phone-dock) .ot-body > :first-child {
+    padding-bottom: 12px;
+  }
+
+  .ot-phone-dock {
+    padding-top: 10px;
+    padding-bottom: 16px;
+  }
+
+  .ot-sec {
+    margin: 14px 0 6px;
+  }
+
+  .ot-h {
+    margin-top: 4px;
+  }
+
+  .ot-card,
+  .ot-choice,
+  .ot-preview {
+    padding: 10px 12px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .og-root:has(.ot-screen) {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-top: 44px;
+  }
+
+  .og-root:has(.ot-screen) .og-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: min(1120px, calc(100% - 80px));
+    padding: 36px 0 16px;
+  }
+
+  .ot-screen {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .ot-top h1 {
+    text-align: left;
+    font-size: 32px;
+  }
+
+  .ot-tier svg {
+    display: block;
+  }
+
+  .ot-screen {
+    min-height: 0;
+  }
+
+  .ot-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 40px;
+    align-items: start;
+  }
+
+  .ot-phone-dock {
+    display: none;
+  }
+
+  .ot-desk-dock {
+    display: block;
+  }
+
+  .ot-dock {
+    border-radius: 28px;
+    padding: 20px;
+  }
+
+  .ot-legal {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-top: auto;
+    padding-top: 18px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .ot-legal nav {
+    display: flex;
+    gap: 18px;
+  }
+
+  .ot-legal a {
+    color: var(--muted);
+    text-decoration: none;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .ot-dialog {
+    left: 50%;
+    right: auto;
+    top: 38%;
+    width: min(420px, calc(100% - 48px));
+    transform: translate(-50%, -50%);
+  }
+
+  .ot-pack-chips {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .ot-help-row {
+    display: none;
+  }
+}
