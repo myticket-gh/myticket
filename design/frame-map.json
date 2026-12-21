@@ -1630,5 +1630,105 @@
     "dark": "da1-dt-dark.png",
     "planned": true,
     "liveRoute": "/account/delete"
+  },
+  {
+    "id": "fe1",
+    "route": "/preview/g1/fe1",
+    "width": 390,
+    "height": 1688,
+    "light": "fe1-light.png",
+    "dark": "fe1-dark.png",
+    "planned": true,
+    "liveRoute": "/organizer/events/demo/featured"
+  },
+  {
+    "id": "fe1-dt",
+    "route": "/preview/g1/fe1",
+    "width": 1440,
+    "height": 1800,
+    "light": "fe1-dt-light.png",
+    "dark": "fe1-dt-dark.png",
+    "planned": true,
+    "liveRoute": "/organizer/events/demo/featured"
+  },
+  {
+    "id": "fe2",
+    "route": "/preview/g1/fe2",
+    "width": 390,
+    "height": 1688,
+    "light": "fe2-light.png",
+    "dark": "fe2-dark.png",
+    "planned": true,
+    "liveRoute": "/organizer/events/demo/featured/preview"
+  },
+  {
+    "id": "fe2-dt",
+    "route": "/preview/g1/fe2",
+    "width": 1440,
+    "height": 1800,
+    "light": "fe2-dt-light.png",
+    "dark": "fe2-dt-dark.png",
+    "planned": true,
+    "liveRoute": "/organizer/events/demo/featured/preview"
+  },
+  {
+    "id": "p1",
+    "route": "/preview/g1/p1",
+    "width": 390,
+    "height": 3558,
+    "light": "p1-light.png",
+    "dark": "p1-dark.png",
+    "planned": true,
+    "liveRoute": "/organizer/events/demo/featured/dates"
+  },
+  {
+    "id": "p1-dt",
+    "route": "/preview/g1/p1",
+    "width": 1440,
+    "height": 3406,
+    "light": "p1-dt-light.png",
+    "dark": "p1-dt-dark.png",
+    "planned": true,
+    "liveRoute": "/organizer/events/demo/featured/dates"
+  },
+  {
+    "id": "fe3",
+    "route": "/preview/g1/fe3",
+    "width": 390,
+    "height": 1688,
+    "light": "fe3-light.png",
+    "dark": "fe3-dark.png",
+    "planned": true,
+    "liveRoute": "/organizer/featured/FT-2Q8M"
+  },
+  {
+    "id": "fe3-dt",
+    "route": "/preview/g1/fe3",
+    "width": 1440,
+    "height": 1800,
+    "light": "fe3-dt-light.png",
+    "dark": "fe3-dt-dark.png",
+    "planned": true,
+    "liveRoute": "/organizer/featured/FT-2Q8M"
+  },
+  {
+    "id": "fe4",
+    "route": "/preview/g1/fe4",
+    "width": 390,
+    "height": 1688,
+    "light": "fe4-light.png",
+    "dark": "fe4-dark.png",
+    "planned": true,
+    "liveRoute": "/organizer/featured"
+  },
+  {
+    "id": "fe4-dt",
+    "route": "/preview/g1/fe4",
+    "width": 1440,
+    "height": 1800,
+    "light": "fe4-dt-light.png",
+    "dark": "fe4-dt-dark.png",
+    "planned": true,
+    "liveRoute": "/organizer/featured"
   }
 ]
