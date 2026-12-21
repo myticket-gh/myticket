@@ -1,13 +1,22 @@
 import type { Metadata, Viewport } from "next";
+import { redirect } from "next/navigation";
 
+import { AccountMenu } from "@/components/account/AccountMenu";
+import { LoggedOutToast } from "@/components/account/LoggedOutToast";
 import { HomeScreen } from "@/components/home/HomeScreen";
+import { liveHrefs } from "@/lib/account/hrefs";
+import { loadAccount } from "@/lib/account/load";
 import { buildHome, type CityId } from "@/lib/events/home";
 import { cityFromUrl } from "@/lib/nav/public-links";
 import "@/styles/home.css";
 
 export const dynamic = "force-dynamic";
 
-type Search = { city?: string | string[] };
+type Search = { city?: string | string[]; menu?: string | string[]; loggedOut?: string | string[] };
+
+function flag(value: string | string[] | undefined) {
+  return (Array.isArray(value) ? value[0] : value) === "1";
+}
 
 function requestedCity(value: string | string[] | undefined): CityId | undefined {
   const raw = Array.isArray(value) ? value[0] : value;
@@ -27,6 +36,23 @@ export const viewport: Viewport = {
 };
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<Search> }) {
-  const city = requestedCity((await searchParams).city);
-  return <HomeScreen home={buildHome(new Date(), city)} signedIn={false} />;
+  const params = await searchParams;
+  const city = requestedCity(params.city);
+  const home = buildHome(new Date(), city);
+  if (flag(params.menu)) {
+    const account = await loadAccount();
+    if (account === "signin") redirect(`/auth/sign-in?returnTo=${encodeURIComponent("/?menu=1")}`);
+    return (
+      <>
+        <HomeScreen home={home} signedIn />
+        <AccountMenu model={account.menu} hrefs={liveHrefs} closeHref="/" />
+      </>
+    );
+  }
+  return (
+    <>
+      <HomeScreen home={home} signedIn={false} />
+      {flag(params.loggedOut) ? <LoggedOutToast /> : null}
+    </>
+  );
 }
