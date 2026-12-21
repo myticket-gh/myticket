@@ -772,7 +772,7 @@
     position: absolute;
     bottom: auto;
     top: 8px;
-    width: min(340px, calc(100% - 48px));
+    width: min(420px, calc(100% - 48px));
   }
 
   .as-reminders {
