@@ -138,18 +138,18 @@ begin
     select
       t.event_id,
       t.price_pesewas,
-      pg_catalog.greatest(t.admits_count, 1) as admits_count,
+      greatest(t.admits_count, 1) as admits_count,
       t.sort_order,
-      pg_catalog.greatest(
+      greatest(
         t.quantity
-        - pg_catalog.coalesce((
+        - coalesce((
             select pg_catalog.sum(h.quantity)::int
             from public.ticket_holds h
             where h.tier_id = t.id
               and h.status = 'active'
               and h.expires_at > pg_catalog.now()
           ), 0)
-        - pg_catalog.coalesce((
+        - coalesce((
             select pg_catalog.sum(oi.quantity)::int
             from public.order_items oi
             join public.orders o on o.id = oi.order_id
@@ -161,7 +161,7 @@ begin
     from public.ticket_tiers t
     where t.event_id in (select saved.id from saved)
   )
-  select pg_catalog.coalesce(pg_catalog.jsonb_agg(item order by item_created desc), '[]'::jsonb)
+  select coalesce(pg_catalog.jsonb_agg(item order by item_created desc), '[]'::jsonb)
   into v_rows
   from (
     select
@@ -173,12 +173,12 @@ begin
         'poster_url', saved.poster_url,
         'starts_at', saved.starts_at,
         'venue', case
-          when pg_catalog.strpos(pg_catalog.coalesce(saved.venue_name, ''), ' · ') > 0
+          when pg_catalog.strpos(coalesce(saved.venue_name, ''), ' · ') > 0
             then pg_catalog.split_part(saved.venue_name, ' · ', 1)
-          else pg_catalog.coalesce(saved.venue_name, '')
+          else coalesce(saved.venue_name, '')
         end,
         'city', case
-          when pg_catalog.strpos(pg_catalog.coalesce(saved.venue_name, ''), ' · ') > 0
+          when pg_catalog.strpos(coalesce(saved.venue_name, ''), ' · ') > 0
             then pg_catalog.split_part(saved.venue_name, ' · ', 2)
           else ''
         end,
@@ -274,7 +274,7 @@ begin
   if v_profile is null then
     return '[]'::jsonb;
   end if;
-  select pg_catalog.coalesce(pg_catalog.jsonb_agg(
+  select coalesce(pg_catalog.jsonb_agg(
     pg_catalog.jsonb_build_object(
       'organizer_id', b.organizer_id,
       'name', o.display_name,
@@ -339,9 +339,9 @@ begin
   if v_profile is null then
     return pg_catalog.jsonb_build_object('ok', false, 'error', 'signed_out');
   end if;
-  v_topic := pg_catalog.btrim(pg_catalog.coalesce(p_topic, ''));
-  v_message := pg_catalog.btrim(pg_catalog.coalesce(p_message, ''));
-  v_shot := pg_catalog.nullif(pg_catalog.btrim(pg_catalog.coalesce(p_screenshot_path, '')), '');
+  v_topic := pg_catalog.btrim(coalesce(p_topic, ''));
+  v_message := pg_catalog.btrim(coalesce(p_message, ''));
+  v_shot := nullif(pg_catalog.btrim(coalesce(p_screenshot_path, '')), '');
   if v_topic not in ('idea', 'broke', 'other') then
     return pg_catalog.jsonb_build_object('ok', false, 'error', 'bad_topic');
   end if;
