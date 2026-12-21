@@ -227,8 +227,13 @@ class MemoryStore {
     authorizationUrl?: string;
     result?: string;
   }[] = [];
-  recipient: { status: "pending" | "verified" | "needs_fix"; name?: string; network?: string; code?: string } | null =
-    null;
+  recipient: {
+    status: "pending" | "verified" | "needs_fix";
+    name?: string;
+    network?: string;
+    accountNumber?: string;
+    code?: string;
+  } | null = null;
   private tails = new Map<string, Promise<unknown>>();
   inbox = new Set<string>();
   refundRetries: {
@@ -387,10 +392,22 @@ class MemoryStore {
     if (visibility === "private" && !event.privateKey) event.privateKey = crypto.randomUUID();
   }
 
-  saveRecipient(input: { accountName: string; network: string; code?: string; status: "pending" | "verified" | "needs_fix" }) {
+  saveRecipient(input: {
+    accountName: string;
+    network: string;
+    accountNumber?: string;
+    code?: string;
+    status: "pending" | "verified" | "needs_fix";
+  }) {
     const loose = input.accountName.trim().toLowerCase() === this.organiser.name.trim().toLowerCase();
     const status = loose ? input.status : "needs_fix";
-    this.recipient = { status, name: input.accountName, network: input.network, code: status === "verified" ? input.code : undefined };
+    this.recipient = {
+      status,
+      name: input.accountName,
+      network: input.network,
+      accountNumber: input.accountNumber,
+      code: status === "verified" ? input.code : undefined,
+    };
     this.organiser.payoutReady = status === "verified";
     return this.recipient;
   }

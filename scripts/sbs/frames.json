@@ -914,6 +914,168 @@
     "liveRoute": "/organizer/payouts"
   },
   {
+    "id": "s17",
+    "route": "/preview/g1/s17",
+    "width": 390,
+    "height": 844,
+    "light": "s17-light.png",
+    "dark": "s17-dark.png",
+    "liveRoute": "/organizer/get-paid"
+  },
+  {
+    "id": "s17-dt",
+    "route": "/preview/g1/s17",
+    "width": 1440,
+    "height": 900,
+    "light": "s17-dt-light.png",
+    "dark": "s17-dt-dark.png",
+    "liveRoute": "/organizer/get-paid"
+  },
+  {
+    "id": "s18",
+    "route": "/preview/g1/s18",
+    "width": 390,
+    "height": 844,
+    "light": "s18-light.png",
+    "dark": "s18-dark.png",
+    "liveRoute": "/organizer/get-paid"
+  },
+  {
+    "id": "s18-dt",
+    "route": "/preview/g1/s18",
+    "width": 1440,
+    "height": 900,
+    "light": "s18-dt-light.png",
+    "dark": "s18-dt-dark.png",
+    "liveRoute": "/organizer/get-paid"
+  },
+  {
+    "id": "s10",
+    "route": "/preview/g1/s10",
+    "width": 390,
+    "height": 844,
+    "light": "s10-light.png",
+    "dark": "s10-dark.png",
+    "liveRoute": "/organizer/events/[id]/dashboard"
+  },
+  {
+    "id": "s10-dt",
+    "route": "/preview/g1/s10",
+    "width": 1440,
+    "height": 1079,
+    "light": "s10-dt-light.png",
+    "dark": "s10-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]/dashboard"
+  },
+  {
+    "id": "sp2",
+    "route": "/preview/g1/sp2",
+    "width": 390,
+    "height": 844,
+    "light": "sp2-light.png",
+    "dark": "sp2-dark.png",
+    "liveRoute": "/organizer/events/[id]/paused"
+  },
+  {
+    "id": "sp2-dt",
+    "route": "/preview/g1/sp2",
+    "width": 1440,
+    "height": 900,
+    "light": "sp2-dt-light.png",
+    "dark": "sp2-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]/paused"
+  },
+  {
+    "id": "gp1",
+    "route": "/preview/g1/gp1",
+    "width": 390,
+    "height": 844,
+    "light": "gp1-light.png",
+    "dark": "gp1-dark.png",
+    "liveRoute": "/organizer/get-paid"
+  },
+  {
+    "id": "gp1-dt",
+    "route": "/preview/g1/gp1",
+    "width": 1440,
+    "height": 900,
+    "light": "gp1-dt-light.png",
+    "dark": "gp1-dt-dark.png",
+    "liveRoute": "/organizer/get-paid"
+  },
+  {
+    "id": "me2",
+    "route": "/preview/g1/me2",
+    "width": 390,
+    "height": 844,
+    "light": "me2-light.png",
+    "dark": "me2-dark.png",
+    "liveRoute": "/organizer/payouts"
+  },
+  {
+    "id": "me2-dt",
+    "route": "/preview/g1/me2",
+    "width": 1440,
+    "height": 900,
+    "light": "me2-dt-light.png",
+    "dark": "me2-dt-dark.png",
+    "liveRoute": "/organizer/payouts"
+  },
+  {
+    "id": "lm1",
+    "route": "/preview/g1/lm1",
+    "width": 390,
+    "height": 844,
+    "light": "lm1-light.png",
+    "dark": "lm1-dark.png",
+    "liveRoute": "/organizer/limits"
+  },
+  {
+    "id": "lm1-dt",
+    "route": "/preview/g1/lm1",
+    "width": 1440,
+    "height": 900,
+    "light": "lm1-dt-light.png",
+    "dark": "lm1-dt-dark.png",
+    "liveRoute": "/organizer/limits"
+  },
+  {
+    "id": "lr1",
+    "route": "/preview/g1/lr1",
+    "width": 390,
+    "height": 844,
+    "light": "lr1-light.png",
+    "dark": "lr1-dark.png",
+    "liveRoute": "/organizer/events/[id]/limit"
+  },
+  {
+    "id": "lr1-dt",
+    "route": "/preview/g1/lr1",
+    "width": 1440,
+    "height": 900,
+    "light": "lr1-dt-light.png",
+    "dark": "lr1-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]/limit"
+  },
+  {
+    "id": "lr2",
+    "route": "/preview/g1/lr2",
+    "width": 390,
+    "height": 844,
+    "light": "lr2-light.png",
+    "dark": "lr2-dark.png",
+    "liveRoute": "/organizer/events/[id]/limit/sent"
+  },
+  {
+    "id": "lr2-dt",
+    "route": "/preview/g1/lr2",
+    "width": 1440,
+    "height": 900,
+    "light": "lr2-dt-light.png",
+    "dark": "lr2-dt-dark.png",
+    "liveRoute": "/organizer/events/[id]/limit/sent"
+  },
+  {
     "id": "a2w",
     "route": "/preview/g1/a2w",
     "width": 390,
