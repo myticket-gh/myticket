@@ -35,7 +35,7 @@ begin
 end;
 $$;
 
-select plan(18);
+select plan(17);
 
 select _admin_user('066a0001-0000-0000-0000-000000000001', 'owner@066.test');
 select _admin_user('066a0002-0000-0000-0000-000000000002', 'buyer@066.test');
@@ -132,10 +132,8 @@ select is(
   'a signed-in buyer cannot add staff'
 );
 
-select throws_ok(
+select lives_ok(
   $$ select count(*) from public.event_flags $$,
-  null,
-  null,
   'buyer select on event_flags does not error'
 );
 select is(
@@ -173,6 +171,8 @@ select is(
   'featured refuse needs a reason'
 );
 
+reset role;
+
 insert into public.refund_safety_stops (id, organizer_id, title, waiting_pesewas, status)
 values (
   '066a0003-0000-0000-0000-000000000003',
@@ -182,6 +182,7 @@ values (
   'waiting'
 );
 
+select _admin_as('066a0001-0000-0000-0000-000000000001', 'aal2');
 select is(
   public.admin_decide_refund_stop('066a0003-0000-0000-0000-000000000003', 'keep_waiting') ->> 'payout_release',
   'false',
