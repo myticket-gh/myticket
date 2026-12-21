@@ -277,7 +277,7 @@ export function PreviewScreen({
         <span>Poster and title come from your event page. Change them there first if needed.</span>
       </p>
       <div className="ft-dock ft-dock-split">
-        <Link className="ft-text-btn" href={changeHref}>
+        <Link className="ft-btn ft-btn-soft" href={changeHref}>
           Change placement
         </Link>
         <Link className="ft-btn" href={datesHref}>
@@ -585,7 +585,7 @@ export function ReceiptScreen({
         {formatFeaturedCedis(receipt.quote.paymentFeePesewas)}) is not refunded.
       </p>
       <div className="ft-dock ft-dock-split">
-        <Link className="ft-text-btn" href={downloadHref}>
+        <Link className="ft-btn ft-btn-soft" href={downloadHref}>
           Download receipt
         </Link>
         <Link className="ft-btn" href={slotsHref}>
