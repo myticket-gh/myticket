@@ -491,7 +491,7 @@ export function SalesPausedScreen({
           <Link className="mp-soft" href={supportHref}>
             Contact support
           </Link>
-          <Link className="mp-btn om-primary om-ink-dt" href={limitHref}>
+          <Link className="mp-btn om-primary om-ink-btn" href={limitHref}>
             Request higher limit
           </Link>
         </div>
@@ -835,7 +835,7 @@ export function LimitSentScreen({
           We’ll reply by email and WhatsApp within 1 working day.
           {paused ? ` Sales stay paused until then, and ${wait}` : null}
         </p>
-        <Link className="mp-btn om-primary om-ink-dt" href={dashHref}>
+        <Link className="mp-btn om-primary om-sent-back" href={dashHref}>
           Back to dashboard
         </Link>
       </div>

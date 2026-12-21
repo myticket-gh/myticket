@@ -935,16 +935,16 @@
     display: block;
   }
 
-  :root[data-theme="dark"] .om-page .om-ink-dt,
-  :root[data-theme="dark"] .om-page a.om-ink-dt {
+  :root[data-theme="dark"] .om-page .om-sent-back,
+  :root[data-theme="dark"] .om-page a.om-sent-back {
     background: #111111;
     color: #ffffff;
   }
 }
 
 @media (min-width: 1024px) and (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .om-page .om-ink-dt,
-  :root:not([data-theme="light"]) .om-page a.om-ink-dt {
+  :root:not([data-theme="light"]) .om-page .om-sent-back,
+  :root:not([data-theme="light"]) .om-page a.om-sent-back {
     background: #111111;
     color: #ffffff;
   }
@@ -1173,6 +1173,15 @@
   color: #ffffff;
 }
 
+:root[data-theme="dark"] .om-page .om-sent-back,
+:root[data-theme="dark"] .om-page a.om-sent-back,
+:root[data-theme="dark"] .om-page .mp-btn.om-sent-back {
+  background: transparent;
+  color: #f3ede3;
+  min-height: 44px;
+  box-shadow: none;
+}
+
 :root[data-theme="dark"] .om-verified-note {
   color: #b7aea3;
 }
@@ -1183,11 +1192,12 @@
 }
 
 @media (min-width: 1024px) {
-  :root[data-theme="dark"] .om-page .om-ink-dt,
-  :root[data-theme="dark"] .om-page a.om-ink-dt,
-  :root[data-theme="dark"] .om-page .mp-btn.om-ink-dt {
+  :root[data-theme="dark"] .om-page .om-sent-back,
+  :root[data-theme="dark"] .om-page a.om-sent-back,
+  :root[data-theme="dark"] .om-page .mp-btn.om-sent-back {
     background: #111111;
     color: #ffffff;
+    min-height: 52px;
   }
 }
 
@@ -1197,6 +1207,15 @@
   :root:not([data-theme="light"]) .om-page .mp-btn.om-ink-btn {
     background: #111111;
     color: #ffffff;
+  }
+
+  :root:not([data-theme="light"]) .om-page .om-sent-back,
+  :root:not([data-theme="light"]) .om-page a.om-sent-back,
+  :root:not([data-theme="light"]) .om-page .mp-btn.om-sent-back {
+    background: transparent;
+    color: #f3ede3;
+    min-height: 44px;
+    box-shadow: none;
   }
 
   :root:not([data-theme="light"]) .om-verified-note {
@@ -1210,10 +1229,11 @@
 }
 
 @media (min-width: 1024px) and (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .om-page .om-ink-dt,
-  :root:not([data-theme="light"]) .om-page a.om-ink-dt,
-  :root:not([data-theme="light"]) .om-page .mp-btn.om-ink-dt {
+  :root:not([data-theme="light"]) .om-page .om-sent-back,
+  :root:not([data-theme="light"]) .om-page a.om-sent-back,
+  :root:not([data-theme="light"]) .om-page .mp-btn.om-sent-back {
     background: #111111;
     color: #ffffff;
+    min-height: 52px;
   }
 }
