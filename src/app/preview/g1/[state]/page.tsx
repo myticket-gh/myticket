@@ -14,6 +14,7 @@ import { FeaturedPreview } from "@/components/featured/FeaturedPreview";
 import { MyTicketsPreview } from "@/components/my-tickets/MyTicketsPreview";
 import { isOrganiserFrame, OrganiserPreview } from "@/components/organizer/frames/OrganiserPreview";
 import { isSetupFrame, OrganiserSetupPreview } from "@/components/organizer/setup/OrganiserSetupPreview";
+import { CreateToolsPreview, isToolsFrame } from "@/components/organizer/tools/CreateToolsPreview";
 import { PublicInfoPreview } from "@/components/public-info/PublicInfoPreview";
 import { BuyerPreview } from "@/components/preview/BuyerPreview";
 import { isAdminFrame } from "@/lib/admin/model";
@@ -48,6 +49,7 @@ export default async function EventPreviewState({ params, searchParams }: Props)
   const mine = myTicketsPreviewId(state);
   if (mine) return <MyTicketsPreview id={mine} />;
   if (isSetupFrame(state)) return <OrganiserSetupPreview id={state} />;
+  if (isToolsFrame(state)) return <CreateToolsPreview id={state} />;
   if (isOrganiserFrame(state)) return <OrganiserPreview id={state} />;
   if (isPublicInfoId(state)) return <PublicInfoPreview id={state} />;
   if (isFrontDoorFrame(state)) return <FrontDoorPreview id={state} />;

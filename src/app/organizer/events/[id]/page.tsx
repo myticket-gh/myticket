@@ -94,6 +94,9 @@ export default async function EventEditor({
             {freeUsage.used} of {freeUsage.allowance} free tickets used
           </h2>
           <p>When they run out, sign-ups stop. Add a pack to keep them open.</p>
+          <p>
+            <Link href={`/organizer/events/${event.id}/packs`}>Add a pack</Link>
+          </p>
         </section>
       ) : null}
       <p className="mp-links">
@@ -102,6 +105,7 @@ export default async function EventEditor({
         <Link href={`/organizer/events/${event.id}/whatsapp`}>WhatsApp sales</Link>
         <Link href={`/organizer/events/${event.id}/share`}>Share kit</Link>
         <Link href={`/organizer/events/${event.id}/promoters`}>Promoter links</Link>
+        <Link href={`/organizer/events/${event.id}/coupons`}>Coupons</Link>
         <Link href={`/organizer/events/${event.id}/coupons/new`}>New coupon</Link>
         <Link href={`/organizer/events/${event.id}/hosts`}>Hosts</Link>
         <Link href={`/organizer/events/${event.id}/gate/roles`}>What each role can do</Link>

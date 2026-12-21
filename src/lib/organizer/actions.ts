@@ -190,11 +190,23 @@ export async function loadCoupons(eventId: string) {
   if (isLocalPreview()) {
     return memoryStore()
       .listCoupons(eventId)
-      .map((coupon) => ({ code: coupon.code, kind: coupon.kind, active: coupon.active, uses: coupon.uses }));
+      .map((coupon) => ({
+        code: coupon.code,
+        kind: coupon.kind,
+        active: coupon.active,
+        uses: coupon.uses,
+        percent_off: coupon.percentOff ?? null,
+        amount_off_pesewas: coupon.amountOffPesewas ?? null,
+        max_uses: coupon.maxUses ?? null,
+        expires_at: coupon.expiresAt ? new Date(coupon.expiresAt).toISOString() : null,
+      }));
   }
   try {
     const supabase = await createClient();
-    const { data } = await supabase.from("coupons").select("code, kind, active, uses").eq("event_id", eventId);
+    const { data } = await supabase
+      .from("coupons")
+      .select("code, kind, active, uses, percent_off, amount_off_pesewas, max_uses, expires_at")
+      .eq("event_id", eventId);
     return data ?? [];
   } catch {
     return [];
