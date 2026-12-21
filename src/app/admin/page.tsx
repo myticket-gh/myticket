@@ -18,6 +18,30 @@ export default async function AdminHomePage() {
         Email and WhatsApp codes never work for admin.
       </p>
       <p>
+        <Link href="/admin/verifications">Verify organisers</Link>
+      </p>
+      <p>
+        <Link href="/admin/flagged-events">Flagged events</Link>
+      </p>
+      <p>
+        <Link href="/admin/refund-stops">Refunds and disputes</Link>
+      </p>
+      <p>
+        <Link href="/admin/featured">Featured slots</Link>
+      </p>
+      <p>
+        <Link href="/admin/users">Users</Link>
+      </p>
+      <p>
+        <Link href="/admin/audit-log">Audit log</Link>
+      </p>
+      <p>
+        <Link href="/admin/staff">Staff and roles</Link>
+      </p>
+      <p>
+        <Link href="/admin/debts">Money owed</Link>
+      </p>
+      <p>
         <Link href="/admin/limits">Limit requests</Link>
       </p>
       <p>
