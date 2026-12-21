@@ -2732,5 +2732,185 @@
     "light": "ad14-dt-light.png",
     "dark": "ad14-dt-dark.png",
     "liveRoute": "/admin/rules"
+  },
+  {
+    "id": "pp0",
+    "route": "/preview/g1/pp0",
+    "width": 390,
+    "height": 844,
+    "light": "pp0-light.png",
+    "dark": "pp0-dark.png",
+    "liveRoute": "/c/[reference]/date-change"
+  },
+  {
+    "id": "pp0-dt",
+    "route": "/preview/g1/pp0",
+    "width": 1440,
+    "height": 900,
+    "light": "pp0-dt-light.png",
+    "dark": "pp0-dt-dark.png",
+    "liveRoute": "/c/[reference]/date-change"
+  },
+  {
+    "id": "pp1",
+    "route": "/preview/g1/pp1",
+    "width": 390,
+    "height": 844,
+    "light": "pp1-light.png",
+    "dark": "pp1-dark.png",
+    "liveRoute": "/c/[reference]/date-change"
+  },
+  {
+    "id": "pp1-dt",
+    "route": "/preview/g1/pp1",
+    "width": 1440,
+    "height": 982,
+    "light": "pp1-dt-light.png",
+    "dark": "pp1-dt-dark.png",
+    "liveRoute": "/c/[reference]/date-change"
+  },
+  {
+    "id": "pp2",
+    "route": "/preview/g1/pp2",
+    "width": 390,
+    "height": 844,
+    "light": "pp2-light.png",
+    "dark": "pp2-dark.png",
+    "liveRoute": "/c/[reference]/date-change"
+  },
+  {
+    "id": "pp2-dt",
+    "route": "/preview/g1/pp2",
+    "width": 1440,
+    "height": 1043,
+    "light": "pp2-dt-light.png",
+    "dark": "pp2-dt-dark.png",
+    "liveRoute": "/c/[reference]/date-change"
+  },
+  {
+    "id": "pp3",
+    "route": "/preview/g1/pp3",
+    "width": 390,
+    "height": 844,
+    "light": "pp3-light.png",
+    "dark": "pp3-dark.png",
+    "liveRoute": "/c/[reference]/date-change"
+  },
+  {
+    "id": "pp3-dt",
+    "route": "/preview/g1/pp3",
+    "width": 1440,
+    "height": 983,
+    "light": "pp3-dt-light.png",
+    "dark": "pp3-dt-dark.png",
+    "liveRoute": "/c/[reference]/date-change"
+  },
+  {
+    "id": "s12",
+    "route": "/preview/g1/s12",
+    "width": 390,
+    "height": 844,
+    "light": "s12-light.png",
+    "dark": "s12-dark.png",
+    "liveRoute": "/gate/[token]"
+  },
+  {
+    "id": "s13a",
+    "route": "/preview/g1/s13a",
+    "width": 390,
+    "height": 844,
+    "light": "s13a-light.png",
+    "dark": "s13a-dark.png",
+    "liveRoute": "/gate/[token]"
+  },
+  {
+    "id": "s13b",
+    "route": "/preview/g1/s13b",
+    "width": 390,
+    "height": 844,
+    "light": "s13b-light.png",
+    "dark": "s13b-dark.png",
+    "liveRoute": "/gate/[token]"
+  },
+  {
+    "id": "s13c",
+    "route": "/preview/g1/s13c",
+    "width": 390,
+    "height": 844,
+    "light": "s13c-light.png",
+    "dark": "s13c-dark.png",
+    "liveRoute": "/gate/[token]"
+  },
+  {
+    "id": "sc0",
+    "route": "/preview/g1/sc0",
+    "width": 390,
+    "height": 844,
+    "light": "sc0-light.png",
+    "dark": "sc0-dark.png",
+    "liveRoute": "/gate/[token]"
+  },
+  {
+    "id": "sc1",
+    "route": "/preview/g1/sc1",
+    "width": 390,
+    "height": 844,
+    "light": "sc1-light.png",
+    "dark": "sc1-dark.png",
+    "liveRoute": "/gate/[token]"
+  },
+  {
+    "id": "sc2",
+    "route": "/preview/g1/sc2",
+    "width": 390,
+    "height": 844,
+    "light": "sc2-light.png",
+    "dark": "sc2-dark.png",
+    "liveRoute": "/gate/[token]"
+  },
+  {
+    "id": "sc3",
+    "route": "/preview/g1/sc3",
+    "width": 390,
+    "height": 844,
+    "light": "sc3-light.png",
+    "dark": "sc3-dark.png",
+    "liveRoute": "/gate/[token]"
+  },
+  {
+    "id": "sc4",
+    "route": "/preview/g1/sc4",
+    "width": 390,
+    "height": 844,
+    "light": "sc4-light.png",
+    "dark": "sc4-dark.png",
+    "liveRoute": "/gate/[token]"
+  },
+  {
+    "id": "sc5",
+    "route": "/preview/g1/sc5",
+    "width": 390,
+    "height": 844,
+    "light": "sc5-light.png",
+    "dark": "sc5-dark.png",
+    "liveRoute": "/gate/[token]"
+  },
+  {
+    "id": "sc6",
+    "route": "/preview/g1/sc6",
+    "width": 390,
+    "height": 844,
+    "light": "sc6-light.png",
+    "dark": "sc6-dark.png",
+    "liveRoute": "/gate/[token]"
+  },
+  {
+    "id": "sc8",
+    "route": "/preview/g1/sc8",
+    "width": 390,
+    "height": 844,
+    "light": "sc8-light.png",
+    "dark": "sc8-dark.png",
+    "liveRoute": "/gate/[token]"
   }
 ]

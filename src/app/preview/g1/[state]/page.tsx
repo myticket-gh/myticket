@@ -16,7 +16,9 @@ import { MyTicketsPreview } from "@/components/my-tickets/MyTicketsPreview";
 import { isOrganiserFrame, OrganiserPreview } from "@/components/organizer/frames/OrganiserPreview";
 import { isSetupFrame, OrganiserSetupPreview } from "@/components/organizer/setup/OrganiserSetupPreview";
 import { PublicInfoPreview } from "@/components/public-info/PublicInfoPreview";
+import { DateChangePreview } from "@/components/date-change/DateChangePreview";
 import { BuyerPreview } from "@/components/preview/BuyerPreview";
+import { GatePreview } from "@/components/scanner/GatePreview";
 import { isAdminFrame } from "@/lib/admin/model";
 import { isAdminOpsFrame } from "@/lib/admin/ops-frames";
 import { isAccountFrame } from "@/lib/account/model";
@@ -27,6 +29,8 @@ import { previewView } from "@/lib/events/preview";
 import { isFeaturedFrame } from "@/lib/featured/model";
 import { buyerPreviewId } from "@/lib/tickets/buyer-preview";
 import { isPublicInfoId } from "@/lib/public-info/frames";
+import { dateChangePreviewId } from "@/lib/date-change/frames";
+import { isGateFrame } from "@/lib/scanner/frames";
 import { myTicketsPreviewId } from "@/lib/tickets/my-tickets";
 import "@/styles/home.css";
 import "@/styles/my-tickets.css";
@@ -41,6 +45,9 @@ export const metadata: Metadata = {
 export default async function EventPreviewState({ params, searchParams }: Props) {
   const { state } = await params;
   const query = await searchParams;
+  const dateChange = dateChangePreviewId(state);
+  if (dateChange) return <DateChangePreview id={dateChange} />;
+  if (isGateFrame(state)) return <GatePreview id={state} />;
   const discover = discoverFrameId(state);
   if (discover) return <DiscoverPreview id={discover} />;
   if (isAdminOpsFrame(state)) return <AdminOpsPreview id={state} />;
