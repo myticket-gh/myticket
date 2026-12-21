@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { FindForm } from "@/components/ticket/FindForm";
+import { FindLive } from "@/components/auth/front-door/live";
 
 export const metadata: Metadata = {
   title: "Find my tickets",
@@ -8,11 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function FindPage() {
-  return (
-    <main className="screen">
-      <h1>Find my tickets</h1>
-      <p>We will send a 6-digit code by WhatsApp or email. There is no text message.</p>
-      <FindForm />
-    </main>
-  );
+  return <FindLive />;
 }
