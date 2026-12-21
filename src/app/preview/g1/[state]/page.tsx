@@ -5,7 +5,9 @@ import { AdminPreview } from "@/components/admin/AdminPreview";
 import { AccountPreview } from "@/components/account/AccountPreview";
 import { AccountSecurityPreview } from "@/components/account/security/AccountSecurityPreview";
 import { AuthPreview } from "@/components/auth/SignInPreview";
+import { DiscoverPreview } from "@/components/discover/DiscoverPreview";
 import { TransferPreview, transferPreviewId } from "@/components/tickets/TransferPreview";
+import { discoverFrameId } from "@/lib/discover/sample";
 import { EventSkeleton, EventView } from "@/components/event/EventView";
 import { FeaturedPreview } from "@/components/featured/FeaturedPreview";
 import { MyTicketsPreview } from "@/components/my-tickets/MyTicketsPreview";
@@ -35,6 +37,8 @@ export const metadata: Metadata = {
 export default async function EventPreviewState({ params, searchParams }: Props) {
   const { state } = await params;
   const query = await searchParams;
+  const discover = discoverFrameId(state);
+  if (discover) return <DiscoverPreview id={discover} />;
   if (isAdminFrame(state)) return <AdminPreview id={state} />;
   if (isAccountFrame(state)) return <AccountPreview id={state} />;
   if (transferPreviewId(state)) return <TransferPreview id={state} />;
