@@ -102,7 +102,7 @@
 .ds-catbar h1,
 .ds-host-id h1,
 .ds-results,
-.ds-empty h1,
+.ds-empty h2,
 .ds-hero {
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -401,7 +401,7 @@
 }
 
 .ds-empty-icon svg { width: 38px; height: 38px; }
-.ds-empty h1 { margin-top: 18px; font-size: 22px; }
+.ds-empty h2 { margin-top: 18px; font-size: 22px; }
 .ds-empty > p { margin-top: 8px; max-width: 300px; color: var(--ds-muted); font-size: 15px; line-height: 1.4; }
 .ds-try { margin-top: auto; width: 100%; text-align: left; padding: 0 0 8px; }
 .ds-try > p { font-size: 12px; font-weight: 800; color: var(--ds-muted); letter-spacing: 0.04em; margin-bottom: 8px; }
@@ -546,7 +546,7 @@
     font-size: 34px;
     padding: 8px 0 4px;
   }
-  .dsc-page[data-mode="empty"] .ds-empty h1 { display: block; font-size: 22px; }
+  .dsc-page[data-mode="empty"] .ds-empty h2 { display: block; font-size: 22px; }
   .ds-layout {
     display: grid;
     grid-template-columns: 220px minmax(0, 1fr);

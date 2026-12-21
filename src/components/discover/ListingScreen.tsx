@@ -214,7 +214,7 @@ function EmptyState({ query, preview }: { query: DiscoverQuery; preview: boolean
       <span className="ds-empty-icon" aria-hidden="true">
         <SearchIcon />
       </span>
-      <h1>No events for &quot;{query.q}&quot;</h1>
+      <h2>No events for &quot;{query.q}&quot;</h2>
       <p>
         Nothing in {place}
         {when ? ` ${when}` : ""}. Try another city or date.
