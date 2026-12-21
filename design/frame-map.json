@@ -2426,5 +2426,149 @@
     "light": "cx2-dt-light.png",
     "dark": "cx2-dt-dark.png",
     "liveRoute": "/find"
+  },
+  {
+    "id": "ad1b",
+    "route": "/preview/g1/ad1b",
+    "width": 390,
+    "height": 844,
+    "light": "ad1b-light.png",
+    "dark": "ad1b-dark.png",
+    "liveRoute": "/admin/mfa/verify"
+  },
+  {
+    "id": "ad1b-dt",
+    "route": "/preview/g1/ad1b-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad1b-dt-light.png",
+    "dark": "ad1b-dt-dark.png",
+    "liveRoute": "/admin/mfa/verify"
+  },
+  {
+    "id": "ad1c",
+    "route": "/preview/g1/ad1c",
+    "width": 390,
+    "height": 844,
+    "light": "ad1c-light.png",
+    "dark": "ad1c-dark.png",
+    "liveRoute": "/admin/mfa/verify"
+  },
+  {
+    "id": "ad1c-dt",
+    "route": "/preview/g1/ad1c-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad1c-dt-light.png",
+    "dark": "ad1c-dt-dark.png",
+    "liveRoute": "/admin/mfa/verify"
+  },
+  {
+    "id": "ad2",
+    "route": "/preview/g1/ad2",
+    "width": 390,
+    "height": 844,
+    "light": "ad2-light.png",
+    "dark": "ad2-dark.png",
+    "liveRoute": "/admin"
+  },
+  {
+    "id": "ad2-dt",
+    "route": "/preview/g1/ad2-dt",
+    "width": 1440,
+    "height": 1015,
+    "light": "ad2-dt-light.png",
+    "dark": "ad2-dt-dark.png",
+    "liveRoute": "/admin"
+  },
+  {
+    "id": "ad5",
+    "route": "/preview/g1/ad5",
+    "width": 390,
+    "height": 844,
+    "light": "ad5-light.png",
+    "dark": "ad5-dark.png",
+    "liveRoute": "/admin/reports"
+  },
+  {
+    "id": "ad5-dt",
+    "route": "/preview/g1/ad5-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad5-dt-light.png",
+    "dark": "ad5-dt-dark.png",
+    "liveRoute": "/admin/reports"
+  },
+  {
+    "id": "ad6",
+    "route": "/preview/g1/ad6",
+    "width": 390,
+    "height": 844,
+    "light": "ad6-light.png",
+    "dark": "ad6-dark.png",
+    "liveRoute": "/admin/payouts"
+  },
+  {
+    "id": "ad6-dt",
+    "route": "/preview/g1/ad6-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad6-dt-light.png",
+    "dark": "ad6-dt-dark.png",
+    "liveRoute": "/admin/payouts"
+  },
+  {
+    "id": "ad7",
+    "route": "/preview/g1/ad7",
+    "width": 390,
+    "height": 844,
+    "light": "ad7-light.png",
+    "dark": "ad7-dark.png",
+    "liveRoute": "/admin/refunds"
+  },
+  {
+    "id": "ad7-dt",
+    "route": "/preview/g1/ad7-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad7-dt-light.png",
+    "dark": "ad7-dt-dark.png",
+    "liveRoute": "/admin/refunds"
+  },
+  {
+    "id": "ad8",
+    "route": "/preview/g1/ad8",
+    "width": 390,
+    "height": 844,
+    "light": "ad8-light.png",
+    "dark": "ad8-dark.png",
+    "liveRoute": "/admin/limits"
+  },
+  {
+    "id": "ad8-dt",
+    "route": "/preview/g1/ad8-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad8-dt-light.png",
+    "dark": "ad8-dt-dark.png",
+    "liveRoute": "/admin/limits"
+  },
+  {
+    "id": "ad14",
+    "route": "/preview/g1/ad14",
+    "width": 390,
+    "height": 1100,
+    "light": "ad14-light.png",
+    "dark": "ad14-dark.png",
+    "liveRoute": "/admin/rules"
+  },
+  {
+    "id": "ad14-dt",
+    "route": "/preview/g1/ad14-dt",
+    "width": 1440,
+    "height": 1089,
+    "light": "ad14-dt-light.png",
+    "dark": "ad14-dt-dark.png",
+    "liveRoute": "/admin/rules"
   }
 ]

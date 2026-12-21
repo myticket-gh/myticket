@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { AdminOpsHead, AdminOpsShell } from "@/components/admin/AdminOpsShell";
 import { loadLimitAutoRule, loadPayoutSnapshot } from "@/lib/admin/payout-controls";
 
 export const dynamic = "force-dynamic";
@@ -45,13 +44,13 @@ export default async function AdminRulesPage({
   const rule = await loadLimitAutoRule();
   const message = notice(query.done);
   return (
+    <AdminOpsShell screen="rules" preview={false} url="myticket.gh/admin">
     <main className="ds-page" style={{ maxWidth: "40rem", width: "100%" }}>
-      <p>
-        <Link href="/admin" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>
-          Admin
-        </Link>
+      <AdminOpsHead title="Automatic rules" back="/admin" />
+      <p className="ao-note">
+        These approve, hold or release by themselves. They never refuse, freeze or cancel, and never send money anywhere except an
+        organiser&apos;s verified payout account.
       </p>
-      <h1 style={{ fontFamily: "var(--display)", fontSize: 24 }}>Automatic rules</h1>
       <p className="muted">
         Payout release is off until you turn it on. Pause all payouts stops release and sending. Ticket sales stay open.
       </p>
@@ -121,5 +120,6 @@ export default async function AdminRulesPage({
         </form>
       </section>
     </main>
+    </AdminOpsShell>
   );
 }

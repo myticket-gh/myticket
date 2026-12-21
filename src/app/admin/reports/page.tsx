@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AdminOpsHead, AdminOpsShell } from "@/components/admin/AdminOpsShell";
 import { createClient } from "@/lib/supabase/server";
 
 type ReportRow = {
@@ -80,20 +81,23 @@ export default async function AdminReportsPage({
   const query = await searchParams;
   const message = notice(query.done);
   const loaded = await loadReports();
+  const rows = loaded.ok ? loaded.rows : [];
+  const openCount = rows.filter((row) => row.status === "open").length;
   return (
-    <main className="ds-page" style={{ maxWidth: "40rem", width: "100%", background: "var(--surface)", color: "var(--ink)" }}>
-      <p>
-        <Link href="/admin" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>
-          Admin
+    <AdminOpsShell screen="reports" preview={false} url="admin.myticket.gh/reports">
+      <AdminOpsHead title="Reported events" back="/admin" />
+      <div className="ao-tabs" role="tablist" aria-label="Report queues">
+        <span className="ao-tab is-on">Reports · {openCount}</span>
+        <Link className="ao-tab" href="/admin/flagged-events">
+          New events flagged
         </Link>
-      </p>
-      <h1 style={{ fontFamily: "var(--display)", fontSize: 24 }}>Event reports</h1>
-      <p className="muted">Open reports are listed first. Closing or dismissing one needs your authenticator app and a written reason.</p>
+      </div>
+      <p className="ao-muted">Open reports are listed first. Closing or dismissing one needs your authenticator app and a written reason.</p>
       {message ? <p role="status">{message}</p> : null}
-      {loaded.ok ? (loaded.rows.length === 0 ? <p>No reports yet.</p> : null) : <p role="alert">Reports did not load. Try again.</p>}
+      {loaded.ok ? (rows.length === 0 ? <p>No reports yet.</p> : null) : <p role="alert">Reports did not load. Try again.</p>}
       <ul style={{ listStyle: "none", padding: 0 }}>
-        {(loaded.ok ? loaded.rows : []).map((row) => (
-          <li key={row.id} style={{ borderTop: "1px solid var(--field-border)", padding: "16px 0" }}>
+        {rows.map((row) => (
+          <li key={row.id} className="ao-card">
             <p>
               <strong>{TYPE_LABEL[row.report_type] ?? row.report_type}</strong>
               {" · "}
@@ -134,6 +138,10 @@ export default async function AdminReportsPage({
           </li>
         ))}
       </ul>
-    </main>
+      <p className="ao-note">
+        Automatic: the first scam report from a ticket holder held payouts and blocked Featured; 3 reports in 24 hours also
+        pause sales. Freezing stops sales and payouts. Buyers are refunded the ticket price if the event is cancelled.
+      </p>
+    </AdminOpsShell>
   );
 }
