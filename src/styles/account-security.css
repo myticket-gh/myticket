@@ -81,6 +81,18 @@
   color: inherit;
 }
 
+.as-root a.as-btn {
+  color: var(--as-btn-text);
+}
+
+.as-root a.as-btn.as-soft {
+  color: var(--as-text);
+}
+
+.as-root a.as-btn.as-danger {
+  color: #ffffff;
+}
+
 .as-main {
   flex: 1 0 auto;
   display: flex;
@@ -399,7 +411,7 @@
   display: none;
 }
 
-.as-desk-chrome {
+.as-root > .as-desk-chrome {
   display: none;
 }
 
@@ -666,14 +678,15 @@
 }
 
 @media (min-width: 1024px) {
-  .as-desk-chrome.hm-root {
-    display: block;
+  .as-root > .as-desk-chrome.hm-root {
+    display: flex;
+    flex-direction: column;
     min-height: 0;
     background: transparent;
   }
 
   .as-bar {
-    max-width: 1080px;
+    width: min(1080px, 100%);
     margin: 0 auto;
     padding: 28px 40px 0;
     justify-content: start;

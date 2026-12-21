@@ -1,5 +1,6 @@
 import { ConfirmFlow } from "@/components/account/security/LiveFlows";
 import type { StepAction } from "@/lib/account/security-actions";
+import "@/styles/account-security.css";
 
 export const dynamic = "force-dynamic";
 

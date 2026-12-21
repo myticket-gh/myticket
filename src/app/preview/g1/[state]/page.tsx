@@ -18,6 +18,7 @@ import { isPublicInfoId } from "@/lib/public-info/frames";
 import { myTicketsPreviewId } from "@/lib/tickets/my-tickets";
 import "@/styles/home.css";
 import "@/styles/my-tickets.css";
+import "@/styles/account-security.css";
 
 type Props = { params: Promise<{ state: string }>; searchParams: Promise<{ count?: string }> };
 
