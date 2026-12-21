@@ -14,7 +14,7 @@ function isoDateForListedDay(dayLabel: string): string {
   const now = new Date();
   for (let offset = 0; offset < 400; offset += 1) {
     const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offset, 12));
-    if (accraDayLabel(date) === dayLabel) return date.toISOString().slice(0, 10);
+    if (accraDayLabel(date).toLowerCase() === dayLabel.toLowerCase()) return date.toISOString().slice(0, 10);
   }
   throw new Error(`No upcoming date matches ${dayLabel}`);
 }
@@ -449,7 +449,7 @@ test.describe("homepage", () => {
     test.skip(browserName !== "webkit", "the date field is checked on WebKit");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    const listedDay = (await page.locator(".hm-poster-date").first().innerText()).trim();
+    const listedDay = ((await page.locator(".hm-poster-date").first().textContent()) ?? "").trim();
     await page.getByRole("button", { name: "Filters" }).click();
     const dialog = page.getByRole("dialog", { name: "Filters" });
     const date = dialog.locator("input[type=date]");
