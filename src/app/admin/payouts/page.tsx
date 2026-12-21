@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { AdminOpsHead, AdminOpsShell } from "@/components/admin/AdminOpsShell";
 import { formatCedis } from "@/lib/fees/quote";
 import { getPaystackTransferLimits } from "@/lib/payments/paystack-transfer-limits";
 import {
@@ -193,13 +192,10 @@ export default async function AdminPayoutsPage({
                           ? "Those details were rejected. No money was sent."
                           : null;
   return (
+    <AdminOpsShell screen="payouts" preview={false} url="admin.myticket.gh/payouts">
     <main className="ds-page" style={{ maxWidth: "40rem", width: "100%" }}>
-      <p>
-        <Link href="/admin" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>
-          Admin
-        </Link>
-      </p>
-      <h1 style={{ fontFamily: "var(--display)", fontSize: 24 }}>Payouts and holds</h1>
+      <AdminOpsHead title="Payouts" back="/admin" />
+      <p className="ao-muted">Payouts and holds</p>
       <p className="muted">
         Waiting, scheduled, held for review, paid, and flagged payouts. Release hold does not take a new recipient.
       </p>
@@ -273,6 +269,7 @@ export default async function AdminPayoutsPage({
         </>
       ) : null}
     </main>
+    </AdminOpsShell>
   );
 }
 
