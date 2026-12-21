@@ -672,42 +672,6 @@
       "buildTop": 72,
       "buildBottom": 0
     },
-    "m4z-dt": {
-      "approvedTop": 108,
-      "approvedBottom": 0,
-      "buildTop": 72,
-      "buildBottom": 0
-    },
-    "m8g-dt": {
-      "approvedTop": 108,
-      "approvedBottom": 0,
-      "buildTop": 72,
-      "buildBottom": 0
-    },
-    "m10r-dt": {
-      "approvedTop": 108,
-      "approvedBottom": 0,
-      "buildTop": 72,
-      "buildBottom": 0
-    },
-    "m11-dt": {
-      "approvedTop": 108,
-      "approvedBottom": 0,
-      "buildTop": 72,
-      "buildBottom": 0
-    },
-    "c1l-dt": {
-      "approvedTop": 108,
-      "approvedBottom": 0,
-      "buildTop": 72,
-      "buildBottom": 0
-    },
-    "c1m-dt": {
-      "approvedTop": 108,
-      "approvedBottom": 0,
-      "buildTop": 72,
-      "buildBottom": 0
-    },
     "a2w-dt": {
       "approvedTop": 108,
       "approvedBottom": 405,
@@ -743,26 +707,170 @@
       "approvedBottom": 405,
       "buildTop": 80,
       "buildBottom": 0
+    },
+    "t1": {
+      "approvedTop": 47,
+      "approvedBottom": 0,
+      "buildTop": 47,
+      "buildBottom": 0
+    },
+    "t1-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "t2": {
+      "approvedTop": 0,
+      "approvedBottom": 0,
+      "buildTop": 0,
+      "buildBottom": 0
+    },
+    "t2-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "t3": {
+      "approvedTop": 47,
+      "approvedBottom": 0,
+      "buildTop": 47,
+      "buildBottom": 0
+    },
+    "t3-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "t4": {
+      "approvedTop": 0,
+      "approvedBottom": 0,
+      "buildTop": 0,
+      "buildBottom": 0
+    },
+    "t4-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "t4b": {
+      "approvedTop": 47,
+      "approvedBottom": 0,
+      "buildTop": 47,
+      "buildBottom": 0
+    },
+    "t4b-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "cx3": {
+      "approvedTop": 47,
+      "approvedBottom": 0,
+      "buildTop": 47,
+      "buildBottom": 0
+    },
+    "cx3-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "t5": {
+      "approvedTop": 47,
+      "approvedBottom": 0,
+      "buildTop": 47,
+      "buildBottom": 0
+    },
+    "t5-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "t6": {
+      "approvedTop": 47,
+      "approvedBottom": 0,
+      "buildTop": 47,
+      "buildBottom": 0
+    },
+    "t6-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "t7": {
+      "approvedTop": 47,
+      "approvedBottom": 0,
+      "buildTop": 47,
+      "buildBottom": 0
+    },
+    "t7-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 405,
+      "buildTop": 80,
+      "buildBottom": 0
+    },
+    "m4z-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 0,
+      "buildTop": 72,
+      "buildBottom": 0
+    },
+    "m8g-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 0,
+      "buildTop": 72,
+      "buildBottom": 0
+    },
+    "m10r-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 0,
+      "buildTop": 72,
+      "buildBottom": 0
+    },
+    "m11-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 0,
+      "buildTop": 72,
+      "buildBottom": 0
+    },
+    "c1l-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 0,
+      "buildTop": 72,
+      "buildBottom": 0
+    },
+    "c1m-dt": {
+      "approvedTop": 108,
+      "approvedBottom": 0,
+      "buildTop": 72,
+      "buildBottom": 0
     }
   },
-  "maskNote": "CSS pixels removed before scoring. Approved desktop top is the prototype browser strip (44) plus the drawn site header (64). Approved phone top is the status bar (47), or 85 when the frame also draws a browser address bar (s06, s06a, s06L, s06R, pw1, pw1a). Approved desktop bottom is the drawn public footer; organiser desktop frames have none. Build phone pages hide the site header, so buildTop is 0. Build public desktop header is 80 (16 padding + 64 bar). Build organiser desktop header is 72. The two crops are aligned at the top and only the overlap is scored. Help (hp1) draws a status bar and a back-arrow title row, with no address bar, so its phone top band is 47. The other 059a phone frames draw an address bar, so their top band is 85. The 060b setup phone frames draw the same status band on the approved frame and the build, so they are not cropped. Their desktop frames use the organiser header crop.",
+  "maskNote": "CSS pixels removed before scoring. Approved desktop top is the prototype browser strip (44) plus the drawn site header (64). Approved phone top is the status bar (47), or 85 when the frame also draws a browser address bar (s06, s06a, s06L, s06R, pw1, pw1a). Approved desktop bottom is the drawn public footer; organiser desktop frames have none. Build phone pages hide the site header, so buildTop is 0. Build public desktop header is 80 (16 padding + 64 bar). Build organiser desktop header is 72. The two crops are aligned at the top and only the overlap is scored. Help (hp1) draws a status bar and a back-arrow title row, with no address bar, so its phone top band is 47. The other 059a phone frames draw an address bar, so their top band is 85. The 060b setup phone frames draw the same status band on the approved frame and the build, so they are not cropped. Their desktop frames use the organiser header crop. Transfer phone frames already include the same 47px status band as the approved shot, so their buildTop is 47; t2 and t4 line up with no crop.",
   "margin": "Per frame and theme, score is the highest of three reloads. The threshold is that score plus the larger of 10 percent, 2 points, and the spread of the three runs. A frame with no entry uses the strictest threshold of its class (phone or desktop, light or dark).",
   "classes": {
     "phone-light": {
       "strictest": 5.63,
-      "count": 67
+      "count": 76
     },
     "phone-dark": {
       "strictest": 5.17,
-      "count": 67
+      "count": 76
     },
     "desktop-light": {
       "strictest": 3.7,
-      "count": 60
+      "count": 69
     },
     "desktop-dark": {
       "strictest": 3.77,
-      "count": 60
+      "count": 69
     }
   },
   "frames": {
@@ -3066,53 +3174,557 @@
         "threshold": 10.29
       }
     },
+    "t1": {
+      "light": {
+        "runs": [
+          9.2,
+          9.2,
+          9.2
+        ],
+        "score": 9.2,
+        "threshold": 11.2
+      },
+      "dark": {
+        "runs": [
+          8.86,
+          8.86,
+          8.86
+        ],
+        "score": 8.86,
+        "threshold": 10.86
+      }
+    },
+    "t1-dt": {
+      "light": {
+        "runs": [
+          8.59,
+          8.59,
+          8.59
+        ],
+        "score": 8.59,
+        "threshold": 10.59
+      },
+      "dark": {
+        "runs": [
+          6.87,
+          6.87,
+          6.87
+        ],
+        "score": 6.87,
+        "threshold": 8.87
+      }
+    },
+    "t2": {
+      "light": {
+        "runs": [
+          10.92,
+          10.92,
+          10.92
+        ],
+        "score": 10.92,
+        "threshold": 12.92
+      },
+      "dark": {
+        "runs": [
+          6.15,
+          6.15,
+          6.15
+        ],
+        "score": 6.15,
+        "threshold": 8.15
+      }
+    },
+    "t2-dt": {
+      "light": {
+        "runs": [
+          16.43,
+          16.43,
+          16.43
+        ],
+        "score": 16.43,
+        "threshold": 18.43
+      },
+      "dark": {
+        "runs": [
+          7.12,
+          7.12,
+          7.12
+        ],
+        "score": 7.12,
+        "threshold": 9.12
+      }
+    },
+    "t3": {
+      "light": {
+        "runs": [
+          10.06,
+          10.06,
+          10.06
+        ],
+        "score": 10.06,
+        "threshold": 12.06
+      },
+      "dark": {
+        "runs": [
+          11.57,
+          11.57,
+          11.57
+        ],
+        "score": 11.57,
+        "threshold": 13.57
+      }
+    },
+    "t3-dt": {
+      "light": {
+        "runs": [
+          11.07,
+          11.07,
+          11.07
+        ],
+        "score": 11.07,
+        "threshold": 13.07
+      },
+      "dark": {
+        "runs": [
+          9.81,
+          9.81,
+          9.81
+        ],
+        "score": 9.81,
+        "threshold": 11.81
+      }
+    },
+    "t4": {
+      "light": {
+        "runs": [
+          12.8,
+          12.8,
+          12.8
+        ],
+        "score": 12.8,
+        "threshold": 14.8
+      },
+      "dark": {
+        "runs": [
+          12.52,
+          12.52,
+          12.52
+        ],
+        "score": 12.52,
+        "threshold": 14.52
+      }
+    },
+    "t4-dt": {
+      "light": {
+        "runs": [
+          9.28,
+          9.28,
+          9.28
+        ],
+        "score": 9.28,
+        "threshold": 11.28
+      },
+      "dark": {
+        "runs": [
+          8.02,
+          8.02,
+          8.02
+        ],
+        "score": 8.02,
+        "threshold": 10.02
+      }
+    },
+    "t4b": {
+      "light": {
+        "runs": [
+          4.1,
+          4.1,
+          4.1
+        ],
+        "score": 4.1,
+        "threshold": 6.1
+      },
+      "dark": {
+        "runs": [
+          4.26,
+          4.26,
+          4.26
+        ],
+        "score": 4.26,
+        "threshold": 6.26
+      }
+    },
+    "t4b-dt": {
+      "light": {
+        "runs": [
+          6.52,
+          6.52,
+          6.52
+        ],
+        "score": 6.52,
+        "threshold": 8.52
+      },
+      "dark": {
+        "runs": [
+          8.12,
+          8.12,
+          8.12
+        ],
+        "score": 8.12,
+        "threshold": 10.12
+      }
+    },
+    "cx3": {
+      "light": {
+        "runs": [
+          3.44,
+          3.44,
+          3.44
+        ],
+        "score": 3.44,
+        "threshold": 5.44
+      },
+      "dark": {
+        "runs": [
+          3.38,
+          3.38,
+          3.38
+        ],
+        "score": 3.38,
+        "threshold": 5.38
+      }
+    },
+    "cx3-dt": {
+      "light": {
+        "runs": [
+          15.16,
+          15.16,
+          15.16
+        ],
+        "score": 15.16,
+        "threshold": 17.16
+      },
+      "dark": {
+        "runs": [
+          5.08,
+          5.08,
+          5.08
+        ],
+        "score": 5.08,
+        "threshold": 7.08
+      }
+    },
+    "t5": {
+      "light": {
+        "runs": [
+          11.29,
+          11.29,
+          11.29
+        ],
+        "score": 11.29,
+        "threshold": 13.29
+      },
+      "dark": {
+        "runs": [
+          15.28,
+          15.28,
+          15.28
+        ],
+        "score": 15.28,
+        "threshold": 17.28
+      }
+    },
+    "t5-dt": {
+      "light": {
+        "runs": [
+          8.52,
+          8.52,
+          8.52
+        ],
+        "score": 8.52,
+        "threshold": 10.52
+      },
+      "dark": {
+        "runs": [
+          11.3,
+          11.3,
+          11.3
+        ],
+        "score": 11.3,
+        "threshold": 13.3
+      }
+    },
+    "t6": {
+      "light": {
+        "runs": [
+          10.26,
+          10.26,
+          10.26
+        ],
+        "score": 10.26,
+        "threshold": 12.26
+      },
+      "dark": {
+        "runs": [
+          10.28,
+          10.28,
+          10.28
+        ],
+        "score": 10.28,
+        "threshold": 12.28
+      }
+    },
+    "t6-dt": {
+      "light": {
+        "runs": [
+          11.18,
+          11.18,
+          11.18
+        ],
+        "score": 11.18,
+        "threshold": 13.18
+      },
+      "dark": {
+        "runs": [
+          8.1,
+          8.1,
+          8.1
+        ],
+        "score": 8.1,
+        "threshold": 10.1
+      }
+    },
+    "t7": {
+      "light": {
+        "runs": [
+          7.65,
+          7.65,
+          7.65
+        ],
+        "score": 7.65,
+        "threshold": 9.65
+      },
+      "dark": {
+        "runs": [
+          6.58,
+          6.58,
+          6.58
+        ],
+        "score": 6.58,
+        "threshold": 8.58
+      }
+    },
+    "t7-dt": {
+      "light": {
+        "runs": [
+          9.63,
+          9.63,
+          9.63
+        ],
+        "score": 9.63,
+        "threshold": 11.63
+      },
+      "dark": {
+        "runs": [
+          5.48,
+          5.48,
+          5.48
+        ],
+        "score": 5.48,
+        "threshold": 7.48
+      }
+    },
     "m4z": {
-      "light": { "runs": [11.17], "score": 11.17, "threshold": 13.17 },
-      "dark": { "runs": [10.25], "score": 10.25, "threshold": 12.25 }
+      "light": {
+        "runs": [
+          11.17
+        ],
+        "score": 11.17,
+        "threshold": 13.17
+      },
+      "dark": {
+        "runs": [
+          10.25
+        ],
+        "score": 10.25,
+        "threshold": 12.25
+      }
     },
     "m4z-dt": {
-      "light": { "runs": [15.47], "score": 15.47, "threshold": 17.47 },
-      "dark": { "runs": [11.1], "score": 11.1, "threshold": 13.1 }
+      "light": {
+        "runs": [
+          15.47
+        ],
+        "score": 15.47,
+        "threshold": 17.47
+      },
+      "dark": {
+        "runs": [
+          11.1
+        ],
+        "score": 11.1,
+        "threshold": 13.1
+      }
     },
     "m8g": {
-      "light": { "runs": [8.47], "score": 8.47, "threshold": 10.47 },
-      "dark": { "runs": [6.86], "score": 6.86, "threshold": 8.86 }
+      "light": {
+        "runs": [
+          8.47
+        ],
+        "score": 8.47,
+        "threshold": 10.47
+      },
+      "dark": {
+        "runs": [
+          6.86
+        ],
+        "score": 6.86,
+        "threshold": 8.86
+      }
     },
     "m8g-dt": {
-      "light": { "runs": [21.93], "score": 21.93, "threshold": 24.12 },
-      "dark": { "runs": [9.63], "score": 9.63, "threshold": 11.63 }
+      "light": {
+        "runs": [
+          21.93
+        ],
+        "score": 21.93,
+        "threshold": 24.12
+      },
+      "dark": {
+        "runs": [
+          9.63
+        ],
+        "score": 9.63,
+        "threshold": 11.63
+      }
     },
     "m10r": {
-      "light": { "runs": [9.54], "score": 9.54, "threshold": 11.54 },
-      "dark": { "runs": [8.81], "score": 8.81, "threshold": 10.81 }
+      "light": {
+        "runs": [
+          9.54
+        ],
+        "score": 9.54,
+        "threshold": 11.54
+      },
+      "dark": {
+        "runs": [
+          8.81
+        ],
+        "score": 8.81,
+        "threshold": 10.81
+      }
     },
     "m10r-dt": {
-      "light": { "runs": [5.32], "score": 5.32, "threshold": 7.32 },
-      "dark": { "runs": [5.52], "score": 5.52, "threshold": 7.52 }
+      "light": {
+        "runs": [
+          5.32
+        ],
+        "score": 5.32,
+        "threshold": 7.32
+      },
+      "dark": {
+        "runs": [
+          5.52
+        ],
+        "score": 5.52,
+        "threshold": 7.52
+      }
     },
     "m11": {
-      "light": { "runs": [13.96], "score": 13.96, "threshold": 15.96 },
-      "dark": { "runs": [11.83], "score": 11.83, "threshold": 13.83 }
+      "light": {
+        "runs": [
+          13.96
+        ],
+        "score": 13.96,
+        "threshold": 15.96
+      },
+      "dark": {
+        "runs": [
+          11.83
+        ],
+        "score": 11.83,
+        "threshold": 13.83
+      }
     },
     "m11-dt": {
-      "light": { "runs": [7.59], "score": 7.59, "threshold": 9.59 },
-      "dark": { "runs": [6.63], "score": 6.63, "threshold": 8.63 }
+      "light": {
+        "runs": [
+          7.59
+        ],
+        "score": 7.59,
+        "threshold": 9.59
+      },
+      "dark": {
+        "runs": [
+          6.63
+        ],
+        "score": 6.63,
+        "threshold": 8.63
+      }
     },
     "c1l": {
-      "light": { "runs": [12.88], "score": 12.88, "threshold": 14.88 },
-      "dark": { "runs": [12.35], "score": 12.35, "threshold": 14.35 }
+      "light": {
+        "runs": [
+          12.88
+        ],
+        "score": 12.88,
+        "threshold": 14.88
+      },
+      "dark": {
+        "runs": [
+          12.35
+        ],
+        "score": 12.35,
+        "threshold": 14.35
+      }
     },
     "c1l-dt": {
-      "light": { "runs": [11.35], "score": 11.35, "threshold": 13.35 },
-      "dark": { "runs": [8.36], "score": 8.36, "threshold": 10.36 }
+      "light": {
+        "runs": [
+          11.35
+        ],
+        "score": 11.35,
+        "threshold": 13.35
+      },
+      "dark": {
+        "runs": [
+          8.36
+        ],
+        "score": 8.36,
+        "threshold": 10.36
+      }
     },
     "c1m": {
-      "light": { "runs": [14.76], "score": 14.76, "threshold": 16.76 },
-      "dark": { "runs": [13.76], "score": 13.76, "threshold": 15.76 }
+      "light": {
+        "runs": [
+          14.76
+        ],
+        "score": 14.76,
+        "threshold": 16.76
+      },
+      "dark": {
+        "runs": [
+          13.76
+        ],
+        "score": 13.76,
+        "threshold": 15.76
+      }
     },
     "c1m-dt": {
-      "light": { "runs": [12.03], "score": 12.03, "threshold": 14.03 },
-      "dark": { "runs": [9.85], "score": 9.85, "threshold": 11.85 }
+      "light": {
+        "runs": [
+          12.03
+        ],
+        "score": 12.03,
+        "threshold": 14.03
+      },
+      "dark": {
+        "runs": [
+          9.85
+        ],
+        "score": 9.85,
+        "threshold": 11.85
+      }
     }
   }
 }

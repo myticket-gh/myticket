@@ -12,6 +12,7 @@ import {
   receiptFromOrder,
   sampleCancel,
   sampleList,
+  sampleTransferredList,
   sampleReceipt,
   shapeBuyerOrders,
   type BuyerOrderRow,
@@ -37,6 +38,7 @@ function liveHrefs(): TicketHrefs {
 function sampleMode(sample: string | undefined, mode: TicketListView["mode"]): TicketListView {
   if (sample === "empty") return sampleList("empty", false);
   if (sample === "loading") return sampleList("loading", false);
+  if (sample === "transferred") return sampleTransferredList(false);
   return sampleList(mode, false);
 }
 
@@ -60,7 +62,43 @@ export async function loadTicketList(sample: string | undefined, mode: "upcoming
   const rows = await signedInOrders();
   if (rows === "signin") return "signin";
   const view = shapeBuyerOrders(rows, Date.now(), liveHrefs(), true);
-  return { ...view, mode: view.mode === "empty" ? "empty" : mode, backHref: mode === "past" ? "/tickets" : "/" };
+  const shaped: TicketListView = {
+    ...view,
+    mode: view.mode === "empty" ? "empty" : mode,
+    backHref: mode === "past" ? "/tickets" : "/",
+  };
+  return overlayTransfers(shaped);
+}
+
+async function overlayTransfers(view: TicketListView): Promise<TicketListView> {
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.rpc("my_ticket_transfers");
+    if (!Array.isArray(data)) return view;
+    const sent = new Map<string, { name: string; when: string }>();
+    for (const item of data) {
+      if (!item || typeof item !== "object") continue;
+      const row = item as { reference?: unknown; status?: unknown; role?: unknown; recipient_name?: unknown; created_at?: unknown };
+      if (row.role !== "sent" || (row.status !== "pending" && row.status !== "claimed")) continue;
+      if (typeof row.reference !== "string") continue;
+      const when = typeof row.created_at === "string" ? formatDetailWhen(row.created_at).replace(/,.*$/, "") : "";
+      sent.set(row.reference, { name: typeof row.recipient_name === "string" ? row.recipient_name : "your friend", when });
+    }
+    return {
+      ...view,
+      upcoming: view.upcoming.map((card) => {
+        const hit = sent.get(card.reference);
+        if (!hit) return card;
+        const on = hit.when ? ` on ${hit.when}` : "";
+        return {
+          ...card,
+          transferred: { label: "Transferred", note: `Sent to ${hit.name}${on}. Your QR no longer works.` },
+        };
+      }),
+    };
+  } catch {
+    return view;
+  }
 }
 
 export async function loadReceipt(reference: string): Promise<ReceiptView | "signin" | null> {

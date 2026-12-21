@@ -81,7 +81,7 @@ export function TicketPass({
     const offsetMs = pass.offsetMs;
     let stop = false;
     async function draw() {
-      if (!ticket) return;
+      if (!ticket || !ticket.privateKey) return;
       const tokenBytes = base64UrlToBytes(ticket.token);
       const secret = base64UrlToBytes(ticket.privateKey);
       const window = ticket.fixedQr ? FIXED_WINDOW : timeWindow(Date.now(), offsetMs);

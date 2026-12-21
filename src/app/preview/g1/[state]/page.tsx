@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { AccountPreview } from "@/components/account/AccountPreview";
 import { AuthPreview } from "@/components/auth/SignInPreview";
+import { TransferPreview, transferPreviewId } from "@/components/tickets/TransferPreview";
 import { EventSkeleton, EventView } from "@/components/event/EventView";
 import { MyTicketsPreview } from "@/components/my-tickets/MyTicketsPreview";
 import { isOrganiserFrame, OrganiserPreview } from "@/components/organizer/frames/OrganiserPreview";
@@ -28,6 +29,7 @@ export default async function EventPreviewState({ params, searchParams }: Props)
   const { state } = await params;
   const query = await searchParams;
   if (isAccountFrame(state)) return <AccountPreview id={state} />;
+  if (transferPreviewId(state)) return <TransferPreview id={state} />;
   const mine = myTicketsPreviewId(state);
   if (mine) return <MyTicketsPreview id={mine} />;
   if (isSetupFrame(state)) return <OrganiserSetupPreview id={state} />;
