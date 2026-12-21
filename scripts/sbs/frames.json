@@ -1852,6 +1852,204 @@
     "liveRoute": "/account/feedback"
   },
   {
+    "id": "ad1",
+    "route": "/preview/g1/ad1",
+    "width": 390,
+    "height": 844,
+    "light": "ad1-light.png",
+    "dark": "ad1-dark.png",
+    "liveRoute": "/admin/sign-in"
+  },
+  {
+    "id": "ad1-dt",
+    "route": "/preview/g1/ad1-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad1-dt-light.png",
+    "dark": "ad1-dt-dark.png",
+    "liveRoute": "/admin/sign-in"
+  },
+  {
+    "id": "ad3",
+    "route": "/preview/g1/ad3",
+    "width": 390,
+    "height": 844,
+    "light": "ad3-light.png",
+    "dark": "ad3-dark.png",
+    "liveRoute": "/admin/verifications"
+  },
+  {
+    "id": "ad3-dt",
+    "route": "/preview/g1/ad3-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad3-dt-light.png",
+    "dark": "ad3-dt-dark.png",
+    "liveRoute": "/admin/verifications"
+  },
+  {
+    "id": "ad4",
+    "route": "/preview/g1/ad4",
+    "width": 390,
+    "height": 844,
+    "light": "ad4-light.png",
+    "dark": "ad4-dark.png",
+    "liveRoute": "/admin/verifications/org-1"
+  },
+  {
+    "id": "ad4-dt",
+    "route": "/preview/g1/ad4-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad4-dt-light.png",
+    "dark": "ad4-dt-dark.png",
+    "liveRoute": "/admin/verifications/org-1"
+  },
+  {
+    "id": "ad5f",
+    "route": "/preview/g1/ad5f",
+    "width": 390,
+    "height": 844,
+    "light": "ad5f-light.png",
+    "dark": "ad5f-dark.png",
+    "liveRoute": "/admin/flagged-events"
+  },
+  {
+    "id": "ad5f-dt",
+    "route": "/preview/g1/ad5f-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad5f-dt-light.png",
+    "dark": "ad5f-dt-dark.png",
+    "liveRoute": "/admin/flagged-events"
+  },
+  {
+    "id": "ad7w",
+    "route": "/preview/g1/ad7w",
+    "width": 390,
+    "height": 844,
+    "light": "ad7w-light.png",
+    "dark": "ad7w-dark.png",
+    "liveRoute": "/admin/refund-stops"
+  },
+  {
+    "id": "ad7w-dt",
+    "route": "/preview/g1/ad7w-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad7w-dt-light.png",
+    "dark": "ad7w-dt-dark.png",
+    "liveRoute": "/admin/refund-stops"
+  },
+  {
+    "id": "ad9",
+    "route": "/preview/g1/ad9",
+    "width": 390,
+    "height": 844,
+    "light": "ad9-light.png",
+    "dark": "ad9-dark.png",
+    "liveRoute": "/admin/featured"
+  },
+  {
+    "id": "ad9-dt",
+    "route": "/preview/g1/ad9-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad9-dt-light.png",
+    "dark": "ad9-dt-dark.png",
+    "liveRoute": "/admin/featured"
+  },
+  {
+    "id": "ad10",
+    "route": "/preview/g1/ad10",
+    "width": 390,
+    "height": 844,
+    "light": "ad10-light.png",
+    "dark": "ad10-dark.png",
+    "liveRoute": "/admin/users"
+  },
+  {
+    "id": "ad10-dt",
+    "route": "/preview/g1/ad10-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad10-dt-light.png",
+    "dark": "ad10-dt-dark.png",
+    "liveRoute": "/admin/users"
+  },
+  {
+    "id": "ad11",
+    "route": "/preview/g1/ad11",
+    "width": 390,
+    "height": 844,
+    "light": "ad11-light.png",
+    "dark": "ad11-dark.png",
+    "liveRoute": "/admin/audit-log"
+  },
+  {
+    "id": "ad11-dt",
+    "route": "/preview/g1/ad11-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad11-dt-light.png",
+    "dark": "ad11-dt-dark.png",
+    "liveRoute": "/admin/audit-log"
+  },
+  {
+    "id": "ad12",
+    "route": "/preview/g1/ad12",
+    "width": 390,
+    "height": 844,
+    "light": "ad12-light.png",
+    "dark": "ad12-dark.png",
+    "liveRoute": "/admin/staff"
+  },
+  {
+    "id": "ad12-dt",
+    "route": "/preview/g1/ad12-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad12-dt-light.png",
+    "dark": "ad12-dt-dark.png",
+    "liveRoute": "/admin/staff"
+  },
+  {
+    "id": "ad13",
+    "route": "/preview/g1/ad13",
+    "width": 390,
+    "height": 958,
+    "light": "ad13-light.png",
+    "dark": "ad13-dark.png",
+    "liveRoute": "/admin/featured/review"
+  },
+  {
+    "id": "ad13-dt",
+    "route": "/preview/g1/ad13-dt",
+    "width": 1440,
+    "height": 953,
+    "light": "ad13-dt-light.png",
+    "dark": "ad13-dt-dark.png",
+    "liveRoute": "/admin/featured/review"
+  },
+  {
+    "id": "ad15",
+    "route": "/preview/g1/ad15",
+    "width": 390,
+    "height": 844,
+    "light": "ad15-light.png",
+    "dark": "ad15-dark.png",
+    "liveRoute": "/admin/debts"
+  },
+  {
+    "id": "ad15-dt",
+    "route": "/preview/g1/ad15-dt",
+    "width": 1440,
+    "height": 900,
+    "light": "ad15-dt-light.png",
+    "dark": "ad15-dt-dark.png",
+    "liveRoute": "/admin/debts"
+  },
+  {
     "id": "b10",
     "route": "/preview/g1/b10",
     "width": 390,
