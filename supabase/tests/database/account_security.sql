@@ -304,28 +304,35 @@ set consumed_at = pg_catalog.now(),
 where profile_id = (select id from public.profiles where user_id = '063b0002-0000-0000-0000-000000000002')
   and action = 'delete_account';
 
-insert into public.events (id, organizer_id, title, slug, status, starts_at)
-select '063b0004-0000-0000-0000-000000000024', o.id, '063b Night', '063b-night', 'published', pg_catalog.now() + interval '30 days'
+-- Publishing is blocked except through publish_event. The test role is not a superuser.
+do $$ begin perform set_config('myticket.allow_publish', 'on', true); end $$;
+insert into public.events (id, organizer_id, title, slug, status, starts_at, ends_at, venue_name)
+select '063b0004-0000-0000-0000-000000000024', o.id, '063b Night', '063b-night', 'published', pg_catalog.now() + interval '30 days', pg_catalog.now() + interval '30 days 4 hours', '063b Hall'
 from public.organizers o
 where o.slug = '063b-seller';
+do $$ begin perform set_config('myticket.allow_publish', 'off', true); end $$;
 
-insert into public.orders (id, organizer_id, buyer_profile_id, event_id, status, buyer_phone)
-select '063b0002-0000-0000-0000-000000000032', o.id, p.id, '063b0004-0000-0000-0000-000000000024', 'paid', '+233200000000'
+insert into public.orders (id, organizer_id, buyer_profile_id, event_id, status, buyer_name, buyer_phone, buyer_email)
+select '063b0002-0000-0000-0000-000000000032', o.id, p.id, '063b0004-0000-0000-0000-000000000024', 'paid', 'Other Buyer', '+233200000000', 'other@063b.test'
 from public.organizers o
 join public.profiles p on p.user_id = '063b0002-0000-0000-0000-000000000002'
 where o.slug = '063b-seller';
 
-insert into public.payments (order_id, organizer_id)
-select '063b0002-0000-0000-0000-000000000032', o.id
+insert into public.payments (order_id, organizer_id, reference, status, amount_pesewas, currency)
+select '063b0002-0000-0000-0000-000000000032', o.id, 'mt_063b_delete', 'verified', 10000, 'GHS'
 from public.organizers o
 where o.slug = '063b-seller';
 
-insert into public.tickets (order_id, buyer_profile_id, event_id, public_token)
+insert into public.tickets (order_id, buyer_profile_id, event_id, holder_name, public_token, public_key, revocation, seq)
 values (
   '063b0002-0000-0000-0000-000000000032',
   (select id from public.profiles where user_id = '063b0002-0000-0000-0000-000000000002'),
   '063b0004-0000-0000-0000-000000000024',
-  '063b-public-token'
+  'Other Buyer',
+  '063bpublictoken01',
+  '063b-public-key',
+  0,
+  1
 );
 
 select _063b_as('063b0002-0000-0000-0000-000000000002');

@@ -1131,17 +1131,17 @@ begin
 end;
 $$;
 
-revoke all on function public.account_stepup_start(text) from public;
-revoke all on function public.account_stepup_verify(text, text) from public;
-revoke all on function public.account_stepup_ready(text) from public;
-revoke all on function public.account_consume_stepup(text) from public;
-revoke all on function public.phone_change_start(text) from public;
-revoke all on function public.phone_change_verify_whatsapp(text) from public;
-revoke all on function public.phone_change_verify_email(text) from public;
-revoke all on function public.email_change_start(text) from public;
-revoke all on function public.email_change_verify(text) from public;
+revoke all on function public.account_stepup_start(text) from public, anon;
+revoke all on function public.account_stepup_verify(text, text) from public, anon;
+revoke all on function public.account_stepup_ready(text) from public, anon;
+revoke all on function public.account_consume_stepup(text) from public, anon;
+revoke all on function public.phone_change_start(text) from public, anon;
+revoke all on function public.phone_change_verify_whatsapp(text) from public, anon;
+revoke all on function public.phone_change_verify_email(text) from public, anon;
+revoke all on function public.email_change_start(text) from public, anon;
+revoke all on function public.email_change_verify(text) from public, anon;
 revoke all on function public.email_change_undo(text) from public;
-revoke all on function public.delete_account(text) from public;
+revoke all on function public.delete_account(text) from public, anon;
 
 grant execute on function public.account_stepup_start(text) to authenticated;
 grant execute on function public.account_stepup_verify(text, text) to authenticated;
