@@ -294,10 +294,10 @@
 }
 
 .mn-facts > div {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 10px;
   align-items: baseline;
-  gap: 10px;
   padding: 11px 0;
 }
 
@@ -310,21 +310,13 @@
 
 .mn-facts dd {
   margin: 0;
+  min-width: 0;
   text-align: right;
   font-size: 15px;
   font-weight: 600;
-  white-space: nowrap;
-}
-
-@media (max-width: 389px) {
-  .mn-facts > div {
-    flex-wrap: wrap;
-  }
-
-  .mn-facts dt,
-  .mn-facts dd {
-    white-space: normal;
-  }
+  letter-spacing: -0.02em;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .mn-icon-line {
@@ -979,6 +971,12 @@
 
 :root[data-theme="dark"] .mn-grab {
   background: #3a332b;
+}
+
+:root[data-theme="dark"] .mn-dialog .mn-btn,
+:root:not([data-theme="light"]) .mn-dialog .mn-btn {
+  background: #111111;
+  color: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
