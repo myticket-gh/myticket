@@ -196,11 +196,13 @@ async function openDatabase(): Promise<postgres.Sql | null> {
 describe("cancel screen", () => {
   it("loads a real cancel and shows Contact support instead of a fixed sample", () => {
     const source = readFileSync("src/app/organizer/events/[id]/cancel/page.tsx", "utf8");
+    const screen = readFileSync("src/components/organizer/hub/Screens.tsx", "utf8");
     expect(source).toMatch(/cancelOwnedEvent/);
     expect(source).toMatch(/Contact support/);
     expect(source).not.toMatch(/GH¢ 50\.00/);
-    expect(source).toMatch(/within 14 working days/);
-    expect(source).toMatch(/Fees are non-refundable/);
+    expect(source).toMatch(/CancelEventScreen/);
+    expect(screen).toMatch(/within 14 working days/);
+    expect(screen).toMatch(/Fees are non-refundable/);
   });
 
   it("asks the server to cancel with the typed word and the email code", async () => {
