@@ -1,9 +1,8 @@
 {
-  "base": "http://127.0.0.1:3124",
-  "outDir": "/agent/repos/myticket/artifacts/sbs",
   "approvedDir": "design/approved",
+  "base": "http://127.0.0.1:3124",
   "fontconfigEdits": 0,
-  "systemAliasCount": 2,
+  "outDir": "/agent/repos/myticket/artifacts/sbs",
   "shots": [
     {
       "id": "ad1b",
@@ -1477,5 +1476,6 @@
         "Inter"
       ]
     }
-  ]
+  ],
+  "systemAliasCount": 2
 }

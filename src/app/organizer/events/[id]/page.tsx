@@ -1,14 +1,27 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { OrganiserChrome } from "@/components/organizer/Chrome";
 import { EmptySales } from "@/components/organizer/frames/EmptySales";
+import { LiveManage } from "@/components/organizer/hub/LiveManage";
+import { CancelledManageScreen, type HubLink, type HubTier } from "@/components/organizer/hub/Screens";
 import { verifyAndMark } from "@/lib/checkout/server";
 import { isConfigMissing } from "@/lib/env/myticket";
 import { formatCedis } from "@/lib/fees/quote";
 import { FREE_PACKS, loadCoupons, loadOrganiser, loadSales } from "@/lib/organizer/actions";
 import { loadFreeUsage } from "@/lib/organizer/manage-data";
-import { eventCapacity, eventWhenLabel } from "@/lib/organizer/live-frames";
+import { guestCounts } from "@/lib/organizer/frame-model";
+import { loadGuestBoard } from "@/lib/organizer/live-frames";
+import { eventCapacity } from "@/lib/organizer/live-frames";
+
+function whenLabel(startsAt: string, endsAt: string, visibility: string): string {
+  const start = new Date(startsAt);
+  const end = new Date(endsAt);
+  const day = start.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const startTime = start.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
+  const endTime = end.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
+  const vis = visibility === "private" ? "Private" : "Public";
+  return `${day}, ${startTime} – ${endTime} · ${vis}`;
+}
 
 export default async function EventEditor({
   params,
@@ -47,15 +60,41 @@ export default async function EventEditor({
   const noSales = sales != null && sales.ticketsSold === 0 && sales.facePesewas === 0;
   const organiserName = "name" in data && data.name ? data.name : "Organiser";
   const freeUsage = await loadFreeUsage(id);
+  const guests = await loadGuestBoard(id, "");
+  const counts = guestCounts(guests.guests);
+  const base = `/organizer/events/${event.id}`;
+  const capacity = eventCapacity(event.tiers);
+  const links: HubLink[] = [
+    { href: `${base}/tickets`, icon: "ticket", title: "Tickets and sales periods", detail: `${event.tiers.length} types` },
+    { href: `${base}/share`, icon: "link", title: "Share kit", detail: "Short link and QR poster to print" },
+    { href: `${base}/promoters`, icon: "trend", title: "Promoter links", detail: "Sales per link" },
+    { href: `${base}/lineup`, icon: "music", title: "Lineup and Good to know", detail: "Artists, age, doors, dress code" },
+    { href: `${base}/coupons/new`, icon: "tag", title: "Coupons", detail: `${coupons.filter((coupon) => coupon.active).length} active` },
+    { href: `${base}/guests`, icon: "users", title: "Guests", detail: `${counts.going} going · search and check in` },
+    { href: `${base}/gate`, icon: "users", title: "Hosts and gate staff", detail: "Roles and scanners" },
+    { href: `${base}/featured`, icon: "spark", title: "Featured", detail: "Homepage slots" },
+    { href: `${base}/whatsapp`, icon: "chat", title: "WhatsApp sales", detail: "On or off for this event" },
+    { href: `${base}/visibility`, icon: "globe", title: "Visibility and capacity", detail: `${event.visibility === "private" ? "Private" : "Public"} · ${capacity} max` },
+    { href: `${base}/getting-in`, icon: "door", title: "Getting in", detail: "Location instructions" },
+    { href: `${base}/ticket-qr`, icon: "shield", title: "Ticket QR and Wallet", detail: "Rotating QR · Wallet backup" },
+  ];
+  const tiers: HubTier[] = event.tiers.map((tier) => ({
+    name: tier.name,
+    pricePesewas: tier.pricePesewas,
+    admitsCount: tier.admitsCount,
+    soldLabel: `${tier.quantity} tickets`,
+    period: "On sale",
+  }));
 
-  return (
-    <OrganiserChrome title={event.title} notice={notice} wide>
+  const extras = (
+    <div className="hb-live-extra">
+      {notice ? <p className="note" role="status">{notice}</p> : null}
       {noSales ? (
         <EmptySales
           title={event.title}
-          when={eventWhenLabel(event.startsAt)}
+          when={whenLabel(event.startsAt, event.endsAt, event.visibility)}
           sold={0}
-          capacity={eventCapacity(event.tiers)}
+          capacity={capacity}
           path={publicHref}
           backHref="/organizer/events"
           organiserName={organiserName}
@@ -63,31 +102,6 @@ export default async function EventEditor({
           framed={false}
         />
       ) : null}
-      <p>
-        {event.status} · {event.visibility}
-      </p>
-      {event.status === "cancelled" ? (
-        <section className="note" aria-labelledby="cancelled-manage">
-          <h2 id="cancelled-manage">Cancelled</h2>
-          <p>Refunds in progress, sent, and needs attention are listed on refund progress. Money stays in the hold until each refund is sent. Within 14 working days. Fees are non-refundable.</p>
-          <p>
-            <Link href={`/organizer/events/${event.id}/refunds`}>Refund progress</Link>
-          </p>
-        </section>
-      ) : event.status === "published" ? (
-        <p>
-          <Link href={`/organizer/events/${event.id}/date`}>Move to a new date</Link>
-          {" · "}
-          <Link href={`/organizer/events/${event.id}/cancel`}>Cancel event</Link>
-        </p>
-      ) : null}
-      {event.status === "published" ? (
-        <p>
-          <Link href={publicHref}>View public page</Link>
-        </p>
-      ) : (
-        <p className="meta">Publish to get the public link.</p>
-      )}
       {freeUsage?.runningOut ? (
         <section className="note note-warn" aria-labelledby="free-running">
           <h2 id="free-running">
@@ -95,65 +109,19 @@ export default async function EventEditor({
           </h2>
           <p>When they run out, sign-ups stop. Add a pack to keep them open.</p>
           <p>
-            <Link href={`/organizer/events/${event.id}/packs`}>Add a pack</Link>
+            <Link href={`${base}/packs`}>Add a pack</Link>
           </p>
         </section>
       ) : null}
-      <p className="mp-links">
-        <Link href={`/organizer/events/${event.id}/getting-in`}>Getting in</Link>
-        <Link href={`/organizer/events/${event.id}/ticket-qr`}>Ticket QR and Wallet</Link>
-        <Link href={`/organizer/events/${event.id}/whatsapp`}>WhatsApp sales</Link>
-        <Link href={`/organizer/events/${event.id}/share`}>Share kit</Link>
-        <Link href={`/organizer/events/${event.id}/promoters`}>Promoter links</Link>
-        <Link href={`/organizer/events/${event.id}/coupons`}>Coupons</Link>
-        <Link href={`/organizer/events/${event.id}/coupons/new`}>New coupon</Link>
-        <Link href={`/organizer/events/${event.id}/hosts`}>Hosts</Link>
-        <Link href={`/organizer/events/${event.id}/gate/roles`}>What each role can do</Link>
-        <Link href={`/organizer/events/${event.id}/lineup`}>Lineup and Good to know</Link>
-        <Link href={`/organizer/events/${event.id}/dates`}>Dates and passes</Link>
-        <Link href={`/organizer/events/${event.id}/featured`}>Get featured</Link>
-      </p>
-      <p>
-        <Link href={`/organizer/events/${event.id}/dashboard`}>Dashboard</Link>
-        {" · "}
-        <Link href={`/organizer/events/${event.id}/tickets`}>Ticket types</Link>
-        {" · "}
-        <Link href={`/organizer/events/${event.id}/guests`}>Guest list</Link>
-        {" · "}
-        <Link href={`/organizer/events/${event.id}/sales`}>Sales</Link>
-        {" · "}
-        <Link href={`/organizer/events/${event.id}/gate`}>Gate</Link>
-        {" · "}
-        <Link href="/organizer/payouts">Payouts</Link>
-      </p>
-      <ul>
-        {event.tiers.map((tier) => (
-          <li key={tier.id}>
-            {tier.name}: {tier.pricePesewas === 0 ? "Free" : formatCedis(tier.pricePesewas)} · {tier.quantity} tickets · admits {tier.admitsCount}
-          </li>
-        ))}
-      </ul>
-      <form action="/api/organizer" method="post">
-        <input type="hidden" name="action" value="publish" />
-        <input type="hidden" name="eventId" value={event.id} />
-        <button className="btn btn-primary" type="submit">
-          Publish
-        </button>
-      </form>
-      <form className="form-stack" action="/api/organizer" method="post">
-        <input type="hidden" name="action" value="visibility" />
-        <input type="hidden" name="eventId" value={event.id} />
-        <label>
-          Who can see it
-          <select name="visibility" defaultValue={event.visibility}>
-            <option value="public">Public</option>
-            <option value="private">Private link</option>
-          </select>
-        </label>
-        <button className="btn btn-quiet" type="submit">
-          Save visibility
-        </button>
-      </form>
+      {event.status !== "published" && event.status !== "cancelled" ? (
+        <form action="/api/organizer" method="post">
+          <input type="hidden" name="action" value="publish" />
+          <input type="hidden" name="eventId" value={event.id} />
+          <button className="btn btn-primary" type="submit">
+            Publish
+          </button>
+        </form>
+      ) : null}
       <form className="form-stack" action="/api/organizer" method="post" encType="multipart/form-data">
         <input type="hidden" name="action" value="poster" />
         <input type="hidden" name="eventId" value={event.id} />
@@ -167,77 +135,128 @@ export default async function EventEditor({
         </button>
       </form>
       <div className="organiser-layout">
-      <div>
-      <h2>Coupons</h2>
-      <ul>
-        {coupons.map((coupon) => (
-          <li key={coupon.code}>
-            {coupon.code} · {coupon.kind} · {coupon.active ? "active" : "off"} · used {coupon.uses}
-            {coupon.active ? (
-              <form action="/api/organizer" method="post">
-                <input type="hidden" name="action" value="invalidate" />
-                <input type="hidden" name="eventId" value={event.id} />
-                <input type="hidden" name="code" value={coupon.code} />
-                <button className="btn btn-quiet" type="submit">
-                  Turn off {coupon.code}
-                </button>
-              </form>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      <form className="form-stack" action="/api/organizer" method="post">
-        <input type="hidden" name="action" value="coupon" />
-        <input type="hidden" name="eventId" value={event.id} />
-        <label>
-          Code
-          <input name="code" required maxLength={24} autoCapitalize="characters" />
-        </label>
-        <label>
-          Kind
-          <select name="kind" defaultValue="percent">
-            <option value="percent">Percent off</option>
-            <option value="fixed">Cedis off each ticket</option>
-          </select>
-        </label>
-        <label>
-          Amount
-          <input name="value" inputMode="decimal" required defaultValue="10" />
-        </label>
-        <label>
-          Use limit
-          <input name="maxUses" inputMode="numeric" placeholder="Leave blank for no limit" />
-        </label>
-        <label>
-          Expires
-          <input name="expires" type="datetime-local" />
-        </label>
-        <button className="btn btn-quiet" type="submit">
-          Save coupon
-        </button>
-      </form>
+        <div>
+          <h2>Coupons</h2>
+          <ul>
+            {coupons.map((coupon) => (
+              <li key={coupon.code}>
+                {coupon.code} · {coupon.kind} · {coupon.active ? "active" : "off"} · used {coupon.uses}
+                {coupon.active ? (
+                  <form action="/api/organizer" method="post">
+                    <input type="hidden" name="action" value="invalidate" />
+                    <input type="hidden" name="eventId" value={event.id} />
+                    <input type="hidden" name="code" value={coupon.code} />
+                    <button className="btn btn-quiet" type="submit">
+                      Turn off {coupon.code}
+                    </button>
+                  </form>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <form className="form-stack" action="/api/organizer" method="post">
+            <input type="hidden" name="action" value="coupon" />
+            <input type="hidden" name="eventId" value={event.id} />
+            <label>
+              Code
+              <input name="code" required maxLength={24} autoCapitalize="characters" />
+            </label>
+            <label>
+              Kind
+              <select name="kind" defaultValue="percent">
+                <option value="percent">Percent off</option>
+                <option value="fixed">Cedis off each ticket</option>
+              </select>
+            </label>
+            <label>
+              Amount
+              <input name="value" inputMode="decimal" required defaultValue="10" />
+            </label>
+            <label>
+              Use limit
+              <input name="maxUses" inputMode="numeric" placeholder="Leave blank for no limit" />
+            </label>
+            <label>
+              Expires
+              <input name="expires" type="datetime-local" />
+            </label>
+            <button className="btn btn-quiet" type="submit">
+              Save coupon
+            </button>
+          </form>
+        </div>
+        <aside className="side-panel">
+          <h2>Free ticket packs</h2>
+          <p>The first 100 free tickets are included. A pack is one payment: the pack price, the same booking fee as a ticket, and the payment fee. In local preview this is a labelled test and no money moves. Anywhere else it needs the Paystack test key.</p>
+          <ul>
+            {FREE_PACKS.map((pack) => (
+              <li key={pack.size}>
+                {pack.size} tickets · pack {formatCedis(pack.facePesewas)}, booking {formatCedis(pack.bookingFeePesewas)}, payment {formatCedis(pack.paymentFeePesewas)}, total {formatCedis(pack.pricePesewas)}
+                <form action="/api/organizer" method="post">
+                  <input type="hidden" name="action" value="pack" />
+                  <input type="hidden" name="eventId" value={event.id} />
+                  <input type="hidden" name="size" value={pack.size} />
+                  <input type="hidden" name="idempotencyKey" value={crypto.randomUUID()} />
+                  <button className="btn btn-quiet" type="submit">
+                    Buy {pack.size} tickets
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </aside>
       </div>
-      <aside className="side-panel">
-      <h2>Free ticket packs</h2>
-      <p>The first 100 free tickets are included. A pack is one payment: the pack price, the same booking fee as a ticket, and the payment fee. In local preview this is a labelled test and no money moves. Anywhere else it needs the Paystack test key.</p>
-      <ul>
-        {FREE_PACKS.map((pack) => (
-          <li key={pack.size}>
-            {pack.size} tickets · pack {formatCedis(pack.facePesewas)}, booking {formatCedis(pack.bookingFeePesewas)}, payment {formatCedis(pack.paymentFeePesewas)}, total {formatCedis(pack.pricePesewas)}
-            <form action="/api/organizer" method="post">
-              <input type="hidden" name="action" value="pack" />
-              <input type="hidden" name="eventId" value={event.id} />
-              <input type="hidden" name="size" value={pack.size} />
-              <input type="hidden" name="idempotencyKey" value={crypto.randomUUID()} />
-              <button className="btn btn-quiet" type="submit">
-                Buy {pack.size} tickets
-              </button>
-            </form>
-          </li>
-        ))}
-      </ul>
-      </aside>
-      </div>
-    </OrganiserChrome>
+      <p>
+        <Link href={`${base}/sales`}>Sales</Link>
+        {" · "}
+        <Link href="/organizer/payouts">Payouts</Link>
+      </p>
+    </div>
+  );
+
+  if (event.status === "cancelled") {
+    return (
+      <>
+        <CancelledManageScreen
+          organiserName={organiserName}
+          backHref="/organizer/events"
+          title={event.title}
+          when={`${new Date(event.startsAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · cancelled`}
+          refundsHref={`${base}/refunds`}
+          duplicateHref="/organizer/events/new"
+          sent={0}
+          total={sales?.ticketsSold ?? 0}
+          waiting={0}
+          heldPesewas={sales?.facePesewas ?? 0}
+        />
+        {extras}
+      </>
+    );
+  }
+
+  return (
+    <LiveManage
+      eventBase={base}
+      extras={extras}
+      model={{
+        organiserName,
+        viewHref: publicHref,
+        backHref: "/organizer/events",
+        title: event.title,
+        when: whenLabel(event.startsAt, event.endsAt, event.visibility),
+        sold: sales?.ticketsSold ?? 0,
+        capacity,
+        salesPesewas: sales?.facePesewas ?? 0,
+        checkedIn: counts.checkedIn,
+        dashboardHref: `${base}/dashboard`,
+        shareHref: `${base}/share`,
+        editHref: "/organizer/events/new",
+        scanHref: `${base}/gate`,
+        ticketsHref: `${base}/tickets`,
+        addTicketHref: `${base}/tickets`,
+        links,
+        tiers,
+      }}
+    />
   );
 }
