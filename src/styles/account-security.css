@@ -109,7 +109,7 @@
   height: 44px;
   border: 0;
   border-radius: 999px;
-  background: var(--as-soft);
+  background: transparent;
   color: var(--as-text);
   display: inline-flex;
   align-items: center;
@@ -182,7 +182,7 @@
   border: 1.5px solid var(--as-ring);
   background: var(--as-card);
   color: var(--as-text);
-  font: 700 18px/1.2 Inter, "Inter Home", sans-serif;
+  font: 400 18px/1.2 Inter, "Inter Home", sans-serif;
   padding: 0 16px;
 }
 
@@ -622,6 +622,7 @@
   position: absolute;
   top: 0;
   right: 0;
+  background: var(--as-soft);
 }
 
 .as-dialog-head {
@@ -750,8 +751,9 @@
 
   .as-scrim,
   .as-scrim.as-center {
-    align-items: center;
-    padding: 24px;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 148px 24px 24px;
   }
 
   .as-dialog,
@@ -769,7 +771,7 @@
   .as-toast {
     position: absolute;
     bottom: auto;
-    top: 50%;
+    top: 8px;
     width: min(340px, calc(100% - 48px));
   }
 
