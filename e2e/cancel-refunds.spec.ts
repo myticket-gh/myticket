@@ -7,8 +7,8 @@ test.describe("cancel and refund screens", () => {
     });
     await page.setViewportSize({ width: 320, height: 720 });
     await page.goto("/preview/cancel-event");
-    await expect(page.getByRole("heading", { level: 1, name: "Cancel this event" })).toBeVisible();
-    const confirm = page.getByRole("button", { name: "Cancel event" });
+    await expect(page.getByRole("heading", { level: 1, name: "Cancel event" })).toBeVisible();
+    const confirm = page.getByRole("button", { name: /Cancel event and refund/ });
     await expect(confirm).toBeDisabled();
     await page.getByLabel("Type CANCEL to confirm").fill("CANCEL");
     await expect(confirm).toBeEnabled();
