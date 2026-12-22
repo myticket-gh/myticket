@@ -6,7 +6,17 @@ Every screen works from 320 to 1920 wide, including 1024×600, in light and dark
 
 In dark mode a main primary is a light fill with dark text. Black primaries stay where the frames draw them: s06L, s06R, duplicate, and the tk screens. s06 keeps the cream secondary `#f3ede3` on `#14110e`.
 
-Environment names are `MYTICKET_*` only. Never read `PAYSTACK_*`, `WHATSAPP_*`, or `META_*`, and never use SokoChat keys. Never touch Supabase production. Staging only. `PAYOUT_RELEASE_ENABLED` stays off. Cloudflare stays on the free plan.
+Environment names are `MYTICKET_*` only. Never read `PAYSTACK_*`, `WHATSAPP_*`, or `META_*`, and never use SokoChat keys. CI `env-names` fails on the forbidden prefixes. Never touch Supabase production. Staging only. `PAYOUT_RELEASE_ENABLED` stays off. Cloudflare stays on the free plan.
+
+Read the runtime environment through `appEnvironment()` in `src/lib/runtime-env.ts`. Do not branch on raw `process.env.ENVIRONMENT` or `NODE_ENV`. Unset or unknown values fail closed as `production`.
+
+Wrap nullable Postgres RPC arguments with `asSqlRpcOptional`. Do not pass bare SQL `null` through generated RPC types.
+
+Paystack webhooks drop the `inbox_events` row and return `503` on transient verify, `mark_order_paid`, or `mark_featured_paid` failures so Paystack can retry. If the inbox delete itself fails, log `inbox_drop_failed` and return `500`. Never swallow those errors into `200`.
+
+`SECURITY DEFINER` RPCs must `SET search_path = public, pg_temp` and revoke `EXECUTE` from `PUBLIC`, `anon`, and `authenticated` unless the function is an explicit public buyer or token RPC. pgTAP covers both the allowed roles and the denied roles.
+
+Never put bearer secrets or Ed25519 private keys in URL query strings. Ticket passes use `POST` plus an `HttpOnly; SameSite=Lax` signed session cookie.
 
 Skills are a guide, not a rulebook. Flag a conflict instead of silently following the skill.
 
