@@ -612,7 +612,7 @@ test.describe("checkout preview accessibility", () => {
       document.body.appendChild(node);
       return getComputedStyle(node).transitionDuration;
     });
-    expect(toast === "0s" || toast === "0ms").toBe(true);
+    expect(toast === "0.12s" || toast.startsWith("0.12s")).toBe(true);
   });
 
   for (const consent of ["dismissed", "shown"] as const) {

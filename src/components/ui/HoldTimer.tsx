@@ -17,7 +17,7 @@ export function HoldTimer({
 }) {
   const warn = holdWarns(remainingMs);
   return (
-    <div className="sc-timer">
+    <div className="sc-timer" data-warn={warn ? "true" : undefined}>
       <p>
         <span className="sc-timer-value" aria-label="Time left on this hold">
           {formatCountdown(remainingMs)}

@@ -1,7 +1,7 @@
 import type { Viewport } from "next";
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: "#151515",
 };
 
 export default function GateLayout({ children }: { children: React.ReactNode }) {

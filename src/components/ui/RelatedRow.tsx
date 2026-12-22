@@ -36,7 +36,7 @@ export function RelatedRow({
           <SiteLink key={`${event.title}-${event.when}`} href={event.href}>
             <PosterSlot src={event.poster} alt="" />
             <span className="sc-related-body">
-              {event.featured ? <Badge tone="featured" /> : null}
+              <span className="sc-related-badge">{event.featured ? <Badge tone="featured" /> : null}</span>
               <span className="sc-related-meta">{event.when}</span>
               <span className="sc-related-title" title={event.title}>
                 {event.title}
