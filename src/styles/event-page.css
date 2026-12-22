@@ -1441,7 +1441,7 @@
 
 .sc-checkout .sheet-action {
   flex: none;
-  padding: 8px 16px calc(12px + env(safe-area-inset-bottom));
+  padding: 8px 16px 12px;
   background: var(--hm-page);
 }
 

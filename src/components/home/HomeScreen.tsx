@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 
 import { SiteFooter } from "@/components/shell/SiteFooter";
@@ -122,7 +123,12 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
           />
         </div>
         <section className="hm-sec hm-wrap" id="weekend" aria-labelledby="hm-weekend-heading">
-          <h2 id="hm-weekend-heading">This weekend</h2>
+          <div className="hm-sec-head">
+            <h2 id="hm-weekend-heading">This weekend</h2>
+            <Link className="hm-show-all" href="/events">
+              Show all
+            </Link>
+          </div>
           {lists.weekend.length > 0 ? (
             <ul className="hm-grid">
               {lists.weekend.map((event) => (
@@ -152,16 +158,7 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
           <ul className="hm-cats">
             {catalogue.categoryCounts.map((item) => (
               <li key={item.id}>
-                <button
-                  type="button"
-                  className="hm-cat"
-                  title={item.name}
-                  aria-pressed={category === item.id}
-                  onClick={() => {
-                    setCategory(item.id);
-                    setShowMore(false);
-                  }}
-                >
+                <Link className="hm-cat" href={`/category/${item.id}`} title={item.name}>
                   <span className="hm-cat-icon">
                     <CategoryIcon id={item.id} />
                   </span>
@@ -173,14 +170,19 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
                       <span className="hm-cat-nb">{weekCountLabel(item.thisWeek)}</span>
                     </span>
                   </span>
-                </button>
+                </Link>
               </li>
             ))}
           </ul>
         </section>
         {lists.comingUp.length > 0 ? (
           <section className="hm-sec hm-wrap" aria-labelledby="hm-coming-heading">
-            <h2 id="hm-coming-heading">Coming up</h2>
+            <div className="hm-sec-head">
+              <h2 id="hm-coming-heading">Coming up</h2>
+              <Link className="hm-show-all" href="/events">
+                Show all
+              </Link>
+            </div>
             {visibleDays.map((day) => (
               <div className="hm-day" key={day.dayKey}>
                 <h3>{day.label}</h3>

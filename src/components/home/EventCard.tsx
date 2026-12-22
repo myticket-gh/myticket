@@ -58,6 +58,7 @@ export function EventCard({ event, layout }: { event: HomeEvent; layout: Layout 
         ) : (
           <span className="hm-poster-fallback" />
         )}
+        {layout === "featured" ? <span className="hm-feat-badge">Featured</span> : null}
         {layout === "list" ? null : (
           <span className="hm-poster-line" style={line.ink ? { color: line.ink } : undefined} aria-hidden="true">
             <span className="hm-poster-date">{event.dayLabel}</span>
