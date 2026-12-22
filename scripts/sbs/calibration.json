@@ -1481,17 +1481,17 @@
     "c1l": {
       "light": {
         "runs": [
-          12.88
+          32.33
         ],
-        "score": 12.88,
-        "threshold": 14.88
+        "score": 32.33,
+        "threshold": 35.56
       },
       "dark": {
         "runs": [
-          12.35
+          19.14
         ],
-        "score": 12.35,
-        "threshold": 14.35
+        "score": 19.14,
+        "threshold": 21.14
       }
     },
     "c1l-dt": {
@@ -1513,17 +1513,17 @@
     "c1m": {
       "light": {
         "runs": [
-          14.76
+          26.11
         ],
-        "score": 14.76,
-        "threshold": 16.76
+        "score": 26.11,
+        "threshold": 28.72
       },
       "dark": {
         "runs": [
-          13.76
+          21.52
         ],
-        "score": 13.76,
-        "threshold": 15.76
+        "score": 21.52,
+        "threshold": 23.67
       }
     },
     "c1m-dt": {
@@ -2977,10 +2977,10 @@
     "m11": {
       "light": {
         "runs": [
-          13.96
+          16.58
         ],
-        "score": 13.96,
-        "threshold": 15.96
+        "score": 16.58,
+        "threshold": 18.58
       },
       "dark": {
         "runs": [
@@ -2993,17 +2993,17 @@
     "m11-dt": {
       "light": {
         "runs": [
-          7.59
+          16.53
         ],
-        "score": 7.59,
-        "threshold": 9.59
+        "score": 16.53,
+        "threshold": 18.53
       },
       "dark": {
         "runs": [
-          6.63
+          12.53
         ],
-        "score": 6.63,
-        "threshold": 8.63
+        "score": 12.53,
+        "threshold": 14.53
       }
     },
     "m13": {
@@ -3329,10 +3329,10 @@
     "m4z": {
       "light": {
         "runs": [
-          11.17
+          13.6
         ],
-        "score": 11.17,
-        "threshold": 13.17
+        "score": 13.6,
+        "threshold": 15.6
       },
       "dark": {
         "runs": [
@@ -3481,17 +3481,17 @@
     "m8g": {
       "light": {
         "runs": [
-          8.47
+          15.16
         ],
-        "score": 8.47,
-        "threshold": 10.47
+        "score": 15.16,
+        "threshold": 17.16
       },
       "dark": {
         "runs": [
-          6.86
+          10.1
         ],
-        "score": 6.86,
-        "threshold": 8.86
+        "score": 10.1,
+        "threshold": 12.1
       }
     },
     "m8g-dt": {
@@ -5353,12 +5353,10 @@
     "sx1-dt": {
       "light": {
         "runs": [
-          10.38,
-          10.38,
-          10.38
+          12.56
         ],
-        "score": 10.38,
-        "threshold": 12.38
+        "score": 12.56,
+        "threshold": 14.56
       },
       "dark": {
         "runs": [
@@ -5393,12 +5391,10 @@
     "sx2-dt": {
       "light": {
         "runs": [
-          11.17,
-          11.17,
-          11.17
+          14.26
         ],
-        "score": 11.17,
-        "threshold": 13.17
+        "score": 14.26,
+        "threshold": 16.26
       },
       "dark": {
         "runs": [
