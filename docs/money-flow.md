@@ -39,6 +39,52 @@ stateDiagram-v2
 
 `PAYOUT_RELEASE_ENABLED` and `payout_release_controls.release_enabled` both stay off until legal review. A paused control or a freeze returns `hold` and sends nothing.
 
+## Late refund and post-payout clearing
+
+Two different late paths exist. Both keep the ledger balanced. Neither path is a second payout.
+
+### Late payment before payout (`late_refund` / `refund_late`)
+
+`mark_order_paid` returns `late_refund` when the charge arrives after the hold expired and the seats are gone, or when the event is already cancelled. The order becomes `refunded` with `outcome = 'late_refund'`. A refund row with reason `late` is recorded, and Paystack is asked to refund.
+
+Cancelled-event in-flight refunds record `includes_fees = true` for the full buyer total and book `refund_recorded`. Seats-gone late refunds record `includes_fees = false` and book `refund_late`.
+
+`private.ledger_post_refund_by_id` then books journal kind `refund_late` with idempotency key `refund:<refund_id>`:
+
+| Account | Debit | Credit |
+|---|---|---|
+| `buyer_payment_clearing` | full verified payment (`payment.amount_pesewas`) | |
+| `refunds_payable` | | ticket-face refund amount (`includes_fees = false`) |
+| `refund_reserve` | | 1% of ticket pesewas, capped by the booking fee, omitted when zero |
+| `platform_fee_revenue` | | remaining booking fee, omitted when zero |
+| `paystack_fee_liability` | | payment fee, omitted when zero |
+
+A replay of the same late refund hits the unique journal key and does not book a second `refund_late` journal. A late refund with `includes_fees = true` uses `refund_recorded` instead, same as duplicate, coupon-exhausted, and amount-mismatch refunds: debit `buyer_payment_clearing`, credit `refunds_payable`, for the refund amount only.
+
+### Refund after payout (`post_release` / `organizer_debt_opened`)
+
+Once a `payout_released` journal exists for the event, a later buyer refund cannot take money back out of `organizer_held`. `record_post_release_refund` (and `record_post_release_refund_for_payment`) then:
+
+1. Caps the request at the order ticket pesewas.
+2. Opens organiser debt for the full request: journal kind `organizer_debt_opened`, key `debt-refund-<order_id>`, debit `organizer_debt_receivable`, credit `refunds_payable`.
+3. Inserts `organizer_debts` for that organiser if none exists.
+4. Splits the Paystack send into a `recorded` refund for the covered amount and a `needs_attention` refund for the waiting remainder. Cover is limited by remaining room under the GH¢ 2,000 safety stop and, when the live Paystack balance is known, by that balance. A null balance is unknown, not zero.
+5. Leaves `includes_fees = false`. Fees are not clawed back on this path.
+
+The covered refund is sent to Paystack. The waiting remainder stays `needs_attention` until the pooled balance can cover it. If recording the post-release stop fails, `note_post_release_stop_blocked` marks the refund `needs_attention` and queues `post_release_stop_blocked`. Nothing is sent.
+
+### Reconciliation after a post-payout refund
+
+The next `release_event_payout` for that organiser reads `private.organizer_debt_pesewas`. It withholds `least(debt, held)` from the held balance:
+
+| Account | Debit | Credit |
+|---|---|---|
+| `organizer_held` | full held amount | |
+| `organizer_debt_receivable` | | amount withheld for debt |
+| `payouts_paid` | | net transfer after the withhold |
+
+`release_event_payout` omits the `payouts_paid` credit when debt consumes the full held balance (`v_net = 0`). When the receivable balance is no longer positive, the `organizer_debts` row is deleted. Daily books still require every journal to balance, and the Paystack pooled balance must cover held organiser money plus pending refunds.
+
 ## GAP
 
 - A missing event id returns reason `not_ended` from `release_event_payout`. That is the function's own result, not a separate "missing" state.

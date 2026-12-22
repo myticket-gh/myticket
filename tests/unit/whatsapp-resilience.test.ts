@@ -95,6 +95,18 @@ vi.mock("@/lib/supabase/server", () => ({
           remote.paymentEmails.push(String(args.p_buyer_email ?? ""));
           return { data: { ok: true, reference: "pay-ref-1", amount_pesewas: 10964 }, error: null };
         }
+        if (name === "bump_rate_limit") {
+          const limit = Number(args.p_limit ?? 0);
+          return {
+            data: {
+              allowed: true,
+              remaining: Math.max(0, limit - 1),
+              retry_after_seconds: 0,
+              reset_at: new Date(Date.now() + 60_000).toISOString(),
+            },
+            error: null,
+          };
+        }
         return { data: { ok: true }, error: null };
       },
     };
