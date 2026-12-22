@@ -17,18 +17,70 @@
 }
 
 body:has(.hm-root) {
-  background: var(--hm-page);
-  color: var(--hm-text);
-  font-family: var(--hm-font);
+  background: #f7f7f7;
+  color: #111111;
+  font-family: -apple-system, BlinkMacSystemFont, "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body:has(.hm-root) {
+    background: #111111;
+    color: #ffffff;
+  }
+}
+
+:root[data-theme="dark"] body:has(.hm-root) {
+  background: #111111;
+  color: #ffffff;
+}
+
+:root[data-theme="light"] body:has(.hm-root) {
+  background: #f7f7f7;
+  color: #111111;
+}
+
+body:has(.hm-root.hm-home) {
+  background: var(--bg-page);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body:has(.hm-root.hm-home) {
+    background: var(--bg-page);
+    color: var(--text);
+  }
+}
+
+:root[data-theme="dark"] body:has(.hm-root.hm-home) {
+  background: var(--bg-page);
+  color: var(--text);
+}
+
+:root[data-theme="light"] body:has(.hm-root.hm-home) {
+  background: var(--bg-page);
+  color: var(--text);
 }
 
 .hm-root {
   display: flex;
   flex-direction: column;
-  --hm-gutter: var(--gutter);
-  --hm-content: var(--content);
-  --hm-font: var(--font-sans);
-  --hm-cranberry: #d92d53;
+  --hm-page: #f7f7f7;
+  --hm-soft: #efefef;
+  --hm-card: #ffffff;
+  --hm-menu: #ffffff;
+  --hm-text: #111111;
+  --hm-text-2: #5c5c5c;
+  --hm-line: #e3e3e3;
+  --hm-field: #858585;
+  --hm-focus: #111111;
+  --hm-btn: #111111;
+  --hm-btn-text: #ffffff;
+  --hm-scrim: rgba(17, 17, 17, 0.4);
+  --hm-grad: linear-gradient(180deg, #45b97d 0%, #68b8ab 13.8%, #a6b4f7 83%);
+  --hm-gutter: 16px;
+  --hm-content: 960px;
+  --hm-font: -apple-system, BlinkMacSystemFont, "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   min-height: 100dvh;
   background: var(--hm-page);
   color: var(--hm-text);
@@ -38,12 +90,143 @@ body:has(.hm-root) {
   line-height: 1.5;
 }
 
+.hm-root.hm-home {
+  --hm-page: var(--bg-page);
+  --hm-soft: var(--bg-soft);
+  --hm-card: var(--bg-card);
+  --hm-menu: var(--bg-menu);
+  --hm-text: var(--text);
+  --hm-text-2: var(--text-2);
+  --hm-line: var(--line);
+  --hm-field: var(--line-strong);
+  --hm-focus: var(--focus);
+  --hm-btn: var(--action);
+  --hm-btn-text: var(--action-fg);
+  --hm-scrim: var(--scrim);
+  --hm-grad: var(--hero-wash);
+  --hm-gutter: var(--gutter);
+  --hm-content: var(--content);
+  --hm-font: var(--font-sans);
+  --hm-cranberry: #d92d53;
+}
+
 .hm-root > main {
   flex: 1 0 auto;
 }
 
+@media (min-width: 430px) {
+  .hm-root { --hm-gutter: 20px; }
+}
+
+@media (min-width: 768px) {
+  .hm-root {
+    --hm-gutter: 32px;
+    --hm-grad: linear-gradient(180deg, #3bb96e 0%, #68b8ab 19.2%, #a6b4f7 92.4%);
+  }
+}
+
 @media (min-width: 1280px) {
-  .hm-root { --hm-content: var(--content-wide); }
+  .hm-root.hm-home { --hm-content: var(--content-wide); }
+}
+
+@media (min-width: 1440px) {
+  .hm-root { --hm-content: 1200px; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hm-root {
+    --hm-page: #111111;
+    --hm-soft: #1d1d1d;
+    --hm-card: #1d1d1d;
+    --hm-menu: #292929;
+    --hm-text: #ffffff;
+    --hm-text-2: #a8a8a8;
+    --hm-line: #333333;
+    --hm-field: #7a7a7a;
+    --hm-focus: #ffffff;
+    --hm-btn: #ffffff;
+    --hm-btn-text: #111111;
+    --hm-scrim: rgba(0, 0, 0, 0.6);
+    --hm-grad: linear-gradient(180deg, #186b3f 0%, #1f6f70 13.8%, #4b53cc 83%);
+  }
+}
+
+@media (prefers-color-scheme: dark) and (min-width: 768px) {
+  :root:not([data-theme="light"]) .hm-root {
+    --hm-grad: linear-gradient(180deg, #146a3a 0%, #1f6f70 19.2%, #4b53cc 92.4%);
+  }
+}
+
+:root[data-theme="dark"] .hm-root {
+  --hm-page: #111111;
+  --hm-soft: #1d1d1d;
+  --hm-card: #1d1d1d;
+  --hm-menu: #292929;
+  --hm-text: #ffffff;
+  --hm-text-2: #a8a8a8;
+  --hm-line: #333333;
+  --hm-field: #7a7a7a;
+  --hm-focus: #ffffff;
+  --hm-btn: #ffffff;
+  --hm-btn-text: #111111;
+  --hm-scrim: rgba(0, 0, 0, 0.6);
+  --hm-grad: linear-gradient(180deg, #186b3f 0%, #1f6f70 13.8%, #4b53cc 83%);
+}
+
+@media (min-width: 768px) {
+  :root[data-theme="dark"] .hm-root {
+    --hm-grad: linear-gradient(180deg, #146a3a 0%, #1f6f70 19.2%, #4b53cc 92.4%);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hm-root.hm-home {
+    --hm-page: var(--bg-page);
+    --hm-soft: var(--bg-soft);
+    --hm-card: var(--bg-card);
+    --hm-menu: var(--bg-menu);
+    --hm-text: var(--text);
+    --hm-text-2: var(--text-2);
+    --hm-line: var(--line);
+    --hm-field: var(--line-strong);
+    --hm-focus: var(--focus);
+    --hm-btn: var(--action);
+    --hm-btn-text: var(--action-fg);
+    --hm-scrim: var(--scrim);
+    --hm-grad: var(--hero-wash);
+  }
+}
+
+:root[data-theme="dark"] .hm-root.hm-home {
+  --hm-page: var(--bg-page);
+  --hm-soft: var(--bg-soft);
+  --hm-card: var(--bg-card);
+  --hm-menu: var(--bg-menu);
+  --hm-text: var(--text);
+  --hm-text-2: var(--text-2);
+  --hm-line: var(--line);
+  --hm-field: var(--line-strong);
+  --hm-focus: var(--focus);
+  --hm-btn: var(--action);
+  --hm-btn-text: var(--action-fg);
+  --hm-scrim: var(--scrim);
+  --hm-grad: var(--hero-wash);
+}
+
+:root[data-theme="light"] .hm-root.hm-home {
+  --hm-page: var(--bg-page);
+  --hm-soft: var(--bg-soft);
+  --hm-card: var(--bg-card);
+  --hm-menu: var(--bg-menu);
+  --hm-text: var(--text);
+  --hm-text-2: var(--text-2);
+  --hm-line: var(--line);
+  --hm-field: var(--line-strong);
+  --hm-focus: var(--focus);
+  --hm-btn: var(--action);
+  --hm-btn-text: var(--action-fg);
+  --hm-scrim: var(--scrim);
+  --hm-grad: var(--hero-wash);
 }
 
 .hm-root :focus-visible {
@@ -152,6 +335,15 @@ body:has(.hm-root) {
   font-size: 15px;
   font-weight: 600;
   color: var(--hm-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hm-root a.hm-show-all,
+.hm-root a.hm-show-all:hover,
+.hm-root a.hm-show-all:focus,
+.hm-root a.hm-show-all:focus-visible {
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -872,6 +1064,24 @@ body:has(.hm-root) {
 :root[data-theme="dark"] .hm-feat-badge {
   background: rgba(21, 21, 21, 0.78);
   color: #ffffff;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .hm-feat-badge {
+    background: var(--hm-card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .hm-feat-badge {
+      background: var(--hm-card);
+    }
+  }
+
+  :root[data-theme="dark"] .hm-feat-badge {
+    background: var(--hm-card);
+  }
 }
 
 .hm-empty {

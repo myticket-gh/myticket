@@ -84,7 +84,7 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
   }
 
   return (
-    <div className="hm-root">
+    <div className="hm-root hm-home">
       <SiteHeader
         signedIn={signedIn}
         query={query}

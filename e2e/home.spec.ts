@@ -336,6 +336,12 @@ test.describe("homepage", () => {
     await expect(page.getByText("Paid placements")).toHaveCount(0);
     await expect(page.locator(".hm-feat-badge").first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Show all" }).first()).toHaveAttribute("href", "/events");
+    const showAll = await page.locator(".hm-show-all").first().evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { decoration: style.textDecorationLine, weight: style.fontWeight };
+    });
+    expect(showAll.decoration).toBe("underline");
+    expect(Number(showAll.weight)).toBeGreaterThanOrEqual(600);
     await expect(page.getByRole("heading", { name: "This weekend" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Browse by category" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /pick your interests/i })).toHaveCount(0);
