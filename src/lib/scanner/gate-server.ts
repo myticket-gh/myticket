@@ -1,6 +1,7 @@
 import postgres from "postgres";
 
 import { bytesToBase64Url } from "@/lib/tickets/codec";
+import { rpcDynamic } from "@/lib/supabase/rpc-dynamic";
 import { createServiceClient } from "@/lib/supabase/server";
 
 import { packFromRows, type GatePack } from "./pack";
@@ -53,7 +54,7 @@ async function rpc<T>(name: string, args: Record<string, unknown>, query: string
   }
   const supabase = createServiceClient();
   if (!supabase) throw new Error("gate_db_unconfigured");
-  const { data, error } = await supabase.rpc(name, args);
+  const { data, error } = await rpcDynamic(supabase, name, args);
   if (error) throw new Error("gate_db_unconfigured");
   return data as T;
 }

@@ -3,6 +3,8 @@ import path from "node:path";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import type { SupabaseDbClient } from "@/lib/supabase/server";
+
 import { installHostedPgcrypto } from "../helpers/hosted-pgcrypto";
 
 const url = process.env.DATABASE_URL ?? "postgresql://postgres@127.0.0.1:5432/postgres";
@@ -199,15 +201,7 @@ function stillHasLink(payload: unknown): boolean {
 }
 
 type SenderModule = {
-  deliverRefundDetailsNotices: (
-    client: {
-      rpc: (
-        fn: string,
-        args?: Record<string, unknown>,
-      ) => Promise<{ data?: unknown; error?: { message?: string } | null }>;
-    },
-    fetchImpl?: typeof fetch,
-  ) => Promise<void>;
+  deliverRefundDetailsNotices: (client: SupabaseDbClient, fetchImpl?: typeof fetch) => Promise<void>;
 };
 
 async function loadSender(): Promise<SenderModule | null> {
@@ -218,8 +212,8 @@ async function loadSender(): Promise<SenderModule | null> {
   }
 }
 
-function dbClient(sql: postgres.Sql, calls: string[]) {
-  return {
+function dbClient(sql: postgres.Sql, calls: string[]): SupabaseDbClient {
+  const mock = {
     rpc: async (fn: string, args?: Record<string, unknown>) => {
       calls.push(`${fn}:${String(args?.p_channel ?? "")}`);
       if (fn === "claim_refund_details_outbox") {
@@ -246,6 +240,7 @@ function dbClient(sql: postgres.Sql, calls: string[]) {
       throw new Error("unexpected rpc");
     },
   };
+  return mock as unknown as SupabaseDbClient;
 }
 
 async function wipeSeed(sql: postgres.Sql) {

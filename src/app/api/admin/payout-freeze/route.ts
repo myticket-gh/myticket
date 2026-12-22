@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   if (!organizer) redirect("/admin/payouts?done=failed");
   const { data, error } = await supabase.rpc(action === "freeze" ? "freeze_payouts" : "unfreeze_payouts", {
     p_organizer_id: organizer,
-    p_event_id: event || null,
+    p_event_id: (event || null) as string,
     p_reason: reason,
   });
   const result = data && typeof data === "object" && !Array.isArray(data) ? (data as { ok?: boolean; error?: string }) : null;

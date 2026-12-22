@@ -106,7 +106,7 @@ export async function submitEventReport(input: ReportSubmitInput): Promise<{
     p_event_id: eventId,
     p_type: input.type,
     p_details: input.details,
-    p_contact: input.contact && input.contact.trim() !== "" ? input.contact.trim() : null,
+    p_contact: input.contact && input.contact.trim() !== "" ? input.contact.trim() : "",
   };
   if (input.rpc) {
     const result = await input.rpc("submit_event_report", args);

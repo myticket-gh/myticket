@@ -34,14 +34,22 @@ describe("staging Turnstile test keys", () => {
     const config = wrangler() as {
       name?: string;
       vars?: Record<string, string>;
-      env?: unknown;
+      env?: {
+        staging?: { name?: string; vars?: Record<string, string> };
+        production?: { name?: string; workers_dev?: boolean; vars?: Record<string, string> };
+      };
     };
     expect(config.name).toBe("myticket-staging");
-    expect(config.env).toBeUndefined();
-    expect(config.vars?.ENVIRONMENT).toBe("staging");
-    expect(config.vars?.TURNSTILE_SITE_KEY).toBe(TURNSTILE_PASS_SITE_KEY);
-    expect(config.vars?.TURNSTILE_SECRET_KEY).toBe(TURNSTILE_PASS_SECRET_KEY);
-    expect(config.vars?.PAYOUT_RELEASE_ENABLED).toBeUndefined();
+    expect(config.vars?.TURNSTILE_SITE_KEY).toBeUndefined();
+    const staging = config.env?.staging;
+    expect(staging?.name).toBe("myticket-staging");
+    expect(staging?.vars?.ENVIRONMENT).toBe("staging");
+    expect(staging?.vars?.TURNSTILE_SITE_KEY).toBe(TURNSTILE_PASS_SITE_KEY);
+    expect(staging?.vars?.TURNSTILE_SECRET_KEY).toBe(TURNSTILE_PASS_SECRET_KEY);
+    expect(staging?.vars?.PAYOUT_RELEASE_ENABLED).toBeUndefined();
+    expect(config.env?.production?.name).toBe("myticket-prod");
+    expect(config.env?.production?.workers_dev).toBe(false);
+    expect(config.env?.production?.vars?.ENVIRONMENT).toBe("production");
     expect(turnstileTestKeyProblems(config)).toEqual([]);
   });
 

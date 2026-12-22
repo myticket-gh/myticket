@@ -7,7 +7,7 @@ const state = vi.hoisted(() => ({
     };
     rpc: ReturnType<typeof vi.fn>;
   },
-  deliver: vi.fn(async (_client: unknown) => undefined),
+  deliver: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({

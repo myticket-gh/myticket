@@ -7,7 +7,7 @@ import { fetchPaystackBalance } from "@/lib/payments/paystack";
 import { isPayoutReleaseEnabled } from "@/lib/payments/paystack-transfer-limits";
 import { sendScheduledPayouts, settleStuckTransfers } from "@/lib/payments/send-transfers";
 import { bearerMatches } from "@/lib/security/bearer";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient, type SupabaseDbClient } from "@/lib/supabase/server";
 import { sweepExpiredOutboxLeases } from "@/lib/worker/sweep-outbox";
 import { deliverTicketEmail } from "@/lib/tickets/mail";
 import { queueDayOfNudges } from "@/lib/tickets/nudge";
@@ -15,15 +15,8 @@ import { deliverRefundDetailsNotices } from "@/lib/refund-details/deliver";
 import { deliverWhatsappOutbox } from "@/lib/whatsapp/deliver";
 import { queueHoldWarnings } from "@/lib/whatsapp/hold";
 
-type RpcClient = {
-  rpc: (
-    fn: string,
-    args?: Record<string, unknown>,
-  ) => PromiseLike<{ data?: unknown; error?: { message?: string } | null }>;
-};
-
 /** Once a day, from the cron path. A lost claim waits for the next minute. */
-async function runDailyPaystackBalanceCheck(supabase: RpcClient, secret: string | undefined) {
+async function runDailyPaystackBalanceCheck(supabase: SupabaseDbClient, secret: string | undefined) {
   try {
     const claim = await supabase.rpc("claim_daily_paystack_balance");
     const data = claim.data;
@@ -53,9 +46,9 @@ async function runDailyPaystackBalanceCheck(supabase: RpcClient, secret: string 
     }
     await supabase.rpc("finish_daily_paystack_balance", {
       p_ok: ok,
-      p_balance_pesewas: balance,
-      p_error: ok ? null : "unknown",
-      p_attempt: typeof attemptId === "string" ? attemptId : null,
+      p_balance_pesewas: balance ?? 0,
+      p_error: ok ? "" : "unknown",
+      p_attempt: typeof attemptId === "string" ? attemptId : "",
     });
   } catch {
     /* The next minute claims again if this one did not finish. */

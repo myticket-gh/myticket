@@ -68,7 +68,7 @@ export async function POST(request: Request) {
         p_reference: event.reference,
         p_provider_refund_id: event.providerRefundId,
         p_provider_status: event.status,
-        p_amount: event.amount,
+        p_amount: event.amount ?? 0,
       });
     },
   });

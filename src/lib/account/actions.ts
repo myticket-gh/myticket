@@ -86,7 +86,7 @@ export async function submitFeedback(input: { topic: string; message: string }):
   const { data, error } = await session.client.rpc("submit_feedback", {
     p_topic: topic,
     p_message: message,
-    p_screenshot_path: null,
+    p_screenshot_path: undefined,
   });
   if (error) return { ok: false, error: "save" };
   const row = data as { ok?: boolean; error?: string } | null;

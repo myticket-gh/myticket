@@ -2,6 +2,10 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
+import type { Database } from "./database.types";
+
+export type { SupabaseDbClient, SupabaseRpcName } from "./rpc-dynamic";
+
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
 export async function createClient() {
@@ -12,7 +16,7 @@ export async function createClient() {
     throw new Error("Supabase public env is not configured.");
   }
 
-  return createServerClient(url, key, {
+  return createServerClient<Database>(url, key, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -36,7 +40,7 @@ export function createServiceClient() {
   if (!url || !key) {
     return null;
   }
-  return createSupabaseClient(url, key, {
+  return createSupabaseClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }

@@ -26,8 +26,8 @@ export async function POST(request: Request) {
   const organizer = action.endsWith("organiser") ? organizerId || null : null;
   const event = action.endsWith("event") ? eventId || null : null;
   const { data, error } = await supabase.rpc(lifting ? "lift_sales_hold" : "set_sales_hold", {
-    p_organizer_id: organizer,
-    p_event_id: event,
+    p_organizer_id: organizer as string,
+    p_event_id: event as string,
     p_reason: reason,
   });
   const result = data && typeof data === "object" ? (data as { ok?: boolean; error?: string }) : null;

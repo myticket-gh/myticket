@@ -104,6 +104,12 @@ export function turnstileTestKeyProblems(config: unknown): string[] {
  * Workers Builds sets WORKERS_CI=1. Wrangler vars are not in that build environment.
  * GitHub Actions and local builds leave this unset so they keep the local bot-check stub.
  */
+function stagingTurnstileBlock(config: unknown): EnvBlock | undefined {
+  const { top, sections } = blocksFrom(config);
+  if (isStagingWorker(top)) return top;
+  return sections.find(isStagingWorker);
+}
+
 export function stagingWorkersBuildSiteKey(input: {
   workersCi: string | undefined;
   config: unknown;
@@ -111,9 +117,9 @@ export function stagingWorkersBuildSiteKey(input: {
 }): string | undefined {
   if (input.workersCi !== "1") return undefined;
   if (input.alreadySet) return undefined;
-  const { top } = blocksFrom(input.config);
-  if (!isStagingWorker(top)) return undefined;
-  const site = top.turnstile.TURNSTILE_SITE_KEY;
+  const staging = stagingTurnstileBlock(input.config);
+  if (!staging) return undefined;
+  const site = staging.turnstile.TURNSTILE_SITE_KEY;
   if (site !== TURNSTILE_PASS_SITE_KEY) return undefined;
   return site;
 }
