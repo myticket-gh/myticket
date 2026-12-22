@@ -102,7 +102,12 @@ export async function handlePaystackWebhook(input: {
     return { status: 200, body: { verified: false } };
   }
 
-  const marked = await input.markPaid(verified.reference, verified.amountPesewas, verified.currency);
+  let marked: MarkPaidResult;
+  try {
+    marked = await input.markPaid(verified.reference, verified.amountPesewas, verified.currency);
+  } catch {
+    return { status: 503, body: { error: "unavailable" } };
+  }
   const refundable =
     marked.result === "late_refund" ||
     marked.result === "duplicate_refund" ||
