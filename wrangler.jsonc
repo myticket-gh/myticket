@@ -14,6 +14,13 @@
     "binding": "ASSETS"
   },
   "observability": { "enabled": true },
+  // Default `wrangler deploy` (no --env) ships myticket-staging with these vars.
+  "vars": {
+    "ENVIRONMENT": "staging",
+    // https://developers.cloudflare.com/turnstile/troubleshooting/testing/
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA"
+  },
   "env": {
     "staging": {
       "name": "myticket-staging",

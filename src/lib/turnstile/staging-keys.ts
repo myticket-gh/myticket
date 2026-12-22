@@ -85,17 +85,7 @@ export function turnstileTestKeyProblems(config: unknown): string[] {
       if (isTurnstileDummyKey(value)) problems.push(`${block.label}.${key}`);
     }
   }
-  if (!isStagingWorker(top)) return problems;
-  for (const section of sections) {
-    if (isStagingWorker(section)) continue;
-    for (const [key, value] of Object.entries(top.turnstile)) {
-      if (!isTurnstileDummyKey(value)) continue;
-      const override = section.turnstile[key];
-      if (override === undefined || isTurnstileDummyKey(override)) {
-        problems.push(`${section.label} inherits ${key}`);
-      }
-    }
-  }
+  // Named `env.*` blocks do not merge top-level vars when deploying with `--env`.
   return problems;
 }
 
@@ -110,19 +100,36 @@ function stagingTurnstileBlock(config: unknown): EnvBlock | undefined {
   return sections.find(isStagingWorker);
 }
 
-function workersBuildTargetsStaging(target: string | undefined): boolean {
-  return target?.trim().toLowerCase() === "staging";
+function normalizeEnvToken(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed.toLowerCase() : undefined;
+}
+
+/** Whether this Workers Builds run should inline the staging Turnstile pass site key. */
+export function workersCiShouldInlineStagingTurnstile(input: {
+  workersCi: string | undefined;
+  cloudflareEnv: string | undefined;
+  workersCiBranch: string | undefined;
+}): boolean {
+  if (input.workersCi !== "1") return false;
+  const cloudflareEnv = normalizeEnvToken(input.cloudflareEnv);
+  const branch = normalizeEnvToken(input.workersCiBranch);
+  if (cloudflareEnv === "production" || branch === "main") return false;
+  if (cloudflareEnv === "staging") return true;
+  if (!input.cloudflareEnv?.trim() && branch === "staging") return true;
+  return false;
 }
 
 export function stagingWorkersBuildSiteKey(input: {
   workersCi: string | undefined;
-  /** Workers Builds sets CLOUDFLARE_ENV to the wrangler `--env` name (e.g. staging | production). */
-  workersBuildTarget: string | undefined;
+  /** Optional wrangler `--env` name on Workers Builds (`CLOUDFLARE_ENV`). */
+  cloudflareEnv: string | undefined;
+  /** Workers Builds branch name (`WORKERS_CI_BRANCH`). */
+  workersCiBranch: string | undefined;
   config: unknown;
   alreadySet: string | undefined;
 }): string | undefined {
-  if (input.workersCi !== "1") return undefined;
-  if (!workersBuildTargetsStaging(input.workersBuildTarget)) return undefined;
+  if (!workersCiShouldInlineStagingTurnstile(input)) return undefined;
   if (input.alreadySet) return undefined;
   const staging = stagingTurnstileBlock(input.config);
   if (!staging) return undefined;
