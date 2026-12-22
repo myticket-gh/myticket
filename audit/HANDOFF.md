@@ -10,8 +10,8 @@ Prepared 2026-12-22 (Africa/Accra, UTC+0). This handoff adds no feature, screen 
 |---|---|---|
 | `build/001-foundations` | `6c4789fa194e31b4d915da1b75844171519f12b6` | Integration branch. Head is "Merge pull request #60". Left untouched. |
 | tag `pre-audit-baseline` (annotated) | `6c4789fa194e31b4d915da1b75844171519f12b6` | Pinned to the clean pre-audit code commit. Tag object `4c61d7524e099b4b4185e0c8771c339691ba28c5`. |
-| `audit/baseline` | `6c4789fa...` plus one commit that adds `audit/static-checks.txt` and `audit/HANDOFF.md` | See the final report for the exact SHA after the push. |
-| `staging` | same as `audit/baseline` | Fast-forwarded to match `audit/baseline`. |
+| `audit/baseline` | `931ea9cefb997b1778835568919409d4ca82e6cd` | `6c4789fa` plus one commit adding `audit/static-checks.txt` and `audit/HANDOFF.md` |
+| `staging` | `931ea9cefb997b1778835568919409d4ca82e6cd` | Fast-forwarded to match `audit/baseline`. |
 
 Stack: Next.js 15.5.29 (App Router), React 19, TypeScript, deployed to Cloudflare Workers through `@opennextjs/cloudflare` (`wrangler.jsonc`, worker `myticket-staging`, entry `cloudflare/worker.mjs`). Supabase Postgres with Drizzle schema (`src/lib/db/schema.ts`) and SQL migrations in `supabase/migrations/` (79 files). Vitest for unit tests, Playwright for e2e, pgTAP for DB/RLS tests.
 
