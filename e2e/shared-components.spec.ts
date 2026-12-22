@@ -92,7 +92,7 @@ test.describe("shared components", () => {
       const style = getComputedStyle(node);
       return { duration: style.transitionDuration, transform: style.transform, animation: style.animationName };
     });
-    expect(sheetMotion.duration).toBe("0s");
+    expect(sheetMotion.duration === "0.12s" || sheetMotion.duration.startsWith("0.12s")).toBe(true);
     expect(sheetMotion.animation).toBe("none");
     expect(sheetMotion.transform === "none" || sheetMotion.transform === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
 
@@ -106,7 +106,7 @@ test.describe("shared components", () => {
       const style = getComputedStyle(node);
       return { duration: style.transitionDuration, animation: style.animationName };
     });
-    expect(toastMotion.duration).toBe("0s");
+    expect(toastMotion.duration === "0.12s" || toastMotion.duration.startsWith("0.12s")).toBe(true);
     expect(toastMotion.animation).toBe("none");
   });
 

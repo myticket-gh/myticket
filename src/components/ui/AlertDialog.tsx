@@ -68,7 +68,7 @@ export function AlertDialog({
         <div className="sc-sheet-head">
           <h2 id={titleId}>{title}</h2>
         </div>
-        <div className="sheet-body">
+        <div className="sheet-body sc-dialog-body">
           {children}
           <div className="sc-actions">
             <Button variant="quiet" ref={cancelRef} onClick={onCancel}>

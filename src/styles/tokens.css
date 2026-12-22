@@ -1,63 +1,645 @@
-@import "../../design/v13.1/tokens.css";
+/* My Ticket D1 — Luma tokens. Single source of truth. Do not import design/v13.1/tokens.css. */
 
 :root {
-  --surface: #ffffff;
-  --on-accent: #ffffff;
-  --field-border: #8c8170;
-  --ph: #786d5f;
-  --danger: #9c1c14;
-  --ink-2: #3d352d;
-  --note-warn: #fffbf0;
-  --note-ok: #f3f8f4;
-  --note-amber: #fff4e5;
-  --note-danger: #fbe3e1;
-  --gold-ink: #6b4a00;
-  /* White on Ember #D9441E is 4.38:1 and fails body text. Ember Deep keeps the brand and clears 4.5:1. */
-  --btn-bg: #b93a19;
-  --btn-bg-active: #8f2a10;
-  --btn-fg: #ffffff;
-  /* Gold fill stays #F0B323 in both themes; the label must stay dark ink or it fails in dark mode. */
-  --on-gold: #16120e;
-  --focus: var(--ink);
-  --scrim: rgba(22, 18, 14, 0.48);
+  /* 3.0 Luma primitives */
+  --luma-white: #ffffff;
+  --luma-gray-10: #f8f8f8;
+  --luma-gray-20: #ececec;
+  --luma-gray-30: #e0e0e0;
+  --luma-gray-40: #d4d4d4;
+  --luma-gray-50: #b5b5b5;
+  --luma-gray-60: #959595;
+  --luma-gray-70: #757575;
+  --luma-gray-80: #555555;
+  --luma-gray-90: #353535;
+  --luma-gray-100: #232323;
+  --luma-black: #151515;
+
+  --luma-cranberry-5: #fff3f5;
+  --luma-cranberry-10: #ffe1e6;
+  --luma-cranberry-20: #ffbfca;
+  --luma-cranberry-30: #fc8db4;
+  --luma-cranberry-40: #f55790;
+  --luma-cranberry-50: #e9286d;
+  --luma-cranberry-60: #d01a5f;
+  --luma-cranberry-70: #b20d4f;
+
+  --luma-barney-50: #ba50e8;
+  --luma-purple-50: #7e4ff7;
+  --luma-blue-50: #2378f6;
+  --luma-orange-50: #f26c27;
+
+  --luma-green-5: #ecfced;
+  --luma-green-10: #d4f3d7;
+  --luma-green-30: #7ee296;
+  --luma-green-50: #2cb552;
+  --luma-green-70: #188c3b;
+  --luma-green-80: #10742f;
+
+  --luma-yellow-5: #fef7e8;
+  --luma-yellow-10: #fcecc8;
+  --luma-yellow-30: #f6cf74;
+  --luma-yellow-50: #eaad24;
+  --luma-yellow-60: #d69610;
+  --luma-yellow-90: #826019;
+
+  --luma-red-5: #fff4f2;
+  --luma-red-10: #ffe2dd;
+  --luma-red-30: #ff867c;
+  --luma-red-50: #f23b31;
+  --luma-red-70: #ba231d;
+
+  /* 3.1 Surfaces, text, lines — light */
+  --bg-page: #f8f8f8;
+  --bg-card: #ffffff;
+  --bg-soft: #ececec;
+  --bg-raised: #ffffff;
+  --bg-inset: #ececec;
+  --bg-menu: rgba(255, 255, 255, 0.88);
+  --divider: rgba(21, 21, 21, 0.08);
+  --text: #151515;
+  --text-2: #555555;
+  --text-muted: #6e6e6e;
+  --text-placeholder: #757575;
+  --text-inverse: #ffffff;
+  --line: #e0e0e0;
+  --line-strong: #8a8a8a;
+
+  /* 3.2 Actions, brand, focus, overlays — light. Primary = Luma Monochrome. */
+  --action: #353535;
+  --action-fg: #ffffff;
+  --action-hover: #151515;
+  --action-active: #151515;
+  --action-disabled-bg: #ececec;
+  --action-disabled-fg: #959595;
+  /* OPTIONAL Cranberry CTA (not default): Light #D01A5F (5.26:1) / Dark #E9286D, label #FFFFFF */
+  --brand: #e9286d;
+  --brand-ink: #d01a5f;
+  --brand-pale: rgba(233, 40, 109, 0.133);
+  --brand-tint: #ffe1e6;
+  --focus: #151515;
+  --scrim: rgba(21, 21, 21, 0.48);
+  --selection: #ffe1e6;
+  --selection-text: #151515;
+
+  /* 3.3 Semantic status — light */
+  --success-base: #2cb552;
+  --success: #10742f;
+  --success-bg: #d4f3d7;
+  --success-bg-soft: #ecfced;
+  --warning-base: #eaad24;
+  --warning: #826019;
+  --warning-bg: #fcecc8;
+  --warning-bg-soft: #fef7e8;
+  --danger-base: #f23b31;
+  --danger: #ba231d;
+  --danger-bg: #ffe2dd;
+  --info-base: #2378f6;
+  --info: #1c5ec1;
+  --info-bg: rgba(35, 120, 246, 0.10);
+
+  /* 3.5 Ambient wash — light */
+  --hero-wash: linear-gradient(180deg, rgba(80, 64, 163, 0.19) 0%, rgba(137, 78, 184, 0.137) 26%, rgba(211, 108, 166, 0.08) 52%, rgba(244, 137, 133, 0.027) 76%, rgba(244, 137, 133, 0) 100%);
+
+  /* 3.6 Shadows — light */
+  --shadow-sheet: 0 -8px 32px rgba(21, 21, 21, 0.16);
+  --shadow-pop: 0 8px 24px rgba(21, 21, 21, 0.14);
+  --shadow-bar: 0 -1px 0 var(--line), 0 -8px 24px rgba(21, 21, 21, 0.06);
+  --hairline-card: 0 0 0 1px var(--line);
+  --hairline-raised: 0 0 0 0 transparent;
+
+  /* 4 Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter Home", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fs-display: 32px;
+  --fs-h1: 28px;
+  --fs-h2: 22px;
+  --fs-h3: 18px;
+  --fs-body-lg: 17px;
+  --fs-body: 16px;
+  --fs-small: 14px;
+  --fs-caption: 12px;
+  --lh-display: 1.1;
+  --lh-h1: 1.15;
+  --lh-h2: 1.25;
+  --lh-h3: 1.3;
+  --lh-body-lg: 1.45;
+  --lh-body: 1.5;
+  --lh-small: 1.45;
+  --lh-caption: 1.35;
+  --track-display: -0.03em;
+  --track-h1: -0.02em;
+  --track-h3: -0.01em;
+  --track-body: 0;
+  --track-caption: 0.01em;
+
+  /* 5 Spacing, radius, layout */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-full: 999px;
+  --gutter: 16px;
+  --content: 960px;
+  --content-wide: 1200px;
+  --content-form: 560px;
+
+  /* 14.2 Motion */
+  --dur-instant: 100ms;
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-sheet: 320ms;
+  --dur-exit: 200ms;
+  --dur-celebrate: 480ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-hover: ease;
+  --ease-linear: linear;
+  --press-scale: 0.97;
+  --press-scale-card: 0.985;
+  --enter-rise: 8px;
+  --sheet-travel: 100%;
+  --enter-scale: 0.96;
+  --stagger-step: 40ms;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --fs-display: 40px;
+    --fs-h1: 32px;
+    --fs-h2: 24px;
+    --gutter: 20px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --gutter: 32px;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --surface: #1c1814;
-    --field-border: #7a6e60;
-    --ph: #9a8f80;
-    --danger: #ff8a80;
-    --ink-2: #d8cfc2;
-    --note-warn: #2e2610;
-    --note-ok: #12301f;
-    --note-amber: #33240f;
-    --note-danger: #3a1612;
-    --gold-ink: #f0b323;
-    --btn-bg: #b93a19;
-    --btn-bg-active: #8f2a10;
-    --btn-fg: #ffffff;
-    --on-gold: #16120e;
-    --focus: var(--ink);
-    --scrim: rgba(0, 0, 0, 0.62);
+    --bg-page: #151515;
+    --bg-card: #232323;
+    --bg-soft: #2c2c2c;
+    --bg-raised: #2c2c2c;
+    --bg-inset: #1c1c1c;
+    --bg-menu: rgba(35, 35, 35, 0.88);
+    --divider: rgba(255, 255, 255, 0.08);
+    --text: #ffffff;
+    --text-2: #d4d4d4;
+    --text-muted: #959595;
+    --text-placeholder: #959595;
+    --text-inverse: #151515;
+    --line: #353535;
+    --line-strong: #757575;
+    --action: #ffffff;
+    --action-fg: #151515;
+    --action-hover: #ececec;
+    --action-active: #d4d4d4;
+    --action-disabled-bg: #2c2c2c;
+    --action-disabled-fg: #757575;
+    --brand: #fc8db4;
+    --brand-ink: #fc8db4;
+    --brand-pale: rgba(233, 40, 109, 0.18);
+    --brand-tint: #3d1122;
+    --focus: #ffffff;
+    --scrim: rgba(0, 0, 0, 0.64);
+    --selection: #3d1122;
+    --selection-text: #ffffff;
+    --success: #7ee296;
+    --success-bg: #122e1c;
+    --success-bg-soft: #122e1c;
+    --warning: #f6cf74;
+    --warning-bg: #33270d;
+    --warning-bg-soft: #2c230e;
+    --danger: #ff867c;
+    --danger-bg: #3b1716;
+    --info: #7daffd;
+    --info-bg: rgba(35, 120, 246, 0.18);
+    --hero-wash: linear-gradient(180deg, rgba(99, 79, 209, 0.22) 0%, rgba(154, 86, 214, 0.15) 26%, rgba(216, 108, 179, 0.085) 52%, rgba(244, 138, 134, 0.03) 76%, rgba(244, 138, 134, 0) 100%);
+    --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.56);
+    --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.48);
+    --shadow-bar: 0 -1px 0 var(--line), 0 -8px 24px rgba(0, 0, 0, 0.40);
+    --hairline-card: 0 0 0 0 transparent;
+    --hairline-raised: inset 0 0 0 1px var(--divider);
   }
 }
 
 :root[data-theme="dark"] {
-  --surface: #1c1814;
-  --field-border: #7a6e60;
-  --ph: #9a8f80;
-  --danger: #ff8a80;
-  --ink-2: #d8cfc2;
-  --note-warn: #2e2610;
-  --note-ok: #12301f;
-  --note-amber: #33240f;
-  --note-danger: #3a1612;
-  --gold-ink: #f0b323;
-  --btn-bg: #b93a19;
-  --btn-bg-active: #8f2a10;
-  --btn-fg: #ffffff;
-  --on-gold: #16120e;
-  --focus: var(--ink);
-  --scrim: rgba(0, 0, 0, 0.62);
+  --bg-page: #151515;
+  --bg-card: #232323;
+  --bg-soft: #2c2c2c;
+  --bg-raised: #2c2c2c;
+  --bg-inset: #1c1c1c;
+  --bg-menu: rgba(35, 35, 35, 0.88);
+  --divider: rgba(255, 255, 255, 0.08);
+  --text: #ffffff;
+  --text-2: #d4d4d4;
+  --text-muted: #959595;
+  --text-placeholder: #959595;
+  --text-inverse: #151515;
+  --line: #353535;
+  --line-strong: #757575;
+  --action: #ffffff;
+  --action-fg: #151515;
+  --action-hover: #ececec;
+  --action-active: #d4d4d4;
+  --action-disabled-bg: #2c2c2c;
+  --action-disabled-fg: #757575;
+  --brand: #fc8db4;
+  --brand-ink: #fc8db4;
+  --brand-pale: rgba(233, 40, 109, 0.18);
+  --brand-tint: #3d1122;
+  --focus: #ffffff;
+  --scrim: rgba(0, 0, 0, 0.64);
+  --selection: #3d1122;
+  --selection-text: #ffffff;
+  --success: #7ee296;
+  --success-bg: #122e1c;
+  --success-bg-soft: #122e1c;
+  --warning: #f6cf74;
+  --warning-bg: #33270d;
+  --warning-bg-soft: #2c230e;
+  --danger: #ff867c;
+  --danger-bg: #3b1716;
+  --info: #7daffd;
+  --info-bg: rgba(35, 120, 246, 0.18);
+  --hero-wash: linear-gradient(180deg, rgba(99, 79, 209, 0.22) 0%, rgba(154, 86, 214, 0.15) 26%, rgba(216, 108, 179, 0.085) 52%, rgba(244, 138, 134, 0.03) 76%, rgba(244, 138, 134, 0) 100%);
+  --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.56);
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.48);
+  --shadow-bar: 0 -1px 0 var(--line), 0 -8px 24px rgba(0, 0, 0, 0.40);
+  --hairline-card: 0 0 0 0 transparent;
+  --hairline-raised: inset 0 0 0 1px var(--divider);
+}
+
+/* 3.4 Fixed-theme door gate scanner */
+.gate,
+.gate-frame {
+  --scan-bg: #151515;
+  --scan-valid: #2cb552;
+  --scan-invalid: #f23b31;
+  --scan-warn: #eaad24;
+  --scan-muted: #959595;
+  --scan-fg: #ffffff;
+  --scan-on-fill: #151515;
+}
+
+/* 3.8 Legacy aliases for D2. Semantic tokens already switch with theme. */
+:root {
+  --paper: var(--bg-page);
+  --p: var(--bg-page);
+  --surface: var(--bg-card);
+  --white: var(--bg-card);
+  --card: var(--bg-card);
+  --sand: var(--bg-soft);
+  --ink: var(--text);
+  --ink-2: var(--text-2);
+  --muted: var(--text-muted);
+  --ph: var(--text-placeholder);
+  --field-border: var(--line-strong);
+  --btn-bg: var(--action);
+  --btn-bg-active: var(--action-active);
+  --btn-fg: var(--action-fg);
+  --on-accent: var(--action-fg);
+  --ember: var(--brand);
+  --ember-deep: var(--brand-ink);
+  --ember-tint: var(--brand-tint);
+  --forest: var(--success);
+  --forest-tint: var(--success-bg);
+  --gold: var(--warning-base);
+  --gold-tint: var(--warning-bg);
+  --gold-ink: var(--warning);
+  --warn: var(--warning-base);
+  --valid: var(--success-base);
+  --invalid: var(--danger);
+  --on-gold: var(--luma-black);
+  --black: var(--luma-black);
+  --note-warn: var(--warning-bg-soft);
+  --note-ok: var(--success-bg-soft);
+  --note-amber: var(--warning-bg);
+  --note-danger: var(--danger-bg);
+  --body: var(--font-sans);
+  --display: var(--font-sans);
+  --mono: var(--font-mono);
+  --s1: var(--s-1);
+  --s2: var(--s-2);
+  --s3: var(--s-3);
+  --s4: var(--s-4);
+  --s5: var(--s-5);
+  --s6: var(--s-6);
+  --s8: var(--s-8);
+  --s10: var(--s-10);
+
+  --hm-page: var(--bg-page);
+  --hm-card: var(--bg-card);
+  --hm-soft: var(--bg-soft);
+  --hm-menu: var(--bg-menu);
+  --hm-text: var(--text);
+  --hm-text-2: var(--text-2);
+  --hm-line: var(--line);
+  --hm-field: var(--line-strong);
+  --hm-focus: var(--focus);
+  --hm-btn: var(--action);
+  --hm-btn-text: var(--action-fg);
+  --hm-scrim: var(--scrim);
+  --hm-grad: var(--hero-wash);
+  --hm-gutter: var(--gutter);
+  --hm-content: var(--content);
+  --hm-font: var(--font-sans);
+  --hm-r: var(--r-lg);
+  --hm-s: var(--s-4);
+  --hm-dur: var(--dur-base);
+
+  --si-page: var(--bg-page);
+  --si-card: var(--bg-card);
+  --si-ink: var(--text);
+  --si-muted: var(--text-muted);
+  --si-line: var(--line-strong);
+  --si-card-line: var(--line);
+  --si-soft: var(--bg-soft);
+  --si-field: var(--bg-card);
+  --si-danger: var(--danger);
+  --si-otp-error: var(--danger);
+  --si-missing: var(--text);
+  --si-link: var(--brand-ink);
+  --si-bar: var(--bg-page);
+  --si-icon: var(--text);
+  --si-on-icon: var(--bg-page);
+  --si-forest: var(--success-bg);
+  --si-forest-ink: var(--success);
+  --si-gold: var(--warning-base);
+  --si-scrim: var(--scrim);
+  --si-foot: var(--text);
+  --si-foot-ink: var(--bg-page);
+  --si-foot-muted: var(--text-muted);
+  --si-disabled: var(--action-disabled-bg);
+  --si-disabled-ink: var(--text-muted);
+  --si-secondary-bg: var(--action);
+  --si-secondary-ink: var(--action-fg);
+  --si-strong: var(--text);
+  --si-sell-bg: var(--action);
+  --si-sell-ink: var(--action-fg);
+  --si-ember: var(--brand-ink);
+
+  --af-page: var(--bg-page);
+  --af-card: var(--bg-card);
+  --af-ink: var(--text);
+  --af-muted: var(--text-muted);
+  --af-line: var(--line-strong);
+  --af-card-line: var(--line);
+  --af-soft: var(--bg-soft);
+  --af-sand: var(--bg-soft);
+  --af-field: var(--bg-card);
+  --af-danger: var(--danger);
+  --af-link: var(--brand-ink);
+  --af-bar: var(--bg-page);
+  --af-forest: var(--success-bg);
+  --af-gold: var(--warning-base);
+  --af-gold-ink: var(--warning);
+  --af-gold-tint: var(--warning-bg);
+  --af-scrim: var(--scrim);
+  --af-foot: var(--text);
+  --af-foot-ink: var(--bg-page);
+  --af-foot-muted: var(--text-muted);
+  --af-disabled: var(--action-disabled-bg);
+  --af-disabled-ink: var(--text-muted);
+  --af-ember: var(--brand-ink);
+  --af-primary: var(--action);
+  --af-primary-ink: var(--action-fg);
+  --af-quiet: var(--bg-soft);
+  --af-sheet-top: var(--bg-card);
+
+  --pi-page: var(--bg-page);
+  --pi-card: var(--bg-card);
+  --pi-soft: var(--bg-soft);
+  --pi-line: var(--line);
+  --pi-ink: var(--text);
+  --pi-muted: var(--text-muted);
+  --pi-btn: var(--action);
+  --pi-btn-text: var(--action-fg);
+  --pi-on: var(--action);
+  --pi-on-text: var(--action-fg);
+  --pi-ring: var(--line-strong);
+
+  --ds-card: var(--bg-card);
+  --ds-soft: var(--bg-soft);
+  --ds-ink: var(--text);
+  --ds-muted: var(--text-muted);
+  --ds-line: var(--line);
+  --ds-ring: var(--line-strong);
+  --ds-gold: var(--warning-base);
+  --ds-gold-bg: var(--warning-bg);
+  --ds-green: var(--success);
+  --ds-green-bg: var(--success-bg);
+  --ds-ph: var(--text-placeholder);
+  --ds-ph-bg: var(--bg-soft);
+  --ds-pill: var(--bg-soft);
+  --ds-pill-ink: var(--text);
+  --ds-skel: var(--bg-soft);
+  --ds-when: var(--text-2);
+  --ds-banner: var(--bg-card);
+  --ds-banner-accent: var(--brand);
+  --ds-banner-ink: var(--text);
+  --ds-share: var(--bg-soft);
+  --ds-share-ink: var(--text);
+
+  --ac-page: var(--bg-page);
+  --ac-card: var(--bg-card);
+  --ac-ink: var(--text);
+  --ac-muted: var(--text-muted);
+  --ac-line: var(--line);
+  --ac-soft: var(--bg-soft);
+  --ac-field: var(--line-strong);
+  --ac-green: var(--success);
+  --ac-green-bg: var(--success-bg);
+  --ac-date: var(--text);
+  --ac-btn: var(--action);
+  --ac-btn-text: var(--action-fg);
+  --ac-scrim: var(--scrim);
+  --ac-sheet: var(--bg-card);
+  --ac-gold: var(--warning-base);
+  --ac-upcoming: var(--brand-ink);
+  --ac-upcoming-bg: var(--brand-tint);
+
+  --as-page: var(--bg-page);
+  --as-card: var(--bg-card);
+  --as-soft: var(--bg-soft);
+  --as-line: var(--line);
+  --as-text: var(--text);
+  --as-muted: var(--text-muted);
+  --as-ring: var(--line-strong);
+  --as-danger: var(--danger);
+  --as-btn: var(--action);
+  --as-btn-text: var(--action-fg);
+  --as-disabled: var(--action-disabled-bg);
+  --as-disabled-text: var(--action-disabled-fg);
+  --as-help: var(--brand-ink);
+  --as-ok: var(--success);
+  --as-ok-bg: var(--success-bg);
+  --as-scrim: var(--scrim);
+  --as-toast: var(--action);
+  --as-toast-text: var(--action-fg);
+
+  --ad-page: var(--bg-page);
+  --ad-card: var(--bg-card);
+  --ad-soft: var(--bg-soft);
+  --ad-line: var(--line);
+  --ad-text: var(--text);
+  --ad-muted: var(--text-muted);
+  --ad-btn: var(--action);
+  --ad-btn-text: var(--action-fg);
+  --ad-ghost: var(--bg-soft);
+  --ad-ghost-text: var(--text);
+  --ad-danger: var(--danger);
+  --ad-disabled: var(--action-disabled-bg);
+  --ad-disabled-text: var(--action-disabled-fg);
+  --ad-field: var(--line-strong);
+  --ad-ok: var(--success);
+  --ad-ok-bg: var(--success-bg);
+  --ad-wait: var(--warning);
+  --ad-wait-bg: var(--warning-bg);
+  --ad-check: var(--danger);
+  --ad-check-bg: var(--danger-bg);
+  --ad-badge: var(--danger);
+  --ad-header: var(--action);
+  --ad-header-text: var(--action-fg);
+  --ad-chrome: var(--bg-soft);
+  --ad-url: var(--bg-page);
+  --ad-foot: var(--bg-page);
+  --ad-hold-bg: var(--warning-bg);
+
+  --ao-page: var(--bg-page);
+  --ao-card: var(--bg-card);
+  --ao-soft: var(--bg-soft);
+  --ao-line: var(--line);
+  --ao-text: var(--text);
+  --ao-muted: var(--text-muted);
+  --ao-btn: var(--action);
+  --ao-btn-text: var(--action-fg);
+  --ao-ghost: var(--bg-soft);
+  --ao-ghost-text: var(--text);
+  --ao-danger: var(--danger);
+  --ao-field: var(--line-strong);
+  --ao-ok: var(--success);
+  --ao-ok-bg: var(--success-bg);
+  --ao-wait: var(--warning);
+  --ao-wait-bg: var(--warning-bg);
+  --ao-check: var(--danger);
+  --ao-check-bg: var(--danger-bg);
+  --ao-badge: var(--danger);
+  --ao-header: var(--action);
+  --ao-header-text: var(--action-fg);
+  --ao-chrome: var(--bg-soft);
+  --ao-url: var(--bg-page);
+  --ao-foot: var(--bg-page);
+  --ao-toggle: var(--success);
+  --ao-pause: var(--danger);
+  --ao-link: var(--brand-ink);
+
+  --dc-page: var(--bg-page);
+  --dc-card: var(--bg-card);
+  --dc-sand: var(--bg-soft);
+  --dc-ink: var(--text);
+  --dc-muted: var(--text-muted);
+  --dc-line: var(--line);
+  --dc-btn: var(--action);
+  --dc-btn-text: var(--action-fg);
+  --dc-gold: var(--warning-base);
+  --dc-gold-ink: var(--warning);
+  --dc-quiet: var(--bg-soft);
+  --dc-quiet-text: var(--text);
+  --dc-secondary: var(--bg-soft);
+  --dc-secondary-text: var(--text);
+  --dc-url: var(--bg-page);
+
+  --ft-page: var(--bg-page);
+  --ft-card: var(--bg-card);
+  --ft-soft: var(--bg-soft);
+  --ft-text: var(--text);
+  --ft-muted: var(--text-muted);
+  --ft-line: var(--line);
+  --ft-btn: var(--action);
+  --ft-btn-text: var(--action-fg);
+  --ft-gold: var(--warning-base);
+  --ft-green: var(--success);
+  --ft-ok: var(--success);
+  --ft-ok-bg: var(--success-bg);
+  --ft-wait: var(--warning);
+  --ft-wait-bg: var(--warning-bg);
+  --ft-no: var(--danger);
+  --ft-no-bg: var(--danger-bg);
+}
+
+/* 14.11 Reduced motion, transparency, contrast */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 0ms;
+    --dur-fast: 0ms;
+    --dur-base: 120ms;
+    --dur-sheet: 120ms;
+    --dur-exit: 120ms;
+    --dur-celebrate: 120ms;
+    --press-scale: 1;
+    --press-scale-card: 1;
+    --enter-rise: 0px;
+    --stagger-step: 0ms;
+    --sheet-travel: 0%;
+    --enter-scale: 1;
+  }
+
+  .marquee-track {
+    animation: none;
+    transform: none;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .cf-check-path {
+    animation: none;
+    stroke-dashoffset: 0;
+    clip-path: none;
+  }
+
+  .hm-spin,
+  .sc-spin {
+    animation: none;
+  }
+}
+
+html {
+  scroll-behavior: auto;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .hm-nav,
+  .ev-float,
+  .sc-frost {
+    background: var(--bg-card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .hm-nav,
+  .ev-float,
+  .sc-frost {
+    background: var(--bg-card);
+    backdrop-filter: none;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
 }

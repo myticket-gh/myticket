@@ -15,76 +15,68 @@ function contrast(foreground: string, background: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-/** Pairs used on Slice 1 screens. Body text needs 4.5; UI chrome and large bold type need 3. */
+/** Luma D1 pairs. Body text needs 4.5; UI chrome and large bold type need 3. */
 const bodyPairs: Array<[string, string, string]> = [
-  ["ink on paper", "#16120E", "#F7F2EA"],
-  ["dark ink on dark paper", "#F3EDE3", "#14110E"],
-  ["muted on paper", "#6E6457", "#F7F2EA"],
-  ["dark muted on paper", "#B3A898", "#14110E"],
-  ["placeholder on paper", "#786d5f", "#F7F2EA"],
-  ["placeholder on surface", "#786d5f", "#ffffff"],
-  ["dark placeholder on paper", "#9a8f80", "#14110E"],
-  ["dark placeholder on surface", "#9a8f80", "#1c1814"],
-  ["danger on paper", "#9c1c14", "#F7F2EA"],
-  ["danger on note", "#9c1c14", "#fbe3e1"],
-  ["dark danger on paper", "#ff8a80", "#14110E"],
-  ["dark danger on note", "#ff8a80", "#3a1612"],
-  ["button label", "#ffffff", "#b93a19"],
-  ["button label pressed", "#ffffff", "#8f2a10"],
-  ["disabled text on sand", "#3d352d", "#EDE5D6"],
-  ["dark disabled text on sand", "#d8cfc2", "#221D18"],
-  ["gold badge label", "#16120e", "#F0B323"],
-  ["gold ink on gold tint", "#6b4a00", "#FBEBC4"],
-  ["dark gold ink on tint", "#f0b323", "#3A2E10"],
-  ["forest on paper", "#0E5A3A", "#F7F2EA"],
-  ["dark forest on paper", "#3FB27F", "#14110E"],
-  ["link ember deep on paper", "#B93A19", "#F7F2EA"],
-  ["dark link on paper", "#FF8A63", "#14110E"],
-  ["ink-2 on paper", "#3d352d", "#F7F2EA"],
-  ["dark ink-2 on paper", "#d8cfc2", "#14110E"],
+  ["text on page", "#151515", "#F8F8F8"],
+  ["dark text on dark page", "#FFFFFF", "#151515"],
+  ["muted on page", "#6E6E6E", "#F8F8F8"],
+  ["dark muted on page", "#959595", "#151515"],
+  ["placeholder on card", "#757575", "#FFFFFF"],
+  ["dark placeholder on card", "#959595", "#232323"],
+  ["danger on page", "#BA231D", "#F8F8F8"],
+  ["danger on tint", "#BA231D", "#FFE2DD"],
+  ["dark danger on page", "#FF867C", "#151515"],
+  ["dark danger on tint", "#FF867C", "#3B1716"],
+  ["button label", "#FFFFFF", "#353535"],
+  ["button label pressed", "#FFFFFF", "#151515"],
+  ["dark button label", "#151515", "#FFFFFF"],
+  ["text-2 on page", "#555555", "#F8F8F8"],
+  ["dark text-2 on page", "#D4D4D4", "#151515"],
+  ["success on page", "#10742F", "#F8F8F8"],
+  ["dark success on page", "#7EE296", "#151515"],
+  ["brand ink on page", "#D01A5F", "#F8F8F8"],
+  ["dark brand ink on page", "#FC8DB4", "#151515"],
+  ["warning on page", "#826019", "#F8F8F8"],
+  ["dark warning on page", "#F6CF74", "#151515"],
 ];
 
 const uiPairs: Array<[string, string, string]> = [
-  ["field border on paper", "#8c8170", "#F7F2EA"],
-  ["dark field border on paper", "#7a6e60", "#14110E"],
-  ["button fill on paper", "#b93a19", "#F7F2EA"],
-  ["button fill on dark paper", "#b93a19", "#14110E"],
-  ["focus ink on paper", "#16120E", "#F7F2EA"],
-  ["dark focus on paper", "#F3EDE3", "#14110E"],
+  ["field border on card", "#8A8A8A", "#FFFFFF"],
+  ["dark field border on card", "#757575", "#232323"],
+  ["button fill on page", "#353535", "#F8F8F8"],
+  ["button fill on dark page", "#FFFFFF", "#151515"],
+  ["focus on page", "#151515", "#F8F8F8"],
+  ["dark focus on page", "#FFFFFF", "#151515"],
 ];
 
-/** Homepage palette used by the shared components. Body text needs 4.5; focus rings and borders need 3. */
 const homeBody: Array<[string, string, string]> = [
-  ["home ink on page", "#111111", "#F7F7F7"],
-  ["home ink on card", "#111111", "#FFFFFF"],
-  ["home ink on soft", "#111111", "#EFEFEF"],
-  ["home white on page", "#FFFFFF", "#111111"],
-  ["home white on card", "#FFFFFF", "#1D1D1D"],
-  ["home white on menu", "#FFFFFF", "#292929"],
-  ["home muted on card", "#5C5C5C", "#FFFFFF"],
-  ["home muted on page", "#5C5C5C", "#F7F7F7"],
-  ["home muted on soft", "#5C5C5C", "#EFEFEF"],
-  ["home dark muted on page", "#A8A8A8", "#111111"],
-  ["home dark muted on card", "#A8A8A8", "#1D1D1D"],
-  ["home dark muted on menu", "#A8A8A8", "#292929"],
-  ["home button label", "#FFFFFF", "#111111"],
-  ["home dark button label", "#111111", "#FFFFFF"],
-  ["home danger on page", "#9c1c14", "#F7F7F7"],
-  ["home danger on card", "#9c1c14", "#FFFFFF"],
-  ["home dark danger on page", "#ff8a80", "#111111"],
-  ["home dark danger on card", "#ff8a80", "#1D1D1D"],
-  ["home dark danger on menu", "#ff8a80", "#292929"],
+  ["home text on page", "#151515", "#F8F8F8"],
+  ["home text on card", "#151515", "#FFFFFF"],
+  ["home text on soft", "#151515", "#ECECEC"],
+  ["home white on dark page", "#FFFFFF", "#151515"],
+  ["home white on dark card", "#FFFFFF", "#232323"],
+  ["home muted on card", "#6E6E6E", "#FFFFFF"],
+  ["home muted on page", "#6E6E6E", "#F8F8F8"],
+  ["home text-2 on soft", "#555555", "#ECECEC"],
+  ["home dark muted on page", "#959595", "#151515"],
+  ["home dark muted on card", "#959595", "#232323"],
+  ["home button label", "#FFFFFF", "#353535"],
+  ["home dark button label", "#151515", "#FFFFFF"],
+  ["home danger on page", "#BA231D", "#F8F8F8"],
+  ["home danger on card", "#BA231D", "#FFFFFF"],
+  ["home dark danger on page", "#FF867C", "#151515"],
+  ["home dark danger on card", "#FF867C", "#232323"],
 ];
 
 const homeUi: Array<[string, string, string]> = [
-  ["home focus on page", "#111111", "#F7F7F7"],
-  ["home focus on card", "#111111", "#FFFFFF"],
-  ["home dark focus on page", "#FFFFFF", "#111111"],
-  ["home dark focus on card", "#FFFFFF", "#1D1D1D"],
-  ["home field on page", "#858585", "#F7F7F7"],
-  ["home field on card", "#858585", "#FFFFFF"],
-  ["home dark field on page", "#7A7A7A", "#111111"],
-  ["home dark field on card", "#7A7A7A", "#1D1D1D"],
+  ["home focus on page", "#151515", "#F8F8F8"],
+  ["home focus on card", "#151515", "#FFFFFF"],
+  ["home dark focus on page", "#FFFFFF", "#151515"],
+  ["home dark focus on card", "#FFFFFF", "#232323"],
+  ["home field on page", "#8A8A8A", "#F8F8F8"],
+  ["home field on card", "#8A8A8A", "#FFFFFF"],
+  ["home dark field on page", "#757575", "#151515"],
+  ["home dark field on card", "#757575", "#232323"],
 ];
 
 describe("shared component contrast", () => {
@@ -119,9 +111,10 @@ describe("theme contrast WCAG 2.2 AA", () => {
     expect(css).toContain("background: var(--btn-bg)");
     expect(css).not.toMatch(/\.btn-primary\s*\{[^}]*background:\s*var\(--ember\)/);
     const tokens = readFileSync(path.join(process.cwd(), "src/styles/tokens.css"), "utf8");
-    expect(tokens).toContain("--btn-bg: #b93a19");
-    expect(tokens).toContain("--on-gold: #16120e");
-    expect(tokens).toContain("--btn-fg: #ffffff");
+    expect(tokens).toContain("--action: #353535");
+    expect(tokens).toContain("--btn-bg: var(--action)");
+    expect(tokens).toContain("--btn-fg: var(--action-fg)");
+    expect(tokens).not.toContain("--btn-bg: #b93a19");
   });
 
   it("keeps the share card on Paper with Ink text, not Ember under the words", () => {

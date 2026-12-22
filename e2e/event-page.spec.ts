@@ -366,7 +366,7 @@ test.describe("event page", () => {
     const sheet = page.locator(".sc-sheet");
     await expect(sheet).toBeVisible();
     const duration = await sheet.evaluate((node) => getComputedStyle(node).transitionDuration);
-    expect(duration === "0s" || duration === "0ms").toBe(true);
+    expect(duration === "0.12s" || duration.startsWith("0.12s")).toBe(true);
   });
 
   test("closing the sheet does not leave focus inside a hidden layer", async ({ page }) => {

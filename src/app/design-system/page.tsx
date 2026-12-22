@@ -11,14 +11,12 @@ export default function DesignSystemPage() {
 
   return (
     <main className="ds-page">
-      <h1 style={{ fontFamily: "var(--display)", fontSize: 28, marginBottom: 8 }}>Design system</h1>
-      <p className="muted" style={{ marginBottom: 24 }}>
-        Slice 0 tokens and core components (staging / local only).
-      </p>
+      <h1>Design system</h1>
+      <p className="muted">Luma tokens and shared primitives. Staging and local only.</p>
 
       <section className="ds-section" aria-labelledby="buttons-heading">
         <h2 id="buttons-heading">Buttons</h2>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div className="sc-stack sc-narrow">
           <Button variant="primary">Primary</Button>
           <Button variant="secondary">Secondary</Button>
           <Button variant="quiet">Quiet</Button>
@@ -37,20 +35,16 @@ export default function DesignSystemPage() {
       <section className="ds-section" aria-labelledby="tier-heading">
         <h2 id="tier-heading">Tier row</h2>
         <div className="tier selected">
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700 }}>General</div>
-            <div className="muted" style={{ fontSize: 13 }}>
-              Prices include all fees
-            </div>
+          <div className="ds-tier-copy">
+            <div className="ds-tier-name">General</div>
+            <div className="muted">Prices include all fees</div>
           </div>
           <span className="price">GH¢&nbsp;250.00</span>
         </div>
-        <div className="tier sold-out" style={{ marginTop: 12 }}>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700 }}>VIP</div>
-            <div className="muted" style={{ fontSize: 13 }}>
-              Sold out
-            </div>
+        <div className="tier sold-out">
+          <div className="ds-tier-copy">
+            <div className="ds-tier-name">VIP</div>
+            <div className="ds-sold-out-meta">Sold out</div>
           </div>
           <span className="price">GH¢&nbsp;500.00</span>
         </div>
@@ -58,8 +52,8 @@ export default function DesignSystemPage() {
 
       <section className="ds-section" aria-labelledby="field-heading">
         <h2 id="field-heading">Field</h2>
-        <label className="field focused" style={{ display: "block" }}>
-          <span style={{ color: "var(--ph)" }}>you@email.com</span>
+        <label className="field focused">
+          <span className="ds-placeholder">you@email.com</span>
         </label>
         <div role="alert" className="field-error">
           Check this field
@@ -68,18 +62,11 @@ export default function DesignSystemPage() {
 
       <section className="ds-section" aria-labelledby="sheet-heading">
         <h2 id="sheet-heading">Bottom sheet</h2>
-        <p className="muted" style={{ fontSize: 14, marginBottom: 12 }}>
-          At 768px and up, product screens use a centred dialog (note for Slice 1+).
-        </p>
+        <p className="muted">At 768px and up, product screens use a centred dialog.</p>
         <button ref={openBtnRef} type="button" className="btn btn-secondary" onClick={() => setSheetOpen(true)}>
           Open sheet
         </button>
-        <BottomSheet
-          open={sheetOpen}
-          onClose={() => setSheetOpen(false)}
-          title="Sheet"
-          openerRef={openBtnRef}
-        >
+        <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Sheet" openerRef={openBtnRef}>
           <p>Focus stays inside until you close. Swipe-friendly overscroll is contained.</p>
         </BottomSheet>
       </section>
@@ -91,26 +78,16 @@ export default function DesignSystemPage() {
         </div>
       </section>
 
-      <section className="ds-section" aria-labelledby="scanner-heading">
+      <section className="ds-section gate" aria-labelledby="scanner-heading">
         <h2 id="scanner-heading">Scanner colours (reference)</h2>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="ds-scan-row">
           {[
-            ["valid", "var(--valid)"],
-            ["invalid", "var(--invalid)"],
-            ["warn", "var(--warn)"],
-            ["black", "var(--black)"],
+            ["valid", "var(--scan-valid)"],
+            ["invalid", "var(--scan-invalid)"],
+            ["warn", "var(--scan-warn)"],
+            ["scan", "var(--scan-bg)"],
           ].map(([label, bg]) => (
-            <span
-              key={label}
-              style={{
-                background: bg,
-                color: label === "black" ? "#fff" : "#16120E",
-                padding: "8px 12px",
-                borderRadius: 8,
-                fontSize: 13,
-                fontWeight: 600,
-              }}
-            >
+            <span key={label} className="ds-scan-chip" style={{ background: bg }}>
               {label}
             </span>
           ))}

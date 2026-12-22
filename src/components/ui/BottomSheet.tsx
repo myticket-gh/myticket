@@ -122,7 +122,9 @@ export function BottomSheet({ open, onClose, title, children, className, openerR
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <div className="sc-grab" aria-hidden="true" />
+        <div className="sc-grab-zone" aria-hidden="true">
+          <div className="sc-grab" />
+        </div>
         <div className="sc-sheet-head sheet-head">
           {lead}
           <div className="sc-sheet-titles">
@@ -150,7 +152,7 @@ export function BottomSheet({ open, onClose, title, children, className, openerR
             </button>
           )}
         </div>
-        <div className="sheet-body">{children}</div>
+        <div className="sheet-body sc-sheet-body">{children}</div>
       </div>
     </div>
   );
