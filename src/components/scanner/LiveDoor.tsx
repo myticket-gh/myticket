@@ -354,8 +354,7 @@ export function LiveDoor({ token }: { token: string }) {
       setLock(updated);
       await log.rememberLock(updated);
     }
-    const ticket = pack.tickets.find((item) => item.holderName === next.holderName);
-    await persistScan(next, { token: ticket?.token ?? "", method: "backup", backupCode: backup, clientScanId: crypto.randomUUID() });
+    await persistScan(next, { token: next.token ?? "", method: "backup", backupCode: backup, clientScanId: crypto.randomUUID() });
     setBackup("");
   }
 

@@ -66,8 +66,8 @@ export function ScannerApp({ pack, sampleText, wrongText, backupCode, nowMs }: P
 
   async function scanText(text: string) {
     const next = await judgeQr({ text, eventId: pack.eventId, tickets: pack.tickets, nowMs, offsetMs: 0, scans });
-    const token = pack.tickets.find((ticket) => next.holderName === ticket.holderName)?.token ?? "unknown";
-    await show(next, next.kind === "wrong" ? "other-event" : token);
+    const token = next.kind === "wrong" ? "other-event" : (next.token ?? "unknown");
+    await show(next, token);
   }
 
   async function submitCode(value: string) {
@@ -90,7 +90,7 @@ export function ScannerApp({ pack, sampleText, wrongText, backupCode, nowMs }: P
       lockRef.current = current;
       setLock(current);
     }
-    const token = pack.tickets.find((ticket) => ticket.holderName === next.holderName)?.token ?? pack.tickets[0]?.token ?? "";
+    const token = next.token ?? "";
     await show(next, token);
     setCode("");
   }
