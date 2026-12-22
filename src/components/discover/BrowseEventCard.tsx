@@ -18,7 +18,7 @@ export function BrowseEventCard({ event }: { event: DiscoverEvent }) {
         {event.art ? (
           <PosterArt art={event.art} label={event.title} />
         ) : event.posterSrc ? (
-          <Image src={event.posterSrc} alt="" width={800} height={800} />
+          <Image src={event.posterSrc} alt="" width={800} height={800} unoptimized />
         ) : (
           <span className="br-thumb-fallback" aria-hidden="true" />
         )}

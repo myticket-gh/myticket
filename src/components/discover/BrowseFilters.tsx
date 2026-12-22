@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Sheet } from "@/components/home/Sheet";
 import {
@@ -47,9 +47,12 @@ export function BrowseFilters({
 }) {
   const router = useRouter();
   const sheetTitleId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [draft, setDraft] = useState(query);
   const [openPill, setOpenPill] = useState<FilterKey | null>(null);
+  const [desktopFilters, setDesktopFilters] = useState(false);
   const active = filtersAreActive(query, { ignoreCategory: lockCategory || !showCategory });
   const href = (next: BrowseQuery) => browseHref(path, next, { lockCategory });
 
@@ -57,9 +60,52 @@ export function BrowseFilters({
     setDraft(query);
   }, [query]);
 
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 768px)");
+    const sync = () => setDesktopFilters(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (!openPill) return;
+
+    function closeAndRestore() {
+      setOpenPill(null);
+      window.setTimeout(() => {
+        triggerRef.current?.focus();
+      }, 0);
+    }
+
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      closeAndRestore();
+    }
+
+    function onPointerDown(event: PointerEvent) {
+      const root = rootRef.current;
+      if (root && event.target instanceof Node && root.contains(event.target)) return;
+      closeAndRestore();
+    }
+
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [openPill]);
+
   function apply(next: BrowseQuery) {
     setOpenPill(null);
     router.push(href(next));
+  }
+
+  function togglePill(key: FilterKey, trigger: HTMLButtonElement) {
+    triggerRef.current = trigger;
+    setOpenPill((current) => (current === key ? null : key));
   }
 
   const pills: { key: FilterKey; label: string; on: boolean }[] = [
@@ -74,7 +120,7 @@ export function BrowseFilters({
   }
 
   return (
-    <div className="br-filters">
+    <div className="br-filters" ref={rootRef}>
       <div className="br-filters-desktop" role="toolbar" aria-label="Filters">
         {pills.map((pill) => (
           <div key={pill.key} className="br-pill-wrap">
@@ -83,11 +129,11 @@ export function BrowseFilters({
               className={pill.on ? "br-pill is-on" : "br-pill"}
               aria-expanded={openPill === pill.key}
               aria-haspopup="listbox"
-              onClick={() => setOpenPill((current) => (current === pill.key ? null : pill.key))}
+              onClick={(event) => togglePill(pill.key, event.currentTarget)}
             >
               {pill.label}
             </button>
-            {openPill === pill.key ? (
+            {desktopFilters && openPill === pill.key ? (
               <FilterMenu
                 filter={pill.key}
                 query={query}
@@ -115,11 +161,12 @@ export function BrowseFilters({
                     type="button"
                     className={pill.on ? "br-pill is-on" : "br-pill"}
                     aria-expanded={openPill === pill.key}
-                    onClick={() => setOpenPill((current) => (current === pill.key ? null : pill.key))}
+                    aria-haspopup="listbox"
+                    onClick={(event) => togglePill(pill.key, event.currentTarget)}
                   >
                     {pill.key === "when" ? (query.when === "any" ? "Date" : pill.label) : pill.label}
                   </button>
-                  {openPill === pill.key ? (
+                  {!desktopFilters && openPill === pill.key ? (
                     <FilterMenu
                       filter={pill.key}
                       query={query}
@@ -243,75 +290,82 @@ function FilterMenu({
 }) {
   if (filter === "when") {
     return (
-      <ul className="br-menu" role="listbox" aria-label="When">
+      <div className="br-menu" role="listbox" aria-label="When">
         {WHEN.map((item) => (
-          <li key={item.id}>
-            <button type="button" role="option" aria-selected={query.when === item.id} onClick={() => onPick({ ...query, when: item.id })}>
-              {item.label}
-            </button>
-          </li>
+          <button
+            key={item.id}
+            type="button"
+            role="option"
+            aria-selected={query.when === item.id}
+            onClick={() => onPick({ ...query, when: item.id })}
+          >
+            {item.label}
+          </button>
         ))}
-      </ul>
+      </div>
     );
   }
   if (filter === "price") {
     return (
-      <ul className="br-menu" role="listbox" aria-label="Price">
+      <div className="br-menu" role="listbox" aria-label="Price">
         {PRICE.map((item) => (
-          <li key={item.id}>
-            <button type="button" role="option" aria-selected={query.price === item.id} onClick={() => onPick({ ...query, price: item.id })}>
-              {item.label}
-            </button>
-          </li>
+          <button
+            key={item.id}
+            type="button"
+            role="option"
+            aria-selected={query.price === item.id}
+            onClick={() => onPick({ ...query, price: item.id })}
+          >
+            {item.label}
+          </button>
         ))}
-      </ul>
+      </div>
     );
   }
   if (filter === "city") {
     return (
-      <ul className="br-menu" role="listbox" aria-label="City">
-        <li>
-          <button type="button" role="option" aria-selected={query.city === "any"} onClick={() => onPick({ ...query, city: "any" })}>
-            Any city
-          </button>
-        </li>
+      <div className="br-menu" role="listbox" aria-label="City">
+        <button type="button" role="option" aria-selected={query.city === "any"} onClick={() => onPick({ ...query, city: "any" })}>
+          Any city
+        </button>
         {BROWSE_CITIES.map((city) => (
-          <li key={city}>
-            <button type="button" role="option" aria-selected={query.city === city} onClick={() => onPick({ ...query, city })}>
-              {city}
-            </button>
-          </li>
+          <button
+            key={city}
+            type="button"
+            role="option"
+            aria-selected={query.city === city}
+            onClick={() => onPick({ ...query, city })}
+          >
+            {city}
+          </button>
         ))}
-      </ul>
+      </div>
     );
   }
   if (filter === "category") {
     if (lockCategory) return null;
     return (
-      <ul className="br-menu" role="listbox" aria-label="Category">
-        <li>
+      <div className="br-menu" role="listbox" aria-label="Category">
+        <button
+          type="button"
+          role="option"
+          aria-selected={query.category === "any"}
+          onClick={() => onPick({ ...query, category: "any" })}
+        >
+          Any category
+        </button>
+        {BROWSE_CATEGORIES.map((item) => (
           <button
+            key={item.id}
             type="button"
             role="option"
-            aria-selected={query.category === "any"}
-            onClick={() => onPick({ ...query, category: "any" })}
+            aria-selected={query.category === item.id}
+            onClick={() => onPick({ ...query, category: item.id })}
           >
-            Any category
+            {item.name}
           </button>
-        </li>
-        {BROWSE_CATEGORIES.map((item) => (
-          <li key={item.id}>
-            <button
-              type="button"
-              role="option"
-              aria-selected={query.category === item.id}
-              onClick={() => onPick({ ...query, category: item.id })}
-            >
-              {item.name}
-            </button>
-          </li>
         ))}
-      </ul>
+      </div>
     );
   }
   const unreachable: never = filter;

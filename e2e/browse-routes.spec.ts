@@ -133,4 +133,58 @@ test.describe("browse routes", () => {
     await expect(badge).toContainText("Featured");
     await expect(badge.locator(".br-featured-dot")).toBeVisible();
   });
+
+  test("listing search keeps the ds-q field and a custom date across submit", async ({ page }) => {
+    await page.setViewportSize(desktop);
+    await page.goto("/search?q=afrobeats&when=date&date=2026-12-24");
+    await dismissConsent(page);
+    await expect(page.locator("#ds-q")).toHaveValue("afrobeats");
+    await page.locator("#ds-q").fill("highlife");
+    await page.locator("#ds-q").press("Enter");
+    await expect(page).toHaveURL(/q=highlife/);
+    await expect(page).toHaveURL(/when=date/);
+    await expect(page).toHaveURL(/date=2026-12-24/);
+  });
+
+  test("open desktop filter menus pass axe and dismiss with Escape or outside click", async ({ page }) => {
+    await page.setViewportSize(desktop);
+    await page.goto("/events");
+    await dismissConsent(page);
+
+    const date = page.locator(".br-filters-desktop").getByRole("button", { name: "Date" });
+    await date.click();
+    const menu = page.getByRole("listbox", { name: "When" });
+    await expect(menu).toBeVisible();
+    await expect(page.getByRole("listbox")).toHaveCount(1);
+    await expect(menu.getByRole("option", { name: "This weekend" })).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(date).toBeFocused();
+
+    await date.click();
+    await expect(page.getByRole("listbox", { name: "When" })).toBeVisible();
+    await page.getByRole("heading", { level: 1, name: "All events" }).click();
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+    await expect(date).toBeFocused();
+  });
+
+  test("open mobile category menus pass axe at 390x844", async ({ page }) => {
+    await page.setViewportSize(mobile);
+    await page.goto("/category/music");
+    await dismissConsent(page);
+    await page.getByRole("button", { name: "Date" }).click();
+    await expect(page.getByRole("listbox")).toHaveCount(1);
+    await expect(page.getByRole("option", { name: "Today" })).toBeVisible();
+    await expectNoAxeViolations(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Date" })).toBeFocused();
+
+    await page.getByRole("button", { name: "Date" }).click();
+    await page.getByRole("option", { name: "Today" }).click();
+    await expect(page).toHaveURL(/when=today/);
+    await expectNoHorizontalScroll(page);
+  });
 });

@@ -44,4 +44,51 @@ describe("browse routes", () => {
       expect(source).toContain("BrowseScreen");
     }
   });
+
+  it("renders browse posters with next/image and no lint suppression", () => {
+    const card = read("src/components/discover/BrowseEventCard.tsx");
+    expect(card).not.toContain("no-img-element");
+    expect(card).toContain('from "next/image"');
+    expect(card).toContain("unoptimized");
+    expect(card).not.toMatch(/<img[\s>]/);
+  });
+
+  it("keeps the listing search input id as ds-q for existing homepage e2e", () => {
+    const screen = read("src/components/discover/BrowseScreen.tsx");
+    expect(screen).toContain('htmlFor="ds-q"');
+    expect(screen).toContain('id="ds-q"');
+    expect(screen).not.toContain("br-q");
+  });
+
+  it("preserves a custom date when the listing search form submits", () => {
+    const screen = read("src/components/discover/BrowseScreen.tsx");
+    expect(screen).toContain('name="date"');
+    expect(screen).toContain("query.date");
+  });
+
+  it("lets generateMetadata own the document title", () => {
+    const screen = read("src/components/discover/BrowseScreen.tsx");
+    expect(screen).not.toContain("BrowseTitle");
+    expect(screen).not.toContain("document.title");
+  });
+
+  it("ships a category loading skeleton matching the events browse shell", () => {
+    const loading = read("src/app/category/[slug]/loading.tsx");
+    const eventsLoading = read("src/app/events/loading.tsx");
+    expect(loading).toContain("BrowseScreen");
+    expect(loading).toContain("skeleton");
+    expect(loading).toContain("DiscoverShell");
+    expect(eventsLoading).toContain("skeleton");
+    const layout = read("src/app/category/[slug]/layout.tsx");
+    expect(layout).toContain("notFound");
+    expect(layout).toContain("categoryFromSlug");
+  });
+
+  it("builds filter menus as listboxes with option buttons as direct children", () => {
+    const filters = read("src/components/discover/BrowseFilters.tsx");
+    expect(filters).toContain('role="listbox"');
+    expect(filters).toContain('role="option"');
+    expect(filters).not.toMatch(/<ul[^>]*role="listbox"/);
+    expect(filters).not.toMatch(/<li[\s>]/);
+  });
 });

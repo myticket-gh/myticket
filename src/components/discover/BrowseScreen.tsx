@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import { BrowseEventList } from "@/components/discover/BrowseEventCard";
 import { BrowseFilters } from "@/components/discover/BrowseFilters";
-import { BrowseTitle } from "@/components/discover/BrowseTitle";
 import {
   browseHref,
   type BrowsePath,
@@ -35,7 +34,6 @@ export function BrowseScreen({
 
   return (
     <main className="br-page" data-browse={skeleton ? "skeleton" : "ready"}>
-      <BrowseTitle title={title} />
       <header className="br-head">
         <div className="br-head-copy">
           <h1>{title}</h1>
@@ -49,11 +47,11 @@ export function BrowseScreen({
 
       {showSearch && !skeleton ? (
         <form className="br-search" role="search" action="/search" method="get">
-          <label className="br-sr" htmlFor="br-q">
+          <label className="br-sr" htmlFor="ds-q">
             Search events
           </label>
           <input
-            id="br-q"
+            id="ds-q"
             name="q"
             type="search"
             defaultValue={query.q}
@@ -64,6 +62,7 @@ export function BrowseScreen({
           {query.city !== "any" ? <input type="hidden" name="city" value={query.city.toLowerCase()} /> : null}
           {query.category !== "any" ? <input type="hidden" name="category" value={query.category} /> : null}
           {query.when !== "any" ? <input type="hidden" name="when" value={query.when} /> : null}
+          {query.date ? <input type="hidden" name="date" value={query.date} /> : null}
           {query.price !== "any" ? <input type="hidden" name="price" value={query.price} /> : null}
           {query.sort !== "date" ? <input type="hidden" name="sort" value={query.sort} /> : null}
         </form>
