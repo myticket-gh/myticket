@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element -- plain img, same as the homepage posters */
+import Image from "next/image";
 import Link from "next/link";
 
 import { PosterArt } from "@/components/discover/PosterArt";
@@ -18,7 +18,7 @@ export function BrowseEventCard({ event }: { event: DiscoverEvent }) {
         {event.art ? (
           <PosterArt art={event.art} label={event.title} />
         ) : event.posterSrc ? (
-          <img src={event.posterSrc} alt="" width={800} height={800} />
+          <Image src={event.posterSrc} alt="" width={800} height={800} />
         ) : (
           <span className="br-thumb-fallback" aria-hidden="true" />
         )}
