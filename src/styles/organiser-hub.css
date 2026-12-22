@@ -915,7 +915,7 @@
 
   .hb-tab {
     background: transparent;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 8px;
   }
 
@@ -1017,7 +1017,7 @@
   }
 
   .hb-add {
-    min-height: 36px;
+    min-height: 44px;
     border-radius: 999px;
     background: var(--sand);
     color: var(--ink);

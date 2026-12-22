@@ -995,7 +995,7 @@ button.og-guest-copy {
   .og-org {
     display: inline-flex;
     align-items: center;
-    min-height: 36px;
+    min-height: 44px;
     padding: 0 12px;
     border-radius: 999px;
     text-decoration: none;
