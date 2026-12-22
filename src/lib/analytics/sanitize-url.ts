@@ -35,12 +35,20 @@ export function sanitizeUrlForAnalytics(input: string): string {
 
 const SECRET_SEGMENT = /^(?:mt_|free_|pk_)[A-Za-z0-9_-]+$|^[A-Za-z0-9_-]{22,}$/;
 
+const PUBLIC_TICKET_SEGMENTS = new Set(["example", "past", "used"]);
+
 function redactPath(pathname: string): string {
   const parts = pathname.split("/");
   if (
-    (parts[1] === "c" || parts[1] === "pass" || parts[1] === "gate" || parts[1] === "refund-details") &&
+    (parts[1] === "c" ||
+      parts[1] === "pass" ||
+      parts[1] === "gate" ||
+      parts[1] === "refund-details" ||
+      parts[1] === "tickets" ||
+      parts[1] === "claim") &&
     parts.length > 2 &&
-    parts[2] !== "example"
+    parts[2] !== "" &&
+    !PUBLIC_TICKET_SEGMENTS.has(parts[2] ?? "")
   ) {
     return `/${parts[1]}/[redacted]`;
   }
@@ -53,6 +61,7 @@ export function isSecretTicketPath(pathname: string): boolean {
     pathname.startsWith("/c/") ||
     pathname.startsWith("/pass/") ||
     pathname.startsWith("/tickets/") ||
+    pathname.startsWith("/claim/") ||
     pathname.startsWith("/gate/") ||
     pathname === "/refund-details" ||
     pathname.startsWith("/refund-details/")

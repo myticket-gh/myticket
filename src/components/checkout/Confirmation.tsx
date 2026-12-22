@@ -148,7 +148,12 @@ export function Confirmation({ reference }: { reference: string }) {
     let stop = false;
     async function loadPass() {
       try {
-        const response = await fetch(`/api/tickets/pass?reference=${encodeURIComponent(reference)}`);
+        const response = await fetch("/api/tickets/pass", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reference }),
+        });
         if (!response.ok || stop) return;
         const body = (await response.json()) as PassPayload;
         const offsetMs = body.serverNow - Date.now();
