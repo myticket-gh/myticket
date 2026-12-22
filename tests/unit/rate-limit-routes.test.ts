@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { POST as checkoutPost } from "@/app/api/checkout/[action]/route";
+import { POST as contactPost } from "@/app/api/contact/route";
 import { POST as gatePost } from "@/app/api/gate/redeem/route";
+import { POST as reportPost } from "@/app/api/report/route";
 import { POST as findPost } from "@/app/api/tickets/find/route";
 import { POST as passPost } from "@/app/api/tickets/pass/route";
 import { submitContactMessage } from "@/lib/contact/submit";
@@ -117,6 +119,83 @@ describe("rate-limited HTTP routes", () => {
     expect(otherClaim.status).not.toBe(429);
   });
 
+  it("still 429s ticket find when one IP rotates contact identifiers", async () => {
+    localPreview();
+    let last = new Response();
+    for (let i = 0; i < 21; i += 1) {
+      last = await findPost(
+        new Request("http://local/api/tickets/find", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "cf-connecting-ip": "198.51.100.81",
+          },
+          body: JSON.stringify({ contact: `rotate-${i}@example.test`, channel: "email" }),
+        }),
+      );
+    }
+    expect(last.status).toBe(429);
+    expect(retryAfterSeconds(last)).toBeGreaterThanOrEqual(1);
+  });
+
+  it("lets two ticket-find contacts behind one NAT IP succeed under the IP ceiling", async () => {
+    localPreview();
+    for (const contact of ["nat-a@example.test", "nat-b@example.test"]) {
+      for (let i = 0; i < 5; i += 1) {
+        const response = await findPost(
+          new Request("http://local/api/tickets/find", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "cf-connecting-ip": "198.51.100.82",
+            },
+            body: JSON.stringify({ contact, channel: "email" }),
+          }),
+        );
+        expect(response.status).not.toBe(429);
+      }
+    }
+  });
+
+  it("still 429s ticket pass when one IP rotates claim references", async () => {
+    localPreview();
+    let last = new Response();
+    for (let i = 0; i < 241; i += 1) {
+      last = await passPost(
+        new Request("http://local/api/tickets/pass", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "cf-connecting-ip": "198.51.100.83",
+          },
+          body: JSON.stringify({ reference: `mt_rotate_${i}` }),
+        }),
+      );
+    }
+    expect(last.status).toBe(429);
+    expect(retryAfterSeconds(last)).toBeGreaterThanOrEqual(1);
+  });
+
+  it("does not treat rotating unverified pass cookies as distinct identifier buckets", async () => {
+    localPreview();
+    let last = new Response();
+    for (let i = 0; i < 241; i += 1) {
+      last = await passPost(
+        new Request("http://local/api/tickets/pass", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "cf-connecting-ip": "198.51.100.84",
+            cookie: `mt_pass_session=forged-cookie-${i}`,
+          },
+          body: JSON.stringify({}),
+        }),
+      );
+    }
+    expect(last.status).toBe(429);
+    expect(retryAfterSeconds(last)).toBeGreaterThanOrEqual(1);
+  });
+
   it("keys gate redeem by staff token before IP and returns Retry-After", async () => {
     localPreview();
     let last = new Response();
@@ -156,7 +235,7 @@ describe("rate-limited HTTP routes", () => {
     expect(otherStaff.status).not.toBe(429);
   });
 
-  it("keys checkout hold by idempotency key before IP and returns Retry-After", async () => {
+  it("keys checkout hold by normalized phone and returns Retry-After", async () => {
     localPreview();
     let last = new Response();
     for (let i = 0; i < 41; i += 1) {
@@ -171,7 +250,8 @@ describe("rate-limited HTTP routes", () => {
             eventId: "e-highlife",
             tierId: "t-100",
             quantity: 1,
-            idempotencyKey: "hold-key-same-user-0001",
+            phone: i % 2 === 0 ? "0241110088" : "+233241110088",
+            idempotencyKey: `hold-key-same-user-${i}`,
           }),
         }),
         { params: Promise.resolve({ action: "hold" }) },
@@ -191,12 +271,39 @@ describe("rate-limited HTTP routes", () => {
           eventId: "e-highlife",
           tierId: "t-100",
           quantity: 1,
+          phone: "0241110099",
           idempotencyKey: "hold-key-other-user-0002",
         }),
       }),
       { params: Promise.resolve({ action: "hold" }) },
     );
     expect(otherBuyer.status).not.toBe(429);
+  });
+
+  it("still 429s checkout when one IP rotates idempotency keys", async () => {
+    localPreview();
+    let last = new Response();
+    for (let i = 0; i < 161; i += 1) {
+      last = await checkoutPost(
+        new Request("http://local/api/checkout/hold", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "cf-connecting-ip": "198.51.100.85",
+          },
+          body: JSON.stringify({
+            eventId: "e-highlife",
+            tierId: "t-100",
+            quantity: 1,
+            phone: `0241110${String(100 + (i % 50)).padStart(3, "0")}`,
+            idempotencyKey: `rotated-hold-key-${i}-xxxx`,
+          }),
+        }),
+        { params: Promise.resolve({ action: "hold" }) },
+      );
+    }
+    expect(last.status).toBe(429);
+    expect(retryAfterSeconds(last)).toBeGreaterThanOrEqual(1);
   });
 });
 
@@ -245,5 +352,61 @@ describe("contact and report submit limits", () => {
       expect((await submitEventReport({ ...base, eventId: eventA })).status).toBe(200);
     }
     expect((await submitEventReport({ ...base, eventId: eventA })).status).toBe(429);
+  });
+});
+
+describe("contact and report HTTP Retry-After", () => {
+  afterEach(() => {
+    resetRateLimits();
+    vi.unstubAllEnvs();
+  });
+
+  it("returns 429 and integer Retry-After from the contact route", async () => {
+    localPreview();
+    let last = new Response();
+    for (let i = 0; i < 6; i += 1) {
+      last = await contactPost(
+        new Request("http://local/api/contact", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "cf-connecting-ip": "198.51.100.90",
+          },
+          body: JSON.stringify({
+            email: "ama.mensah@gmail.com",
+            topic: "My ticket",
+            message: "How can we help?",
+            turnstileToken: "local-turnstile-ok",
+          }),
+        }),
+      );
+    }
+    expect(last.status).toBe(429);
+    expect(retryAfterSeconds(last)).toBeGreaterThanOrEqual(1);
+  });
+
+  it("returns 429 and integer Retry-After from the report route", async () => {
+    localPreview();
+    let last = new Response();
+    for (let i = 0; i < 4; i += 1) {
+      last = await reportPost(
+        new Request("http://local/api/report", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "cf-connecting-ip": "198.51.100.91",
+          },
+          body: JSON.stringify({
+            eventId: "11111111-1111-4111-8111-111111111111",
+            type: "scam",
+            details: "They asked for MoMo outside the app.",
+            contact: "ama.mensah@gmail.com",
+            turnstileToken: "local-turnstile-ok",
+          }),
+        }),
+      );
+    }
+    expect(last.status).toBe(429);
+    expect(retryAfterSeconds(last)).toBeGreaterThanOrEqual(1);
   });
 });

@@ -9,6 +9,7 @@ import {
   simulateLocalPayment,
   startPayment,
 } from "@/lib/checkout/server";
+import { guestPhone, validEmail } from "@/lib/checkout/guest";
 import { clientIpFromHeaders, limitRequest, retryAfterHeader } from "@/lib/rate-limit/check";
 
 type Body = Record<string, unknown>;
@@ -33,15 +34,15 @@ const LIMITS: Record<string, number> = { hold: 40, pay: 30, free: 20 };
 
 function checkoutIdentifiers(action: string, body: Body): string[] {
   const identifiers: string[] = [];
-  const idempotencyKey = text(body.idempotencyKey);
+  const phone = guestPhone(text(body.phone));
+  const email = text(body.email).trim().toLowerCase();
   const orderId = text(body.orderId);
   const holdId = text(body.holdId);
-  const phone = text(body.phone);
   const reference = text(body.reference);
-  if (idempotencyKey) identifiers.push(`idem:${idempotencyKey}`);
+  if (phone) identifiers.push(`phone:${phone}`);
+  if (email && validEmail(email)) identifiers.push(`email:${email}`);
   if (orderId) identifiers.push(`order:${orderId}`);
   if (holdId) identifiers.push(`hold:${holdId}`);
-  if (phone) identifiers.push(`phone:${phone}`);
   if (reference) identifiers.push(`ref:${reference}`);
   if (action === "coupon" && orderId) identifiers.unshift(`order:${orderId}`);
   return identifiers;

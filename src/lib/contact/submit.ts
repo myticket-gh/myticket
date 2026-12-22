@@ -1,6 +1,6 @@
 import { isLocalPreview } from "@/lib/checkout/memory";
 import { isContactTopic } from "@/lib/contact/topics";
-import { checkRateLimit } from "@/lib/rate-limit/check";
+import { checkRateLimit, NAT_IP_MULTIPLIER } from "@/lib/rate-limit/check";
 import { appEnvironment } from "@/lib/runtime-env";
 import { createServiceClient } from "@/lib/supabase/server";
 import { turnstileOk } from "@/lib/turnstile/verify";
@@ -8,9 +8,16 @@ import { turnstileOk } from "@/lib/turnstile/verify";
 const HOUR_MS = 60 * 60 * 1000;
 const PER_IP = 5;
 
-function failure(error: string): { status: number; body: { ok: false; error: string; message: string } } {
+function failure(
+  error: string,
+  retryAfterSeconds?: number,
+): { status: number; retryAfterSeconds?: number; body: { ok: false; error: string; message: string } } {
   if (error === "rate_limit") {
-    return { status: 429, body: { ok: false, error, message: "Too many messages. Try again in an hour." } };
+    return {
+      status: 429,
+      retryAfterSeconds: Math.max(1, retryAfterSeconds ?? 1),
+      body: { ok: false, error, message: "Too many messages. Try again in an hour." },
+    };
   }
   if (error === "bad_email") {
     return { status: 422, body: { ok: false, error, message: "Enter an email we can reply to." } };
@@ -38,6 +45,7 @@ export type ContactSubmitInput = {
 
 export async function submitContactMessage(input: ContactSubmitInput): Promise<{
   status: number;
+  retryAfterSeconds?: number;
   body: { ok: boolean; error?: string; message: string };
 }> {
   const environment = input.environment ?? appEnvironment();
@@ -59,16 +67,21 @@ export async function submitContactMessage(input: ContactSubmitInput): Promise<{
 
   const now = input.nowMs ?? Date.now();
   const ip = input.remoteIp && input.remoteIp.length > 0 ? input.remoteIp : "unknown";
-  const preview = input.insert == null && isLocalPreview();
-  if (!preview) {
-    const rate = await checkRateLimit(createServiceClient(), {
-      key: `ip:${ip}`,
-      action: "contact",
-      limit: PER_IP,
-      windowSeconds: HOUR_MS / 1000,
-    }, now);
-    if (!rate.allowed) return failure("rate_limit");
-  }
+  const normalizedEmail = email.toLowerCase();
+  const ipRate = await checkRateLimit(createServiceClient(), {
+    key: `ip:${ip}`,
+    action: "contact",
+    limit: PER_IP * NAT_IP_MULTIPLIER,
+    windowSeconds: HOUR_MS / 1000,
+  }, now);
+  if (!ipRate.allowed) return failure("rate_limit", ipRate.retryAfterSeconds);
+  const emailRate = await checkRateLimit(createServiceClient(), {
+    key: `email:${normalizedEmail}`,
+    action: "contact",
+    limit: PER_IP,
+    windowSeconds: HOUR_MS / 1000,
+  }, now);
+  if (!emailRate.allowed) return failure("rate_limit", emailRate.retryAfterSeconds);
 
   const row = { email, topic, message };
   if (input.insert) {

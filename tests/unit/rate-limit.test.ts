@@ -4,6 +4,7 @@ import {
   nextWindowStart,
 } from "@/lib/rate-limit/helpers";
 import {
+  boundRateLimitKey,
   checkRateLimit,
   clientIpFromHeaders,
   rateLimitBucket,
@@ -50,14 +51,14 @@ describe("client IP extraction", () => {
 });
 
 describe("rate-limit keying", () => {
-  it("prefers a claim, session, or device identifier over IP", () => {
+  it("returns the first verified identifier without repeating the action prefix", () => {
     expect(
       rateLimitBucket({
         action: "ticket-pass",
-        identifiers: ["claim:mt_abc", "session:cookie"],
+        identifiers: ["claim:mt_abc", "session:verified"],
         ip: "203.0.113.10",
       }),
-    ).toBe("ticket-pass:claim:mt_abc");
+    ).toBe("claim:mt_abc");
   });
 
   it("falls back to IP when no stronger identifier is available", () => {
@@ -67,7 +68,15 @@ describe("rate-limit keying", () => {
         identifiers: ["", null, undefined],
         ip: "203.0.113.10",
       }),
-    ).toBe("ticket-find:ip:203.0.113.10");
+    ).toBe("ip:203.0.113.10");
+  });
+
+  it("hashes bucket keys longer than 256 characters", async () => {
+    const longKey = `claim:${"a".repeat(300)}`;
+    const bounded = await boundRateLimitKey(longKey);
+    expect(bounded.length).toBeLessThanOrEqual(256);
+    expect(bounded).not.toBe(longKey);
+    expect(await boundRateLimitKey(longKey)).toBe(bounded);
   });
 });
 
@@ -114,5 +123,19 @@ describe("checkRateLimit local preview memory path", () => {
     expect((await checkRateLimit(null, input, 5_000)).allowed).toBe(true);
     expect((await checkRateLimit(null, input, 5_100)).allowed).toBe(false);
     expect((await checkRateLimit(null, input, 6_100)).allowed).toBe(true);
+  });
+
+  it("fails closed outside local preview when the service client is missing", async () => {
+    vi.stubEnv("ENVIRONMENT", "production");
+    vi.stubEnv("APP_ENV", "production");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const result = await checkRateLimit(null, {
+      key: "prod-missing-client",
+      action: "demo",
+      limit: 5,
+      windowSeconds: 60,
+    });
+    expect(result.allowed).toBe(false);
+    expect(result.retryAfterSeconds).toBeGreaterThanOrEqual(1);
   });
 });

@@ -24,6 +24,20 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const ipCeiling = await limitRequest({
+    headers: request.headers,
+    action: "ticket-pass",
+    limit: 60,
+    windowSeconds: 60,
+    identifiers: [],
+    ipCeiling: true,
+  });
+  if (!ipCeiling.allowed) {
+    return passJson({ found: false, error: "rate_limit" }, 429, {
+      "Retry-After": retryAfterHeader(ipCeiling.retryAfterSeconds),
+    });
+  }
+
   const limited = await readPassBody(request);
   if (!limited.ok) return passJson({ found: false }, 413);
 
@@ -43,21 +57,26 @@ export async function POST(request: Request) {
   const reference = typeof body.reference === "string" ? body.reference : "";
   const token = typeof body.token === "string" ? body.token : "";
   const cookie = readPassSessionCookie(request);
-  const rate = await limitRequest({
-    headers: request.headers,
-    action: "ticket-pass",
-    limit: 60,
-    windowSeconds: 60,
-    identifiers: [
-      reference ? `claim:${reference}` : null,
-      token ? `claim:${token}` : null,
-      cookie ? `session:${cookie}` : null,
-    ],
-  });
-  if (!rate.allowed) {
-    return passJson({ found: false, error: "rate_limit" }, 429, {
-      "Retry-After": retryAfterHeader(rate.retryAfterSeconds),
+  const session = cookie ? await readPassSession(cookie) : null;
+  const identifiers = [
+    reference ? `claim:${reference}` : null,
+    token ? `claim:${token}` : null,
+    session ? `session:${session.kind}:${session.id}` : null,
+  ];
+  if (identifiers.some(Boolean)) {
+    const rate = await limitRequest({
+      headers: request.headers,
+      action: "ticket-pass",
+      limit: 60,
+      windowSeconds: 60,
+      identifiers,
+      ipCeiling: false,
     });
+    if (!rate.allowed) {
+      return passJson({ found: false, error: "rate_limit" }, 429, {
+        "Retry-After": retryAfterHeader(rate.retryAfterSeconds),
+      });
+    }
   }
 
   if ((reference && token) || reference.length > 80 || token.length > 80) {

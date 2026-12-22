@@ -6,6 +6,9 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { buildRateLimitResponse, nextWindowStart } from "./helpers";
 import { consumeMemoryLimit } from "./memory";
 
+export const RATE_LIMIT_KEY_MAX = 256;
+export const NAT_IP_MULTIPLIER = 4;
+
 export type RateLimitInput = {
   key: string;
   action: string;
@@ -45,11 +48,20 @@ export function rateLimitBucket(input: {
   identifiers: Array<string | null | undefined>;
   ip: string;
 }): string {
+  void input.action;
   for (const identifier of input.identifiers) {
     const value = identifier?.trim();
-    if (value) return `${input.action}:${value}`;
+    if (value) return value;
   }
-  return `${input.action}:ip:${input.ip || "unknown"}`;
+  return `ip:${input.ip || "unknown"}`;
+}
+
+export async function boundRateLimitKey(raw: string): Promise<string> {
+  const value = raw.trim();
+  if (value.length <= RATE_LIMIT_KEY_MAX) return value;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `h:${hex}`;
 }
 
 export function retryAfterSecondsFromReset(resetAt: string | number | Date, nowMs: number = Date.now()): number {
@@ -88,16 +100,20 @@ function resultFromParts(
   };
 }
 
-function memoryResult(input: RateLimitInput, nowMs: number): RateLimitResult {
-  const consumed = consumeMemoryLimit(`${input.action}:${input.key}`, input.limit, input.windowSeconds, nowMs);
+function failClosed(windowSeconds: number): RateLimitResult {
+  return resultFromParts(false, 0, Math.max(1, windowSeconds));
+}
+
+async function memoryResult(input: RateLimitInput, nowMs: number): Promise<RateLimitResult> {
+  const key = await boundRateLimitKey(`${input.action}:${input.key}`);
+  const consumed = consumeMemoryLimit(key, input.limit, input.windowSeconds, nowMs);
   return resultFromParts(consumed.allowed, consumed.remaining, consumed.retryAfterSeconds);
 }
 
 function missingRpc(error: { code?: string; message?: string } | null): boolean {
   if (!error) return false;
   const code = error.code ?? "";
-  const message = error.message ?? "";
-  return code === "42883" || code === "PGRST202" || /bump_rate_limit/i.test(message);
+  return code === "42883" || code === "PGRST202";
 }
 
 async function legacyTableBump(
@@ -109,11 +125,12 @@ async function legacyTableBump(
   const windowStartSec = nextWindowStart(nowSec, input.windowSeconds);
   const windowStart = new Date(windowStartSec * 1000).toISOString();
   const resetAt = new Date((windowStartSec + input.windowSeconds) * 1000).toISOString();
+  const key = await boundRateLimitKey(input.key);
 
   const { data: existing, error: selectError } = await supabase
     .from("rate_limits")
     .select("count")
-    .eq("key", input.key)
+    .eq("key", key)
     .eq("action", input.action)
     .eq("window_start", windowStart)
     .maybeSingle();
@@ -126,7 +143,7 @@ async function legacyTableBump(
 
   const { error: upsertError } = await supabase.from("rate_limits").upsert(
     {
-      key: input.key,
+      key,
       action: input.action,
       window_start: windowStart,
       count: nextCount,
@@ -150,14 +167,21 @@ export async function checkRateLimit(
   input: RateLimitInput,
   nowMs: number = Date.now(),
 ): Promise<RateLimitResult> {
-  const client = (supabase ?? createServiceClient()) as RateLimitClient | null;
-  if (isLocalPreview() || !client) {
+  if (isLocalPreview()) {
     return memoryResult(input, nowMs);
   }
 
+  const client = (supabase ?? createServiceClient()) as RateLimitClient | null;
+  if (!client) {
+    console.error("rate limit service client missing");
+    return failClosed(input.windowSeconds);
+  }
+
+  const bucket = await boundRateLimitKey(`${input.action}:${input.key}`);
+
   if (typeof client.rpc === "function") {
     const { data, error } = await client.rpc("bump_rate_limit", {
-      p_bucket: `${input.action}:${input.key}`,
+      p_bucket: bucket,
       p_limit: input.limit,
       p_window_seconds: input.windowSeconds,
     });
@@ -182,7 +206,7 @@ export async function checkRateLimit(
     }
   }
 
-  return legacyTableBump(client, input, nowMs);
+  return legacyTableBump(client, { ...input, key: bucket }, nowMs);
 }
 
 export async function limitRequest(input: {
@@ -191,18 +215,51 @@ export async function limitRequest(input: {
   limit: number;
   windowSeconds: number;
   identifiers?: Array<string | null | undefined>;
+  ipCeiling?: boolean;
   nowMs?: number;
 }): Promise<RateLimitResult> {
   const ip = clientIpFromHeaders(input.headers);
-  const key = rateLimitBucket({
+  const identifier = rateLimitBucket({
     action: input.action,
     identifiers: input.identifiers ?? [],
     ip,
   });
+  const hasIdentifier = identifier !== `ip:${ip || "unknown"}`;
+  const client = createServiceClient();
+
+  if (input.ipCeiling !== false) {
+    const ipLimit = hasIdentifier || input.ipCeiling === true ? input.limit * NAT_IP_MULTIPLIER : input.limit;
+    const ipResult = await checkRateLimit(
+      client,
+      {
+        key: `ip:${ip}`,
+        action: input.action,
+        limit: ipLimit,
+        windowSeconds: input.windowSeconds,
+      },
+      input.nowMs,
+    );
+    if (!ipResult.allowed) return ipResult;
+    if (!hasIdentifier) return ipResult;
+  }
+
+  if (!hasIdentifier) {
+    return checkRateLimit(
+      client,
+      {
+        key: `ip:${ip}`,
+        action: input.action,
+        limit: input.limit,
+        windowSeconds: input.windowSeconds,
+      },
+      input.nowMs,
+    );
+  }
+
   return checkRateLimit(
-    createServiceClient(),
+    client,
     {
-      key,
+      key: identifier,
       action: input.action,
       limit: input.limit,
       windowSeconds: input.windowSeconds,

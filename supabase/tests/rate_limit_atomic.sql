@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(15);
 
 select has_function(
   'public',
@@ -20,12 +20,23 @@ select ok(
 
 select ok(
   (
-    select pg_get_functiondef(p.oid) like '%search_path%public%pg_temp%'
+    select pg_get_functiondef(p.oid) like '%search_path%''''%'
+       or pg_get_functiondef(p.oid) like '%search_path TO %'
     from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname = 'bump_rate_limit'
   ),
-  'bump_rate_limit pins search_path to public, pg_temp'
+  'bump_rate_limit pins an empty search_path'
+);
+
+select ok(
+  (
+    select pg_get_functiondef(p.oid) like '%public.rate_limits%'
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'bump_rate_limit'
+  ),
+  'bump_rate_limit schema-qualifies public.rate_limits'
 );
 
 select ok(
