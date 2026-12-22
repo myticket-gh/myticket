@@ -15,9 +15,50 @@ import {
   TicketQrScreen,
   WhatsappScreen,
 } from "@/components/organizer/manage/Screens";
+import {
+  EventDashboardScreen,
+  GetPaidFixScreen,
+  GetPaidPendingScreen,
+  GetPaidSetupScreen,
+  LimitRequestScreen,
+  LimitSentScreen,
+  LimitsScreen,
+  PayoutsScreen,
+  previewPayoutRows,
+  SalesPausedScreen,
+  SAMPLE_EVENT as MONEY_EVENT,
+  SAMPLE_NOTE,
+  SAMPLE_ORGANISER as MONEY_ORGANISER,
+} from "@/components/organizer/money/MoneyScreens";
 import { SAMPLE_EVENT, SAMPLE_GUESTS, SAMPLE_NOW, SAMPLE_TIERS } from "@/lib/organizer/frame-model";
 
-const FRAMES = ["m1", "m2", "m8", "m8d", "m9", "es4", "m16", "m18", "wm1", "qp1", "pl1", "pl2", "m0f", "s10f", "po1", "po2"] as const;
+const FRAMES = [
+  "m1",
+  "m2",
+  "m8",
+  "m8d",
+  "m9",
+  "es4",
+  "m16",
+  "m18",
+  "wm1",
+  "qp1",
+  "pl1",
+  "pl2",
+  "m0f",
+  "s10f",
+  "po1",
+  "po2",
+  "s17",
+  "s18",
+  "s10",
+  "sp2",
+  "gp1",
+  "me2",
+  "lm1",
+  "lr1",
+  "lr2",
+] as const;
 
 export type OrganiserFrameId = (typeof FRAMES)[number];
 
@@ -212,6 +253,116 @@ export function OrganiserPreview({ id }: { id: OrganiserFrameId }) {
         email="kwesi@kasa.example"
         backHref="/organizer/payouts?history=1"
         organiserName={SAMPLE_ORGANISER}
+      />
+    );
+  }
+  if (id === "s17") {
+    return (
+      <GetPaidSetupScreen
+        organiserName={MONEY_ORGANISER}
+        accountName="Kwesi Asante"
+        defaultNumber="+233  24 555 0142"
+        ghanaCard="GHA-712345678-3"
+        preview
+      />
+    );
+  }
+  if (id === "s18") {
+    return <GetPaidPendingScreen organiserName={MONEY_ORGANISER} recipientLine="MTN MoMo 024 ••• 0142 · KWESI ASANTE" />;
+  }
+  if (id === "s10") {
+    return (
+      <EventDashboardScreen
+        organiserName={MONEY_ORGANISER}
+        title={MONEY_EVENT}
+        when="Sat 19 Dec · 21 days to go"
+        salesPesewas={275_000}
+        sold={11}
+        capacity={300}
+        today={3}
+        todayPesewas={75_000}
+        daysToGo={21}
+        heldPesewas={275_000}
+        paidOutPesewas={0}
+        recipientLine="MTN MoMo 024 ••• 0142 · Kwesi Asante"
+        releaseBadge="Paid Wed 23 Dec"
+        meter={{ usedPesewas: 275_000, capPesewas: 300_000, over: false, graduated: false }}
+        shareHref="/preview/g1/qp1"
+        gateHref="/organizer/events/e-highlife/gate"
+        guestsHref="/organizer/events/e-highlife/guests"
+        ordersHref="/organizer/events/e-highlife/guests"
+        backHref="/organizer"
+        viewHref="/e/accra-sunset-sessions"
+        preview
+      />
+    );
+  }
+  if (id === "sp2") {
+    return (
+      <SalesPausedScreen
+        organiserName={MONEY_ORGANISER}
+        title={MONEY_EVENT}
+        meter={{ usedPesewas: 300_000, capPesewas: 300_000, over: false, graduated: false }}
+        waitlist={12}
+        backHref="/preview/g1/s10"
+        limitHref="/preview/g1/lr1"
+        supportHref="/contact"
+      />
+    );
+  }
+  if (id === "gp1") {
+    return (
+      <GetPaidFixScreen
+        organiserName={MONEY_ORGANISER}
+        accountName="KWESI ASANTE"
+        momoName="K. ASANTE ENTERPRISES"
+        defaultNumber="+233  24 555 0142"
+        preview
+      />
+    );
+  }
+  if (id === "me2") {
+    return (
+      <PayoutsScreen
+        organiserName={MONEY_ORGANISER}
+        summary={{
+          heldPesewas: 275_000,
+          paidOutPesewas: 0,
+          inReviewPesewas: 0,
+          recipient: { label: "MTN MoMo 024 ••• 0142 · Kwesi Asante", network: "mtn" },
+        }}
+        rows={previewPayoutRows()}
+        preview
+        canChange
+        signedIn
+      />
+    );
+  }
+  if (id === "lm1") {
+    return <LimitsScreen organiserName={MONEY_ORGANISER} requestHref="/preview/g1/lr1" />;
+  }
+  if (id === "lr1") {
+    return (
+      <LimitRequestScreen
+        organiserName={MONEY_ORGANISER}
+        eventId="preview"
+        meter={{ usedPesewas: 300_000, capPesewas: 300_000, over: false, graduated: false }}
+        note={SAMPLE_NOTE}
+        preview
+        verified
+        backHref="/preview/g1/sp2"
+      />
+    );
+  }
+  if (id === "lr2") {
+    return (
+      <LimitSentScreen
+        organiserName={MONEY_ORGANISER}
+        title={MONEY_EVENT}
+        waitlist={12}
+        paused
+        backHref="/preview/g1/lr1"
+        dashHref="/preview/g1/s10"
       />
     );
   }
