@@ -53,7 +53,7 @@ const ERRORS = [
     name: "organiser",
     file: "src/app/organizer/error.tsx",
     Component: OrganizerError,
-    fallbackHref: "/organizer",
+    fallbackHref: "/",
   },
   {
     name: "admin",
@@ -69,9 +69,12 @@ const ERRORS = [
   },
 ] as const;
 
+const FAKE_LIVE_KEY = "FAKE_LIVE_KEY_999";
+const FAKE_DB_SECRET = "FAKE_DB_SECRET_999";
+
 const SECRET_ERROR = Object.assign(
   new Error(
-    'duplicate key value violates unique constraint "orders_pkey" DETAIL: Key (paystack_secret)=(sk_live_should_never_leak) SQLSTATE 23505',
+    `duplicate key value violates unique constraint "orders_pkey" DETAIL: Key (paystack_secret)=(${FAKE_LIVE_KEY}) SQLSTATE 23505`,
   ),
   { digest: "digest-route-boundary-9f3a" },
 );
@@ -79,8 +82,8 @@ SECRET_ERROR.stack = [
   "Error: duplicate key value violates unique constraint \"orders_pkey\"",
   "    at confirmPayment (/var/task/src/lib/payments/paystack.ts:88:11)",
   "    at processTicksAndRejections (node:internal/process/task_queues:95:5)",
-  "PAYSTACK_SECRET=sk_live_should_never_leak",
-  "SUPABASE_SERVICE_ROLE_KEY=sb_secret_should_never_leak",
+  `PAYSTACK_SECRET=${FAKE_LIVE_KEY}`,
+  `SUPABASE_SERVICE_ROLE_KEY=${FAKE_DB_SECRET}`,
 ].join("\n");
 
 function sourceOf(relativePath: string): string {
@@ -127,8 +130,8 @@ function leaked(markup: string): string[] {
   const needles = [
     SECRET_ERROR.message,
     SECRET_ERROR.stack ?? "",
-    "sk_live_should_never_leak",
-    "sb_secret_should_never_leak",
+    FAKE_LIVE_KEY,
+    FAKE_DB_SECRET,
     "orders_pkey",
     "SQLSTATE 23505",
     "src/lib/payments/paystack.ts",
@@ -194,10 +197,15 @@ describe("route error boundaries", () => {
         .flat()
         .map((value) => (typeof value === "string" ? value : JSON.stringify(value)))
         .join(" ");
-      expect(payload).toMatch(/digest-route-boundary-9f3a|duplicate key value/);
+      expect(payload).toContain("digest-route-boundary-9f3a");
+      expect(payload).not.toContain(SECRET_ERROR.message);
+      expect(payload).not.toContain("duplicate key value");
+      expect(payload).not.toContain("orders_pkey");
+      expect(payload).not.toContain("SQLSTATE 23505");
       expect(payload).not.toContain("src/lib/payments/paystack.ts");
       expect(payload).not.toContain("node:internal/process/task_queues");
-      expect(payload).not.toContain("sb_secret_should_never_leak");
+      expect(payload).not.toContain(FAKE_LIVE_KEY);
+      expect(payload).not.toContain(FAKE_DB_SECRET);
     });
 
     it(`marks the ${route.name} error file as a client recovery boundary`, () => {

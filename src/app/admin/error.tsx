@@ -9,7 +9,7 @@ export default function AdminError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  console.error("admin_route_error", { digest: error.digest, message: error.message });
+  console.error("admin_route_error", { digest: error.digest ?? null });
 
   return (
     <main className="screen" role="alert">

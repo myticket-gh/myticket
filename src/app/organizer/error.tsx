@@ -9,7 +9,7 @@ export default function OrganizerError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  console.error("organizer_route_error", { digest: error.digest, message: error.message });
+  console.error("organizer_route_error", { digest: error.digest ?? null });
 
   return (
     <main className="screen organiser" role="alert">
@@ -19,8 +19,8 @@ export default function OrganizerError({
         <button type="button" className="btn btn-primary" onClick={() => reset()}>
           Try again
         </button>
-        <Link className="btn btn-quiet" href="/organizer">
-          Back to dashboard
+        <Link className="btn btn-quiet" href="/">
+          Back to home
         </Link>
       </div>
     </main>

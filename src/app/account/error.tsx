@@ -9,7 +9,7 @@ export default function AccountError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  console.error("account_route_error", { digest: error.digest, message: error.message });
+  console.error("account_route_error", { digest: error.digest ?? null });
 
   return (
     <main className="screen" role="alert">
