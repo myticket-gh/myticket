@@ -350,7 +350,8 @@ suite(() => {
     const buyer = await requestCode(sql, USER_BUYER, eventId);
     const anon = await requestCode(sql, null, eventId, "anon");
     expect(buyer).toMatchObject({ ok: false, error: "forbidden" });
-    expect(anon).toMatchObject({ ok: false, error: "forbidden" });
+    expect(anon.ok).toBe(false);
+    expect(anon.error === "forbidden" || /permission denied/i.test(anon.error ?? "")).toBe(true);
     const owner = await requestCode(sql, USER_A, eventId);
     expect(owner.ok, JSON.stringify(owner)).toBe(true);
     expect(JSON.stringify(owner)).not.toMatch(/\d{6}/);
@@ -375,7 +376,8 @@ suite(() => {
     const buyer = await changeDate(sql, USER_BUYER, eventId, CODE, start, end);
     const cohost = await changeDate(sql, USER_COHOST, eventId, CODE, start, end);
     const other = await changeDate(sql, USER_B, eventId, CODE, start, end);
-    expect(anon).toMatchObject({ ok: false, error: "forbidden" });
+    expect(anon.ok).toBe(false);
+    expect(anon.error === "forbidden" || /permission denied/i.test(anon.error ?? "")).toBe(true);
     expect(buyer).toMatchObject({ ok: false, error: "forbidden" });
     expect(cohost).toMatchObject({ ok: false, error: "forbidden" });
     expect(other).toMatchObject({ ok: false, error: "forbidden" });
@@ -1181,10 +1183,10 @@ suite(() => {
     expect(row.choose).toBe(false);
     expect(row.summary).toBe(false);
     expect(row.cap).toBe(false);
-    expect(row.request_code).toBe(true);
-    expect(row.change).toBe(true);
+    expect(row.request_code).toBe(false);
+    expect(row.change).toBe(false);
     expect(row.flag).toBe(true);
-    expect(row.cancel).toBe(true);
+    expect(row.cancel).toBe(false);
   });
 
   it("moves the date with the code from the owner email", async () => {

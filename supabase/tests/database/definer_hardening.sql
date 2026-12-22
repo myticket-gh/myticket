@@ -1,5 +1,5 @@
 begin;
-select plan(33);
+select plan(36);
 
 create or replace function _rls_test_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -510,6 +510,45 @@ select is(
   (select count(*)::int from public.events where organizer_id = '55555555-5555-5555-5555-555555555555'),
   0,
   'RLS still blocks organiser A from organiser B events'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.cancel_event(uuid)', 'EXECUTE')
+    and has_function_privilege('authenticated', 'public.cancel_event(uuid)', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.cancel_event(uuid)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.change_event_date(uuid,text,timestamptz,timestamptz)', 'EXECUTE')
+    and has_function_privilege('authenticated', 'public.change_event_date(uuid,text,timestamptz,timestamptz)', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.change_event_date(uuid,text,timestamptz,timestamptz)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.request_date_change_code(uuid)', 'EXECUTE')
+    and has_function_privilege('authenticated', 'public.request_date_change_code(uuid)', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.request_date_change_code(uuid)', 'EXECUTE'),
+  'anon cannot execute organiser cancel or date-change RPCs'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.close_expired_date_change_windows()', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.close_expired_date_change_windows()', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.close_expired_date_change_windows()', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.ticket_refund_state(text)', 'EXECUTE')
+    and has_function_privilege('authenticated', 'public.ticket_refund_state(text)', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.ticket_refund_state(text)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.claim_transfer_start(text,boolean)', 'EXECUTE')
+    and has_function_privilege('authenticated', 'public.claim_transfer_start(text,boolean)', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.claim_transfer_start(text,boolean)', 'EXECUTE'),
+  'anon cannot execute worker, refund-state, or claim-start reveal RPCs'
+);
+
+select ok(
+  has_function_privilege('anon', 'public.claim_transfer_start(text)', 'EXECUTE')
+    and has_function_privilege('anon', 'public.claim_transfer_lookup(text)', 'EXECUTE')
+    and has_function_privilege('anon', 'public.claim_transfer_verify(text,text,text)', 'EXECUTE')
+    and has_function_privilege('anon', 'public.public_event(text,text)', 'EXECUTE')
+    and has_function_privilege('anon', 'public.event_has_date_change(uuid)', 'EXECUTE')
+    and has_function_privilege('anon', 'public.resolve_share_code(text)', 'EXECUTE')
+    and has_function_privilege('anon', 'public.preview_refund_details(text)', 'EXECUTE')
+    and has_function_privilege('anon', 'public.submit_refund_details(text,text,text,text)', 'EXECUTE')
+    and has_function_privilege('anon', 'public.email_change_undo(text)', 'EXECUTE'),
+  'anon buyers keep execute on public checkout, ticket, claim, and undo RPCs'
 );
 
 select * from finish();

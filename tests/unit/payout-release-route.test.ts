@@ -29,12 +29,14 @@ vi.mock("@/lib/payments/send-transfers", () => ({
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: {
+      getUser: async () => ({ data: { user: { email: "owner@example.com" } }, error: null }),
       mfa: {
         getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: "aal2" }, error: null }),
         listFactors: async () => ({ data: { totp: [] }, error: null }),
       },
     },
     rpc: async (fn: string) => {
+      if (fn === "is_platform_admin") return { data: true, error: null };
       if (fn === "admin_payout_snapshot") return snapshot();
       if (fn === "note_manual_payout_release") return note();
       return { data: null, error: { message: "unexpected" } };
