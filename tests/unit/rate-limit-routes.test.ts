@@ -1,5 +1,41 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const rpcCounts = new Map<string, number>();
+
+vi.mock("@/lib/supabase/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/supabase/server")>();
+  return {
+    ...actual,
+    createServiceClient: () => ({
+      rpc: async (fn: string, args: Record<string, unknown> = {}) => {
+        if (fn === "bump_rate_limit") {
+          const bucket = String(args.p_bucket ?? "");
+          const limit = Number(args.p_limit ?? 0);
+          const next = (rpcCounts.get(bucket) ?? 0) + 1;
+          rpcCounts.set(bucket, next);
+          return {
+            data: {
+              allowed: next <= limit,
+              remaining: Math.max(0, limit - next),
+              retry_after_seconds: next <= limit ? 0 : 60,
+              reset_at: new Date(Date.now() + 60_000).toISOString(),
+            },
+            error: null,
+          };
+        }
+        return { data: { ok: true }, error: null };
+      },
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({ data: null, error: null }),
+          }),
+        }),
+      }),
+    }),
+  };
+});
+
 import { POST as checkoutPost } from "@/app/api/checkout/[action]/route";
 import { POST as contactPost } from "@/app/api/contact/route";
 import { POST as gatePost } from "@/app/api/gate/redeem/route";
@@ -14,6 +50,13 @@ function localPreview() {
   vi.stubEnv("ENVIRONMENT", "local");
   vi.stubEnv("APP_ENV", "local");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+}
+
+function remoteRateLimit() {
+  vi.stubEnv("ENVIRONMENT", "local");
+  vi.stubEnv("APP_ENV", "local");
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
 }
 
 function retryAfterSeconds(response: Response): number {
@@ -358,11 +401,12 @@ describe("contact and report submit limits", () => {
 describe("contact and report HTTP Retry-After", () => {
   afterEach(() => {
     resetRateLimits();
+    rpcCounts.clear();
     vi.unstubAllEnvs();
   });
 
   it("returns 429 and integer Retry-After from the contact route", async () => {
-    localPreview();
+    remoteRateLimit();
     let last = new Response();
     for (let i = 0; i < 6; i += 1) {
       last = await contactPost(
@@ -386,7 +430,7 @@ describe("contact and report HTTP Retry-After", () => {
   });
 
   it("returns 429 and integer Retry-After from the report route", async () => {
-    localPreview();
+    remoteRateLimit();
     let last = new Response();
     for (let i = 0; i < 4; i += 1) {
       last = await reportPost(

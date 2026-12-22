@@ -82,6 +82,8 @@ export async function submitEventReport(input: ReportSubmitInput): Promise<{
   const now = input.nowMs ?? Date.now();
   const ip = input.remoteIp && input.remoteIp.length > 0 ? input.remoteIp : "unknown";
   const contact = input.contact && input.contact.trim() !== "" ? input.contact.trim().toLowerCase() : "";
+  const preview = input.rpc == null && isLocalPreview();
+  if (!preview) {
   const eventRate = await checkRateLimit(createServiceClient(), {
     key: contact ? `event:${eventId}:contact:${contact}` : `event:${eventId}:ip:${ip}`,
     action: "report-event",
@@ -134,6 +136,7 @@ export async function submitEventReport(input: ReportSubmitInput): Promise<{
         message: "Too many reports from this network. Wait an hour and try again.",
       },
     };
+  }
   }
 
   const args = {
