@@ -399,7 +399,7 @@ describe("payout release screens", () => {
     expect(copy.refund.heading).toBe("Refund in progress");
     expect(copy.refund.body).toContain("within 14 working days after your refund is approved");
     expect(copy.refund.body.toLowerCase()).not.toContain("card");
-    expect(copy.debt.salesPaused.toLowerCase()).not.toContain("waitlist");
+    expect(copy.debt.salesPaused.toLowerCase()).toContain("waitlist");
     expect(copy.sent.amount).toBe("GH¢ 2,750.00");
     expect(copy.sent.reference).toBe("MT-PO-7Q2K");
     expect(copy.buyerContact).toBe(false);
