@@ -39,6 +39,7 @@ describe("Dec 15 pre-live money-flow and ticket invariants", () => {
     expect(worker).toContain("rpcDynamic");
     expect(worker).toContain("issueTickets");
     expect(worker).toContain("asSqlRpcOptional");
+    expect(worker).toContain("unissued ticket sweep failed");
     expect(checkout).toContain("ticket issue failed");
     expect(checkout).toMatch(/ticket_\[a-z0-9_\]\+/);
   });

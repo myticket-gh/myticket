@@ -215,20 +215,44 @@ describe.skipIf(!ready)("checkout database", () => {
         select public.mark_order_paid(${attempt.create_payment_attempt.reference}, 1, 'GHS') as mark_order_paid
       `;
       expect(mismatch.mark_order_paid.result).toBe("amount_mismatch");
-
-      const [paid] = await sql<{ mark_order_paid: { result: string } }[]>`
+      const [afterMismatch] = await sql<{ mark_order_paid: { result: string } }[]>`
         select public.mark_order_paid(${attempt.create_payment_attempt.reference}, 10964, 'GHS') as mark_order_paid
+      `;
+      expect(afterMismatch.mark_order_paid.result).toBe("duplicate_noop");
+      await sql`update public.ticket_holds set status = 'expired' where order_id = ${held.create_hold.order_id}::uuid`;
+      await sql`update public.orders set status = 'expired' where id = ${held.create_hold.order_id}::uuid`;
+
+      const [heldPaid] = await sql<{ create_hold: { ok: boolean; order_id: string } }[]>`
+        select public.create_hold(
+          '66666666-6666-6666-6666-666666666666'::uuid,
+          '12121212-1212-1212-1212-121212121212'::uuid,
+          1, 'pay-key-000000000002'
+        ) as create_hold
+      `;
+      expect(heldPaid.create_hold.ok).toBe(true);
+      const [paidAttempt] = await sql<{ create_payment_attempt: { ok: boolean; reference: string; amount_pesewas: number } }[]>`
+        select public.create_payment_attempt(
+          ${heldPaid.create_hold.order_id}::uuid, 'pay-once-2', 'momo', 'mtn',
+          'Ama Mensah', '+233241234567', 'ama@example.test'
+        ) as create_payment_attempt
+      `;
+      const [paid] = await sql<{ mark_order_paid: { result: string } }[]>`
+        select public.mark_order_paid(${paidAttempt.create_payment_attempt.reference}, 10964, 'GHS') as mark_order_paid
       `;
       expect(paid.mark_order_paid.result).toBe("paid");
       const [replay] = await sql<{ mark_order_paid: { result: string } }[]>`
-        select public.mark_order_paid(${attempt.create_payment_attempt.reference}, 10964, 'GHS') as mark_order_paid
+        select public.mark_order_paid(${paidAttempt.create_payment_attempt.reference}, 10964, 'GHS') as mark_order_paid
       `;
       expect(replay.mark_order_paid.result).toBe("duplicate_noop");
+      const [wrongAfterPaid] = await sql<{ mark_order_paid: { result: string } }[]>`
+        select public.mark_order_paid(${paidAttempt.create_payment_attempt.reference}, 1, 'GHS') as mark_order_paid
+      `;
+      expect(wrongAfterPaid.mark_order_paid.result).toBe("duplicate_noop");
 
       await sql`
         insert into public.payments (order_id, organizer_id, reference, status, amount_pesewas, currency)
         values (
-          ${held.create_hold.order_id}, '44444444-4444-4444-4444-444444444444',
+          ${heldPaid.create_hold.order_id}, '44444444-4444-4444-4444-444444444444',
           'mt_second_charge', 'pending', 10964, 'GHS'
         )
       `;

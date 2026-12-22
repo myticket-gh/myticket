@@ -89,5 +89,6 @@ describe("ticket issue recovery", () => {
     expect(source).toContain("issueTickets");
     expect(source).toMatch(/list_unissued_paid_refs[\s\S]*issueTickets/);
     expect(source).toContain("asSqlRpcOptional");
+    expect(source).toContain("unissued ticket sweep failed");
   });
 });

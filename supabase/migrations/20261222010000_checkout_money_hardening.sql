@@ -6,6 +6,179 @@
 -- P0-2: list paid orders that still have no issued tickets after a short grace window.
 -- Additive and idempotent. Matches live staging signatures.
 
+create or replace function private.create_hold(
+  p_event_id uuid,
+  p_tier_id uuid,
+  p_quantity int,
+  p_idempotency_key text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_org uuid;
+  v_event public.events%rowtype;
+  v_tier public.ticket_tiers%rowtype;
+  v_held int;
+  v_paid int;
+  v_people int;
+  v_quote jsonb;
+  v_face int;
+  v_cap int;
+  v_committed int;
+  v_hold_id uuid;
+  v_order_id uuid;
+  v_expires timestamptz;
+  v_total int;
+  v_status text;
+  v_graduated boolean;
+begin
+  if p_idempotency_key is null or length(trim(p_idempotency_key)) < 16 then
+    raise exception 'idempotency key required' using errcode = '22023';
+  end if;
+  if p_quantity is null or p_quantity < 1 or p_quantity > 10 then
+    raise exception 'quantity must be between 1 and 10' using errcode = '22023';
+  end if;
+
+  select h.id, h.order_id, h.expires_at, o.buyer_total_pesewas, o.status
+    into v_hold_id, v_order_id, v_expires, v_total, v_status
+  from public.ticket_holds h
+  join public.orders o on o.id = h.order_id
+  where h.idempotency_key = p_idempotency_key;
+
+  if found then
+    return jsonb_build_object(
+      'ok', true, 'replay', true, 'hold_id', v_hold_id, 'order_id', v_order_id,
+      'expires_at', v_expires, 'buyer_total_pesewas', v_total, 'status', v_status
+    );
+  end if;
+
+  select e.organizer_id into v_org from public.events e where e.id = p_event_id;
+  if v_org is null then
+    return jsonb_build_object('ok', false, 'error', 'not_found');
+  end if;
+
+  perform 1 from public.organizers where id = v_org for update;
+  select * into v_event from public.events where id = p_event_id for update;
+  select * into v_tier from public.ticket_tiers
+    where id = p_tier_id and event_id = p_event_id for update;
+
+  if v_tier.id is null then
+    return jsonb_build_object('ok', false, 'error', 'not_found');
+  end if;
+  if v_event.status <> 'published' or v_event.visibility is null then
+    return jsonb_build_object('ok', false, 'error', 'not_on_sale');
+  end if;
+
+  v_people := p_quantity * v_tier.admits_count;
+  if v_people > 10 then
+    return jsonb_build_object('ok', false, 'error', 'too_many_people');
+  end if;
+
+  select coalesce(sum(h.quantity), 0) into v_held
+  from public.ticket_holds h
+  where h.tier_id = p_tier_id and h.status = 'active' and h.expires_at > now();
+
+  select coalesce(sum(seat.qty), 0) into v_paid
+  from (
+    select
+      case
+        when o.status = 'paid' then oi.quantity
+        when o.status = 'partly_refunded' then
+          case
+            when exists (
+              select 1 from public.tickets t where t.order_id = o.id
+            ) then (
+              select ceil(count(*)::numeric / greatest(coalesce(oi.admits_count, 1), 1))::int
+              from public.tickets t
+              where t.order_id = o.id
+                and t.voided_at is null
+            )
+            else oi.quantity
+          end
+        else 0
+      end as qty
+    from public.order_items oi
+    join public.orders o on o.id = oi.order_id
+    where oi.tier_id = p_tier_id
+      and o.status in ('paid', 'partly_refunded')
+  ) seat;
+
+  if v_tier.quantity - v_held - v_paid < p_quantity then
+    return jsonb_build_object('ok', false, 'error', 'sold_out', 'available', greatest(v_tier.quantity - v_held - v_paid, 0));
+  end if;
+
+  v_quote := private.quote_order_fees(jsonb_build_array(jsonb_build_object(
+    'unit_price_pesewas', v_tier.price_pesewas,
+    'quantity', p_quantity,
+    'admits_count', v_tier.admits_count
+  )));
+  v_face := (v_quote->>'ticket_pesewas')::int;
+
+  v_graduated := private.organiser_graduated(v_org);
+  if v_graduated then
+    v_cap := coalesce(v_event.sales_cap_pesewas, 1000000);
+    v_committed := private.sales_committed(v_org, p_event_id);
+  else
+    select coalesce(o.sales_cap_pesewas, 300000) into v_cap
+    from public.organizers o where o.id = v_org;
+    v_committed := private.sales_committed(v_org, null);
+  end if;
+
+  if v_face > 0 and v_committed + v_face > coalesce(v_cap, 300000) then
+    return jsonb_build_object('ok', false, 'error', 'sales_cap');
+  end if;
+
+  insert into public.orders (
+    organizer_id, event_id, status, currency,
+    ticket_pesewas, booking_fee_pesewas, payment_fee_pesewas, buyer_total_pesewas,
+    face_value_pesewas, idempotency_key
+  ) values (
+    v_org, p_event_id, 'held', 'GHS',
+    v_face,
+    (v_quote->>'booking_fee_pesewas')::int,
+    (v_quote->>'payment_fee_pesewas')::int,
+    (v_quote->>'buyer_total_pesewas')::int,
+    v_face, p_idempotency_key
+  ) returning id into v_order_id;
+
+  insert into public.ticket_holds (
+    event_id, tier_id, quantity, expires_at, status, idempotency_key, order_id
+  ) values (
+    p_event_id, p_tier_id, p_quantity, now() + interval '10 minutes', 'active',
+    p_idempotency_key, v_order_id
+  ) returning id, expires_at into v_hold_id, v_expires;
+
+  update public.orders set hold_id = v_hold_id where id = v_order_id;
+
+  insert into public.order_items (
+    order_id, tier_id, quantity, unit_price_pesewas, admits_count,
+    line_ticket_pesewas, line_booking_fee_pesewas
+  ) values (
+    v_order_id, p_tier_id, p_quantity, v_tier.price_pesewas, v_tier.admits_count,
+    v_face, (v_quote->>'booking_fee_pesewas')::int
+  );
+
+  return jsonb_build_object(
+    'ok', true, 'replay', false, 'hold_id', v_hold_id, 'order_id', v_order_id,
+    'expires_at', v_expires, 'buyer_total_pesewas', (v_quote->>'buyer_total_pesewas')::int,
+    'quote', v_quote
+  );
+exception
+  when unique_violation then
+    select h.id, h.order_id, h.expires_at, o.buyer_total_pesewas, o.status
+      into v_hold_id, v_order_id, v_expires, v_total, v_status
+    from public.ticket_holds h
+    join public.orders o on o.id = h.order_id
+    where h.idempotency_key = p_idempotency_key;
+    return jsonb_build_object(
+      'ok', true, 'replay', true, 'hold_id', v_hold_id, 'order_id', v_order_id,
+      'expires_at', v_expires, 'buyer_total_pesewas', v_total, 'status', v_status
+    );
+end;
+$fn$;
+
 create or replace function private.apply_coupon(p_order_id uuid, p_code text)
 returns jsonb
 language plpgsql
@@ -160,11 +333,16 @@ begin
   perform 1 from public.organizers where id = v_org for update;
   perform 1 from public.events where id = v_order.event_id for update;
 
-  if exists (
-    select 1 from public.refunds r
-    where r.payment_id = v_payment.id
-      and r.reason in ('late', 'coupon_exhausted', 'duplicate')
-  ) then
+  if v_payment.status = 'verified'
+     or exists (
+       select 1 from public.refunds r
+       where r.payment_id = v_payment.id
+         and r.reason in ('late', 'coupon_exhausted', 'duplicate', 'amount_mismatch')
+     ) then
+    return jsonb_build_object('ok', true, 'result', 'duplicate_noop', 'order_id', v_order.id);
+  end if;
+
+  if v_payment.status is distinct from 'pending' then
     return jsonb_build_object('ok', true, 'result', 'duplicate_noop', 'order_id', v_order.id);
   end if;
 
@@ -177,8 +355,14 @@ begin
       values (v_order.id, v_payment.id, v_refund, true, 'amount_mismatch', 'recorded');
     exception
       when unique_violation then
-        null;
+        return jsonb_build_object('ok', true, 'result', 'duplicate_noop', 'order_id', v_order.id);
     end;
+    update public.payments set
+      status = 'refund_due',
+      refund_pesewas = v_refund,
+      refund_includes_fees = true,
+      verified_at = pg_catalog.now()
+    where id = v_payment.id;
     return jsonb_build_object(
       'ok', false, 'result', 'amount_mismatch', 'order_id', v_order.id,
       'refund_pesewas', v_refund, 'includes_fees', true
@@ -206,10 +390,6 @@ begin
       'ok', true, 'result', 'late_refund', 'order_id', v_order.id,
       'refund_pesewas', v_refund, 'includes_fees', true
     );
-  end if;
-
-  if v_payment.status = 'verified' then
-    return jsonb_build_object('ok', true, 'result', 'duplicate_noop', 'order_id', v_order.id);
   end if;
 
   if v_order.status = 'paid' then
@@ -313,26 +493,6 @@ declare
   v_amount int;
 begin
   v_result := private.mark_order_paid(p_reference, p_amount, p_currency);
-  if v_result->>'result' = 'amount_mismatch' then
-    select id, order_id into v_payment_id, v_order_id
-    from public.payments where reference = p_reference;
-    if v_payment_id is not null and not exists (
-      select 1 from public.refunds r
-      where r.payment_id = v_payment_id and r.reason = 'amount_mismatch'
-    ) then
-      begin
-        insert into public.refunds (order_id, payment_id, amount_pesewas, includes_fees, reason, status)
-        values (v_order_id, v_payment_id, p_amount, true, 'amount_mismatch', 'recorded');
-      exception
-        when unique_violation then
-          null;
-      end;
-    end if;
-    v_result := v_result || jsonb_build_object(
-      'refund_pesewas', coalesce((v_result->>'refund_pesewas')::int, p_amount),
-      'includes_fees', true
-    );
-  end if;
   return v_result;
 exception
   when sqlstate 'P0001' then
@@ -492,7 +652,6 @@ end;
 $$;
 
 revoke all on function private.ledger_post_refund_by_id(uuid) from public, anon, authenticated;
-grant execute on function private.ledger_post_refund_by_id(uuid) to service_role;
 
 create or replace function private.list_unissued_paid_refs(p_limit int default 50)
 returns table (reference text)
@@ -535,6 +694,11 @@ set search_path = ''
 as $$
   select * from private.list_unissued_paid_refs(p_limit);
 $$;
+
+revoke all on function private.create_hold(uuid, uuid, int, text) from public, anon, authenticated;
+revoke all on function public.create_hold(uuid, uuid, int, text) from public, anon, authenticated;
+grant execute on function private.create_hold(uuid, uuid, int, text) to service_role;
+grant execute on function public.create_hold(uuid, uuid, int, text) to service_role;
 
 revoke all on function private.apply_coupon(uuid, text) from public, anon, authenticated;
 revoke all on function public.apply_coupon(uuid, text) from public, anon, authenticated;

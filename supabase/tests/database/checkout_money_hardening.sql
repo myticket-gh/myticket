@@ -3,7 +3,7 @@
 -- Runs inside supabase test db. Does not apply hosted migrations.
 
 begin;
-select plan(14);
+select plan(27);
 set local search_path = public, extensions;
 
 insert into auth.users (
@@ -45,6 +45,9 @@ create temporary table cmh_ids (
   held_mismatch jsonb,
   pay_mismatch jsonb,
   mismatch_result jsonb,
+  held_paid jsonb,
+  pay_paid jsonb,
+  paid_result jsonb,
   held_cancel jsonb,
   pay_cancel jsonb,
   cancel_result jsonb,
@@ -85,6 +88,7 @@ select is(
 )
 from cmh_ids;
 
+-- Case B: mismatch is terminal. A later correct amount must not mark paid.
 update cmh_ids set held_mismatch = public.create_hold(
   'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3'::uuid,
   'c4c4c4c4-c4c4-c4c4-c4c4-c4c4c4c4c4c4'::uuid,
@@ -112,9 +116,75 @@ select ok(
   'amount_mismatch records a refund row for the paid amount'
 );
 select is(
-  (public.mark_order_paid((select pay_mismatch->>'reference' from cmh_ids), 1, 'GHS')->>'refund_pesewas')::int,
+  (select status from public.payments where reference = (select pay_mismatch->>'reference' from cmh_ids)),
+  'refund_due',
+  'amount_mismatch moves the payment out of pending'
+);
+select is(
+  public.mark_order_paid((select pay_mismatch->>'reference' from cmh_ids), 1, 'GHS')->>'result',
+  'duplicate_noop',
+  'amount_mismatch replay returns duplicate_noop'
+);
+select ok(
+  (public.mark_order_paid((select pay_mismatch->>'reference' from cmh_ids), 1, 'GHS')->>'refund_pesewas') is null,
+  'amount_mismatch replay does not return refund_pesewas'
+);
+select is(
+  public.mark_order_paid(
+    (select pay_mismatch->>'reference' from cmh_ids),
+    (select (pay_mismatch->>'amount_pesewas')::int from cmh_ids),
+    'GHS'
+  )->>'result',
+  'duplicate_noop',
+  'a correct amount after mismatch stays duplicate_noop'
+);
+select is(
+  (select status from public.orders where id = (select (held_mismatch->>'order_id')::uuid from cmh_ids)),
+  'pending_payment',
+  'a correct amount after mismatch does not mark the order paid'
+);
+select is(
+  (select count(*)::int from public.refunds r
+    join public.payments p on p.id = r.payment_id
+   where p.reference = (select pay_mismatch->>'reference' from cmh_ids)),
   1,
-  'amount_mismatch replay still returns refund_pesewas'
+  'mismatch replay does not insert a second refund'
+);
+
+-- Case A: a verified payment ignores a later wrong amount.
+update cmh_ids set held_paid = public.create_hold(
+  'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3'::uuid,
+  'c4c4c4c4-c4c4-c4c4-c4c4-c4c4c4c4c4c4'::uuid,
+  1, 'cmh-hold-paid-000001'
+);
+update cmh_ids set pay_paid = public.create_payment_attempt(
+  (held_paid->>'order_id')::uuid,
+  'cmh-pay-paid-000001', 'momo', 'mtn',
+  'Ama Mensah', '+233241110007', 'ama7@example.test'
+);
+update cmh_ids set paid_result = public.mark_order_paid(
+  pay_paid->>'reference',
+  (pay_paid->>'amount_pesewas')::int,
+  'GHS'
+);
+select is(paid_result->>'result', 'paid', 'correct amount marks the order paid')
+from cmh_ids;
+select is(
+  public.mark_order_paid((select pay_paid->>'reference' from cmh_ids), 1, 'GHS')->>'result',
+  'duplicate_noop',
+  'wrong amount after verified payment returns duplicate_noop'
+);
+select is(
+  (select count(*)::int from public.refunds r
+    join public.payments p on p.id = r.payment_id
+   where p.reference = (select pay_paid->>'reference' from cmh_ids)),
+  0,
+  'wrong amount after verified payment inserts no refund'
+);
+select is(
+  (select status from public.orders where id = (select (held_paid->>'order_id')::uuid from cmh_ids)),
+  'paid',
+  'wrong amount after verified payment leaves the order paid'
 );
 
 update cmh_ids set held_cancel = public.create_hold(
@@ -160,25 +230,65 @@ values ('c5c5c5c5-c5c5-c5c5-c5c5-c5c5c5c5c5c5', 'c4c4c4c4-c4c4-c4c4-c4c4-c4c4c4c
 insert into public.tickets (order_id, event_id, tier_id, holder_name, public_token, public_key, revocation, seq)
 values ('c5c5c5c5-c5c5-c5c5-c5c5-c5c5c5c5c5c5', 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c5', 'c4c4c4c4-c4c4-c4c4-c4c4-c4c4c4c4c4c6', 'Partial Buyer', 'cmhpartialtoken0001', 'cmh-partial-key', 0, 0);
 
-update cmh_ids set held_seats = public.create_hold(
-  'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c5'::uuid,
-  'c4c4c4c4-c4c4-c4c4-c4c4-c4c4c4c4c4c6'::uuid,
-  1, 'cmh-hold-seats-0001'
+select is(
+  public.create_hold(
+    'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c5'::uuid,
+    'c4c4c4c4-c4c4-c4c4-c4c4-c4c4c4c4c4c6'::uuid,
+    1, 'cmh-hold-seats-0001'
+  )->>'error',
+  'sold_out',
+  'create_hold counts live partly_refunded seats as sold out'
 );
-update cmh_ids set pay_seats = public.create_payment_attempt(
-  (held_seats->>'order_id')::uuid,
-  'cmh-pay-seats-0001', 'momo', 'mtn',
-  'Yaw Mensah', '+233241110005', 'yaw@example.test'
+
+insert into public.orders (
+  id, organizer_id, event_id, hold_id, status, buyer_name, buyer_phone, currency,
+  ticket_pesewas, booking_fee_pesewas, payment_fee_pesewas, buyer_total_pesewas, face_value_pesewas
+) values (
+  'c5c5c5c5-c5c5-c5c5-c5c5-c5c5c5c5c5c6',
+  'c2c2c2c2-c2c2-c2c2-c2c2-c2c2c2c2c2c2',
+  'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c5',
+  null, 'pending_payment', 'Late Buyer', '+233241110008', 'GHS',
+  10000, 500, 464, 10964, 10000
+);
+insert into public.ticket_holds (id, event_id, tier_id, quantity, expires_at, status, idempotency_key, order_id)
+values (
+  'c7c7c7c7-c7c7-c7c7-c7c7-c7c7c7c7c7c7',
+  'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c5',
+  'c4c4c4c4-c4c4-c4c4-c4c4-c4c4c4c4c4c6',
+  1, now() + interval '10 minutes', 'active', 'cmh-hold-seats-late1',
+  'c5c5c5c5-c5c5-c5c5-c5c5-c5c5c5c5c5c6'
+);
+update public.orders set hold_id = 'c7c7c7c7-c7c7-c7c7-c7c7-c7c7c7c7c7c7'
+ where id = 'c5c5c5c5-c5c5-c5c5-c5c5-c5c5c5c5c5c6';
+insert into public.order_items (order_id, tier_id, quantity, unit_price_pesewas, admits_count, line_ticket_pesewas, line_booking_fee_pesewas)
+values ('c5c5c5c5-c5c5-c5c5-c5c5-c5c5c5c5c5c6', 'c4c4c4c4-c4c4-c4c4-c4c4-c4c4c4c4c4c6', 1, 10000, 1, 10000, 500);
+insert into public.payments (order_id, organizer_id, reference, status, amount_pesewas, currency)
+values (
+  'c5c5c5c5-c5c5-c5c5-c5c5-c5c5c5c5c5c6',
+  'c2c2c2c2-c2c2-c2c2-c2c2-c2c2c2c2c2c2',
+  'mt_cmh_seats_late_0001', 'pending', 10964, 'GHS'
 );
 
 select is(
-  public.mark_order_paid(
-    (select pay_seats->>'reference' from cmh_ids),
-    (select (pay_seats->>'amount_pesewas')::int from cmh_ids),
-    'GHS'
-  )->>'result',
+  public.mark_order_paid('mt_cmh_seats_late_0001', 10964, 'GHS')->>'result',
   'late_refund',
   'partly_refunded live seats still count against tier capacity'
+);
+
+update public.ticket_holds
+   set status = 'expired'
+ where id = 'c7c7c7c7-c7c7-c7c7-c7c7-c7c7c7c7c7c7';
+update public.tickets
+   set voided_at = now()
+ where order_id = 'c5c5c5c5-c5c5-c5c5-c5c5-c5c5c5c5c5c5';
+
+select ok(
+  (public.create_hold(
+    'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c5'::uuid,
+    'c4c4c4c4-c4c4-c4c4-c4c4-c4c4c4c4c4c6'::uuid,
+    1, 'cmh-hold-seats-0002'
+  )->>'ok') = 'true',
+  'fully voided partly_refunded seats free tier capacity'
 );
 
 insert into public.orders (
@@ -200,12 +310,38 @@ values (
   'mt_cmh_unissued_0001', 'verified', 10964, 'GHS', now() - interval '2 minutes'
 );
 
+insert into public.orders (
+  id, organizer_id, event_id, status, buyer_name, buyer_phone, currency,
+  ticket_pesewas, booking_fee_pesewas, payment_fee_pesewas, buyer_total_pesewas, face_value_pesewas, outcome, created_at
+) values (
+  'c6c6c6c6-c6c6-c6c6-c6c6-c6c6c6c6c6c7',
+  'c2c2c2c2-c2c2-c2c2-c2c2-c2c2c2c2c2c2',
+  'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3',
+  'paid', 'Fresh Buyer', '+233241110009', 'GHS',
+  10000, 500, 464, 10964, 10000, 'paid', now()
+);
+insert into public.order_items (order_id, tier_id, quantity, unit_price_pesewas, admits_count, line_ticket_pesewas, line_booking_fee_pesewas)
+values ('c6c6c6c6-c6c6-c6c6-c6c6-c6c6c6c6c6c7', 'c4c4c4c4-c4c4-c4c4-c4c4-c4c4c4c4c4c4', 1, 10000, 1, 10000, 500);
+insert into public.payments (order_id, organizer_id, reference, status, amount_pesewas, currency, verified_at)
+values (
+  'c6c6c6c6-c6c6-c6c6-c6c6-c6c6c6c6c6c7',
+  'c2c2c2c2-c2c2-c2c2-c2c2-c2c2c2c2c2c2',
+  'mt_cmh_unissued_fresh', 'verified', 10964, 'GHS', now()
+);
+
 select ok(
   exists (
     select 1 from public.list_unissued_paid_refs(50) listed
     where listed.reference = 'mt_cmh_unissued_0001'
   ),
   'list_unissued_paid_refs returns a paid order that still has no tickets'
+);
+select ok(
+  not exists (
+    select 1 from public.list_unissued_paid_refs(50) listed
+    where listed.reference = 'mt_cmh_unissued_fresh'
+  ),
+  'list_unissued_paid_refs skips paid orders still inside the 30s grace window'
 );
 
 select ok(
@@ -215,6 +351,10 @@ select ok(
 select ok(
   not has_function_privilege('authenticated', 'public.list_unissued_paid_refs(integer)', 'EXECUTE'),
   'authenticated cannot execute list_unissued_paid_refs'
+);
+select ok(
+  has_function_privilege('service_role', 'public.list_unissued_paid_refs(integer)', 'EXECUTE'),
+  'service_role can execute list_unissued_paid_refs'
 );
 
 select * from finish();

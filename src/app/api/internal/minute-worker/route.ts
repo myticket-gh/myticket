@@ -131,8 +131,9 @@ export async function POST(request: Request) {
           console.error("ticket issue recovery failed", detail);
         }
       }
-    } catch {
-      /* Unissued paid orders wait for the next minute. */
+    } catch (err) {
+      const name = err instanceof Error ? err.name : "Error";
+      console.error("unissued ticket sweep failed", name);
     }
     await supabase.rpc("close_expired_date_change_windows");
     if (paystackSecret) await retryFailedRefunds();
