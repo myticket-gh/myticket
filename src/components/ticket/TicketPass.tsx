@@ -50,8 +50,13 @@ export function TicketPass({
       const key = passStorageKey(reference, token);
       const cached = readPassCache(key);
       try {
-        const query = reference ? `reference=${encodeURIComponent(reference)}` : `token=${encodeURIComponent(token ?? "")}`;
-        const response = await fetch(`/api/tickets/pass?${query}`);
+        const claim = reference ? { reference } : { token: token ?? "" };
+        const response = await fetch("/api/tickets/pass", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(claim),
+        });
         if (!response.ok) {
           if (cached && !stop) setPass(cached);
           else if (!stop) setProblem(response.status === 404 ? "missing" : "error");
@@ -62,7 +67,7 @@ export function TicketPass({
         const next = { ...body, offsetMs };
         writePassCache(key, next);
         if (!stop) setPass(next);
-        await cacheShell(query, body).catch(() => undefined);
+        await cacheShell(body).catch(() => undefined);
       } catch {
         if (cached && !stop) setPass(cached);
         else if (!stop) setProblem("error");
@@ -248,7 +253,7 @@ async function examplePass(): Promise<PassPayload> {
   };
 }
 
-async function cacheShell(query?: string, pass?: PassPayload) {
+async function cacheShell(pass?: PassPayload) {
   if (!("serviceWorker" in navigator) || !("caches" in window)) return;
   const registration = await navigator.serviceWorker.register("/sw.js");
   await navigator.serviceWorker.ready;
@@ -268,9 +273,9 @@ async function cacheShell(query?: string, pass?: PassPayload) {
       }
     }),
   );
-  if (query && pass) {
+  if (pass) {
     await cache.put(
-      `/api/tickets/pass?${query}`,
+      "/api/tickets/pass",
       new Response(JSON.stringify(pass), { headers: { "Content-Type": "application/json" } }),
     );
   }

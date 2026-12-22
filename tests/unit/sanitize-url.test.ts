@@ -77,6 +77,26 @@ describe("sanitizeUrlForAnalytics", () => {
     expect(isSecretTicketPath("/refunds")).toBe(false);
   });
 
+  it("redacts /tickets/<token> and /claim/<token> path segments", () => {
+    expect(sanitizeUrlForAnalytics("https://myticket.gh/tickets/mt_secretvalue/receipt")).toBe(
+      "https://myticket.gh/tickets/[redacted]",
+    );
+    expect(sanitizeUrlForAnalytics("/tickets/free_11111111-1111-1111-1111-111111111111")).toBe(
+      "/tickets/[redacted]",
+    );
+    expect(sanitizeUrlForAnalytics("https://myticket.gh/claim/abcdEFGHijklMNOP")).toBe(
+      "https://myticket.gh/claim/[redacted]",
+    );
+    expect(sanitizeUrlForAnalytics("/claim/shortclaimtoken/code")).toBe("/claim/[redacted]");
+    expect(sanitizeUrlForAnalytics("https://myticket.gh/tickets/example")).toBe(
+      "https://myticket.gh/tickets/example",
+    );
+    expect(sanitizeUrlForAnalytics("/tickets/past")).toBe("/tickets/past");
+    expect(sanitizeUrlForAnalytics("/claim/used")).toBe("/claim/used");
+    expect(isSecretTicketPath("/tickets/mt_secretvalue")).toBe(true);
+    expect(isSecretTicketPath("/claim/abcdEFGHijklMNOP")).toBe(true);
+  });
+
   it("redacts reference, ref, and pass, and ticket values anywhere in the URL", () => {
     expect(sanitizeUrlForAnalytics("https://myticket.gh/e/night?reference=mt_secretvalue&keep=1")).toBe(
       "https://myticket.gh/e/night?keep=1",
