@@ -68,23 +68,20 @@ export async function submitContactMessage(input: ContactSubmitInput): Promise<{
   const now = input.nowMs ?? Date.now();
   const ip = input.remoteIp && input.remoteIp.length > 0 ? input.remoteIp : "unknown";
   const normalizedEmail = email.toLowerCase();
-  const preview = input.insert == null && isLocalPreview();
-  if (!preview) {
-    const ipRate = await checkRateLimit(createServiceClient(), {
-      key: `ip:${ip}`,
-      action: "contact",
-      limit: PER_IP * NAT_IP_MULTIPLIER,
-      windowSeconds: HOUR_MS / 1000,
-    }, now);
-    if (!ipRate.allowed) return failure("rate_limit", ipRate.retryAfterSeconds);
-    const emailRate = await checkRateLimit(createServiceClient(), {
-      key: `email:${normalizedEmail}`,
-      action: "contact",
-      limit: PER_IP,
-      windowSeconds: HOUR_MS / 1000,
-    }, now);
-    if (!emailRate.allowed) return failure("rate_limit", emailRate.retryAfterSeconds);
-  }
+  const ipRate = await checkRateLimit(createServiceClient(), {
+    key: `ip:${ip}`,
+    action: "contact",
+    limit: PER_IP * NAT_IP_MULTIPLIER,
+    windowSeconds: HOUR_MS / 1000,
+  }, now);
+  if (!ipRate.allowed) return failure("rate_limit", ipRate.retryAfterSeconds);
+  const emailRate = await checkRateLimit(createServiceClient(), {
+    key: `email:${normalizedEmail}`,
+    action: "contact",
+    limit: PER_IP,
+    windowSeconds: HOUR_MS / 1000,
+  }, now);
+  if (!emailRate.allowed) return failure("rate_limit", emailRate.retryAfterSeconds);
 
   const row = { email, topic, message };
   if (input.insert) {

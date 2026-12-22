@@ -52,13 +52,6 @@ function localPreview() {
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
 }
 
-function remoteRateLimit() {
-  vi.stubEnv("ENVIRONMENT", "local");
-  vi.stubEnv("APP_ENV", "local");
-  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test");
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
-}
-
 function retryAfterSeconds(response: Response): number {
   const raw = response.headers.get("Retry-After");
   expect(raw).toMatch(/^[1-9][0-9]*$/);
@@ -406,7 +399,7 @@ describe("contact and report HTTP Retry-After", () => {
   });
 
   it("returns 429 and integer Retry-After from the contact route", async () => {
-    remoteRateLimit();
+    localPreview();
     let last = new Response();
     for (let i = 0; i < 6; i += 1) {
       last = await contactPost(
@@ -430,7 +423,7 @@ describe("contact and report HTTP Retry-After", () => {
   });
 
   it("returns 429 and integer Retry-After from the report route", async () => {
-    remoteRateLimit();
+    localPreview();
     let last = new Response();
     for (let i = 0; i < 4; i += 1) {
       last = await reportPost(

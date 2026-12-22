@@ -6,12 +6,22 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+function reportTestIp(projectName: string, title: string, retry: number): string {
+  const input = `${projectName}:${title}:${retry}`;
+  let hash = 0;
+  for (const char of input) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return `198.51.100.${(hash % 200) + 20}`;
+}
+
 for (const viewport of [
   { width: 320, height: 700 },
   { width: 1280, height: 800 },
 ]) {
   for (const scheme of ["light", "dark"] as const) {
-    test(`report form at ${viewport.width}px ${scheme}`, async ({ page }) => {
+    test(`report form at ${viewport.width}px ${scheme}`, async ({ page }, testInfo) => {
+      await page.setExtraHTTPHeaders({
+        "cf-connecting-ip": reportTestIp(testInfo.project.name, testInfo.title, testInfo.retry),
+      });
       await page.setViewportSize(viewport);
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto("/e/example-highlife");
