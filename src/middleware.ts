@@ -13,6 +13,7 @@ import {
   verifyCloudflareAccessJwt,
 } from "@/lib/cloudflare-access/verify-access-jwt";
 import { isProduction } from "@/lib/env";
+import { appEnvironment } from "@/lib/runtime-env";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
@@ -51,6 +52,23 @@ function countVerifiedTotpFactors(
   return totp.filter((f) => f.status === "verified").length;
 }
 
+function isAdminApiPath(pathname: string): boolean {
+  return pathname === "/api/admin" || pathname.startsWith("/api/admin/");
+}
+
+function isPreviewOrDemoPath(pathname: string): boolean {
+  return (
+    pathname === "/preview" ||
+    pathname.startsWith("/preview/") ||
+    pathname === "/api/demo" ||
+    pathname.startsWith("/api/demo/")
+  );
+}
+
+function adminApiError(error: string, status: number): NextResponse {
+  return NextResponse.json({ error }, { status });
+}
+
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (
@@ -66,15 +84,24 @@ export async function middleware(request: NextRequest) {
     return new NextResponse("Not found", { status: 404 });
   }
 
+  if (appEnvironment() === "production" && isPreviewOrDemoPath(path)) {
+    return new NextResponse("Not found", { status: 404 });
+  }
+
   const ctx = createSupabaseForRequest(request);
 
   if (ctx) {
     await ctx.supabase.auth.getUser();
   }
 
-  if (request.nextUrl.pathname.startsWith("/admin")) {
-    const localPreview = process.env.ENVIRONMENT === "local" && !process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (localPreview && request.nextUrl.pathname === "/admin/limits") {
+  const adminApi = isAdminApiPath(path);
+  if (request.nextUrl.pathname.startsWith("/admin") || adminApi) {
+    const localPreview = appEnvironment() === "local" && !process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (
+      localPreview &&
+      (request.nextUrl.pathname === "/admin/limits" ||
+        request.nextUrl.pathname === "/api/admin/limit-request")
+    ) {
       return NextResponse.next();
     }
 
@@ -82,18 +109,22 @@ export async function middleware(request: NextRequest) {
     if (cfConfig) {
       const jwt = request.headers.get("Cf-Access-Jwt-Assertion");
       if (!jwt || !(await verifyCloudflareAccessJwt(jwt, cfConfig))) {
-        return new NextResponse("Not found", { status: 404 });
+        return adminApi
+          ? adminApiError("not_found", 404)
+          : new NextResponse("Not found", { status: 404 });
       }
     }
 
-    if (request.nextUrl.pathname === "/admin/sign-in") {
+    if (!adminApi && request.nextUrl.pathname === "/admin/sign-in") {
       return ctx?.getResponse() ?? NextResponse.next({ request });
     }
 
     const allowlist = parseAdminAllowlistEmails(process.env.ADMIN_ALLOWLIST_EMAILS);
 
     if (!ctx) {
-      return new NextResponse("Not found", { status: 404 });
+      return adminApi
+        ? adminApiError("not_found", 404)
+        : new NextResponse("Not found", { status: 404 });
     }
 
     const { data: userData } = await ctx.supabase.auth.getUser();
@@ -111,16 +142,23 @@ export async function middleware(request: NextRequest) {
 
     if (!allowed) {
       if (!email) {
-        return NextResponse.redirect(new URL("/auth/sign-in?returnTo=/admin", request.url));
+        return adminApi
+          ? adminApiError("unauthorized", 401)
+          : NextResponse.redirect(new URL("/auth/sign-in?returnTo=/admin", request.url));
       }
-      return new NextResponse("Not found", { status: 404 });
+      return adminApi
+        ? adminApiError("forbidden", 403)
+        : new NextResponse("Not found", { status: 404 });
     }
 
     const pathname = request.nextUrl.pathname;
-    if (!isAdminMfaExemptPath(pathname)) {
+    if (adminApi || !isAdminMfaExemptPath(pathname)) {
       const { data: aal, error: aalError } =
         await ctx.supabase.auth.mfa.getAuthenticatorAssuranceLevel();
       if (aalError || needsAdminAal2(aal?.currentLevel)) {
+        if (adminApi) {
+          return adminApiError("mfa_required", 403);
+        }
         const { data: factors, error: factorsError } = await ctx.supabase.auth.mfa.listFactors();
         if (factorsError) {
           return NextResponse.redirect(new URL("/admin/mfa/enroll", request.url));

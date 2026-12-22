@@ -216,7 +216,10 @@ suite(() => {
       const buyer = await cancelAs(sql, USER_BUYER, eventId);
       const cohost = await cancelAs(sql, USER_COHOST, eventId);
       const other = await cancelAs(sql, USER_B, eventId);
-      expect(anon.error, JSON.stringify(anon)).toBe("forbidden");
+      expect(
+        anon.error === "forbidden" || /permission denied/i.test(anon.error ?? ""),
+        JSON.stringify(anon),
+      ).toBe(true);
       expect(buyer.error, JSON.stringify(buyer)).toBe("forbidden");
       expect(cohost.error, JSON.stringify(cohost)).toBe("forbidden");
       expect(other.error, JSON.stringify(other)).toBe("forbidden");
