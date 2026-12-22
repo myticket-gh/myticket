@@ -369,7 +369,8 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
   if (action === "recipient") {
     const name = String(form.get("accountName") ?? "");
     const network = String(form.get("network") ?? "mtn");
-    const saved = store.saveRecipient({ accountName: name, network, status: "pending" });
+    const accountNumber = String(form.get("accountNumber") ?? "");
+    const saved = store.saveRecipient({ accountName: name, network, accountNumber, status: "pending" });
     go("/organizer/get-paid", saved.status === "needs_fix" ? "needs_fix" : "pending");
   }
   if (action === "save-tier" || action === "check-in" || action === "not-going") {

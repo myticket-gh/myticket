@@ -31,7 +31,7 @@ test.describe("sales limit screens", () => {
       { path: "/organizer/limits", heading: "How limits work", file: "lm1" },
       { path: "/organizer/events/e-paused/paused", heading: "Street Art Walk", file: "sp2" },
       { path: "/organizer/events/e-paused/limit", heading: "Request a higher limit", file: "lr1" },
-      { path: "/organizer/events/e-paused/limit/sent", heading: "Request sent", file: "lr2" },
+      { path: "/organizer/events/e-paused/limit/sent", heading: "Street Art Walk", file: "lr2" },
       { path: "/admin/limits", heading: "Limit requests", file: "ad8" },
       { path: "/e/example-paused", heading: "Street Art Walk", file: "sp1" },
       { path: "/preview/sales-paused-chat", heading: "WhatsApp", file: "wa14" },
@@ -68,9 +68,10 @@ test.describe("sales limit screens", () => {
     await page.setViewportSize({ width: 320, height: 720 });
     await page.goto("/organizer/events/e-paused/limit");
     await page.getByRole("button", { name: "Send request" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Request sent" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Street Art Walk" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Request sent" })).toBeVisible();
     await expect(page.getByText(/reply by email/i)).toBeVisible();
-    await expect(page.getByText(/whatsapp/i)).toHaveCount(0);
+    await expect(page.getByText(/whatsapp/i)).toBeVisible();
 
     await page.goto("/admin/limits");
     await page.getByRole("button", { name: "Decline" }).first().click();

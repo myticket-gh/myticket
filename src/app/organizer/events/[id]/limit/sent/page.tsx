@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { OrganiserChrome } from "@/components/organizer/Chrome";
+import { LimitSentScreen } from "@/components/organizer/money/MoneyScreens";
 import { loadOrganiser } from "@/lib/organizer/actions";
 import { loadSalesLimit } from "@/lib/sales/limits";
 
@@ -15,17 +14,13 @@ export default async function LimitRequestSentPage({ params }: { params: Promise
   const meter = limit.status === "ok" ? limit.meter : null;
   const paused = meter != null && meter.usedPesewas >= meter.capPesewas;
   return (
-    <OrganiserChrome title="Request sent">
-      <p className="meta">{event.title}</p>
-      <p>
-        We’ll reply by email within 1 working day.
-        {paused ? " Sales stay paused until then." : null}
-      </p>
-      <p>
-        <Link className="btn btn-primary" href={`/organizer/events/${event.id}/dashboard`}>
-          Back to dashboard
-        </Link>
-      </p>
-    </OrganiserChrome>
+    <LimitSentScreen
+      organiserName={"name" in data && data.name ? data.name : "Organiser"}
+      title={event.title}
+      waitlist={null}
+      paused={paused}
+      backHref={`/organizer/events/${event.id}/limit`}
+      dashHref={`/organizer/events/${event.id}/dashboard`}
+    />
   );
 }
