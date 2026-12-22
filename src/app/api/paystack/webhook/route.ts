@@ -6,6 +6,7 @@ import { markPaidFromVerify } from "@/lib/checkout/server";
 import { handlePaystackWebhook } from "@/lib/payments/webhook";
 import { verifyTransaction, verifyTransfer } from "@/lib/payments/paystack";
 import { chargeRefund, settleRefund } from "@/lib/payments/refund-retry";
+import { asSqlRpcOptional } from "@/lib/supabase/sql-rpc-null";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -68,7 +69,7 @@ export async function POST(request: Request) {
         p_reference: event.reference,
         p_provider_refund_id: event.providerRefundId,
         p_provider_status: event.status,
-        p_amount: event.amount ?? 0,
+        p_amount: asSqlRpcOptional(event.amount ?? null),
       });
     },
   });

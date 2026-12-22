@@ -97,7 +97,7 @@ describe("daily Paystack balance check", () => {
     const finish = calls.find((call) => call.fn === "finish_daily_paystack_balance");
     expect(finish?.args).toMatchObject({
       p_ok: false,
-      p_balance_pesewas: 0,
+      p_balance_pesewas: null,
       p_attempt: claim.attemptId,
     });
   });

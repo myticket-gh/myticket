@@ -19,6 +19,7 @@ import {
   saveTicketQrLocal,
   saveWhatsappLocal,
 } from "@/lib/organizer/manage-data";
+import { asSqlRpcOptional } from "@/lib/supabase/sql-rpc-null";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
 export type OrganiserEvent = {
@@ -550,14 +551,14 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
     if (!input) go(back, "needs_fix");
     const { error } = await supabase.rpc("organiser_save_tier", {
       p_event_id: eventId,
-      p_tier_id: String(form.get("tierId") ?? ""),
+      p_tier_id: asSqlRpcOptional(String(form.get("tierId") ?? "") || null),
       p_name: input.name,
       p_price_pesewas: input.pricePesewas,
       p_quantity: input.quantity,
-      p_sales_opens_at: input.salesOpensAt ?? "",
-      p_sales_closes_at: input.salesClosesAt ?? "",
+      p_sales_opens_at: asSqlRpcOptional(input.salesOpensAt ?? null),
+      p_sales_closes_at: asSqlRpcOptional(input.salesClosesAt ?? null),
       p_hide_after_close: input.hideAfterClose,
-      p_max_per_order: input.maxPerOrder ?? 0,
+      p_max_per_order: asSqlRpcOptional(input.maxPerOrder ?? null),
     });
     go(back, error ? "tier_unavailable" : "saved");
   }
@@ -674,7 +675,7 @@ async function saveRemoteRecipient(organizerId: string, displayName: string, for
       p_bank_code: network === "telecel" ? "VOD" : network === "at" ? "ATL" : "MTN",
       p_account_name: accountName,
       p_network: network,
-      p_recipient_code: code ?? "",
+      p_recipient_code: asSqlRpcOptional(code ?? null),
       p_status: String(status),
     });
   }

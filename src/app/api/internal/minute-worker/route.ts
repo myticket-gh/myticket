@@ -7,6 +7,7 @@ import { fetchPaystackBalance } from "@/lib/payments/paystack";
 import { isPayoutReleaseEnabled } from "@/lib/payments/paystack-transfer-limits";
 import { sendScheduledPayouts, settleStuckTransfers } from "@/lib/payments/send-transfers";
 import { bearerMatches } from "@/lib/security/bearer";
+import { asSqlRpcOptional } from "@/lib/supabase/sql-rpc-null";
 import { createServiceClient, type SupabaseDbClient } from "@/lib/supabase/server";
 import { sweepExpiredOutboxLeases } from "@/lib/worker/sweep-outbox";
 import { deliverTicketEmail } from "@/lib/tickets/mail";
@@ -46,9 +47,9 @@ async function runDailyPaystackBalanceCheck(supabase: SupabaseDbClient, secret: 
     }
     await supabase.rpc("finish_daily_paystack_balance", {
       p_ok: ok,
-      p_balance_pesewas: balance ?? 0,
-      p_error: ok ? "" : "unknown",
-      p_attempt: typeof attemptId === "string" ? attemptId : "",
+      p_balance_pesewas: asSqlRpcOptional(balance),
+      p_error: asSqlRpcOptional(ok ? null : "unknown"),
+      p_attempt: asSqlRpcOptional(typeof attemptId === "string" ? attemptId : null),
     });
   } catch {
     /* The next minute claims again if this one did not finish. */

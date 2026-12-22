@@ -100,15 +100,55 @@ describe("staging Turnstile test keys", () => {
     expect(turnstileTestKeyProblems(failKeyOnProduction)).toEqual(["top.TURNSTILE_SECRET_KEY"]);
   });
 
-  it("inlines the pass site key only for a Workers Builds staging build", () => {
+  it("inlines the pass site key only for WORKERS_CI=1 with CLOUDFLARE_ENV=staging", () => {
     const config = wrangler();
     expect(
-      stagingWorkersBuildSiteKey({ workersCi: "1", config, alreadySet: undefined }),
+      stagingWorkersBuildSiteKey({
+        workersCi: "1",
+        workersBuildTarget: "staging",
+        config,
+        alreadySet: undefined,
+      }),
     ).toBe(TURNSTILE_PASS_SITE_KEY);
-    expect(stagingWorkersBuildSiteKey({ workersCi: undefined, config, alreadySet: undefined })).toBeUndefined();
-    expect(stagingWorkersBuildSiteKey({ workersCi: "1", config, alreadySet: "0x4AAAAAAA_real" })).toBeUndefined();
-    const production = { name: "myticket", vars: { ENVIRONMENT: "production", TURNSTILE_SITE_KEY: TURNSTILE_PASS_SITE_KEY } };
-    expect(stagingWorkersBuildSiteKey({ workersCi: "1", config: production, alreadySet: undefined })).toBeUndefined();
+    expect(
+      stagingWorkersBuildSiteKey({
+        workersCi: "1",
+        workersBuildTarget: "production",
+        config,
+        alreadySet: undefined,
+      }),
+    ).toBeUndefined();
+    expect(
+      stagingWorkersBuildSiteKey({
+        workersCi: "1",
+        workersBuildTarget: undefined,
+        config,
+        alreadySet: undefined,
+      }),
+    ).toBeUndefined();
+    expect(
+      stagingWorkersBuildSiteKey({ workersCi: undefined, workersBuildTarget: "staging", config, alreadySet: undefined }),
+    ).toBeUndefined();
+    expect(
+      stagingWorkersBuildSiteKey({
+        workersCi: "1",
+        workersBuildTarget: "staging",
+        config,
+        alreadySet: "0x4AAAAAAA_real",
+      }),
+    ).toBeUndefined();
+    const production = {
+      name: "myticket",
+      vars: { ENVIRONMENT: "production", TURNSTILE_SITE_KEY: TURNSTILE_PASS_SITE_KEY },
+    };
+    expect(
+      stagingWorkersBuildSiteKey({
+        workersCi: "1",
+        workersBuildTarget: "staging",
+        config: production,
+        alreadySet: undefined,
+      }),
+    ).toBeUndefined();
   });
 
   it("keeps the test keys out of workflow env and the example env files", () => {

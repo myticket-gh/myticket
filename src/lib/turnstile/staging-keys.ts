@@ -110,12 +110,19 @@ function stagingTurnstileBlock(config: unknown): EnvBlock | undefined {
   return sections.find(isStagingWorker);
 }
 
+function workersBuildTargetsStaging(target: string | undefined): boolean {
+  return target?.trim().toLowerCase() === "staging";
+}
+
 export function stagingWorkersBuildSiteKey(input: {
   workersCi: string | undefined;
+  /** Workers Builds sets CLOUDFLARE_ENV to the wrangler `--env` name (e.g. staging | production). */
+  workersBuildTarget: string | undefined;
   config: unknown;
   alreadySet: string | undefined;
 }): string | undefined {
   if (input.workersCi !== "1") return undefined;
+  if (!workersBuildTargetsStaging(input.workersBuildTarget)) return undefined;
   if (input.alreadySet) return undefined;
   const staging = stagingTurnstileBlock(input.config);
   if (!staging) return undefined;
