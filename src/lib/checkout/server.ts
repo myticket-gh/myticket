@@ -414,7 +414,10 @@ async function issueIfPaid(reference: string, marked: Marked): Promise<boolean> 
     await issueTickets(reference);
     return true;
   } catch (err) {
-    console.error("ticket issue failed", err instanceof Error ? err.name : "Error");
+    const name = err instanceof Error ? err.name : "Error";
+    const detail =
+      err instanceof Error && /^ticket_[a-z0-9_]+$/.test(err.message) ? err.message : name;
+    console.error("ticket issue failed", detail);
     return false;
   }
 }

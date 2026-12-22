@@ -315,7 +315,7 @@ suite(() => {
     }
   });
 
-  it("voids a free order without a refund and refunds a payment that arrives after cancel at the ticket price only", async () => {
+  it("voids a free order without a refund and refunds a payment that arrives after cancel at the full buyer total", async () => {
     const sql = postgres(databaseUrl!, { max: 1 });
     try {
       await resetAndMigrate(sql);
@@ -346,12 +346,8 @@ suite(() => {
         select public.mark_order_paid(${attempt.create_payment_attempt.reference!}, ${attempt.create_payment_attempt.amount_pesewas!}, 'GHS') as mark_order_paid
       `;
       expect(marked.mark_order_paid.result, JSON.stringify(marked.mark_order_paid)).toBe("late_refund");
-      expect(marked.mark_order_paid.includes_fees).toBe(false);
-      const [order] = await sql<{ ticket_pesewas: number }[]>`
-        select ticket_pesewas from public.orders where id = ${held.create_hold.order_id!}::uuid
-      `;
-      expect(marked.mark_order_paid.refund_pesewas).toBe(order.ticket_pesewas);
-      expect(marked.mark_order_paid.refund_pesewas).not.toBe(attempt.create_payment_attempt.amount_pesewas);
+      expect(marked.mark_order_paid.includes_fees).toBe(true);
+      expect(marked.mark_order_paid.refund_pesewas).toBe(attempt.create_payment_attempt.amount_pesewas);
       const [issued] = await sql<{ status: string }[]>`select status from public.orders where id = ${held.create_hold.order_id!}::uuid`;
       expect(issued.status).not.toBe("paid");
     } finally {
