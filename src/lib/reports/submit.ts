@@ -1,5 +1,5 @@
 import { isLocalPreview } from "@/lib/checkout/memory";
-import { allowAction } from "@/lib/rate-limit/memory";
+import { checkRateLimit } from "@/lib/rate-limit/check";
 import { isReportType } from "@/lib/reports/reasons";
 import { appEnvironment } from "@/lib/runtime-env";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -79,27 +79,39 @@ export async function submitEventReport(input: ReportSubmitInput): Promise<{
   const now = input.nowMs ?? Date.now();
   const ip = input.remoteIp && input.remoteIp.length > 0 ? input.remoteIp : "unknown";
   const preview = input.rpc == null && isLocalPreview();
-  const eventOk = preview || allowAction(`report:event:${eventId}:${ip}`, PER_EVENT, HOUR_MS, now);
-  if (!eventOk) {
-    return {
-      status: 429,
-      body: {
-        ok: false,
-        error: "rate_limit",
-        message: "Too many reports from this network. Wait an hour and try again.",
-      },
-    };
-  }
-  const ipOk = preview || allowAction(`report:ip:${ip}`, PER_IP, HOUR_MS, now);
-  if (!ipOk) {
-    return {
-      status: 429,
-      body: {
-        ok: false,
-        error: "rate_limit",
-        message: "Too many reports from this network. Wait an hour and try again.",
-      },
-    };
+  if (!preview) {
+    const eventRate = await checkRateLimit(createServiceClient(), {
+      key: `event:${eventId}:ip:${ip}`,
+      action: "report-event",
+      limit: PER_EVENT,
+      windowSeconds: HOUR_MS / 1000,
+    }, now);
+    if (!eventRate.allowed) {
+      return {
+        status: 429,
+        body: {
+          ok: false,
+          error: "rate_limit",
+          message: "Too many reports from this network. Wait an hour and try again.",
+        },
+      };
+    }
+    const ipRate = await checkRateLimit(createServiceClient(), {
+      key: `ip:${ip}`,
+      action: "report-ip",
+      limit: PER_IP,
+      windowSeconds: HOUR_MS / 1000,
+    }, now);
+    if (!ipRate.allowed) {
+      return {
+        status: 429,
+        body: {
+          ok: false,
+          error: "rate_limit",
+          message: "Too many reports from this network. Wait an hour and try again.",
+        },
+      };
+    }
   }
 
   const args = {

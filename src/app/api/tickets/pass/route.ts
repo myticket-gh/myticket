@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { allowAction } from "@/lib/rate-limit/memory";
+import { limitRequest, retryAfterHeader } from "@/lib/rate-limit/check";
 import {
   issuePassSession,
   passForReference,
@@ -24,11 +24,6 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for") ?? "unknown";
-  if (!allowAction(`ticket-pass:${ip}`, 60, 60_000)) {
-    return passJson({ found: false, error: "rate_limit" }, 429);
-  }
-
   const limited = await readPassBody(request);
   if (!limited.ok) return passJson({ found: false }, 413);
 
@@ -47,6 +42,24 @@ export async function POST(request: Request) {
 
   const reference = typeof body.reference === "string" ? body.reference : "";
   const token = typeof body.token === "string" ? body.token : "";
+  const cookie = readPassSessionCookie(request);
+  const rate = await limitRequest({
+    headers: request.headers,
+    action: "ticket-pass",
+    limit: 60,
+    windowSeconds: 60,
+    identifiers: [
+      reference ? `claim:${reference}` : null,
+      token ? `claim:${token}` : null,
+      cookie ? `session:${cookie}` : null,
+    ],
+  });
+  if (!rate.allowed) {
+    return passJson({ found: false, error: "rate_limit" }, 429, {
+      "Retry-After": retryAfterHeader(rate.retryAfterSeconds),
+    });
+  }
+
   if ((reference && token) || reference.length > 80 || token.length > 80) {
     return passJson({ found: false }, 404);
   }
@@ -58,7 +71,6 @@ export async function POST(request: Request) {
       return await passOk(pass, request, reference ? { kind: "reference", id: reference } : { kind: "token", id: token });
     }
 
-    const cookie = readPassSessionCookie(request);
     if (!cookie) return passJson({ found: false }, 401);
     const session = await readPassSession(cookie);
     if (!session) return passJson({ found: false }, 401);

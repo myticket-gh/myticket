@@ -3666,6 +3666,10 @@ export type Database = {
       }
       auto_approve_limit_requests: { Args: { p_limit?: number }; Returns: Json }
       block_transfer: { Args: { p_id: string }; Returns: undefined }
+      bump_rate_limit: {
+        Args: { p_bucket: string; p_limit: number; p_window_seconds: number }
+        Returns: Json
+      }
       buy_free_pack: {
         Args: { p_event_id: string; p_pack_size: number }
         Returns: Json

@@ -1,6 +1,6 @@
 import { isLocalPreview } from "@/lib/checkout/memory";
 import { isContactTopic } from "@/lib/contact/topics";
-import { allowAction } from "@/lib/rate-limit/memory";
+import { checkRateLimit } from "@/lib/rate-limit/check";
 import { appEnvironment } from "@/lib/runtime-env";
 import { createServiceClient } from "@/lib/supabase/server";
 import { turnstileOk } from "@/lib/turnstile/verify";
@@ -60,7 +60,15 @@ export async function submitContactMessage(input: ContactSubmitInput): Promise<{
   const now = input.nowMs ?? Date.now();
   const ip = input.remoteIp && input.remoteIp.length > 0 ? input.remoteIp : "unknown";
   const preview = input.insert == null && isLocalPreview();
-  if (!preview && !allowAction(`contact:ip:${ip}`, PER_IP, HOUR_MS, now)) return failure("rate_limit");
+  if (!preview) {
+    const rate = await checkRateLimit(createServiceClient(), {
+      key: `ip:${ip}`,
+      action: "contact",
+      limit: PER_IP,
+      windowSeconds: HOUR_MS / 1000,
+    }, now);
+    if (!rate.allowed) return failure("rate_limit");
+  }
 
   const row = { email, topic, message };
   if (input.insert) {
