@@ -1,7 +1,7 @@
 import { isLocalPreview } from "@/lib/checkout/memory";
 import { readPaystackSecret } from "@/lib/env/myticket";
 import { loadOrganiser } from "@/lib/organizer/actions";
-import { allowedPaystackUrl, assertPaystackTestSecret, initializeTestTransaction, verifyTransaction } from "@/lib/payments/paystack";
+import { allowedPaystackUrl, assertPaystackSecret, initializeTestTransaction, verifyTransaction } from "@/lib/payments/paystack";
 import { asSqlRpcOptional } from "@/lib/supabase/sql-rpc-null";
 import { createClient } from "@/lib/supabase/server";
 
@@ -165,7 +165,7 @@ export async function startFeaturedPayment(input: {
       return { ok: true, receiptCode: paid?.receiptCode ?? created.slot.receiptCode, localStub: true };
     }
     try {
-      const secret = assertPaystackTestSecret(paystack.value);
+      const secret = assertPaystackSecret(paystack.value);
       const charged = await initializeTestTransaction(
         {
           email: input.email?.trim() || "featured-test@example.test",
@@ -200,7 +200,7 @@ export async function startFeaturedPayment(input: {
     const amount = Number(row.total_pesewas ?? quote.totalPesewas);
     const paystack = readPaystackSecret();
     if (paystack.state !== "set") return { ok: false, error: "config_missing" };
-    const secret = assertPaystackTestSecret(paystack.value);
+    const secret = assertPaystackSecret(paystack.value);
     const charged = await initializeTestTransaction(
       {
         email: input.email?.trim() || "featured-test@example.test",

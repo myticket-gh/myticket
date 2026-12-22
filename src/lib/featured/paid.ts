@@ -15,11 +15,12 @@ export async function markFeaturedPaidFromVerify(
   }
   const service = createServiceClient();
   if (!service) return { ok: false, result: "unconfigured" };
-  const { data } = await service.rpc("mark_featured_paid", {
+  const { data, error } = await service.rpc("mark_featured_paid", {
     p_reference: reference,
     p_amount: amount,
     p_currency: currency,
   });
+  if (error) throw new Error("mark_featured_paid_failed");
   const row = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
   return {
     ok: row.ok === true,
