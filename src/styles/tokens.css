@@ -626,7 +626,8 @@ html {
 
 @media (prefers-reduced-transparency: reduce) {
   .hm-nav,
-  .ev-float {
+  .ev-float,
+  .sc-frost {
     background: var(--bg-card);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -635,7 +636,8 @@ html {
 
 @media (prefers-contrast: more) {
   .hm-nav,
-  .ev-float {
+  .ev-float,
+  .sc-frost {
     background: var(--bg-card);
     backdrop-filter: none;
     box-shadow: inset 0 0 0 1px var(--line-strong);

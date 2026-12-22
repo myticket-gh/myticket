@@ -1193,7 +1193,7 @@ fieldset.sc-stack legend {
 
   .sc-btn-secondary:hover,
   .sc-chip:hover {
-    background: var(--bg-inset);
+    background: var(--line);
   }
 
   .sc-chip[aria-pressed="true"]:hover {

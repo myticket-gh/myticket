@@ -44,7 +44,7 @@ export default function DesignSystemPage() {
         <div className="tier sold-out">
           <div className="ds-tier-copy">
             <div className="ds-tier-name">VIP</div>
-            <div className="muted">Sold out</div>
+            <div className="ds-sold-out-meta">Sold out</div>
           </div>
           <span className="price">GH¢&nbsp;500.00</span>
         </div>

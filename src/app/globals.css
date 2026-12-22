@@ -64,7 +64,7 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -123,6 +123,10 @@ a {
 
 .ds-tier-name {
   font-weight: 700;
+}
+
+.ds-sold-out-meta {
+  color: var(--text-2);
 }
 
 .ds-placeholder {
