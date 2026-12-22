@@ -47,6 +47,8 @@ Two different late paths exist. Both keep the ledger balanced. Neither path is a
 
 `mark_order_paid` returns `late_refund` when the charge arrives after the hold expired and the seats are gone, or when the event is already cancelled. The order becomes `refunded` with `outcome = 'late_refund'`. A refund row with reason `late` is recorded, and Paystack is asked to refund.
 
+Cancelled-event in-flight refunds record `includes_fees = true` for the full buyer total and book `refund_recorded`. Seats-gone late refunds record `includes_fees = false` and book `refund_late`.
+
 `private.ledger_post_refund_by_id` then books journal kind `refund_late` with idempotency key `refund:<refund_id>`:
 
 | Account | Debit | Credit |
@@ -81,7 +83,7 @@ The next `release_event_payout` for that organiser reads `private.organizer_debt
 | `organizer_debt_receivable` | | amount withheld for debt |
 | `payouts_paid` | | net transfer after the withhold |
 
-When the receivable balance is no longer positive, the `organizer_debts` row is deleted. Daily books still require every journal to balance, and the Paystack pooled balance must cover held organiser money plus pending refunds.
+`release_event_payout` omits the `payouts_paid` credit when debt consumes the full held balance (`v_net = 0`). When the receivable balance is no longer positive, the `organizer_debts` row is deleted. Daily books still require every journal to balance, and the Paystack pooled balance must cover held organiser money plus pending refunds.
 
 ## GAP
 
