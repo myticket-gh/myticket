@@ -2,6 +2,7 @@ import { isLocalPreview } from "@/lib/checkout/memory";
 import { readPaystackSecret } from "@/lib/env/myticket";
 import { loadOrganiser } from "@/lib/organizer/actions";
 import { allowedPaystackUrl, assertPaystackTestSecret, initializeTestTransaction, verifyTransaction } from "@/lib/payments/paystack";
+import { asSqlRpcOptional } from "@/lib/supabase/sql-rpc-null";
 import { createClient } from "@/lib/supabase/server";
 
 import {
@@ -120,8 +121,8 @@ export async function loadAvailability(input: {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("featured_day_availability", {
       p_placement: input.placement,
-      p_city: input.city,
-      p_category: input.category,
+      p_city: input.city ?? "",
+      p_category: asSqlRpcOptional(input.category ?? null),
       p_month_start: input.monthStart,
       p_month_end: input.monthEnd,
     });
@@ -186,8 +187,8 @@ export async function startFeaturedPayment(input: {
     const { data, error } = await supabase.rpc("create_featured_booking", {
       p_event_id: input.eventId,
       p_placement: input.placement,
-      p_city: input.city,
-      p_category: input.category,
+      p_city: input.city ?? "",
+      p_category: asSqlRpcOptional(input.category ?? null),
       p_start: input.startDate,
       p_end: input.endDate,
       p_idempotency_key: input.idempotencyKey,

@@ -1,4 +1,5 @@
 import { isLocalPreview } from "@/lib/checkout/memory";
+import { rpcDynamic } from "@/lib/supabase/rpc-dynamic";
 import { createClient } from "@/lib/supabase/server";
 
 export type PayoutTransferRow = {
@@ -78,7 +79,7 @@ export type PaystackBalanceView = {
 async function loadRpc<T>(fn: string): Promise<T | null> {
   if (isLocalPreview()) return null;
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc(fn);
+  const { data, error } = await rpcDynamic(supabase, fn);
   if (error || !data || typeof data !== "object") return { ok: false } as T;
   return data as T;
 }

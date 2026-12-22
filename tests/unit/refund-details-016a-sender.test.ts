@@ -2,6 +2,8 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { SupabaseDbClient } from "@/lib/supabase/server";
+
 type RpcCall = { fn: string; args?: Record<string, unknown> };
 
 type RpcClient = {
@@ -11,10 +13,7 @@ type RpcClient = {
 
 type SenderModule = {
   isRefundDetailsSendEnabled: () => boolean;
-  deliverRefundDetailsNotices: (
-    client: { rpc: RpcClient["rpc"] },
-    fetchImpl?: typeof fetch,
-  ) => Promise<void>;
+  deliverRefundDetailsNotices: (client: SupabaseDbClient, fetchImpl?: typeof fetch) => Promise<void>;
 };
 
 async function loadSender(): Promise<SenderModule | null> {
@@ -35,6 +34,10 @@ function client(rows: unknown[] = []): RpcClient {
       return { data: null, error: null };
     },
   };
+}
+
+function deliverClient(mock: RpcClient): SupabaseDbClient {
+  return mock as unknown as SupabaseDbClient;
 }
 
 const emailRow = {
@@ -72,7 +75,7 @@ describe("016a refund-details sender switch", () => {
       vi.stubEnv("MYTICKET_WHATSAPP_ACCESS_TOKEN", "EAAG" + "testtoken");
       vi.stubEnv("MYTICKET_WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
       const rpc = client([emailRow, whatsappRow]);
-      await sender.deliverRefundDetailsNotices(rpc, fetchImpl);
+      await sender.deliverRefundDetailsNotices(deliverClient(rpc), fetchImpl);
       expect(rpc.calls).toEqual([]);
       expect(fetches).toEqual([]);
       expect(sender.isRefundDetailsSendEnabled()).toBe(false);
@@ -101,7 +104,7 @@ describe("016a refund-details sender switch", () => {
     vi.stubEnv("RESEND_FROM", "tickets@example.test");
     const rpc = client([whatsappRow]);
     const urls: string[] = [];
-    await sender.deliverRefundDetailsNotices(rpc, async (input) => {
+    await sender.deliverRefundDetailsNotices(deliverClient(rpc), async (input) => {
       urls.push(String(input));
       return new Response("{}", { status: 200 });
     });
@@ -112,7 +115,7 @@ describe("016a refund-details sender switch", () => {
     vi.stubEnv("MYTICKET_WHATSAPP_ACCESS_TOKEN", "");
     vi.stubEnv("RESEND_API_KEY", "re_" + "test_example");
     const mail = client([emailRow]);
-    await sender.deliverRefundDetailsNotices(mail, async () => new Response("{}", { status: 200 }));
+    await sender.deliverRefundDetailsNotices(deliverClient(mail), async () => new Response("{}", { status: 200 }));
     expect(mail.calls.filter((call) => call.fn === "claim_refund_details_outbox").map((call) => call.args?.p_channel)).toEqual(["email"]);
   });
 
@@ -129,7 +132,7 @@ describe("016a refund-details sender switch", () => {
 
     const okRpc = client([emailRow]);
     let posted = "";
-    await sender.deliverRefundDetailsNotices(okRpc, async (_input, init) => {
+    await sender.deliverRefundDetailsNotices(deliverClient(okRpc), async (_input, init) => {
       posted = String(init?.body ?? "");
       return new Response(JSON.stringify({ name: "ignored" }), { status: 200 });
     });
@@ -144,17 +147,17 @@ describe("016a refund-details sender switch", () => {
     expect(body.to).toEqual(["buyer@example.test"]);
     expect(okRpc.calls[1]).toMatchObject({
       fn: "finish_refund_details_outbox",
-      args: { p_ok: true, p_id: emailRow.id, p_error: null },
+      args: { p_ok: true, p_id: emailRow.id },
     });
 
     const bad = client([emailRow]);
-    await sender.deliverRefundDetailsNotices(bad, async () => {
+    await sender.deliverRefundDetailsNotices(deliverClient(bad), async () => {
       return new Response(JSON.stringify({ name: "validation_error", message: "hidden" }), { status: 422 });
     });
     expect(bad.calls[1]?.args).toMatchObject({ p_ok: false, p_error: "422 validation_error" });
 
     const thrown = client([emailRow]);
-    await sender.deliverRefundDetailsNotices(thrown, async () => {
+    await sender.deliverRefundDetailsNotices(deliverClient(thrown), async () => {
       const error = new Error("hidden detail");
       error.name = "TypeError";
       throw error;
@@ -176,7 +179,7 @@ describe("016a refund-details sender switch", () => {
     const rpc = client([whatsappRow]);
     let posted = "";
     let url = "";
-    await sender.deliverRefundDetailsNotices(rpc, async (input, init) => {
+    await sender.deliverRefundDetailsNotices(deliverClient(rpc), async (input, init) => {
       url = String(input);
       posted = String(init?.body ?? "");
       return new Response("{}", { status: 200 });
@@ -201,7 +204,7 @@ describe("016a refund-details sender switch", () => {
     vi.stubEnv("MYTICKET_WHATSAPP_PHONE_NUMBER_ID", "100000000000001");
 
     const email = client([emailRow]);
-    await sender.deliverRefundDetailsNotices(email, async (input) => {
+    await sender.deliverRefundDetailsNotices(deliverClient(email), async (input) => {
       if (String(input).includes("graph.facebook.com")) return new Response("{}", { status: 200 });
       return new Response(JSON.stringify({ name: token }), { status: 422 });
     });
@@ -212,7 +215,7 @@ describe("016a refund-details sender switch", () => {
     vi.stubEnv("RESEND_API_KEY", "");
     vi.stubEnv("RESEND_FROM", "");
     const whatsapp = client([whatsappRow]);
-    await sender.deliverRefundDetailsNotices(whatsapp, async (input) => {
+    await sender.deliverRefundDetailsNotices(deliverClient(whatsapp), async (input) => {
       if (!String(input).includes("graph.facebook.com")) return new Response("{}", { status: 200 });
       return new Response(JSON.stringify({ error: { type: token } }), { status: 400 });
     });
@@ -234,7 +237,7 @@ describe("016a refund-details sender switch", () => {
     vi.stubEnv("MYTICKET_WHATSAPP_PHONE_NUMBER_ID", "");
     const rpc = client([emailRow]);
     let signal: AbortSignal | null = null;
-    await sender.deliverRefundDetailsNotices(rpc, async (_input, init) => {
+    await sender.deliverRefundDetailsNotices(deliverClient(rpc), async (_input, init) => {
       signal = init?.signal ?? null;
       const error = new Error(token);
       error.name = "TimeoutError";

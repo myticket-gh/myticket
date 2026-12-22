@@ -5,6 +5,7 @@ export default defineConfig({
   esbuild: { jsx: "automatic" },
   test: {
     environment: "node",
+    setupFiles: ["tests/unit/setup-clean-env.ts"],
     include: ["tests/unit/**/*.test.ts"],
     // The database files drop public on one shared Postgres. CI runs `vitest run`
     // with file parallelism on, which deadlocks those files. Keep files serial.

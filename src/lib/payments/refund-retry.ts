@@ -1,5 +1,6 @@
 import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
 import { requirePaystackSecret } from "@/lib/env/myticket";
+import { asSqlRpc, asSqlRpcOptional } from "@/lib/supabase/sql-rpc-null";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
 import { refundTestCharge, type RefundProviderOutcome } from "./paystack";
@@ -125,7 +126,7 @@ async function openPostReleaseRefund(input: { reference: string; amountPesewas?:
   const { data, error } = await supabase.rpc("record_post_release_refund_for_payment", {
     p_reference: input.reference,
     p_amount: input.amountPesewas ?? 0,
-    p_paystack_balance: null,
+    p_paystack_balance: asSqlRpc<number>(null),
   });
   if (error) return (await postReleaseStopEscalates(input.reference)) ? "blocked" : "retry";
   if (!data || typeof data !== "object") return "blocked";
@@ -202,25 +203,25 @@ async function settleSql(
         p_reference: notedReference,
         p_provider_refund_id: charged.providerRefundId ?? "",
         p_provider_status: charged.providerStatus ?? "",
-        p_amount: input.amountPesewas ?? null,
+        p_amount: asSqlRpcOptional(input.amountPesewas ?? null),
       });
     }
     if (charged.outcome === "in_flight") {
       await supabase.rpc("note_refund_result", {
         p_reference: notedReference,
-        p_amount: input.amountPesewas ?? null,
+        p_amount: asSqlRpcOptional(input.amountPesewas ?? null),
         p_ok: true,
       });
     } else if (charged.outcome === "transport_failed") {
       await supabase.rpc("note_refund_result", {
         p_reference: notedReference,
-        p_amount: input.amountPesewas ?? null,
+        p_amount: asSqlRpcOptional(input.amountPesewas ?? null),
         p_ok: false,
       });
     } else if (charged.outcome === "unknown") {
       await supabase.rpc("note_refund_result", {
         p_reference: notedReference,
-        p_amount: input.amountPesewas ?? null,
+        p_amount: asSqlRpcOptional(input.amountPesewas ?? null),
         p_ok: false,
         p_error: "unknown_provider_status",
       });
@@ -254,7 +255,7 @@ async function noteMissingRefundReference(input: { reference: string; amountPese
   try {
     await supabase.rpc("note_refund_result", {
       p_reference: input.reference,
-      p_amount: input.amountPesewas ?? null,
+      p_amount: asSqlRpcOptional(input.amountPesewas ?? null),
       p_ok: false,
       p_error: "missing_refund_reference",
     });

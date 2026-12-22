@@ -15,6 +15,7 @@ import {
   type PassDraft,
   type SetupRole,
 } from "@/lib/organizer/setup-model";
+import { asSqlRpcOptional } from "@/lib/supabase/sql-rpc-null";
 import { createClient } from "@/lib/supabase/server";
 
 export type SetupResult = { path: string; notice: string };
@@ -269,7 +270,7 @@ export async function saveSetupRemote(action: string, form: FormData, role: Setu
     const { error } = await supabase.rpc("save_lineup_and_notes", {
       p_event_id: eventId,
       p_artists: artists,
-      p_age: age,
+      p_age: asSqlRpcOptional(age ?? null),
       p_dress: clip(String(form.get("dress") ?? ""), 80),
       p_doors: clip(String(form.get("doors") ?? ""), 80),
       p_reentry: form.get("reentry") === "on",

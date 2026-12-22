@@ -1,6 +1,11 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import postgres from "postgres";
+
+const ROOT = join(import.meta.dirname, "..");
+const TYPES_PATH = join(ROOT, "src/lib/supabase/database.types.ts");
+const DRIZZLE_JOURNAL = join(ROOT, "supabase/migrations/meta/_journal.json");
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
 
@@ -20,6 +25,25 @@ function assertLocalDatabaseUrl(raw) {
   return url;
 }
 
+function assertGeneratedTypes() {
+  if (!existsSync(TYPES_PATH)) {
+    throw new Error(`Missing generated Supabase types at ${TYPES_PATH}`);
+  }
+  const text = readFileSync(TYPES_PATH, "utf8");
+  if (!text.includes("export type Database")) {
+    throw new Error("database.types.ts does not export Database — regenerate with supabase gen types.");
+  }
+  console.log("database.types.ts present");
+}
+
+function assertNoDrizzleJournalArtifact() {
+  if (existsSync(DRIZZLE_JOURNAL)) {
+    throw new Error(
+      `Unexpected ${DRIZZLE_JOURNAL} — remove it (Drizzle is retired; migrations are SQL-only).`,
+    );
+  }
+}
+
 const TRACKED_TABLES = [
   "profiles",
   "events",
@@ -28,7 +52,7 @@ const TRACKED_TABLES = [
   "rate_limits",
 ];
 
-async function assertDrizzleTablesExist(databaseUrl) {
+async function assertCoreTablesExist(databaseUrl) {
   const sql = postgres(databaseUrl, { max: 1, prepare: false });
   try {
     const rows = await sql`
@@ -40,9 +64,7 @@ async function assertDrizzleTablesExist(databaseUrl) {
     const found = new Set(rows.map((r) => r.table_name));
     const missing = TRACKED_TABLES.filter((t) => !found.has(t));
     if (missing.length > 0) {
-      throw new Error(
-        `Drizzle schema.ts tables missing after migrations: ${missing.join(", ")}`,
-      );
+      throw new Error(`Core public tables missing after migrations: ${missing.join(", ")}`);
     }
   } finally {
     await sql.end({ timeout: 5 });
@@ -50,17 +72,17 @@ async function assertDrizzleTablesExist(databaseUrl) {
 }
 
 async function main() {
-  const databaseUrl = assertLocalDatabaseUrl(process.env.DATABASE_URL);
-  console.log("drizzle-kit check…");
-  execFileSync("npx", ["drizzle-kit", "check"], { stdio: "inherit" });
+  assertNoDrizzleJournalArtifact();
+  assertGeneratedTypes();
 
   if (process.env.SKIP_DB_SCHEMA_DRIFT === "1") {
     console.log("SKIP_DB_SCHEMA_DRIFT=1 — skipping live schema table check.");
     return;
   }
 
-  console.log("Checking Drizzle-tracked tables exist on local Postgres…");
-  await assertDrizzleTablesExist(databaseUrl);
+  const databaseUrl = assertLocalDatabaseUrl(process.env.DATABASE_URL);
+  console.log("Checking core public tables exist on local Postgres…");
+  await assertCoreTablesExist(databaseUrl);
   console.log("db-drift: OK");
 }
 

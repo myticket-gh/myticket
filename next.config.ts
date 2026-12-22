@@ -12,6 +12,8 @@ if (turnstileProblems.length > 0) {
 }
 const stagingSiteKey = stagingWorkersBuildSiteKey({
   workersCi: process.env.WORKERS_CI,
+  cloudflareEnv: process.env.CLOUDFLARE_ENV,
+  workersCiBranch: process.env.WORKERS_CI_BRANCH,
   config: wrangler,
   alreadySet: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
 });

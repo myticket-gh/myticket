@@ -1,11 +1,7 @@
 import { ConfigMissingError, readWhatsappSender } from "@/lib/env/myticket";
+import type { SupabaseDbClient } from "@/lib/supabase/server";
 
-type RpcClient = {
-  rpc: (
-    fn: string,
-    args?: Record<string, unknown>,
-  ) => PromiseLike<{ data?: unknown; error?: { message?: string } | null }>;
-};
+type RpcClient = SupabaseDbClient;
 
 type Claimed = {
   id?: string;
@@ -82,7 +78,7 @@ async function finish(
     p_id: id,
     p_ok: result.ok,
     p_owner: owner,
-    p_error: result.error,
+    p_error: result.error ?? undefined,
   });
   if (finished.error) throw new Error("refund_details_finish_failed");
 }

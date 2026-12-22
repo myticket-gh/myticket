@@ -145,7 +145,7 @@ export default async function EventEditor({
                   <form action="/api/organizer" method="post">
                     <input type="hidden" name="action" value="invalidate" />
                     <input type="hidden" name="eventId" value={event.id} />
-                    <input type="hidden" name="code" value={coupon.code} />
+                    <input type="hidden" name="code" value={coupon.code ?? ""} />
                     <button className="btn btn-quiet" type="submit">
                       Turn off {coupon.code}
                     </button>

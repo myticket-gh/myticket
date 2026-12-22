@@ -85,17 +85,7 @@ export function turnstileTestKeyProblems(config: unknown): string[] {
       if (isTurnstileDummyKey(value)) problems.push(`${block.label}.${key}`);
     }
   }
-  if (!isStagingWorker(top)) return problems;
-  for (const section of sections) {
-    if (isStagingWorker(section)) continue;
-    for (const [key, value] of Object.entries(top.turnstile)) {
-      if (!isTurnstileDummyKey(value)) continue;
-      const override = section.turnstile[key];
-      if (override === undefined || isTurnstileDummyKey(override)) {
-        problems.push(`${section.label} inherits ${key}`);
-      }
-    }
-  }
+  // Named `env.*` blocks do not merge top-level vars when deploying with `--env`.
   return problems;
 }
 
@@ -104,16 +94,46 @@ export function turnstileTestKeyProblems(config: unknown): string[] {
  * Workers Builds sets WORKERS_CI=1. Wrangler vars are not in that build environment.
  * GitHub Actions and local builds leave this unset so they keep the local bot-check stub.
  */
+function stagingTurnstileBlock(config: unknown): EnvBlock | undefined {
+  const { top, sections } = blocksFrom(config);
+  if (isStagingWorker(top)) return top;
+  return sections.find(isStagingWorker);
+}
+
+function normalizeEnvToken(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed.toLowerCase() : undefined;
+}
+
+/** Whether this Workers Builds run should inline the staging Turnstile pass site key. */
+export function workersCiShouldInlineStagingTurnstile(input: {
+  workersCi: string | undefined;
+  cloudflareEnv: string | undefined;
+  workersCiBranch: string | undefined;
+}): boolean {
+  if (input.workersCi !== "1") return false;
+  const cloudflareEnv = normalizeEnvToken(input.cloudflareEnv);
+  const branch = normalizeEnvToken(input.workersCiBranch);
+  if (cloudflareEnv === "production" || branch === "main") return false;
+  if (cloudflareEnv === "staging") return true;
+  if (!input.cloudflareEnv?.trim() && branch === "staging") return true;
+  return false;
+}
+
 export function stagingWorkersBuildSiteKey(input: {
   workersCi: string | undefined;
+  /** Optional wrangler `--env` name on Workers Builds (`CLOUDFLARE_ENV`). */
+  cloudflareEnv: string | undefined;
+  /** Workers Builds branch name (`WORKERS_CI_BRANCH`). */
+  workersCiBranch: string | undefined;
   config: unknown;
   alreadySet: string | undefined;
 }): string | undefined {
-  if (input.workersCi !== "1") return undefined;
+  if (!workersCiShouldInlineStagingTurnstile(input)) return undefined;
   if (input.alreadySet) return undefined;
-  const { top } = blocksFrom(input.config);
-  if (!isStagingWorker(top)) return undefined;
-  const site = top.turnstile.TURNSTILE_SITE_KEY;
+  const staging = stagingTurnstileBlock(input.config);
+  if (!staging) return undefined;
+  const site = staging.turnstile.TURNSTILE_SITE_KEY;
   if (site !== TURNSTILE_PASS_SITE_KEY) return undefined;
   return site;
 }

@@ -1,5 +1,6 @@
 import { isLocalPreview } from "@/lib/checkout/memory";
 import { checkRateLimit } from "@/lib/rate-limit/check";
+import type { Json } from "@/lib/supabase/database.types";
 import { createServiceClient } from "@/lib/supabase/server";
 
 import { enqueueNotice, enqueueReplies } from "./outbox";
@@ -58,7 +59,7 @@ export async function acceptWhatsappInbox(messageId: string, payload: Record<str
   const { error } = await supabase.from("inbox_events").insert({
     provider: "whatsapp",
     provider_event_id: messageId,
-    payload,
+    payload: payload as NonNullable<Json>,
     status: "received",
   });
   if (error?.code === "23505") return "replay";
@@ -258,7 +259,7 @@ export async function deliverRemoteWhatsappOutbox(
       p_id: id,
       p_ok: ok,
       p_owner: owner,
-      p_error: error,
+      p_error: error ?? undefined,
     });
     if (finished.error) throw new Error("whatsapp_outbox_finish_failed");
   }

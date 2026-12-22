@@ -1,4 +1,5 @@
 import { markFeaturedPaidFromVerify } from "@/lib/featured/paid";
+import { rpcDynamic } from "@/lib/supabase/rpc-dynamic";
 import { createServiceClient } from "@/lib/supabase/server";
 import { quoteOrder } from "@/lib/fees/quote";
 import { verifyTransaction, chargeTestMobileMoney, initializeTestTransaction, networkToProvider, assertPaystackTestSecret, allowedPaystackUrl } from "@/lib/payments/paystack";
@@ -29,7 +30,7 @@ function message(code: unknown): string {
 async function rpc(name: string, args: Json): Promise<Json> {
   const supabase = createServiceClient();
   if (!supabase) throw new Error("unconfigured");
-  const { data, error } = await supabase.rpc(name, args);
+  const { data, error } = await rpcDynamic(supabase, name, args as Record<string, unknown>);
   if (error) throw new Error(error.message);
   return row(data);
 }
