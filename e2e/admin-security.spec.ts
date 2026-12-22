@@ -75,10 +75,23 @@ test.describe("admin security", () => {
     }
   });
 
-  test("a non-allowlisted or missing-AAL2 session still fails closed on /api/admin/*", async ({ request }) => {
-    const cookie = "sb-127-auth-token=not-a-real-session; sb-access-token=aal1-without-mfa";
+  test("a forged or malformed session cookie is rejected fail-closed with 401 unauthorized on /api/admin/*", async ({
+    request,
+  }) => {
+    const cookie = "sb-127-auth-token=not-a-real-session; sb-access-token=forged-session";
     for (const path of ADMIN_API_PATHS) {
-      await expectAdminApiFailClosed(request, path, { cookie });
+      for (const method of ["GET", "POST"] as const) {
+        const response = await request.fetch(path, {
+          method,
+          maxRedirects: 0,
+          failOnStatusCode: false,
+          headers: { cookie },
+        });
+        expect(response.status(), `${method} ${path}`).toBe(401);
+        expect(response.headers()["location"], `${method} ${path} redirected`).toBeUndefined();
+        expect(response.headers()["content-type"] ?? "", `${method} ${path}`).toMatch(/application\/json/);
+        await expect(response.json()).resolves.toEqual({ error: "unauthorized" });
+      }
     }
   });
 

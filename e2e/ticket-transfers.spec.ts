@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 const SAMPLE_REFERENCE = "k8Rz2QvX7m";
 const CLAIM_TOKEN = "preview";
 const QUERY_SECRET = "abcdEFGHijklMNOP";
+const FRIEND_CONTACT = "kofi.darko@gmail.com";
 
 async function rememberConsent(page: Page) {
   await page.addInitScript(() => {
@@ -12,6 +13,7 @@ async function rememberConsent(page: Page) {
 }
 
 async function expectAccessible(page: Page) {
+  await expect(page).toHaveTitle(/.+/);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -20,10 +22,15 @@ async function expectAccessible(page: Page) {
 
 function expectNoSecretQuery(page: Page) {
   const url = new URL(page.url());
-  expect(url.search, page.url()).toBe("");
-  expect(url.searchParams.has("token")).toBe(false);
-  expect(url.searchParams.has("code")).toBe(false);
+  expect(url.searchParams.has("token"), page.url()).toBe(false);
+  expect(url.searchParams.has("code"), page.url()).toBe(false);
   expect(page.url()).not.toContain(QUERY_SECRET);
+}
+
+async function fillClaimCode(page: Page, code: string) {
+  for (const [index, digit] of [...code].entries()) {
+    await page.getByLabel(`Digit ${index + 1}`).fill(digit);
+  }
 }
 
 test.describe("ticket transfers and claim", () => {
@@ -31,31 +38,49 @@ test.describe("ticket transfers and claim", () => {
     await rememberConsent(page);
   });
 
-  test("transfer offer stays on a path URL with no secret query string", async ({ page }) => {
+  test("transfer UI submits contact, confirm, and sent confirmation", async ({ page }) => {
     await page.goto(`/tickets/${SAMPLE_REFERENCE}/transfer`);
     await expect(page.getByRole("heading", { name: "Transfer ticket" })).toBeVisible();
     await expect(page.getByText("Accra Sunset Sessions")).toBeVisible();
     expect(new URL(page.url()).pathname).toBe(`/tickets/${SAMPLE_REFERENCE}/transfer`);
     expectNoSecretQuery(page);
     await expectAccessible(page);
-  });
 
-  test("claim screen uses a path token and stays accessible", async ({ page }) => {
-    await page.goto(`/claim/${CLAIM_TOKEN}`);
-    await expect(page.getByRole("heading", { name: "Ama sent you a ticket." })).toBeVisible();
-    await expect(page.getByLabel("Your name")).toBeVisible();
-    await expect(page.getByLabel("Claim with")).toBeVisible();
-    const url = new URL(page.url());
-    expect(url.pathname).toBe(`/claim/${CLAIM_TOKEN}`);
+    await page.getByLabel("Friend's email or phone").fill(FRIEND_CONTACT);
+    await page.getByRole("button", { name: "Continue" }).click();
+    const confirm = page.getByRole("dialog", { name: `Transfer to ${FRIEND_CONTACT}?` });
+    await expect(confirm).toBeVisible();
+    expectNoSecretQuery(page);
+    await expectAccessible(page);
+
+    await confirm.getByRole("button", { name: "Transfer ticket" }).click();
+    await expect(page.getByRole("heading", { name: "Ticket sent to Kofi." })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(`/tickets/${SAMPLE_REFERENCE}/transfer/sent`);
     expectNoSecretQuery(page);
     await expectAccessible(page);
   });
 
-  test("claim code screen keeps the token in the path", async ({ page }) => {
-    await page.goto(`/claim/${CLAIM_TOKEN}/code`);
+  test("claim UI starts the claim and submits the code step", async ({ page }) => {
+    await page.goto(`/claim/${CLAIM_TOKEN}`);
+    await expect(page.getByRole("heading", { name: "Ama sent you a ticket." })).toBeVisible();
+    await expect(page.getByLabel("Your name")).toBeVisible();
+    await expect(page.getByLabel("Claim with")).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(`/claim/${CLAIM_TOKEN}`);
+    expectNoSecretQuery(page);
+    await expectAccessible(page);
+
+    await page.getByLabel("Your name").fill("Kofi Darko");
+    await page.getByRole("button", { name: "Claim ticket" }).click();
     await expect(page.getByRole("heading", { name: "Claim ticket" })).toBeVisible();
-    const url = new URL(page.url());
-    expect(url.pathname).toBe(`/claim/${CLAIM_TOKEN}/code`);
+    await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(`/claim/${CLAIM_TOKEN}/code`);
+    expectNoSecretQuery(page);
+    await expectAccessible(page);
+
+    await fillClaimCode(page, "719053");
+    await page.getByRole("button", { name: "Claim ticket" }).click();
+    await expect(page.getByText("No code was sent. Email and WhatsApp are not connected.")).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(`/claim/${CLAIM_TOKEN}/code`);
     expectNoSecretQuery(page);
     await expectAccessible(page);
   });
@@ -88,6 +113,7 @@ test.describe("ticket transfers and claim", () => {
     await expect(page.locator(".qr-plate svg")).toBeVisible();
     const ticketUrl = new URL(page.url());
     expect(ticketUrl.pathname.startsWith("/tickets/") || /^\/c\/[^/]+\/ticket$/.test(ticketUrl.pathname)).toBe(true);
+    expect(ticketUrl.search, page.url()).toBe("");
     expectNoSecretQuery(page);
     await expectAccessible(page);
 

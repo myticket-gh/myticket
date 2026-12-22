@@ -8,13 +8,17 @@ In dark mode a main primary is a light fill with dark text. Black primaries stay
 
 Environment names are `MYTICKET_*` only. Never read `PAYSTACK_*`, `WHATSAPP_*`, or `META_*`, and never use SokoChat keys. CI `env-names` fails on the forbidden prefixes. Never touch Supabase production. Staging only. `PAYOUT_RELEASE_ENABLED` stays off. Cloudflare stays on the free plan.
 
+Never push or merge directly to `main` or `build/001-foundations`. All PRs target `staging`.
+
 Read the runtime environment through `appEnvironment()` in `src/lib/runtime-env.ts`. Do not branch on raw `process.env.ENVIRONMENT` or `NODE_ENV`. Unset or unknown values fail closed as `production`.
 
 Wrap nullable Postgres RPC arguments with `asSqlRpcOptional`. Do not pass bare SQL `null` through generated RPC types.
 
+Paystack live secrets (`sk_live_`) are allowed only when `appEnvironment() === "production"` and `MYTICKET_PAYSTACK_ALLOW_LIVE=true`. Staging stays `sk_test_` only.
+
 Paystack webhooks drop the `inbox_events` row and return `503` on transient verify, `mark_order_paid`, or `mark_featured_paid` failures so Paystack can retry. If the inbox delete itself fails, log `inbox_drop_failed` and return `500`. Never swallow those errors into `200`.
 
-`SECURITY DEFINER` RPCs must `SET search_path = public, pg_temp` and revoke `EXECUTE` from `PUBLIC`, `anon`, and `authenticated` unless the function is an explicit public buyer or token RPC. pgTAP covers both the allowed roles and the denied roles.
+`SECURITY DEFINER` RPCs must `SET search_path = ''`. Revoke `EXECUTE` from `PUBLIC` and `anon` on privileged `SECURITY DEFINER` RPCs. Keep explicit buyer/token RPCs callable, and keep organizer RPCs such as `cancel_event` granted to `authenticated` as intended. pgTAP covers both the allowed roles and the denied roles.
 
 Never put bearer secrets or Ed25519 private keys in URL query strings. Ticket passes use `POST` plus an `HttpOnly; SameSite=Lax` signed session cookie.
 
