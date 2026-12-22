@@ -165,7 +165,7 @@ async function expectHomeLayout(page: Page, size: Size) {
   expect(edges, `${size.label} heading edges`).toBeTruthy();
   const tight = await page.evaluate(() => {
     const nodes = [
-      ...document.querySelectorAll(".hm-nav a, .hm-nav button, .hm-city-btn, .hm-hero-copy .hm-btn, .hm-filter-btn, .hm-pill, .hm-cat, .hm-city-tile"),
+      ...document.querySelectorAll(".hm-nav a, .hm-nav button, .hm-city-btn, .hm-hero-copy .hm-btn, .hm-filter-btn, .hm-pill, .hm-cat, .hm-city-tile, .hm-show-all, .hm-icon-btn"),
     ];
     return nodes
       .filter((node) => {
