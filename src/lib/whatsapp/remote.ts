@@ -193,13 +193,17 @@ export async function sessionByReference(reference: string): Promise<WaSession |
   return session.stopped ? null : session;
 }
 
-/** Null means "use the local example events". An array is the database catalogue. */
+/** Null means "use the local example events". An array is the database catalogue. Outside local preview a missing client or failed lookup returns [] so fixtures never leak. */
 export async function loadWhatsappCatalogue(): Promise<CatalogueEvent[] | null> {
   const supabase = service();
-  if (!supabase) return null;
-  const { data, error } = await supabase.rpc("whatsapp_catalogue");
-  if (error || !Array.isArray(data)) return [];
-  return data.flatMap(mapEvent);
+  if (!supabase) return isLocalPreview() ? null : [];
+  try {
+    const { data, error } = await supabase.rpc("whatsapp_catalogue");
+    if (error || !Array.isArray(data)) return [];
+    return data.flatMap(mapEvent);
+  } catch {
+    return [];
+  }
 }
 
 export async function persistWhatsappOutbox(item: { reference: string; to: string; body: string; template: string }) {

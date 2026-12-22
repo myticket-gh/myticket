@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { after, NextResponse } from "next/server";
 
+import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
 import { checkoutLinkForOrder, claimFree, placeHold, redeemCoupon, simulateLocalPayment, startPayment } from "@/lib/checkout/server";
 import { isConfigMissing, readWhatsappAppSecret, readWhatsappChargeEmail, readWhatsappVerifyToken } from "@/lib/env/myticket";
-import { memoryStore } from "@/lib/checkout/memory";
 import { quoteOrder } from "@/lib/fees/quote";
 import { allowAction } from "@/lib/rate-limit/memory";
 import { readWebhookBody } from "@/lib/whatsapp/body";
@@ -74,13 +75,44 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false }, { status: 500 });
     }
   }
-  try {
-    await deliverWhatsappOutbox();
-  } catch (error) {
-    if (isConfigMissing(error)) return NextResponse.json({ error: "config_missing" }, { status: 503 });
-    // A send failure leaves the row pending for the next minute. The turn itself is already saved.
+  const delivery = deliverOutboxSafely();
+  if (!scheduleOutboxDelivery(delivery)) {
+    const deliveryError = await delivery;
+    if (isConfigMissing(deliveryError)) return NextResponse.json({ error: "config_missing" }, { status: 503 });
   }
   return NextResponse.json({ ok: true, replay });
+}
+
+async function deliverOutboxSafely(): Promise<unknown> {
+  try {
+    await deliverWhatsappOutbox();
+    return null;
+  } catch (error) {
+    if (isConfigMissing(error)) return error;
+    // A send failure leaves the row pending for the next minute. The turn itself is already saved.
+    return null;
+  }
+}
+
+function scheduleOutboxDelivery(work: Promise<unknown>): boolean {
+  const guarded = work.then((error) => {
+    if (isConfigMissing(error)) {
+      console.warn(JSON.stringify({ event: "whatsapp_outbox_config_missing" }));
+    }
+  });
+  try {
+    const cf = getCloudflareContext();
+    cf.ctx.waitUntil(guarded);
+    return true;
+  } catch {
+    // Worker context is missing in unit tests and some local runs.
+  }
+  try {
+    after(() => guarded);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function runTurn(message: { id: string; from: string; text: string }) {
@@ -116,6 +148,25 @@ function attemptKey(messageId: string, kind: "hold" | "free") {
   return key.length >= 16 ? key : `${key}-pad-key`;
 }
 
+async function catalogueEvents(): Promise<CatalogueEvent[]> {
+  try {
+    const remote = await loadWhatsappCatalogue();
+    if (Array.isArray(remote)) return remote;
+    if (remote === null && isLocalPreview()) return memoryEvents();
+    return [];
+  } catch {
+    return isLocalPreview() ? memoryEvents() : [];
+  }
+}
+
+function chargeEmailOrAbort(): string | null {
+  const configured = readWhatsappChargeEmail();
+  if (configured) return configured;
+  if (isLocalPreview()) return "buyer@messages.myticket.test";
+  console.warn(JSON.stringify({ event: "whatsapp_charge_email_missing" }));
+  return null;
+}
+
 function memoryEvents(): CatalogueEvent[] {
   return memoryStore()
     .events.filter((event) => event.status === "published")
@@ -147,14 +198,12 @@ function depsFor(phone: string, messageId: string) {
   const eventOf = (tierId: string) => known.find((event) => event.tiers.some((tier) => tier.id === tierId));
   return {
     async events() {
-      const remote = await loadWhatsappCatalogue();
-      const list = (remote ?? memoryEvents()).filter((event) => event.whatsappSales && event.status === "published");
+      const list = (await catalogueEvents()).filter((event) => event.whatsappSales && event.status === "published");
       remember(list);
       return list;
     },
     async eventByCode(code: string) {
-      const remote = await loadWhatsappCatalogue();
-      const list = remote ?? memoryEvents();
+      const list = await catalogueEvents();
       remember(list);
       const needle = code.trim().toLowerCase();
       return (
@@ -183,6 +232,8 @@ function depsFor(phone: string, messageId: string) {
       });
     },
     pay(orderId: string, name: string, network?: string, momoPhone?: string) {
+      const email = chargeEmailOrAbort();
+      if (!email) return Promise.resolve({ ok: false as const });
       const picked = network === "telecel" ? "telecel" : network === "at" || network === "atmoney" ? "at" : "mtn";
       return startPayment({
         orderId,
@@ -191,7 +242,7 @@ function depsFor(phone: string, messageId: string) {
         network: picked,
         name,
         phone: momoPhone || e164,
-        email: readWhatsappChargeEmail() || "buyer@messages.myticket.test",
+        email,
         turnstileToken: null,
         remoteIp: null,
         humanCheck: "whatsapp",
@@ -215,7 +266,9 @@ function depsFor(phone: string, messageId: string) {
       return redeemCoupon(orderId, code);
     },
     payLink(orderId: string) {
-      return checkoutLinkForOrder(orderId, readWhatsappChargeEmail() || "buyer@messages.myticket.test");
+      const email = chargeEmailOrAbort();
+      if (!email) return Promise.resolve({ ok: false as const });
+      return checkoutLinkForOrder(orderId, email);
     },
     markLocal(reference: string) {
       return simulateLocalPayment(reference);

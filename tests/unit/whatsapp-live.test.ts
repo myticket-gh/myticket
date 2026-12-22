@@ -450,6 +450,7 @@ describe.skipIf(!ready)("whatsapp live database", () => {
     vi.stubEnv("MYTICKET_PAYSTACK_SECRET_KEY", "");
     vi.stubEnv("MYTICKET_WHATSAPP_TEST_ALLOWLIST", "");
     vi.stubEnv("MYTICKET_WHATSAPP_ACCEPT_ALL_SENDERS", "");
+    vi.stubEnv("MYTICKET_WHATSAPP_CHARGE_EMAIL", "whatsapp-buyer@example.com");
     vi.stubEnv("CRON_SECRET", "cron-test-secret");
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
