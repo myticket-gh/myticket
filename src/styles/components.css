@@ -307,8 +307,9 @@ button,
   }
 }
 
-/* Shared 44px control scale. shared.css loads after this file, so these selectors outrank its 48px/52px rules. */
-html .sc-btn {
+/* Shared 44px control scale. shared.css loads after this file, including .hm-root .sc-btn at 48px. */
+html .sc-btn,
+html .hm-root .sc-btn {
   min-height: 44px;
   padding: 0 16px;
   font-size: 16px;
@@ -316,7 +317,10 @@ html .sc-btn {
 
 html .sc-field input,
 html .sc-field textarea,
-html .sc-field select {
+html .sc-field select,
+html .hm-root .sc-field input,
+html .hm-root .sc-field textarea,
+html .hm-root .sc-field select {
   min-height: 44px;
   font-size: 16px;
 }
