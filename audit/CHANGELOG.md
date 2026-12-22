@@ -1,6 +1,6 @@
 # Audit changelog
 
-Merged into `staging`. Concise record of Task 0 and Wave 1.
+Merged into `staging`. Concise record of Task 0, Wave 1, and Wave 2.
 
 ## Task 0 — PR #61 (`2016592b`)
 
@@ -30,3 +30,23 @@ Merged into `staging`. Concise record of Task 0 and Wave 1.
 - Paystack secrets are env-aware: live keys only in production with `MYTICKET_PAYSTACK_ALLOW_LIVE=true`. Staging stays `sk_test_` only.
 - Transient webhook verify / `mark_order_paid` / `mark_featured_paid` failures drop `inbox_events` and return `503`. A failed inbox delete logs and returns `500`.
 - `runMinute` fails the scheduled Worker when `/api/internal/minute-worker` is non-2xx.
+
+## Wave 2 — PR #67 (`be5571e2`)
+
+- Added atomic `public.bump_rate_limit` with dual identifier + Ghana NAT IP keying.
+- Limited checkout, find, pass, gate, contact, and report requests return `429` with `Retry-After`.
+
+## Wave 2 — PR #68 (`dfba85b4`)
+
+- WhatsApp example fixtures stay in local preview. Catalogue misses on staging and production return no events.
+- Graph API timeouts stay retryable so outbox rows remain pending for the minute worker.
+
+## Wave 2 — PR #69 (`5af30596`)
+
+- Remediated high CVEs (`zod` 4.6.7; pinned `postcss`, `ws`, `tinypool`) and added admin/transfer e2e specs.
+- Recorded Wave 1 invariants in `AGENTS.md`.
+
+## Wave 2 — PR #66 (`c3dd1902`)
+
+- Gate scans record the verified ticket `token`, so multi-ticket orders check in the scanned ticket.
+- Poster upload validates JPEG/PNG/WebP magic bytes and a 5 MB cap. Migration `20261222040000_event_posters_bucket.sql` adds the public `event-posters` bucket.

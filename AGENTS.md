@@ -22,6 +22,14 @@ Paystack webhooks drop the `inbox_events` row and return `503` on transient veri
 
 Never put bearer secrets or Ed25519 private keys in URL query strings. Ticket passes use `POST` plus an `HttpOnly; SameSite=Lax` signed session cookie.
 
+Rate limits use `public.bump_rate_limit` as one atomic Postgres upsert. Key both the verified identifier and a 4× Ghana carrier NAT IP ceiling. A limited request returns HTTP `429` with integer `Retry-After`. Do not key a pass limit on an unverified cookie.
+
+WhatsApp `memoryEvents()` fixtures stay in local preview only. Staging and production catalogue misses return an empty list. Graph API timeouts and network errors are retryable `graph_fetch` failures with backoff; leave the outbox row pending. Outside local preview, a missing `MYTICKET_WHATSAPP_CHARGE_EMAIL` fails closed.
+
+Gate QR and backup-code scans record the verified ticket `token`, never a shared holder name. Organiser poster upload accepts JPEG, PNG, or WebP magic bytes, allows Safari empty `File.type`, and rejects empty files and files over 5 MB.
+
+Keep `npm audit --omit=dev --audit-level=high` green. Pin CVE overrides instead of skipping the audit gate.
+
 Skills are a guide, not a rulebook. Flag a conflict instead of silently following the skill.
 
 Reports list the skills used, one line each. Proof is step-by-step screenshots, side-by-sides, and command output with exit codes. Never video. Reproduce a bug, with before and after shots, before fixing it.
