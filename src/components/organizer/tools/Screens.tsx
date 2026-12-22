@@ -642,7 +642,6 @@ export function NewCouponScreen({
             <input id="ot-code" name="code" value={code} maxLength={24} autoCapitalize="characters" onChange={(event) => setCode(event.target.value.toUpperCase())} />
             <button className="ot-link" type="button" onClick={() => setCode(`TKT${Math.floor(1000 + Math.random() * 9000)}`)}>Generate</button>
           </div>
-         
           <span className="ot-label" id="ot-discount">Discount</span>
           <div className="ot-discount-row">
             <div className="ot-kind" role="group" aria-labelledby="ot-discount">

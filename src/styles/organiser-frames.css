@@ -534,10 +534,11 @@
 .og-search svg {
   position: absolute;
   left: 14px;
-  top: 15px;
+  top: 50%;
   width: 18px;
   height: 18px;
   color: var(--muted);
+  transform: translateY(-50%);
 }
 
 .og-search input {
@@ -598,6 +599,7 @@
 }
 
 .og-sort select {
+  min-height: 44px;
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -651,6 +653,7 @@
 .og-guest-copy,
 button.og-guest-copy {
   min-width: 0;
+  min-height: 44px;
   flex: 1;
   border: 0;
   background: transparent;
@@ -671,8 +674,8 @@ button.og-guest-copy {
 }
 
 .og-root button.og-check {
-  height: 36px;
-  min-height: 36px;
+  height: 44px;
+  min-height: 44px;
   border: 0;
   border-radius: 999px;
   background: var(--ink);
