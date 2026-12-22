@@ -7,8 +7,10 @@ import { fetchPaystackBalance } from "@/lib/payments/paystack";
 import { isPayoutReleaseEnabled } from "@/lib/payments/paystack-transfer-limits";
 import { sendScheduledPayouts, settleStuckTransfers } from "@/lib/payments/send-transfers";
 import { bearerMatches } from "@/lib/security/bearer";
+import { rpcDynamic } from "@/lib/supabase/rpc-dynamic";
 import { asSqlRpcOptional } from "@/lib/supabase/sql-rpc-null";
 import { createServiceClient, type SupabaseDbClient } from "@/lib/supabase/server";
+import { issueTickets } from "@/lib/tickets/issue";
 import { sweepExpiredOutboxLeases } from "@/lib/worker/sweep-outbox";
 import { deliverTicketEmail } from "@/lib/tickets/mail";
 import { queueDayOfNudges } from "@/lib/tickets/nudge";
@@ -106,6 +108,31 @@ export async function POST(request: Request) {
       const reference = typeof row === "string" ? row : row && typeof row === "object" && "reference" in row ? String(row.reference) : "";
       if (!reference || !paystackSecret) continue;
       await verifyAndMark(reference);
+    }
+    try {
+      const unissued = await rpcDynamic(supabase, "list_unissued_paid_refs", {
+        p_limit: asSqlRpcOptional(50),
+      });
+      const missed = Array.isArray(unissued.data) ? unissued.data : [];
+      for (const row of missed) {
+        const reference =
+          typeof row === "string"
+            ? row
+            : row && typeof row === "object" && "reference" in row
+              ? String(row.reference)
+              : "";
+        if (!reference) continue;
+        try {
+          await issueTickets(reference);
+        } catch (err) {
+          const name = err instanceof Error ? err.name : "Error";
+          const detail =
+            err instanceof Error && /^ticket_[a-z0-9_]+$/.test(err.message) ? err.message : name;
+          console.error("ticket issue recovery failed", detail);
+        }
+      }
+    } catch {
+      /* Unissued paid orders wait for the next minute. */
     }
     await supabase.rpc("close_expired_date_change_windows");
     if (paystackSecret) await retryFailedRefunds();
