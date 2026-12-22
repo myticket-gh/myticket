@@ -87,12 +87,15 @@ test.describe("ticket transfers and claim", () => {
     await page.getByRole("link", { name: "Open my ticket" }).click();
     await expect(page.locator(".qr-plate svg")).toBeVisible();
     const ticketUrl = new URL(page.url());
-    expect(ticketUrl.pathname.startsWith("/tickets/")).toBe(true);
+    expect(ticketUrl.pathname.startsWith("/tickets/") || /^\/c\/[^/]+\/ticket$/.test(ticketUrl.pathname)).toBe(true);
     expectNoSecretQuery(page);
     await expectAccessible(page);
 
+    const parts = ticketUrl.pathname.split("/").filter(Boolean);
+    const reference = parts[0] === "c" || parts[0] === "tickets" ? parts[1] : "";
+    expect(reference).toBeTruthy();
     const passResponse = await page.request.post("/api/tickets/pass", {
-      data: { reference: ticketUrl.pathname.split("/")[2] },
+      data: { reference },
     });
     expect(passResponse.ok()).toBeTruthy();
     const setCookie = passResponse.headers()["set-cookie"] ?? "";

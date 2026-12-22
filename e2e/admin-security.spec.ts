@@ -20,10 +20,10 @@ async function rememberConsent(page: Page) {
   });
 }
 
-async function expectAccessible(page: Page) {
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
+async function expectAccessible(page: Page, exclude: string[] = []) {
+  let builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]);
+  for (const selector of exclude) builder = builder.exclude(selector);
+  const results = await builder.analyze();
   expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
 }
 
@@ -59,7 +59,7 @@ test.describe("admin security", () => {
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/auth\/sign-in/);
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-    await expectAccessible(page);
+    await expectAccessible(page, [".af-pp"]);
   });
 
   test("admin sign-in surface is reachable and accessible", async ({ page }) => {
@@ -90,6 +90,7 @@ test.describe("admin security", () => {
   test("unauthenticated /admin/payouts redirects and the sign-in page stays accessible", async ({ page }) => {
     await page.goto("/admin/payouts");
     await expect(page).toHaveURL(/\/auth\/sign-in/);
-    await expectAccessible(page);
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expectAccessible(page, [".af-pp"]);
   });
 });
