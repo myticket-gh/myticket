@@ -45,6 +45,7 @@ const NOTICES: Record<string, string> = {
   verified: "Test recipient saved. You can publish paid events.",
   "poster-stub": "Poster checked. File storage isn't configured, so a stand-in poster is shown instead.",
   "poster-type": "Use a JPG, PNG, or WebP poster under 5 MB.",
+  "poster-store": "The poster could not be saved. Try again.",
   saved: "Saved.",
   checked_in: "Checked in.",
   not_going_saved: "Marked as not going. The spot is free for the waitlist.",
@@ -92,9 +93,79 @@ export function noticeText(code: string | undefined): string | null {
   return NOTICES[code] ?? null;
 }
 
-function posterOk(value: FormDataEntryValue | null): boolean {
-  if (!(value instanceof File) || value.size === 0) return true;
-  return ["image/jpeg", "image/png", "image/webp"].includes(value.type) && value.size <= 5_000_000;
+const POSTER_MAX_BYTES = 5_000_000;
+const POSTER_TYPES = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+} as const;
+
+type PosterMime = keyof typeof POSTER_TYPES;
+
+export type PosterInspection =
+  | { ok: true; bytes: Uint8Array; mime: PosterMime; ext: (typeof POSTER_TYPES)[PosterMime] }
+  | { ok: false; reason: "empty" | "type" | "size" };
+
+function sniffPosterMime(bytes: Uint8Array): PosterMime | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return "image/png";
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+  return null;
+}
+
+function safeStorageSegment(value: string): string {
+  return value.replace(/[^a-zA-Z0-9_-]/g, "");
+}
+
+export function postersBucketName(): string {
+  const configured = process.env.MYTICKET_POSTERS_BUCKET?.trim() ?? "";
+  if (/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,62}$/.test(configured)) return configured;
+  return "event-posters";
+}
+
+export function posterStoragePath(organizerId: string, eventId: string, ext: string): string {
+  const organizer = safeStorageSegment(organizerId);
+  const event = safeStorageSegment(eventId);
+  const suffix = ext === "png" || ext === "webp" || ext === "jpg" ? ext : "jpg";
+  if (!organizer || !event) {
+    throw new Error("poster_path");
+  }
+  return `${organizer}/${event}/${crypto.randomUUID()}.${suffix}`;
+}
+
+export async function inspectPosterUpload(value: FormDataEntryValue | null): Promise<PosterInspection> {
+  if (!(value instanceof File) || value.size === 0) return { ok: false, reason: "empty" };
+  if (value.size > POSTER_MAX_BYTES) return { ok: false, reason: "size" };
+  const bytes = new Uint8Array(await value.arrayBuffer());
+  if (bytes.byteLength === 0) return { ok: false, reason: "empty" };
+  if (bytes.byteLength > POSTER_MAX_BYTES) return { ok: false, reason: "size" };
+  const sniffed = sniffPosterMime(bytes);
+  if (!sniffed || value.type !== sniffed) return { ok: false, reason: "type" };
+  return { ok: true, bytes, mime: sniffed, ext: POSTER_TYPES[sniffed] };
 }
 
 function slugify(title: string): string {
@@ -332,7 +403,8 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
     go(`/organizer/events/${String(form.get("eventId"))}`, "saved");
   }
   if (action === "poster") {
-    if (!posterOk(form.get("poster"))) go(`/organizer/events/${String(form.get("eventId"))}`, "poster-type");
+    const inspected = await inspectPosterUpload(form.get("poster"));
+    if (!inspected.ok) go(`/organizer/events/${String(form.get("eventId"))}`, "poster-type");
     go(`/organizer/events/${String(form.get("eventId"))}`, "poster-stub");
   }
   if (action === "coupon") {
@@ -489,9 +561,32 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
     go(`/organizer/events/${eventId}`, "saved");
   }
   if (action === "poster") {
-    if (!posterOk(form.get("poster"))) go(`/organizer/events/${eventId}`, "poster-type");
-    await supabase.from("events").update({ poster_url: POSTER }).eq("id", eventId);
-    go(`/organizer/events/${eventId}`, "poster-stub");
+    const inspected = await inspectPosterUpload(form.get("poster"));
+    if (!inspected.ok) go(`/organizer/events/${eventId}`, "poster-type");
+    const { data: owned } = await supabase
+      .from("events")
+      .select("id, organizer_id")
+      .eq("id", eventId)
+      .eq("organizer_id", org.id)
+      .maybeSingle();
+    if (!owned) go(`/organizer/events/${eventId}`, "needs_fix");
+    let objectPath: string;
+    try {
+      objectPath = posterStoragePath(String(org.id), eventId, inspected.ext);
+    } catch {
+      go(`/organizer/events/${eventId}`, "needs_fix");
+    }
+    const bucket = postersBucketName();
+    const storageClient = createServiceClient() ?? supabase;
+    const uploaded = await storageClient.storage.from(bucket).upload(objectPath, inspected.bytes, {
+      contentType: inspected.mime,
+      upsert: false,
+    });
+    if (uploaded.error) go(`/organizer/events/${eventId}`, "poster-store");
+    const publicUrl = storageClient.storage.from(bucket).getPublicUrl(objectPath).data.publicUrl;
+    if (!publicUrl) go(`/organizer/events/${eventId}`, "poster-store");
+    const saved = await supabase.from("events").update({ poster_url: publicUrl }).eq("id", eventId).eq("organizer_id", org.id);
+    go(`/organizer/events/${eventId}`, saved.error ? "poster-store" : "saved");
   }
   if (action === "coupon") {
     const back = form.get("from") === "setup" ? `/organizer/events/${eventId}/coupons/new` : `/organizer/events/${eventId}`;

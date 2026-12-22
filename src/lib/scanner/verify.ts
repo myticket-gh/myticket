@@ -25,6 +25,7 @@ export type ScanVerdict = {
   kind: "valid" | "invalid" | "already" | "wrong";
   title: string;
   reason: string;
+  token?: string;
   holderName?: string;
   phoneLast4?: string;
   firstScannedAt?: string;
@@ -66,9 +67,9 @@ export async function judgeQr(input: {
   });
   if (!opened.ok) {
     const stale = !row.fixedQr && Math.abs(timeWindow(input.nowMs, input.offsetMs) - decoded.window) > 1;
-    return verdict({ kind: "invalid", title: "INVALID", reason: stale ? "Code too old" : "Edited ticket" });
+    return verdict({ kind: "invalid", title: "INVALID", reason: stale ? "Code too old" : "Edited ticket", token: row.token });
   }
-  if (row.voided) return verdict({ kind: "invalid", title: "INVALID", reason: "Voided ticket" });
+  if (row.voided) return verdict({ kind: "invalid", title: "INVALID", reason: "Voided ticket", token: row.token });
 
   const prior = input.scans.find((scan) => scan.token === token && scan.admitted);
   if (prior) {
@@ -76,6 +77,7 @@ export async function judgeQr(input: {
       kind: "already",
       title: "ALREADY SCANNED",
       reason: "Already scanned",
+      token: row.token,
       holderName: row.holderName,
       firstScannedAt: prior.scannedAt,
     });
@@ -85,6 +87,7 @@ export async function judgeQr(input: {
     kind: "valid",
     title: "VALID",
     reason: "Valid ticket",
+    token: row.token,
     holderName: row.holderName,
     phoneLast4: row.phoneLast4,
     method: "qr",
