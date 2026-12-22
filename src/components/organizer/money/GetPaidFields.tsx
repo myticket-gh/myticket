@@ -107,7 +107,7 @@ export function GetPaidFields({
             autoComplete="off"
             readOnly={preview}
           />
-          <p className="om-help">The name on your Ghana Card must match the payout account.</p>
+          <p className="om-help">Ghana Card name must match the payout account.</p>
         </>
       )}
       <p className="om-shield">
@@ -154,7 +154,6 @@ export function GetPaidFixFields({
         required={!preview}
         readOnly={preview}
       />
-      <p className="om-help">Use a number in your own name, or update the name with your network.</p>
       <p className="om-upload">Upload Ghana Card again</p>
       <p className="om-help">Free events keep working while we check.</p>
     </form>

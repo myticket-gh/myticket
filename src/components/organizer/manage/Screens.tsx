@@ -163,25 +163,19 @@ export function TicketQrScreen({
           <input type="radio" name="qrMode" value="fixed" defaultChecked={fixedQr} disabled={locked && !fixedQr} />
           <span>
             <strong>Fixed QR</strong>
-            <span>One QR that doesn&apos;t change. A screenshot gets in once: the first scan wins. Only for small, low-risk events.</span>
+            <span>One QR that does not change. First scan wins.</span>
           </span>
         </label>
         <p className="mp-meta">The QR mode locks once tickets go on sale. My Ticket can turn Fixed QR off for a flagged event.</p>
         <label className="og-switch">
           <span>
             Allow Wallet backup QR
-            <span className="mp-sub">Guests can add a fixed, single-use QR to Apple Wallet. First scan admits, later scans show &quot;Already scanned&quot;.</span>
+            <span className="mp-sub">Single-use Wallet QR. First scan admits.</span>
           </span>
           <input name="wallet" type="checkbox" defaultChecked={walletBackup} />
           <span className="og-switch-ui" />
         </label>
-        <div className="mp-note">
-          <p>
-            <Glyph name="info" />
-            On by default. Turn it off for high-risk events (big demand, resale worries). Guests then use only the live rotating QR and their backup code.
-          </p>
-        </div>
-        <p className="mp-meta">Turning it off only affects new passes. Passes already added keep working.</p>
+        <p className="mp-meta">Wallet backup is on by default. Turn it off for high-risk events.</p>
       </form>
     </ManageFrame>
   );
@@ -385,7 +379,7 @@ export function PromotersScreen({
       {sheet ? <div className="mp-sheet-layer" /> : null}
       {sheet ? null : (
         <>
-          <p className="mp-meta">Give each promoter their own link. You see opens and tickets sold per link, so you know who to pay.</p>
+          <p className="mp-meta">Opens and sales per promoter link.</p>
           <div className="mp-stats">
             <div className="mp-stat">
               <span>From links</span>
@@ -437,11 +431,11 @@ export function PromotersScreen({
           <div className="mp-note">
             <p>
               <Glyph name="info" />
-              A sale counts for a link when the buyer pays within 7 days of opening it. The last link opened wins.
+              Last link opened within 7 days gets the sale.
             </p>
             <p>
               <Glyph name="lock" />
-              Promoters never see buyers&apos; names, phones or emails. Paying promoters is between you and them.
+              Promoters never see buyer contact details.
             </p>
           </div>
         </>
@@ -670,7 +664,7 @@ export function PayoutChangeScreen({
         New MoMo number
       </label>
       <input className="mp-field" id="new-momo" name="newNumber" defaultValue={newNumber} inputMode="tel" autoComplete="tel" readOnly={newNumber.length > 0} />
-      <p className="mp-meta">Must be registered in the same name as your Ghana Card: {accountName.toUpperCase()}.</p>
+      <p className="mp-meta">Ghana Card name must match: {accountName.toUpperCase()}.</p>
       <ul className="mp-rules">
         <li>
           <Glyph name="shield" />

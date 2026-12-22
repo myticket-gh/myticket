@@ -122,7 +122,7 @@
 }
 
 .om-net {
-  min-height: 72px;
+  min-height: 48px;
   border: 1.5px solid var(--line);
   border-radius: 16px;
   background: var(--white);
@@ -509,7 +509,7 @@
   min-width: 0;
   white-space: nowrap;
   padding: 0 12px;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .om-chips {
@@ -559,7 +559,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 56px;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: 14px;
   background: var(--white);
@@ -1197,7 +1197,7 @@
   :root[data-theme="dark"] .om-page .mp-btn.om-sent-back {
     background: #111111;
     color: #ffffff;
-    min-height: 52px;
+    min-height: 44px;
   }
 }
 
@@ -1234,7 +1234,7 @@
   :root:not([data-theme="light"]) .om-page .mp-btn.om-sent-back {
     background: #111111;
     color: #ffffff;
-    min-height: 52px;
+    min-height: 44px;
   }
 }
 
@@ -1593,7 +1593,7 @@
 .mn-btn,
 .mn-soft {
   width: 100%;
-  min-height: 52px;
+  min-height: 44px;
   border-radius: 999px;
   border: 0;
   font: inherit;
@@ -1658,8 +1658,8 @@
   background: var(--white);
   border: 1.5px solid var(--line);
   border-radius: 18px;
-  padding: 14px;
-  min-height: 72px;
+  padding: 10px 14px;
+  min-height: 48px;
   cursor: pointer;
 }
 
@@ -1841,7 +1841,7 @@
 .mn-otp-cell {
   flex: 1 1 0;
   min-width: 0;
-  height: 56px;
+  height: 44px;
   border-radius: 14px;
   border: 1.5px solid #5c5c5c;
   background: var(--white);
@@ -1922,7 +1922,7 @@
 
 .mn-dialog .mn-btn {
   margin-top: 18px;
-  min-height: 56px;
+  min-height: 44px;
 }
 
 .mn-live {
@@ -1987,7 +1987,7 @@
 
   .mn-choice {
     padding: 12px;
-    min-height: 68px;
+    min-height: 48px;
   }
 
   .mn-refunds li {
@@ -2052,7 +2052,7 @@
 
   .mn-rail .mn-btn,
   .mn-rail .mn-soft {
-    min-height: 56px;
+    min-height: 44px;
   }
 
   .mn-phone-actions,

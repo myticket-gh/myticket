@@ -444,7 +444,7 @@
 .hb-danger,
 .hb-green {
   width: 100%;
-  min-height: 52px;
+  min-height: 44px;
   border-radius: 999px;
   border: 0;
   font: inherit;
@@ -516,9 +516,13 @@
   color: var(--ink);
   font: inherit;
   font-size: 16px;
-  padding: 12px 14px;
-  min-height: 52px;
+  padding: 0 14px;
+  min-height: 44px;
   box-shadow: inset 0 0 0 1.5px #8c8170;
+}
+
+.hb-area {
+  padding: 10px 14px;
 }
 
 .hb-label {
@@ -536,9 +540,9 @@
   background: var(--white);
   border: 1.5px solid var(--line);
   border-radius: 18px;
-  padding: 12px 14px;
+  padding: 8px 14px;
   margin: 0 0 8px;
-  min-height: 72px;
+  min-height: 48px;
   cursor: pointer;
 }
 
@@ -781,11 +785,11 @@
   grid-template-columns: 36px minmax(0, 1fr) 16px;
   gap: 10px;
   align-items: start;
-  padding: 12px 0;
+  padding: 8px 0;
   border-top: 1px solid var(--line);
   color: inherit;
   text-decoration: none;
-  min-height: 64px;
+  min-height: 48px;
 }
 
 .hb-act.is-danger,
@@ -1116,7 +1120,7 @@
   .hb-side .hb-btn,
   .hb-side .hb-soft {
     white-space: nowrap;
-    font-size: 15px;
+    font-size: 16px;
   }
 }
 

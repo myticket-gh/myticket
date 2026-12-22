@@ -169,11 +169,7 @@ export function GuestsScreen({
           ))}
         </ul>
         {visible.length === 0 ? <p className="og-gap">No guests in this view.</p> : null}
-        <p className="og-note">
-          Use … on a guest for Check in, Not going and details
-          <span className="og-phone-only"> (on a phone you can also swipe left)</span>. Not going is for free tickets and frees the spot for the
-          waitlist. Paid tickets aren&apos;t refunded for a change of mind; the buyer can transfer theirs.
-        </p>
+        <p className="og-note">Open a guest for check-in and details.</p>
         {addHref ? <OrganiserLegal /> : null}
       </div>
       {download && example ? (
@@ -342,7 +338,7 @@ function DownloadDialog({
         </dl>
         <p className="og-lock">
           <span aria-hidden="true">⛨</span>
-          <span>No phone numbers, emails or backup codes. Buyers&apos; contact details stay with My Ticket.</span>
+          <span>Contact details stay with My Ticket.</span>
         </p>
         <a className="og-save" href={csvHref}>
           Download CSV
@@ -393,7 +389,7 @@ function DetailSheet({
         </div>
         <p className="og-hint">
           <span aria-hidden="true">ⓘ</span>
-          <span>Use manual check-in when a phone is dead. Ask for the name on the ticket.</span>
+          <span>Ask for the name on the ticket.</span>
         </p>
         <div className="og-detail-actions">
           <Action

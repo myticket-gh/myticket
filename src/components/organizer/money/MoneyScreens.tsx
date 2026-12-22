@@ -230,7 +230,7 @@ export function GetPaidFixScreen({
         <p>
           MoMo account: <strong>{momoName}</strong>
         </p>
-        <p className="om-help">The payout MoMo number must be registered in the same name as your Ghana Card.</p>
+        <p className="om-help">Ghana Card name must match the payout account.</p>
       </section>
       <GetPaidFixFields defaultNumber={defaultNumber} preview={preview} accountName={accountName} />
     </MoneyFrame>

@@ -287,7 +287,7 @@ Existing `--s1`…`--s10` names become aliases of `--s-*` in D1 and are removed 
 
 - Page gutter `--gutter`: 16px (< 768), 20px (768–1023), 32px (≥ 1024). **Every** section on a page, including "More like this", "Report this event" and "Picked by city" on the event page, uses the same gutter (held fix #4).
 - Content widths: 960px default, 1200px for organiser/admin dashboards and wide home grids; full-page forms use a 560px column (720px when they have a side summary from 1024).
-- Event card grids: 1 column on phone lists, 2 from 768, 3 from 1024, **4 across at ≥ 1440** (standing decision).
+- Event cards (Option 1): phone lists use **88px** square compact rows; the Featured rail is a **240px** mobile swipeable track; desktop grids are **4 columns of ~276px from 1280px+**.
 - Breakpoints: 360, 768, 1024, 1280, 1440. Prefer width and container queries; **no `max-height` pixel hacks** (the 8 rules in `home.css:1404-1428` are replaced by flex/grid flow, `min-height: 100svh` and `clamp()`).
 - Heights: `100dvh` for app shells and full-page forms, `100svh` for the hero. No scroll-snap, no padding a height to force a fit (AGENTS.md).
 
@@ -369,7 +369,7 @@ Bottom sheets are **never** used for checkout, payment, or ticket-type forms.
 
 - **Header:** `←` back (44 px, `aria-label="Back"`, returns to the previous step or the event page), title, step line ("Step 1 of 2 · Tickets"), optional lock icon on payment. On desktop, keep the site header above it.
 - **Body:** scrolls in the document. Content column 560px centred on desktop; from 1024 a 320px summary column may sit on the right.
-- **Sticky bottom bar:** left side shows context (hold countdown "Tickets held for mm:ss", "Total · N tickets") and the total in `--fs-h3` tabular; right side holds one primary pill CTA (≥ 48px tall). Background `--bg-raised`, `--shadow-bar`, safe-area padding.
+- **Sticky bottom bar:** left side shows context (hold countdown "Tickets held for mm:ss", "Total · N tickets") and the total in `--fs-h3` tabular; right side holds one primary pill CTA (**44px** tall). Background `--bg-raised`, `--shadow-bar`, safe-area padding.
 - Phone: full width. Desktop: the same page layout (not a modal), which replaces the D-229 centred 560px dialog and the phone bottom sheet once approved (§12).
 - Deep-linkable URL where a route exists, so browser Back works.
 
@@ -398,7 +398,7 @@ Bottom sheets are **never** used for checkout, payment, or ticket-type forms.
 ### 7.4 No raw browser controls
 
 - Every `<fieldset>` gets `border: 0; margin: 0; padding: 0; min-inline-size: 0;` and its `<legend>` is styled as a label. Staging shows the browser's grey fieldset box around "What is wrong?" (Report this event) and around the tier list (Choose tickets).
-- Radio and checkbox options are full-width rows (≥ 48px) with the control at the left, `--r-md`, `--bg-soft` or card fill, and a selected state.
+- Radio and checkbox options are full-width rows (**44–48px**) with the control at the left, `--r-md`, `--bg-soft` or card fill, and a selected state.
 - Native `<select>`, file inputs and scrollbars follow tokens (`accent-color: var(--action)`, `color-scheme`).
 
 ---
@@ -408,7 +408,7 @@ Bottom sheets are **never** used for checkout, payment, or ticket-type forms.
 ### 8.1 Event cards
 
 - **Layouts:** list row (phone "Coming up"), grid card (Featured, search results, "More like this").
-- Poster: fixed aspect ratio (list 1:1 thumbnail 72–88px, `--r-md`; grid 4:5 or 1:1, `--r-lg` top), `object-fit: cover`, reserved space to avoid layout shift.
+- Poster: fixed aspect ratio (list 1:1 thumbnail **88px**, `--r-md`; Featured rail cards **240px** wide on phone; grid 4:5 or 1:1, `--r-lg` top), `object-fit: cover`, reserved space to avoid layout shift.
 - Text slots, in order: date/time line (`--fs-small`, `--text-2`), title (`--fs-h3`, max 2 lines, clamp), venue · city (`--fs-small`, `--text-2`), price "From GH¢ 250.00" or "Free" (`--fs-body`, 600, tabular).
 - **Repeated alignment (fixed slots):** in a grid row every card has the same poster ratio, the same date line position, a title slot reserved for 2 lines (short titles keep the empty line), a one-line venue slot (ellipsis), and the price pinned to the bottom of the card. Badge space is reserved even when a card has no badge, so a "Featured" or "Sold out" badge never pushes content. Cards in one row therefore start and end on the same lines at every width.
 - List rows: thumbnail size fixed, text block vertically centred against the thumbnail, price aligned to the trailing edge in a fixed-width column with tabular digits.
@@ -462,7 +462,7 @@ Applies to **Get tickets / Choose tickets**, **Pay for N tickets**, and free-tic
 
 **Phone menu — full screen (held fix #6, Partiful reference):**
 - Full-screen overlay (`100dvh`, `--bg-page`), not a top sheet. Top row: wordmark left, circular 44 px `×` close button right.
-- Full-width rows ≥ 56px with a divider (`--line`) and a right chevron: Explore ›, For organisers ›, Help ›, Your tickets › (with ticket icon), Account ›.
+- Full-width rows ≥ 44px with a divider (`--line`) and a right chevron: Explore ›, For organisers ›, Help ›, Your tickets › (with ticket icon), Account ›.
 - Bottom, stacked full-width pills: secondary **Sign in** (`--bg-card` fill, 1.5px `--line-strong` border) and primary **Sell tickets** (`--action`), above the safe-area inset. Signed-in users see Account instead of Sign in.
 - Focus trapped while open, Escape closes, focus returns to the menu button.
 - Polish (design review): the `×` sits exactly where the menu button was; safe-area padding top and bottom; rows use `--fs-h2` weight 600 with `--s-4` vertical padding and 1px `--line` dividers; the two bottom actions are visually separated from the list by free space, with **Sell tickets** primary and **Sign in** secondary; one container entrance, no row stagger (§14.5). Background scroll locked while open.
@@ -486,13 +486,13 @@ Applies to **Get tickets / Choose tickets**, **Pay for N tickets**, and free-tic
 
 ### 8.8 Forms and inputs
 
-- Field: min-height 52–56px, `--r-md`, `--bg-card`, 1.5px `--line-strong`, 16px text, visible label above (`--fs-small`, 600), helper text below.
+- Field: min-height **44px**, `--r-md`, `--bg-card`, 1.5px `--line-strong`, **16px** text everywhere (prevents iOS zoom), visible label above (`--fs-small`, 600), helper text below.
 - Focus: single ring (§6). Invalid: `--danger` border plus message.
 - Correct keyboards: `inputmode="tel"`, `"email"`, `"decimal"` for prices, `"numeric"` for codes.
 
 ### 8.9 Buttons
 
-- Pill (`--r-full`). Primary 56px tall on pages and sticky bars (minimum 48px), `--action`/`--action-fg`; secondary `--bg-soft`/`--text`; quiet text button; destructive uses `--danger`.
+- Pill (`--r-full`). Primary, secondary, quiet and destructive buttons, inputs and pills are **44px** tall with **15–16px** labels; primary uses `--action`/`--action-fg`; secondary `--bg-soft`/`--text`; quiet text button; destructive uses `--danger`.
 - One primary action per view. Labels name the action ("Continue", "Pay GH¢ 250.00", "Save ticket type").
 
 ---

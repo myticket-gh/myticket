@@ -12,20 +12,20 @@ button,
 }
 
 .btn {
-  min-height: 56px;
+  min-height: 44px;
   border-radius: var(--r-full);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--s-2);
   font-weight: 600;
-  font-size: var(--fs-body-lg);
+  font-size: 16px;
   letter-spacing: var(--track-body);
   border: 0;
   width: 100%;
   font-family: var(--font-sans);
   cursor: pointer;
-  padding: 0 var(--s-5);
+  padding: 0 16px;
   text-decoration: none;
   transition:
     transform var(--dur-fast) var(--ease-out),
@@ -56,7 +56,7 @@ button,
 .btn-quiet {
   background: var(--bg-soft);
   color: var(--text);
-  font-size: var(--fs-body-lg);
+  font-size: 16px;
   box-shadow: inset 0 0 0 1.5px var(--line-strong);
 }
 
@@ -73,7 +73,7 @@ button,
 }
 
 .gbtn {
-  min-height: 56px;
+  min-height: 44px;
   border-radius: var(--r-full);
   background: var(--bg-card);
   box-shadow: inset 0 0 0 1.5px var(--line-strong);
@@ -82,7 +82,7 @@ button,
   justify-content: center;
   gap: 10px;
   font-weight: 600;
-  font-size: var(--fs-body-lg);
+  font-size: 16px;
   width: 100%;
   border: 0;
   cursor: pointer;
@@ -101,7 +101,7 @@ button,
 }
 
 .field {
-  min-height: 56px;
+  min-height: 44px;
   border-radius: var(--r-md);
   background: var(--bg-card);
   box-shadow: inset 0 0 0 1.5px var(--line-strong);
@@ -305,4 +305,18 @@ button,
   .gbtn:hover {
     background: var(--bg-inset);
   }
+}
+
+/* Shared 44px control scale. shared.css loads after this file, so these selectors outrank its 48px/52px rules. */
+html .sc-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 16px;
+}
+
+html .sc-field input,
+html .sc-field textarea,
+html .sc-field select {
+  min-height: 44px;
+  font-size: 16px;
 }
