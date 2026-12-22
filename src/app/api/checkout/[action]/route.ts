@@ -9,7 +9,8 @@ import {
   simulateLocalPayment,
   startPayment,
 } from "@/lib/checkout/server";
-import { allowAction } from "@/lib/rate-limit/memory";
+import { guestPhone, validEmail } from "@/lib/checkout/guest";
+import { clientIpFromHeaders, limitRequest, retryAfterHeader } from "@/lib/rate-limit/check";
 
 type Body = Record<string, unknown>;
 
@@ -31,24 +32,47 @@ function whole(value: unknown): number {
 
 const LIMITS: Record<string, number> = { hold: 40, pay: 30, free: 20 };
 
-function limited(action: string, ip: string | null): boolean {
+function checkoutIdentifiers(action: string, body: Body): string[] {
+  const identifiers: string[] = [];
+  const phone = guestPhone(text(body.phone));
+  const email = text(body.email).trim().toLowerCase();
+  const orderId = text(body.orderId);
+  const holdId = text(body.holdId);
+  const reference = text(body.reference);
+  if (phone) identifiers.push(`phone:${phone}`);
+  if (email && validEmail(email)) identifiers.push(`email:${email}`);
+  if (orderId) identifiers.push(`order:${orderId}`);
+  if (holdId) identifiers.push(`hold:${holdId}`);
+  if (reference) identifiers.push(`ref:${reference}`);
+  if (action === "coupon" && orderId) identifiers.unshift(`order:${orderId}`);
+  return identifiers;
+}
+
+async function limited(request: Request, action: string, body: Body) {
   const limit = LIMITS[action];
-  if (!limit) return false;
-  return !allowAction(`checkout:${action}:${ip ?? "unknown"}`, limit, 10 * 60 * 1000);
+  if (!limit) return null;
+  const result = await limitRequest({
+    headers: request.headers,
+    action: `checkout:${action}`,
+    limit,
+    windowSeconds: 10 * 60,
+    identifiers: checkoutIdentifiers(action, body),
+  });
+  if (result.allowed) return null;
+  return NextResponse.json(
+    { ok: false, error: "rate_limit", message: "Too many attempts. Wait a few minutes and try again." },
+    { status: 429, headers: { "Retry-After": retryAfterHeader(result.retryAfterSeconds) } },
+  );
 }
 
 export async function POST(request: Request, context: { params: Promise<{ action: string }> }) {
   const { action } = await context.params;
   const body = await readBody(request);
-  const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for");
+  const ip = clientIpFromHeaders(request.headers);
 
   try {
-    if (limited(action, ip)) {
-      return NextResponse.json(
-        { ok: false, error: "rate_limit", message: "Too many attempts. Wait a few minutes and try again." },
-        { status: 429 },
-      );
-    }
+    const blocked = await limited(request, action, body);
+    if (blocked) return blocked;
     if (action === "hold") {
       const result = await placeHold({
         eventId: text(body.eventId),

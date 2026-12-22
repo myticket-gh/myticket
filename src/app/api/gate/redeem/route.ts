@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 
 import { readLimitedBody } from "@/lib/scanner/body";
 import { redeemStaffLink } from "@/lib/scanner/gate-server";
-import { allowAction } from "@/lib/rate-limit/memory";
+import { limitRequest, retryAfterHeader } from "@/lib/rate-limit/check";
 
-const WINDOW_MS = 5 * 60 * 1000;
+const WINDOW_SECONDS = 5 * 60;
 const LIMIT = 8;
 
 export async function POST(request: Request) {
@@ -21,8 +21,18 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
-  if (!allowAction(`gate-redeem:${token}`, LIMIT, WINDOW_MS)) {
-    return NextResponse.json({ ok: false }, { status: 429 });
+  const rate = await limitRequest({
+    headers: request.headers,
+    action: "gate-redeem",
+    limit: LIMIT,
+    windowSeconds: WINDOW_SECONDS,
+    identifiers: [token ? `staff:${token}` : null, deviceHash ? `device:${deviceHash}` : null],
+  });
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { ok: false },
+      { status: 429, headers: { "Retry-After": retryAfterHeader(rate.retryAfterSeconds) } },
+    );
   }
   try {
     const result = await redeemStaffLink({ token, code, deviceHash });

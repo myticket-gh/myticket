@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, beforeEach, vi } from "vitest";
 
 import { resetRateLimits } from "@/lib/rate-limit/memory";
 
@@ -15,6 +15,13 @@ async function loadSubmit() {
 describe("017 report submit gate", () => {
   beforeEach(() => {
     resetRateLimits();
+    vi.stubEnv("ENVIRONMENT", "local");
+    vi.stubEnv("APP_ENV", "local");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("refuses a missing or failed Turnstile token and does not insert", async () => {

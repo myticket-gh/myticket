@@ -1,5 +1,5 @@
 import { isLocalPreview } from "@/lib/checkout/memory";
-import { allowAction } from "@/lib/rate-limit/memory";
+import { checkRateLimit, NAT_IP_MULTIPLIER } from "@/lib/rate-limit/check";
 import { isReportType } from "@/lib/reports/reasons";
 import { appEnvironment } from "@/lib/runtime-env";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -9,13 +9,15 @@ const HOUR_MS = 60 * 60 * 1000;
 const PER_IP = 5;
 const PER_EVENT = 3;
 
-function reportFailure(error: string | undefined): {
+function reportFailure(error: string | undefined, retryAfterSeconds?: number): {
   status: number;
+  retryAfterSeconds?: number;
   body: { ok: false; error: string; message: string };
 } {
   if (error === "rate_limit") {
     return {
       status: 429,
+      retryAfterSeconds: Math.max(1, retryAfterSeconds ?? 1),
       body: { ok: false, error, message: "Too many reports for this event. Try again later." },
     };
   }
@@ -55,6 +57,7 @@ export type ReportSubmitInput = {
 
 export async function submitEventReport(input: ReportSubmitInput): Promise<{
   status: number;
+  retryAfterSeconds?: number;
   body: { ok: boolean; error?: string; message: string };
 }> {
   const environment = input.environment ?? appEnvironment();
@@ -78,11 +81,17 @@ export async function submitEventReport(input: ReportSubmitInput): Promise<{
 
   const now = input.nowMs ?? Date.now();
   const ip = input.remoteIp && input.remoteIp.length > 0 ? input.remoteIp : "unknown";
-  const preview = input.rpc == null && isLocalPreview();
-  const eventOk = preview || allowAction(`report:event:${eventId}:${ip}`, PER_EVENT, HOUR_MS, now);
-  if (!eventOk) {
+  const contact = input.contact && input.contact.trim() !== "" ? input.contact.trim().toLowerCase() : "";
+  const eventRate = await checkRateLimit(createServiceClient(), {
+    key: contact ? `event:${eventId}:contact:${contact}` : `event:${eventId}:ip:${ip}`,
+    action: "report-event",
+    limit: PER_EVENT,
+    windowSeconds: HOUR_MS / 1000,
+  }, now);
+  if (!eventRate.allowed) {
     return {
       status: 429,
+      retryAfterSeconds: eventRate.retryAfterSeconds,
       body: {
         ok: false,
         error: "rate_limit",
@@ -90,10 +99,35 @@ export async function submitEventReport(input: ReportSubmitInput): Promise<{
       },
     };
   }
-  const ipOk = preview || allowAction(`report:ip:${ip}`, PER_IP, HOUR_MS, now);
-  if (!ipOk) {
+  if (contact) {
+    const contactRate = await checkRateLimit(createServiceClient(), {
+      key: `contact:${contact}`,
+      action: "report-contact",
+      limit: PER_IP,
+      windowSeconds: HOUR_MS / 1000,
+    }, now);
+    if (!contactRate.allowed) {
+      return {
+        status: 429,
+        retryAfterSeconds: contactRate.retryAfterSeconds,
+        body: {
+          ok: false,
+          error: "rate_limit",
+          message: "Too many reports from this network. Wait an hour and try again.",
+        },
+      };
+    }
+  }
+  const ipRate = await checkRateLimit(createServiceClient(), {
+    key: `ip:${ip}`,
+    action: "report-ip",
+    limit: contact ? PER_IP * NAT_IP_MULTIPLIER : PER_IP,
+    windowSeconds: HOUR_MS / 1000,
+  }, now);
+  if (!ipRate.allowed) {
     return {
       status: 429,
+      retryAfterSeconds: ipRate.retryAfterSeconds,
       body: {
         ok: false,
         error: "rate_limit",

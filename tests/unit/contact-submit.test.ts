@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { submitContactMessage } from "@/lib/contact/submit";
 import { resetRateLimits } from "@/lib/rate-limit/memory";
@@ -6,6 +6,13 @@ import { resetRateLimits } from "@/lib/rate-limit/memory";
 describe("contact messages", () => {
   beforeEach(() => {
     resetRateLimits();
+    vi.stubEnv("ENVIRONMENT", "local");
+    vi.stubEnv("APP_ENV", "local");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("stores a valid message and refuses a bad email or topic", async () => {
