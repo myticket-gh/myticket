@@ -159,4 +159,15 @@ describe("/admin/limits local preview bypass", () => {
     expect(response.status).not.toBe(404);
     expect(response.headers.get("location")).toBeNull();
   });
+
+  it("lets the local preview admin queue post to /api/admin/limit-request", async () => {
+    vi.stubEnv("APP_ENV", "local");
+    vi.stubEnv("ENVIRONMENT", "local");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "test-anon-key");
+    const response = await middleware(request("/api/admin/limit-request"));
+    expect(response.status).not.toBe(401);
+    expect(response.status).not.toBe(403);
+    expect(response.headers.get("location")).toBeNull();
+  });
 });

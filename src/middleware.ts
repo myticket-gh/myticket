@@ -97,7 +97,11 @@ export async function middleware(request: NextRequest) {
   const adminApi = isAdminApiPath(path);
   if (request.nextUrl.pathname.startsWith("/admin") || adminApi) {
     const localPreview = appEnvironment() === "local" && !process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (localPreview && request.nextUrl.pathname === "/admin/limits") {
+    if (
+      localPreview &&
+      (request.nextUrl.pathname === "/admin/limits" ||
+        request.nextUrl.pathname === "/api/admin/limit-request")
+    ) {
       return NextResponse.next();
     }
 
