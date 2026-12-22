@@ -164,7 +164,10 @@ export async function inspectPosterUpload(value: FormDataEntryValue | null): Pro
   if (bytes.byteLength === 0) return { ok: false, reason: "empty" };
   if (bytes.byteLength > POSTER_MAX_BYTES) return { ok: false, reason: "size" };
   const sniffed = sniffPosterMime(bytes);
-  if (!sniffed || value.type !== sniffed) return { ok: false, reason: "type" };
+  if (!sniffed) return { ok: false, reason: "type" };
+  const declared = value.type.trim().toLowerCase();
+  const normalized = declared === "image/jpg" ? "image/jpeg" : declared;
+  if (normalized && normalized !== sniffed) return { ok: false, reason: "type" };
   return { ok: true, bytes, mime: sniffed, ext: POSTER_TYPES[sniffed] };
 }
 
@@ -584,9 +587,21 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
     });
     if (uploaded.error) go(`/organizer/events/${eventId}`, "poster-store");
     const publicUrl = storageClient.storage.from(bucket).getPublicUrl(objectPath).data.publicUrl;
-    if (!publicUrl) go(`/organizer/events/${eventId}`, "poster-store");
-    const saved = await supabase.from("events").update({ poster_url: publicUrl }).eq("id", eventId).eq("organizer_id", org.id);
-    go(`/organizer/events/${eventId}`, saved.error ? "poster-store" : "saved");
+    if (!publicUrl) {
+      await storageClient.storage.from(bucket).remove([objectPath]).catch(() => undefined);
+      go(`/organizer/events/${eventId}`, "poster-store");
+    }
+    const saved = await supabase
+      .from("events")
+      .update({ poster_url: publicUrl })
+      .eq("id", eventId)
+      .eq("organizer_id", org.id)
+      .select("id");
+    if (saved.error || !saved.data?.length) {
+      await storageClient.storage.from(bucket).remove([objectPath]).catch(() => undefined);
+      go(`/organizer/events/${eventId}`, "poster-store");
+    }
+    go(`/organizer/events/${eventId}`, "saved");
   }
   if (action === "coupon") {
     const back = form.get("from") === "setup" ? `/organizer/events/${eventId}/coupons/new` : `/organizer/events/${eventId}`;

@@ -57,7 +57,40 @@ describe("backup codes", () => {
     expect(verdict.countsAsQr).toBe(false);
     expect(verdict.holderName).toBe("Ama Mensah");
     expect(verdict.phoneLast4).toBe("0142");
+    expect(verdict.token).toBe(token);
     expect(JSON.stringify(verdict)).not.toContain("+233");
+  });
+
+  it("returns the matched Guest of ticket token when siblings share a holder name", async () => {
+    const firstHash = await backupCodeHash("guest-token-1", "ABCD2345");
+    const secondHash = await backupCodeHash("guest-token-2", "EFGH6789");
+    const tickets = [
+      {
+        token: "guest-token-1",
+        holderName: "Guest of Ama Mensah",
+        phoneLast4: "0142",
+        backupCodeHash: firstHash,
+        voided: false,
+      },
+      {
+        token: "guest-token-2",
+        holderName: "Guest of Ama Mensah",
+        phoneLast4: "0142",
+        backupCodeHash: secondHash,
+        voided: false,
+      },
+    ];
+    const verdict = await judgeBackup({
+      code: "EFGH6789",
+      tickets,
+      lock: { wrong: 0, lockedUntil: null },
+      nowMs: now,
+      scans: [],
+    });
+    expect(verdict.kind).toBe("valid");
+    expect(verdict.holderName).toBe("Guest of Ama Mensah");
+    expect(verdict.token).toBe("guest-token-2");
+    expect(tickets.find((ticket) => ticket.holderName === verdict.holderName)?.token).toBe("guest-token-1");
   });
 
   it("locks code entry after five wrong codes and still allows a QR", async () => {

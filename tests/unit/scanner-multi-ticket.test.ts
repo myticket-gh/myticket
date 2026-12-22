@@ -123,6 +123,13 @@ describe("judgeQr token identity", () => {
     const source = readFileSync("src/components/scanner/ScannerApp.tsx", "utf8");
     expect(source).toContain("next.token");
     expect(source).not.toMatch(/next\.holderName === ticket\.holderName/);
+    expect(source).not.toMatch(/ticket\.holderName === next\.holderName/);
     expect(source).toContain('role="alert"');
+  });
+
+  it("keeps LiveDoor recording the backup verdict token instead of matching holderName", () => {
+    const source = readFileSync("src/components/scanner/LiveDoor.tsx", "utf8");
+    expect(source).toContain("next.token");
+    expect(source).not.toMatch(/item\.holderName === next\.holderName/);
   });
 });

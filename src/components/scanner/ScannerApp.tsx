@@ -90,7 +90,7 @@ export function ScannerApp({ pack, sampleText, wrongText, backupCode, nowMs }: P
       lockRef.current = current;
       setLock(current);
     }
-    const token = pack.tickets.find((ticket) => ticket.holderName === next.holderName)?.token ?? pack.tickets[0]?.token ?? "";
+    const token = next.token ?? "";
     await show(next, token);
     setCode("");
   }

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const redirect = vi.hoisted(() =>
@@ -7,14 +9,21 @@ const redirect = vi.hoisted(() =>
 );
 
 const upload = vi.hoisted(() => vi.fn(async () => ({ data: { path: "stored" }, error: null })));
+const remove = vi.hoisted(() => vi.fn(async () => ({ data: [], error: null })));
 const getPublicUrl = vi.hoisted(() =>
   vi.fn((path: string) => ({ data: { publicUrl: `https://cdn.example.test/event-posters/${path}` } })),
 );
-const storageFrom = vi.hoisted(() => vi.fn(() => ({ upload, getPublicUrl })));
+const storageFrom = vi.hoisted(() => vi.fn(() => ({ upload, getPublicUrl, remove })));
+const updateSelect = vi.hoisted(() =>
+  vi.fn(async (): Promise<{ data: { id: string }[] | null; error: { message: string } | null }> => ({
+    data: [{ id: "event-1" }],
+    error: null,
+  })),
+);
 const updateEq = vi.hoisted(() => {
   const chain = {
     eq: vi.fn(() => chain),
-    then: (resolve: (value: { error: null }) => unknown) => Promise.resolve({ error: null }).then(resolve),
+    select: updateSelect,
   };
   return vi.fn(() => chain);
 });
@@ -75,10 +84,13 @@ function fileOf(bytes: Uint8Array, name: string, type: string): File {
 afterEach(() => {
   redirect.mockClear();
   upload.mockClear();
+  remove.mockClear();
   getPublicUrl.mockClear();
   storageFrom.mockClear();
   update.mockClear();
   updateEq.mockClear();
+  updateSelect.mockClear();
+  updateSelect.mockResolvedValue({ data: [{ id: "event-1" }], error: null });
   maybeSingle.mockClear();
   getUser.mockClear();
   vi.unstubAllEnvs();
@@ -115,6 +127,24 @@ describe("inspectPosterUpload", () => {
     await expect(inspectPosterUpload(fileOf(SVG, "poster.svg", "image/svg+xml"))).resolves.toMatchObject({ ok: false });
     await expect(inspectPosterUpload(fileOf(HTML, "poster.html", "text/html"))).resolves.toMatchObject({ ok: false });
     await expect(inspectPosterUpload(fileOf(PDF, "poster.pdf", "application/pdf"))).resolves.toMatchObject({ ok: false });
+  });
+
+  it("accepts JPEG and PNG magic bytes when Safari leaves File.type empty", async () => {
+    await expect(inspectPosterUpload(fileOf(JPEG, "poster.jpg", ""))).resolves.toMatchObject({
+      ok: true,
+      mime: "image/jpeg",
+    });
+    await expect(inspectPosterUpload(fileOf(PNG, "poster.png", "   "))).resolves.toMatchObject({
+      ok: true,
+      mime: "image/png",
+    });
+  });
+
+  it("normalizes image/jpg to image/jpeg when the magic bytes are JPEG", async () => {
+    await expect(inspectPosterUpload(fileOf(JPEG, "poster.jpg", "image/jpg"))).resolves.toMatchObject({
+      ok: true,
+      mime: "image/jpeg",
+    });
   });
 
   it("rejects empty files and files over 5 MB", async () => {
@@ -199,6 +229,23 @@ describe("handleOrganiserForm poster", () => {
     expect(uploadedPath).not.toContain("..");
     expect(uploadedPath).not.toContain("secret");
     expect(update).toHaveBeenCalledWith({ poster_url: `https://cdn.example.test/event-posters/${uploadedPath}` });
+    expect(updateSelect).toHaveBeenCalledWith("id");
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("removes the uploaded object when the poster URL update writes no row", async () => {
+    vi.stubEnv("ENVIRONMENT", "staging");
+    vi.stubEnv("APP_ENV", "staging");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test");
+    updateSelect.mockResolvedValueOnce({ data: [], error: null });
+    const form = new FormData();
+    form.set("action", "poster");
+    form.set("eventId", "event-1");
+    form.set("poster", fileOf(JPEG, "poster.jpg", "image/jpeg"));
+    await expect(handleOrganiserForm(form)).rejects.toThrow("REDIRECT /organizer/events/event-1?notice=poster-store");
+    expect(upload).toHaveBeenCalledTimes(1);
+    const uploadedPath = String((upload.mock.calls.at(0) as [string] | undefined)?.[0] ?? "");
+    expect(remove).toHaveBeenCalledWith([uploadedPath]);
   });
 
   it("does not upload when the signed-in organiser does not own the event", async () => {
@@ -212,5 +259,23 @@ describe("handleOrganiserForm poster", () => {
     form.set("poster", fileOf(JPEG, "poster.jpg", "image/jpeg"));
     await expect(handleOrganiserForm(form)).rejects.toThrow(/REDIRECT \/organizer\/events\/event-other\?notice=/);
     expect(upload).not.toHaveBeenCalled();
+  });
+});
+
+describe("poster storage migration and notice styling", () => {
+  it("creates a public event-posters bucket with size and MIME limits", () => {
+    const sql = readFileSync("supabase/migrations/20261222040000_event_posters_bucket.sql", "utf8");
+    expect(sql).toContain("event-posters");
+    expect(sql).toContain("5242880");
+    expect(sql).toContain("image/jpeg");
+    expect(sql).toContain("image/png");
+    expect(sql).toContain("image/webp");
+    expect(sql).toContain("ON CONFLICT (id) DO UPDATE");
+    expect(sql).toContain("bucket_id = 'event-posters'");
+  });
+
+  it("styles poster-store as an error notice", () => {
+    const chrome = readFileSync("src/components/organizer/Chrome.tsx", "utf8");
+    expect(chrome).toMatch(/bad = .*poster-store/);
   });
 });
