@@ -1,6 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { appEnvironment } from "@/lib/runtime-env";
+
 const LIVE_PREFIX = "sk_" + "live_";
+const TEST_PREFIX = "sk_test_";
 
 export class PaystackModeError extends Error {
   constructor(message: string) {
@@ -9,13 +12,29 @@ export class PaystackModeError extends Error {
   }
 }
 
-/** Test keys only. A live secret is refused and never sent. */
-export function assertPaystackTestSecret(secret: string | undefined): string {
-  if (!secret || secret.startsWith(LIVE_PREFIX) || !secret.startsWith("sk_test_")) {
+function livePaystackAllowed(): boolean {
+  return appEnvironment() === "production" && process.env.MYTICKET_PAYSTACK_ALLOW_LIVE === "true";
+}
+
+/** Accepts a test secret everywhere. A live secret is allowed only in production with the opt-in flag. */
+export function assertPaystackSecret(secret: string | undefined): string {
+  if (!secret) {
+    throw new PaystackModeError("Paystack test secret is required");
+  }
+  if (secret.startsWith(LIVE_PREFIX)) {
+    if (!livePaystackAllowed()) {
+      throw new PaystackModeError("Paystack test secret is required");
+    }
+    return secret;
+  }
+  if (!secret.startsWith(TEST_PREFIX)) {
     throw new PaystackModeError("Paystack test secret is required");
   }
   return secret;
 }
+
+/** @deprecated Use assertPaystackSecret. Alias kept so out-of-scope callers keep compiling. */
+export const assertPaystackTestSecret = assertPaystackSecret;
 
 export function paystackSignature(rawBody: string, secret: string): string {
   return createHmac("sha512", secret).update(rawBody).digest("hex");
@@ -44,7 +63,7 @@ export async function verifyTransaction(
   secret: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<VerifiedCharge | VerifyFailure> {
-  const key = assertPaystackTestSecret(secret);
+  const key = assertPaystackSecret(secret);
   const response = await fetchImpl(
     `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
     { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10_000) },
@@ -69,7 +88,7 @@ export async function verifyTransfer(
   fetchImpl: typeof fetch = fetch,
   expected?: { amountPesewas: number },
 ): Promise<{ ok: true; status: string; reference: string } | VerifyFailure> {
-  const key = assertPaystackTestSecret(secret);
+  const key = assertPaystackSecret(secret);
   const response = await fetchImpl(
     `https://api.paystack.co/transfer/verify/${encodeURIComponent(reference)}`,
     { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10_000) },
@@ -95,7 +114,7 @@ export async function createTestRecipient(
   secret: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ recipientCode: string } | { error: string }> {
-  const key = assertPaystackTestSecret(secret);
+  const key = assertPaystackSecret(secret);
   const response = await fetchImpl("https://api.paystack.co/transferrecipient", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -120,7 +139,7 @@ export async function chargeTestMobileMoney(
   secret: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ ok: true } | { ok: false }> {
-  const key = assertPaystackTestSecret(secret);
+  const key = assertPaystackSecret(secret);
   const response = await fetchImpl("https://api.paystack.co/charge", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -152,7 +171,7 @@ export async function initializeTestTransaction(
   secret: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ ok: true; authorizationUrl: string } | { ok: false }> {
-  const key = assertPaystackTestSecret(secret);
+  const key = assertPaystackSecret(secret);
   const response = await fetchImpl("https://api.paystack.co/transaction/initialize", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -260,7 +279,7 @@ export async function initiateTestTransfer(
   secret: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ ok: true; transferCode: string } | { ok: false; reason: string }> {
-  const key = assertPaystackTestSecret(secret);
+  const key = assertPaystackSecret(secret);
   const response = await fetchImpl("https://api.paystack.co/transfer", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -286,7 +305,7 @@ export async function refundTestCharge(
   secret: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<RefundChargeResult> {
-  const key = assertPaystackTestSecret(secret);
+  const key = assertPaystackSecret(secret);
   const response = await fetchImpl("https://api.paystack.co/refund", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -344,7 +363,7 @@ export async function fetchPaystackBalance(
   secret: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<PaystackBalance> {
-  const key = assertPaystackTestSecret(secret);
+  const key = assertPaystackSecret(secret);
   let response: Response;
   try {
     response = await fetchImpl("https://api.paystack.co/balance", {

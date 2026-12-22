@@ -74,14 +74,21 @@ export async function POST(request: Request) {
     },
   });
 
+  const dropInbox = async () => {
+    if (!inboxId) return;
+    if (isLocalPreview()) {
+      memoryStore().inbox.delete(inboxId);
+      return;
+    }
+    const supabase = createServiceClient();
+    if (!supabase) return;
+    await supabase.from("inbox_events").delete().eq("provider", "paystack").eq("provider_event_id", inboxId);
+  };
+
   const transfer = "transfer" in result.body ? result.body.transfer : undefined;
   if (typeof transfer === "string" && !isLocalPreview()) {
     const supabase = createServiceClient();
     const reference = (JSON.parse(rawBody) as { data?: { reference?: string } }).data?.reference;
-    const dropInbox = async () => {
-      if (!supabase || !inboxId) return;
-      await supabase.from("inbox_events").delete().eq("provider", "paystack").eq("provider_event_id", inboxId);
-    };
     if (transfer === "needs_attention") {
       if (supabase && reference) await supabase.rpc("hold_transfer_mismatch", { p_reference: reference });
       return NextResponse.json(result.body, { status: 200 });
@@ -100,6 +107,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: false, reason: "blocked" }, { status: 503 });
       }
     }
+  }
+
+  if (result.status === 503) {
+    await dropInbox();
   }
 
   return NextResponse.json(result.body, { status: result.status });

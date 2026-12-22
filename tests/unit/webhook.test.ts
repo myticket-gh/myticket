@@ -120,4 +120,40 @@ describe("paystack webhook", () => {
     });
     expect(res.status).toBe(401);
   });
+
+  it("returns 503 when charge.success verify fails transiently", async () => {
+    const body = JSON.stringify({
+      event: "charge.success",
+      data: { id: 21, reference: "mt_transient", status: "success" },
+    });
+    let marked = false;
+    const res = await handlePaystackWebhook({
+      ...signed(body),
+      remember: async () => "new",
+      verify: async () => ({ ok: false, reason: "verify_failed" }),
+      markPaid: async () => {
+        marked = true;
+        return { ok: true, result: "issued" };
+      },
+    });
+    expect(res.status).toBe(503);
+    expect(marked).toBe(false);
+  });
+
+  it("returns 503 when charge.success verify throws", async () => {
+    const body = JSON.stringify({
+      event: "charge.success",
+      data: { id: 22, reference: "mt_throw", status: "success" },
+    });
+    const res = await handlePaystackWebhook({
+      ...signed(body),
+      remember: async () => "new",
+      verify: async () => {
+        throw new Error("timeout");
+      },
+      markPaid: async () => ({ ok: true, result: "issued" }),
+    });
+    expect(res.status).toBe(503);
+  });
 });
+

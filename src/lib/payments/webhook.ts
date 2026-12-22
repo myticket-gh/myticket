@@ -1,4 +1,4 @@
-import { assertPaystackTestSecret, paystackSignature, signaturesMatch, type VerifiedCharge } from "./paystack";
+import { assertPaystackSecret, paystackSignature, signaturesMatch, type VerifiedCharge } from "./paystack";
 
 export type MarkPaidResult = {
   ok: boolean;
@@ -25,7 +25,7 @@ export async function handlePaystackWebhook(input: {
 }): Promise<{ status: number; body: Record<string, unknown> }> {
   let secret: string;
   try {
-    secret = assertPaystackTestSecret(input.secret);
+    secret = assertPaystackSecret(input.secret);
   } catch {
     return { status: 401, body: { error: "unauthorized" } };
   }
@@ -89,8 +89,18 @@ export async function handlePaystackWebhook(input: {
     return { status: 200, body: { ignored: true } };
   }
 
-  const verified = await input.verify(parsed.data.reference);
-  if (!verified.ok) return { status: 200, body: { verified: false } };
+  let verified: VerifiedCharge | { ok: false; reason: string };
+  try {
+    verified = await input.verify(parsed.data.reference);
+  } catch {
+    return { status: 503, body: { verified: false, retry: true } };
+  }
+  if (!verified.ok) {
+    if (verified.reason === "verify_failed") {
+      return { status: 503, body: { verified: false, retry: true } };
+    }
+    return { status: 200, body: { verified: false } };
+  }
 
   const marked = await input.markPaid(verified.reference, verified.amountPesewas, verified.currency);
   const refundable =
