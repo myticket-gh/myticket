@@ -322,17 +322,17 @@
 
 @media (max-height: 560px) {
   .hm-root.hm-home .hm-hero-wrap {
-    gap: 8px;
-    padding-top: 8px;
+    gap: 6px;
+    padding-top: 16px;
     padding-bottom: 8px;
   }
 
   .hm-root.hm-home .hm-hero-copy {
-    gap: 6px;
+    gap: 4px;
   }
 
   .hm-hero-cards {
-    gap: 8px;
+    gap: 6px;
   }
 }
 
