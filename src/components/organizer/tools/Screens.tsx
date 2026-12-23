@@ -242,7 +242,7 @@ export function CreateEventScreen({
         <Link className="og-icon" href="/organizer" aria-label="Close">
           <CloseIcon />
         </Link>
-        <p className="ot-minute">Takes about a minute</p>
+        <span />
         <button className="ot-save" type={live ? "submit" : "button"} form="ot-create">
           Save draft
         </button>
@@ -295,7 +295,6 @@ export function CreateEventScreen({
           </div>
           <input type="hidden" name="starts" value={live ? "2027-03-20T19:00" : "2026-12-19T16:00"} />
           <input type="hidden" name="ends" value={live ? "2027-03-20T23:00" : "2026-12-20T01:00"} />
-          <p className="ot-help">The end time sets when tickets stop scanning, your payout date and when your payout limit can rise.</p>
           <h2 className="ot-sec">Where</h2>
           <label className="ot-field">
             <PinIcon />
@@ -453,12 +452,12 @@ export function FreeTicketsScreen({
               <strong>First 100 tickets</strong>
               <span className="ot-badge ot-badge-ok">Free</span>
             </div>
-            <p className="ot-help">Every free event gets 100 tickets on us, sent by email.</p>
+            <p className="ot-help">Included with every free event.</p>
             <div className="ot-coupon-top" style={{ marginTop: 12 }}>
               <strong>{extra} more tickets</strong>
               <span className="ot-price">{formatCedis(quote.pricePesewas)}</span>
             </div>
-            <p className="ot-help">GH¢ 0.50 per extra ticket, plus the 1.95% payment fee, paid once before you publish.</p>
+            <p className="ot-help">GH¢ 0.50 each, plus payment fee.</p>
             <div className="ot-pack-chips" style={{ marginTop: 10 }}>
               {FREE_PACKS.map((item) => (
                 <button key={item.size} className="ot-chip" type="button" aria-pressed={pack === item.size} onClick={() => setPack(item.size)}>
@@ -477,7 +476,7 @@ export function FreeTicketsScreen({
               <i />
             </button>
           </div>
-          <p className="ot-help">Guests always pay GH¢ 0.00. Email delivery is included.</p>
+          <p className="ot-help">Guests pay GH¢ 0.00.</p>
         </form>
         <Dock pay={<div className="ot-pay-row"><span className="ot-meta" style={{ margin: 0 }}>To pay now</span><strong>{face}</strong></div>}>
           <button className="ot-btn" type={live ? "submit" : "button"} form="ot-free">{pay}</button>
@@ -535,7 +534,7 @@ export function PacksScreen({
               <span className="ot-price">{formatCedis(item.pricePesewas)}</span>
             </button>
           ))}
-          <p className="ot-help">Prices include the 1.95% payment fee. A pack adds tickets to this event only and isn&apos;t refunded.</p>
+          <p className="ot-help">Includes payment fee. Packs are not refunded.</p>
           <p className="ot-help-row"><HelpIcon /><span>Need help? <Link href="/help">Help centre</Link></span></p>
         </form>
         <Dock>
@@ -574,7 +573,7 @@ export function CouponsScreen({
       {notice ? <p className="ot-banner" role="status">{notice}</p> : null}
       <div className="ot-split ot-body">
         <div>
-          <p className="ot-lead">Discounts come off your ticket price. Fees are worked out on the new price, so the buyer&apos;s all-in total drops too.</p>
+          <p className="ot-lead">Discounts come off the ticket price.</p>
           {coupons.map((coupon) => (
             <Link className="ot-card ot-coupon" href={detailBase.startsWith("/preview/") ? detailBase : `${detailBase}${encodeURIComponent(coupon.code)}`} key={coupon.code}>
               <div className="ot-coupon-top">
@@ -643,7 +642,6 @@ export function NewCouponScreen({
             <input id="ot-code" name="code" value={code} maxLength={24} autoCapitalize="characters" onChange={(event) => setCode(event.target.value.toUpperCase())} />
             <button className="ot-link" type="button" onClick={() => setCode(`TKT${Math.floor(1000 + Math.random() * 9000)}`)}>Generate</button>
           </div>
-          <p className="ot-help">Letters and numbers. Buyers type it at checkout.</p>
           <span className="ot-label" id="ot-discount">Discount</span>
           <div className="ot-discount-row">
             <div className="ot-kind" role="group" aria-labelledby="ot-discount">
@@ -836,14 +834,9 @@ export function HostsListScreen({
             </div>
           ))}
           {showRoles ? (
-            <div className="ot-role-card">
-              <strong>What each role can do</strong>
-              <p className="ot-help">
-                <b>Co-host</b>: edit event details, manage guests, make coupons up to 50% off. Can&apos;t change ticket prices, visibility or WhatsApp sales, move the date, cancel, buy Featured or touch payouts. <Link href={rolesHref}>See details</Link>
-                <br />
-                <b>Gate scanner</b>: scan tickets and check guests in. Nothing else.
-              </p>
-            </div>
+            <p className="ot-help">
+              <Link href={rolesHref}>What each role can do</Link>
+            </p>
           ) : null}
           {live ? (
             <form className="ot-card" action="/api/organizer/gate" method="post" style={{ marginTop: 12 }}>

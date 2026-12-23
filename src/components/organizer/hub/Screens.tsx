@@ -110,10 +110,6 @@ export function ManageHubScreen(model: ManageHubModel) {
       <Link className="hb-dash" href={model.dashboardHref}>
         See dashboard
       </Link>
-      <p className="hb-note">
-        <Glyph name="eye" size={16} />
-        Only you see capacity. Buyers only ever see &quot;Sold out&quot;.
-      </p>
       <div className="hb-tools">
         <Link className="hb-tool" href={model.shareHref}>
           <Glyph name="share" size={16} /> Share
@@ -222,9 +218,7 @@ export function EventActionsSheet({
           </i>
           <span>
             <strong>Move to a new date</strong>
-            <span className="hb-sub">
-              Date changes left: {changesLeft} of 2, new date within 90 days. Buyers choose: keep their ticket, or get the ticket price back if they ask within 14 days. Fees are non-refundable.
-            </span>
+            <span className="hb-sub">Date changes left: {changesLeft} of 2</span>
           </span>
           <span className="hb-chev" aria-hidden="true">
             ›
@@ -419,13 +413,6 @@ export function VisibilityScreen({
           <input name="waitlist" type="checkbox" defaultChecked={waitlist} />
           <span className="og-switch-ui" />
         </label>
-        <hr className="hb-rule" />
-        <p className="hb-note">
-          <Glyph name="eye" size={16} />
-          <span>
-            Buyers never see how many tickets are left. They only see <strong>Sold out</strong> when you&apos;re full.
-          </span>
-        </p>
       </form>
     </HubFrame>
   );

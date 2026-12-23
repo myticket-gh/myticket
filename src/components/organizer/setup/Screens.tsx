@@ -631,7 +631,7 @@ export function HostSheet({
               <span className="os-sub" style={{ display: "block" }}>Scan tickets only, at every gate</span>
             </span>
           </button>
-          <p className="os-foot">They get a personal link by WhatsApp or email, then a 6-digit code to open the scanner on one phone.</p>
+          <p className="os-foot">Invite by WhatsApp or email.</p>
           <div className="os-sheet-foot">
             <button className="os-btn is-host" type={live ? "submit" : "button"}>Send invite</button>
           </div>
@@ -689,12 +689,7 @@ export function HostsScreen({
             ))}
             {sheet ? null : (
               <p className="os-card">
-                <strong>What each role can do</strong>
-                <span className="os-sub" style={{ display: "block", marginTop: 6 }}>
-                  Co-host: edit event details, manage guests, make coupons up to 50% off. Can&apos;t change ticket prices, visibility or WhatsApp sales, move the date, cancel, buy Featured or touch payouts. <Link href={rolesHref}>See details</Link>
-                  <br />
-                  Gate scanner: scan tickets and check guests in. Nothing else.
-                </span>
+                <Link href={rolesHref}>What each role can do</Link>
               </p>
             )}
             {live && !sheet ? (

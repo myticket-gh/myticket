@@ -129,7 +129,7 @@ export default async function EventEditor({
           Poster
           <input name="poster" type="file" accept="image/jpeg,image/png,image/webp" />
         </label>
-        <p className="meta">The file is checked, then discarded. Storage is not configured, so a stand-in poster is used.</p>
+        <p className="meta">JPEG, PNG or WebP.</p>
         <button className="btn btn-quiet" type="submit">
           Upload poster
         </button>
@@ -187,7 +187,7 @@ export default async function EventEditor({
         </div>
         <aside className="side-panel">
           <h2>Free ticket packs</h2>
-          <p>The first 100 free tickets are included. A pack is one payment: the pack price, the same booking fee as a ticket, and the payment fee. In local preview this is a labelled test and no money moves. Anywhere else it needs the Paystack test key.</p>
+          <p>First 100 free tickets included.</p>
           <ul>
             {FREE_PACKS.map((pack) => (
               <li key={pack.size}>
