@@ -1,7 +1,7 @@
 .ac-page,
 .ac-overlay,
 .ac-toast {
-  --ac-page: #f7f7f7;
+  --ac-page: var(--bg-page);
   --ac-card: #ffffff;
   --ac-ink: #111111;
   --ac-muted: #5c5c5c;
@@ -1107,7 +1107,7 @@
 :root[data-theme="dark"] .ac-page,
 :root[data-theme="dark"] .ac-overlay,
 :root[data-theme="dark"] .ac-toast {
-  --ac-page: #111111;
+  --ac-page: var(--bg-page);
   --ac-card: #1c1c1c;
   --ac-ink: #f5f5f5;
   --ac-muted: #a3a3a3;
@@ -1153,7 +1153,7 @@
   :root:not([data-theme="light"]) .ac-page,
   :root:not([data-theme="light"]) .ac-overlay,
   :root:not([data-theme="light"]) .ac-toast {
-    --ac-page: #111111;
+    --ac-page: var(--bg-page);
     --ac-card: #1c1c1c;
     --ac-ink: #f5f5f5;
     --ac-muted: #a3a3a3;

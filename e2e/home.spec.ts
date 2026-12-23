@@ -334,7 +334,7 @@ test.describe("homepage", () => {
     await expect(page.getByText("Prices include all fees.").first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Featured" })).toBeVisible();
     await expect(page.getByText("Paid placements")).toHaveCount(0);
-    await expect(page.locator(".hm-feat-badge").first()).toBeVisible();
+    await expect(page.locator(".hm-feat-badge")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Show all" }).first()).toHaveAttribute("href", "/events");
     const showAll = await page.locator(".hm-show-all").first().evaluate((node) => {
       const style = getComputedStyle(node);
@@ -446,7 +446,7 @@ test.describe("homepage", () => {
       const style = getComputedStyle(node);
       return { background: style.backgroundColor, color: style.color };
     });
-    expect(colors).toEqual({ background: "rgb(53, 53, 53)", color: "rgb(255, 255, 255)" });
+    expect(colors).toEqual({ background: "rgb(17, 17, 17)", color: "rgb(255, 255, 255)" });
   });
 
   test("phone sheets trap focus and close", async ({ page, browserName }) => {

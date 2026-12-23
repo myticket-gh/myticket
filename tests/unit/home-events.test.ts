@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { EventCard, posterPlace } from "@/components/home/EventCard";
+import { Hero } from "@/components/home/Hero";
 import { memoryStore } from "@/lib/checkout/memory";
 import { allInPesewas } from "@/lib/discover/format";
 import { HomeScreen } from "@/components/home/HomeScreen";
@@ -310,31 +311,64 @@ describe("event card worst cases", () => {
       createElement(HomeScreen, { home: { ...none, featured: three }, signedIn: false }),
     );
     expect(withThree.match(/hm-featured-card/g)?.length).toBe(3);
-    expect(withThree).toContain("hm-feat-badge");
-    expect(withThree).toContain(">Featured<");
+    expect(withThree).not.toContain("hm-feat-badge");
     expect(withThree).not.toContain("Paid placements");
     expect(withThree).not.toContain("hm-o3");
     expect(withThree).toContain('href="/events"');
     expect(withThree).toContain('href="/category/music"');
   });
 
-  it("puts a Featured badge on featured cards and leaves grid cards unmarked", () => {
+  it("never paints a Featured badge on homepage cards and names each poster", () => {
     const featured = renderToStaticMarkup(
       createElement(EventCard, {
-        event: event({ id: "feat", startsAt: "2026-12-12T12:00:00.000Z", featured: true, href: "/e/example-highlife" }),
+        event: event({
+          id: "feat",
+          startsAt: "2026-12-12T12:00:00.000Z",
+          featured: true,
+          title: "Highlife Night",
+          href: "/e/example-highlife",
+          poster: "/home/posters/p17.jpg",
+        }),
         layout: "featured",
       }),
     );
-    expect(featured).toContain("hm-feat-badge");
-    expect(featured).toContain(">Featured<");
+    expect(featured).not.toContain("hm-feat-badge");
+    expect(featured).not.toContain(">Featured<");
+    expect(featured).toContain('alt="Highlife Night event poster"');
 
     const grid = renderToStaticMarkup(
       createElement(EventCard, {
-        event: event({ id: "grid", startsAt: "2026-12-12T12:00:00.000Z", featured: false, href: "/e/example-listening" }),
+        event: event({
+          id: "grid",
+          startsAt: "2026-12-12T12:00:00.000Z",
+          featured: false,
+          title: "Free Listening Session",
+          href: "/e/example-listening",
+          poster: "/home/posters/p18.jpg",
+        }),
         layout: "grid",
       }),
     );
     expect(grid).not.toContain("hm-feat-badge");
+    expect(grid).toContain('alt="Free Listening Session event poster"');
+  });
+
+  it("renders swipeable hero event cards without a Featured badge or a search field", () => {
+    const html = renderToStaticMarkup(
+      createElement(Hero, { city: "Accra", cityOpen: false, onOpenCity: () => undefined }),
+    );
+    expect(html).toContain("hm-hero-cards");
+    expect(html).toContain('href="/e/');
+    expect(html).toMatch(/alt="[^"]+ event poster"/);
+    expect(html).not.toContain("hm-feat-badge");
+    expect(html).not.toContain(">Featured<");
+    expect(html).not.toContain('type="search"');
+    expect(html).toContain("Explore events");
+    expect(html).toContain("Previous hero event");
+    expect(html).toContain("Next hero event");
+    expect(html).toContain('draggable="false"');
+    expect(html).toContain('aria-current="true"');
+    expect(html).not.toContain('role="tablist"');
   });
 
   it("shows Your ticket when signed in and Sign in when signed out", () => {

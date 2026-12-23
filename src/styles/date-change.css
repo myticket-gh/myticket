@@ -1,5 +1,5 @@
 .dc-root {
-  --dc-page: #f7f7f7;
+  --dc-page: var(--bg-page);
   --dc-card: #ffffff;
   --dc-ink: #111111;
   --dc-muted: #5c5c5c;
@@ -24,7 +24,7 @@
 }
 
 :root[data-theme="dark"] .dc-root {
-  --dc-page: #14110e;
+  --dc-page: var(--bg-page);
   --dc-card: #1c1814;
   --dc-ink: #f3ede3;
   --dc-muted: #a8a8a8;
@@ -43,7 +43,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .dc-root {
-    --dc-page: #14110e;
+    --dc-page: var(--bg-page);
     --dc-card: #1c1814;
     --dc-ink: #f3ede3;
     --dc-muted: #a8a8a8;
@@ -503,7 +503,7 @@
     flex: 1;
     height: 28px;
     border-radius: 999px;
-    background: #f7f7f7;
+    background: var(--bg-page);
     display: flex;
     align-items: center;
     justify-content: center;
