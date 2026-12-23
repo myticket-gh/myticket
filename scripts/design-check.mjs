@@ -40,6 +40,40 @@ function argValue(name) {
   return process.argv[index + 1] ?? "";
 }
 
+function flagValue(name) {
+  const prefixed = process.argv.find((arg) => arg.startsWith(`${name}=`));
+  if (prefixed) return prefixed.slice(name.length + 1);
+  return argValue(name);
+}
+
+function parseShard() {
+  const raw = flagValue("--shard");
+  if (!raw) return null;
+  const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(raw);
+  if (!match) throw new Error(`--shard must be i/n with 1 <= i <= n, got ${raw}`);
+  const index = Number(match[1]);
+  const total = Number(match[2]);
+  if (index > total) throw new Error(`--shard index ${index} is greater than total ${total}`);
+  return { index, total };
+}
+
+function plannedScreens(list, themes) {
+  const screens = [];
+  for (const frame of list) {
+    for (const theme of themes) {
+      const approvedName = theme === "dark" ? frame.dark : frame.light;
+      if (!approvedName) continue;
+      screens.push({ frame, theme, approvedName });
+    }
+  }
+  return screens;
+}
+
+function shardScreens(screens, shard) {
+  if (!shard) return screens;
+  return screens.filter((_, index) => index % shard.total === shard.index - 1);
+}
+
 function frameClass(frame, theme) {
   return `${frame.width >= 700 ? "desktop" : "phone"}-${theme}`;
 }
@@ -103,14 +137,25 @@ async function shoot(browser, frame, theme) {
 }
 
 async function main() {
-  fs.mkdirSync(outDir, { recursive: true });
   const repeat = Math.max(1, Number(argValue("--repeat") || process.env.DESIGN_CHECK_REPEAT || "1"));
   const calibrate = process.argv.includes("--calibrate");
+  const listScreens = process.argv.includes("--list-screens");
+  const shard = parseShard();
+  if (calibrate && shard) throw new Error("--calibrate cannot be combined with --shard");
   const chosen = selectedFrames(frames).filter((frame) => frame.light || frame.dark);
   const planned = chosen.filter((frame) => frame.planned);
   const list = chosen.filter((frame) => !frame.planned);
   const themes = selectedThemes();
+  const screens = shardScreens(plannedScreens(list, themes), shard);
+  if (listScreens) {
+    for (const screen of screens) console.log(`${screen.frame.id}\t${screen.theme}`);
+    const shardLabel = shard ? ` shard ${shard.index}/${shard.total}` : "";
+    console.error(`design-check list ${screens.length} screens${shardLabel}`);
+    return;
+  }
+  fs.mkdirSync(outDir, { recursive: true });
   for (const frame of planned) console.log(`planned skip ${frame.id}`);
+  if (shard) console.log(`design-check shard ${shard.index}/${shard.total}: ${screens.length} screens`);
   if (!(await healthy(base)) && !fs.existsSync(path.join(root, ".next/BUILD_ID"))) {
     throw new Error(`No server on ${base} and no production build. Run npm run build first.`);
   }
@@ -123,59 +168,58 @@ async function main() {
       await waitForServer(base, child);
     }
     browser = await chromium.launch();
-    for (const frame of list) {
-      for (const theme of themes) {
-        const approvedName = theme === "dark" ? frame.dark : frame.light;
-        if (!approvedName) continue;
-        const approvedPath = path.join(approvedDir, approvedName);
-        if (!fs.existsSync(approvedPath)) {
-          rows.push({ id: frame.id, theme, mae: null, error: `missing ${approvedName}` });
-          console.log(`${frame.id} ${theme} missing ${approvedName}`);
-          continue;
-        }
-        const mask = maskFor(frame);
-        const limit = thresholdFor(frame, theme);
-        const runs = [];
-        let palette = null;
-        let shotError = null;
-        for (let n = 0; n < repeat; n += 1) {
-          try {
-            const shotPath = await shoot(browser, frame, theme);
-            const approved = readPng(approvedPath);
-            const shot = readPng(shotPath);
-            runs.push(Number(meanAbsDiff(approved, shot, mask).toFixed(2)));
-            palette = scorePalette(approved, shot, mask);
-          } catch (error) {
-            shotError = error instanceof Error ? error.message : String(error);
-            break;
-          }
-        }
-        if (shotError) {
-          rows.push({ id: frame.id, theme, mae: null, error: shotError, mask });
-          console.log(`${frame.id} ${theme} error ${shotError}`);
-          continue;
-        }
-        const mae = Math.max(...runs);
-        const overMae = limit == null ? true : mae > limit;
-        const over = overMae || palette.over;
-        rows.push({
-          id: frame.id,
-          theme,
-          class: frameClass(frame, theme),
-          approved: approvedName,
-          mae,
-          runs,
-          threshold: limit,
-          overMae,
-          palette,
-          over,
-          mask,
-        });
-        const bg = palette.background.delta ? palette.background.delta.join(",") : "none";
-        console.log(
-          `${frame.id} ${theme} mae ${runs.join("/")} limit ${limit ?? "none"} palette-bg ${bg} button ${palette.button.state}${over ? " OVER" : ""}`,
-        );
+    for (const screen of screens) {
+      const frame = screen.frame;
+      const theme = screen.theme;
+      const approvedName = screen.approvedName;
+      const approvedPath = path.join(approvedDir, approvedName);
+      if (!fs.existsSync(approvedPath)) {
+        rows.push({ id: frame.id, theme, mae: null, error: `missing ${approvedName}` });
+        console.log(`${frame.id} ${theme} missing ${approvedName}`);
+        continue;
       }
+      const mask = maskFor(frame);
+      const limit = thresholdFor(frame, theme);
+      const runs = [];
+      let palette = null;
+      let shotError = null;
+      for (let n = 0; n < repeat; n += 1) {
+        try {
+          const shotPath = await shoot(browser, frame, theme);
+          const approved = readPng(approvedPath);
+          const shot = readPng(shotPath);
+          runs.push(Number(meanAbsDiff(approved, shot, mask).toFixed(2)));
+          palette = scorePalette(approved, shot, mask);
+        } catch (error) {
+          shotError = error instanceof Error ? error.message : String(error);
+          break;
+        }
+      }
+      if (shotError) {
+        rows.push({ id: frame.id, theme, mae: null, error: shotError, mask });
+        console.log(`${frame.id} ${theme} error ${shotError}`);
+        continue;
+      }
+      const mae = Math.max(...runs);
+      const overMae = limit == null ? true : mae > limit;
+      const over = overMae || palette.over;
+      rows.push({
+        id: frame.id,
+        theme,
+        class: frameClass(frame, theme),
+        approved: approvedName,
+        mae,
+        runs,
+        threshold: limit,
+        overMae,
+        palette,
+        over,
+        mask,
+      });
+      const bg = palette.background.delta ? palette.background.delta.join(",") : "none";
+      console.log(
+        `${frame.id} ${theme} mae ${runs.join("/")} limit ${limit ?? "none"} palette-bg ${bg} button ${palette.button.state}${over ? " OVER" : ""}`,
+      );
     }
   } finally {
     if (browser) await browser.close();
