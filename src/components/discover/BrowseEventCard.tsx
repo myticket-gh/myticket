@@ -3,9 +3,11 @@ import Link from "next/link";
 
 import { PosterArt } from "@/components/discover/PosterArt";
 import type { DiscoverEvent } from "@/lib/discover/types";
+import { venueCityLine } from "@/lib/discover/venue-line";
 
 export function BrowseEventCard({ event }: { event: DiscoverEvent }) {
   const price = event.soldOut ? "Sold out" : event.pricePesewas <= 0 ? "Free" : event.priceLabel;
+  const place = venueCityLine(event.venue, event.city);
   return (
     <Link className="br-card" href={event.href}>
       <span className="br-thumb">
@@ -28,8 +30,8 @@ export function BrowseEventCard({ event }: { event: DiscoverEvent }) {
         <span className="br-title" title={event.title}>
           {event.title}
         </span>
-        <span className="br-venue" title={`${event.venue} · ${event.city}`}>
-          {event.venue} · {event.city}
+        <span className="br-venue" title={place}>
+          {place}
         </span>
         <span className="br-price">{price}</span>
       </span>

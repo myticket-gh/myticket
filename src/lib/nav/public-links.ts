@@ -16,7 +16,7 @@ export const headerHref = {
 export const footerHref = {
   browse: searchResultsHref(""),
   weekend: "/#weekend",
-  free: "/free",
+  free: "/events?price=free",
   find: "/find",
   pricing: "/pricing",
   featured: "/featured",
@@ -26,11 +26,11 @@ export const footerHref = {
   contact: "/contact",
   refunds: "/refunds",
   report: "/report",
-  about: "/about",
+  about: "/help",
   terms: "/terms",
   privacy: "/privacy",
   cookies: "/cookies",
-  deleteData: "/delete-my-data",
+  deleteData: "/account/delete",
 } as const;
 
 export function missingQueryLine(query: string | null | undefined): string {
@@ -46,12 +46,7 @@ export function previewErrorAction(environment: AppEnvironment, trigger: string 
 }
 
 /** Routes linked from the public chrome that do not have a page yet. */
-const UNBUILT_PATHS = new Set([
-  "/free",
-  "/featured",
-  "/about",
-  "/delete-my-data",
-]);
+const UNBUILT_PATHS = new Set<string>();
 
 export function hrefPath(href: string): string {
   const withoutHash = href.split("#")[0] ?? href;

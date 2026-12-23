@@ -27,10 +27,9 @@ function configured() {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) && Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
-export function SignInLive() {
-  const params = useSearchParams();
+export function SignInLive({ returnTo = "/" }: { returnTo?: string }) {
   const router = useRouter();
-  const returnTo = readReturnTo(params);
+  const safeReturnTo = readReturnTo({ returnTo });
   const [email, setEmail] = useState("");
   const [digits, setDigits] = useState(EMPTY);
   const [sent, setSent] = useState(false);
@@ -56,7 +55,7 @@ export function SignInLive() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?returnTo=${encodeURIComponent(returnTo)}`,
+        redirectTo: `${window.location.origin}/auth/callback?returnTo=${encodeURIComponent(safeReturnTo)}`,
       },
     });
     if (error) setMessage(error.message);
@@ -97,7 +96,7 @@ export function SignInLive() {
       setTriesLeft(left);
       setWrong(true);
       setMessage(getUserMessage("INVALID_CODE"));
-    } else window.location.href = returnTo;
+    } else window.location.href = safeReturnTo;
   }
 
   if (!sent) {

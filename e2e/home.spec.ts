@@ -56,7 +56,7 @@ const desktops: Size[] = [
 ];
 
 const allowedHref =
-  /^(?:\/|\/organizer|\/auth\/sign-in|\/find|\/e\/[a-z0-9-]+|#events|\/#sell|\/#weekend|\/search|\/events|\/category\/(?:music|nightlife|food|art|comedy|church|talk|sport|family)|\/help|\/free|\/pricing|\/featured|\/gate\/example|\/faqs|\/contact|\/refunds|\/report|\/about|\/terms|\/privacy|\/cookies|\/delete-my-data)$/;
+  /^(?:\/|\/organizer|\/auth\/sign-in|\/find|\/e\/[a-z0-9-]+|#events|\/#sell|\/#weekend|\/search|\/events(?:\?price=free)?|\/category\/(?:music|nightlife|food|art|comedy|church|talk|sport|family)|\/help|\/pricing|\/featured|\/gate\/example|\/faqs|\/contact|\/refunds|\/report|\/terms|\/privacy|\/cookies|\/account\/delete)$/;
 
 function channel(value: number): number {
   const unit = value / 255;

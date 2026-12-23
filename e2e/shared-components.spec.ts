@@ -181,7 +181,7 @@ test.describe("step 021 leftovers", () => {
   });
 
   test("homepage does not prefetch unbuilt footer pages", async ({ page }) => {
-    const unbuilt = new Set(["/free", "/featured", "/about", "/delete-my-data"]);
+    const unbuilt = new Set(["/free", "/about", "/delete-my-data"]);
     const seen: string[] = [];
     page.on("request", (request) => {
       const path = new URL(request.url()).pathname;

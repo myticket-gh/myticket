@@ -8,7 +8,7 @@ import { holdEndingCopy } from "./hold";
 import { enqueueTicketLink } from "./outbox";
 import { type WaOutbound } from "./outbound";
 import { writeSession, type WaSession } from "./session";
-import { SUPPORT_NUMBER, WHATSAPP_TEMPLATES } from "./templates";
+import { SUPPORT_CONTACT, WHATSAPP_TEMPLATES } from "./templates";
 
 export type { WaSession };
 
@@ -54,7 +54,7 @@ export async function takeTurn(
 
   if (upper === "STOP") {
     current = { ...current, stopped: true, optedIn: false, step: "consent" };
-    return finish(current, [`Messages are off. Reply START when you want tickets again. Support: ${SUPPORT_NUMBER}`]);
+    return finish(current, [`Messages are off. Reply START when you want tickets again. Support: ${SUPPORT_CONTACT}`]);
   }
   if (current.stopped) {
     if (upper === "START") {
@@ -64,7 +64,7 @@ export async function takeTurn(
     return finish(current, ["Messages are off. Reply START to buy in this chat."]);
   }
   if (upper === "HELP") {
-    return finish(current, [`My Ticket support is ${SUPPORT_NUMBER}. Pay only in this official chat. Reply STOP to opt out. Reply TICKETS to resend a ticket.`]);
+    return finish(current, [`My Ticket support is ${SUPPORT_CONTACT}. Pay only in this official chat. Reply STOP to opt out. Reply TICKETS to resend a ticket.`]);
   }
   if (upper === "TICKETS") return resendTickets(current);
   if (!current.optedIn) {

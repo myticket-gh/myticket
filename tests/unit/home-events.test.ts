@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { EventCard, posterPlace } from "@/components/home/EventCard";
 import { memoryStore } from "@/lib/checkout/memory";
+import { allInPesewas } from "@/lib/discover/format";
 import { HomeScreen } from "@/components/home/HomeScreen";
 import {
   buildHome,
@@ -365,7 +366,7 @@ describe("event card worst cases", () => {
     for (const path of [
       "/search",
       "/help",
-      "/free",
+      "/events?price=free",
       "/pricing",
       "/featured",
       "/gate/example",
@@ -373,11 +374,10 @@ describe("event card worst cases", () => {
       "/contact",
       "/refunds",
       "/report",
-      "/about",
       "/terms",
       "/privacy",
       "/cookies",
-      "/delete-my-data",
+      "/account/delete",
       "/organizer",
       "/find",
       "/organizer",
@@ -501,7 +501,7 @@ describe("poster dates match the cards", () => {
       expect(item.dayLabel).toBe(dayLabel);
       expect(WEEKDAY_NAMES[calendar.weekday]).toBe(item.dayLabel.slice(0, 3));
       expect(item.whenLabel.startsWith(`${item.dayLabel} ·`)).toBe(true);
-      expect(item.priceLabel).toBe(formatHomePrice(item.pricePesewas, item.fromPrice));
+      expect(item.priceLabel).toBe(formatHomePrice(allInPesewas(item.pricePesewas), item.fromPrice));
       expect(item.city).toBe(home.city);
 
       const onWeekend = item.dayKey >= keyOf(friday) && item.dayKey <= keyOf(sunday);
