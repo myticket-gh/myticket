@@ -289,7 +289,7 @@ Existing `--s1`…`--s10` names become aliases of `--s-*` in D1 and are removed 
 - Content widths: 960px default, 1200px for organiser/admin dashboards and wide home grids; full-page forms use a 560px column (720px when they have a side summary from 1024).
 - Event cards (Option 1): phone lists use **88px** square compact rows; the Featured rail is a **240px** mobile swipeable track; desktop grids are **4 columns of ~276px from 1280px+**.
 - Breakpoints: 360, 768, 1024, 1280, 1440. Prefer width and container queries; **no `max-height` pixel hacks** (the 8 rules in `home.css:1404-1428` are replaced by flex/grid flow, `min-height: 100svh` and `clamp()`).
-- Heights: `100dvh` for app shells and full-page forms, `100svh` for the hero. No scroll-snap, no padding a height to force a fit (AGENTS.md).
+- Heights: `100dvh` for app shells and full-page forms, `100svh` for the hero. No padding a height to force a fit (AGENTS.md). Scroll-snap stays unused except the approved Option 1 homepage Featured rail (`scroll-snap-type: x mandatory`); see §15.
 
 ### 5.4 Touch and safe areas
 

@@ -71,6 +71,40 @@ export function GoodCard() {
     const result = run("check-image-unoptimized.mjs", ["--root", root]);
     expect(result.status, result.stderr || result.stdout).toBe(0);
   });
+
+  it("fails when Image sets unoptimized={false}", () => {
+    const root = tempDir();
+    write(
+      root,
+      "src/components/FalseCard.tsx",
+      `import Image from "next/image";
+export function FalseCard() {
+  return <Image src="/poster.png" alt="" width={80} height={80} unoptimized={false} />;
+}
+`,
+    );
+    const result = run("check-image-unoptimized.mjs", ["--root", root]);
+    expect(result.status).not.toBe(0);
+    expect(`${result.stderr}${result.stdout}`).toMatch(/unoptimized/i);
+    expect(`${result.stderr}${result.stdout}`).toContain("FalseCard.tsx");
+  });
+
+  it("fails when an aliased NextImage import omits unoptimized", () => {
+    const root = tempDir();
+    write(
+      root,
+      "src/components/AliasCard.tsx",
+      `import NextImage from "next/image";
+export function AliasCard() {
+  return <NextImage src="/poster.png" alt="" width={80} height={80} />;
+}
+`,
+    );
+    const result = run("check-image-unoptimized.mjs", ["--root", root]);
+    expect(result.status).not.toBe(0);
+    expect(`${result.stderr}${result.stdout}`).toMatch(/unoptimized/i);
+    expect(`${result.stderr}${result.stdout}`).toContain("AliasCard.tsx");
+  });
 });
 
 describe("iPhone Safari input zoom guard", () => {
@@ -111,6 +145,38 @@ input, select, textarea { font-size: 16px; }
     const result = run("check-input-zoom.mjs", ["--root", root]);
     expect(result.status, result.stderr || result.stdout).toBe(0);
   });
+
+  it("fails when a nested @media input rule sets font-size below 16px", () => {
+    const root = tempDir();
+    write(root, "src/styles/tokens.css", ":root { --fs-body: 16px; }\n");
+    write(
+      root,
+      "src/styles/nested-zoom.css",
+      "@media (max-width: 600px) { input { font-size: 14px; } }\n",
+    );
+    const result = run("check-input-zoom.mjs", ["--root", root]);
+    expect(result.status).not.toBe(0);
+    expect(`${result.stderr}${result.stdout}`).toContain("nested-zoom.css");
+    expect(`${result.stderr}${result.stdout}`).toMatch(/16px/);
+  });
+
+  it("fails when a class-only input selector sets font-size below 16px", () => {
+    const root = tempDir();
+    write(root, "src/styles/tokens.css", ":root { --fs-body: 16px; }\n");
+    write(root, "src/styles/os-inline.css", ".os-inline { font-size: 14px; }\n");
+    const result = run("check-input-zoom.mjs", ["--root", root]);
+    expect(result.status).not.toBe(0);
+    expect(`${result.stderr}${result.stdout}`).toContain("os-inline.css");
+    expect(`${result.stderr}${result.stdout}`).toMatch(/os-inline/);
+  });
+
+  it("allows placeholder pseudo-element rules below 16px", () => {
+    const root = tempDir();
+    write(root, "src/styles/tokens.css", ":root { --fs-body: 16px; }\n");
+    write(root, "src/styles/placeholder.css", "input::placeholder { font-size: 12px; }\n");
+    const result = run("check-input-zoom.mjs", ["--root", root]);
+    expect(result.status, result.stderr || result.stdout).toBe(0);
+  });
 });
 
 describe("scoped .hm-root token guard", () => {
@@ -147,6 +213,32 @@ describe("scoped .hm-root token guard", () => {
     );
     const result = run("check-hm-root-tokens.mjs", ["--root", root]);
     expect(result.status, result.stderr || result.stdout).toBe(0);
+  });
+
+  it("fails when a nested @media bare .hm-root rule remaps homepage D1 tokens", () => {
+    const root = tempDir();
+    write(
+      root,
+      "src/styles/nested-home.css",
+      "@media (min-width: 768px) { .hm-root { --hero-wash: none; } }\n",
+    );
+    const result = run("check-hm-root-tokens.mjs", ["--root", root]);
+    expect(result.status).not.toBe(0);
+    expect(`${result.stderr}${result.stdout}`).toContain("nested-home.css");
+    expect(`${result.stderr}${result.stdout}`).toMatch(/hero-wash/);
+  });
+
+  it("fails when .hm-root:not(.hm-home) remaps homepage D1 tokens", () => {
+    const root = tempDir();
+    write(
+      root,
+      "src/styles/not-home.css",
+      ".hm-root:not(.hm-home) { --hero-wash: none; --bg-page: #ffffff; }\n",
+    );
+    const result = run("check-hm-root-tokens.mjs", ["--root", root]);
+    expect(result.status).not.toBe(0);
+    expect(`${result.stderr}${result.stdout}`).toContain("not-home.css");
+    expect(`${result.stderr}${result.stdout}`).toMatch(/hm-root:not/);
   });
 });
 

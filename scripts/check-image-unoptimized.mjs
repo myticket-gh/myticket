@@ -24,13 +24,35 @@ function filesIn(dir) {
   return found;
 }
 
-function openingTags(source) {
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function nextImageBindings(source) {
+  const names = new Set();
+  for (const match of source.matchAll(/import\s+([A-Za-z_$][\w$]*)\s*(?:,\s*\{[^}]*\})?\s+from\s+["']next\/image["']/g)) {
+    names.add(match[1]);
+  }
+  for (const match of source.matchAll(/import\s+\{([^}]*)\}\s+from\s+["']next\/image["']/g)) {
+    for (const spec of match[1].split(",")) {
+      const named = spec.trim().match(/^(?:default\s+as\s+)?([A-Za-z_$][\w$]*)$/);
+      if (named && named[1] !== "default") names.add(named[1]);
+      const aliased = spec.trim().match(/^default\s+as\s+([A-Za-z_$][\w$]*)$/);
+      if (aliased) names.add(aliased[1]);
+    }
+  }
+  for (const match of source.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*require\(\s*["']next\/image["']\s*\)/g)) {
+    names.add(match[1]);
+  }
+  return [...names];
+}
+
+function openingTags(source, binding) {
   const tags = [];
-  const re = /<Image\b/g;
+  const re = new RegExp(`<${escapeRegExp(binding)}\\b`, "g");
   let match;
   while ((match = re.exec(source))) {
-    if (source.startsWith("<ImageIcon", match.index)) continue;
-    let i = match.index + "<Image".length;
+    let i = match.index + binding.length + 1;
     let depth = 0;
     let quote = null;
     while (i < source.length) {
@@ -69,6 +91,12 @@ function openingTags(source) {
   return tags;
 }
 
+function hasEnabledUnoptimized(tagText) {
+  if (/\bunoptimized\s*=\s*\{\s*false\s*\}/.test(tagText)) return false;
+  if (/\bunoptimized\s*=\s*["']false["']/.test(tagText)) return false;
+  return /\bunoptimized\b/.test(tagText);
+}
+
 function lineOf(source, index) {
   return source.slice(0, index).split("\n").length;
 }
@@ -76,13 +104,14 @@ function lineOf(source, index) {
 const violations = [];
 for (const file of filesIn(srcRoot)) {
   const source = fs.readFileSync(file, "utf8");
-  if (!source.includes("next/image") && !source.includes("<Image")) continue;
-  const importsImage = /from\s+["']next\/image["']/.test(source) || /require\(\s*["']next\/image["']\s*\)/.test(source);
-  if (!importsImage) continue;
-  for (const tag of openingTags(source)) {
-    if (/\bunoptimized\b/.test(tag.text)) continue;
-    const rel = path.relative(root, file);
-    violations.push(`${rel}:${lineOf(source, tag.start)} next/image <Image> is missing unoptimized`);
+  const bindings = nextImageBindings(source);
+  if (bindings.length === 0) continue;
+  for (const binding of bindings) {
+    for (const tag of openingTags(source, binding)) {
+      if (hasEnabledUnoptimized(tag.text)) continue;
+      const rel = path.relative(root, file);
+      violations.push(`${rel}:${lineOf(source, tag.start)} next/image <${binding}> is missing unoptimized`);
+    }
   }
 }
 

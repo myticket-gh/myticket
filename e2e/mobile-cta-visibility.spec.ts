@@ -8,13 +8,15 @@ async function rememberConsent(page: Page) {
 
 async function expectFullyInViewport(page: Page, cta: Locator) {
   await expect(cta).toBeVisible();
-  const box = await cta.boundingBox();
-  const viewport = page.viewportSize();
-  expect(box, "primary CTA has a layout box").toBeTruthy();
-  expect(viewport, "viewport is set").toBeTruthy();
-  if (!box || !viewport) return;
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+  await expect(cta).toBeInViewport();
+  await expect
+    .poll(async () => {
+      const box = await cta.boundingBox();
+      const viewport = page.viewportSize();
+      if (!box || !viewport) return false;
+      return box.y >= 0 && box.y + box.height <= viewport.height;
+    }, "primary CTA is fully inside the initial viewport")
+    .toBe(true);
 }
 
 test.describe("mobile primary CTA visibility", () => {
@@ -37,16 +39,6 @@ test.describe("mobile primary CTA visibility", () => {
   test("checkout Pay stays visible at 390×844", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/preview/g1/s04");
-    const pay = page.getByRole("button", { name: /^Pay GH¢/ });
-    await expect(pay).toBeVisible();
-    await pay.scrollIntoViewIfNeeded();
-    await expect(pay).toBeInViewport();
-    const box = await pay.boundingBox();
-    const viewport = page.viewportSize();
-    expect(box, "Pay CTA has a layout box").toBeTruthy();
-    expect(viewport, "viewport is set").toBeTruthy();
-    if (!box || !viewport) return;
-    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
-    expect(box.y).toBeGreaterThanOrEqual(0);
+    await expectFullyInViewport(page, page.getByRole("button", { name: /^Pay GH¢/ }));
   });
 });
