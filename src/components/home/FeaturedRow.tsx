@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { clampFeaturedIndex, type HomeEvent } from "@/lib/events/home";
@@ -97,7 +98,9 @@ export function FeaturedRow({ events }: { events: HomeEvent[] }) {
     <section className="hm-sec hm-wrap hm-featured" aria-labelledby="hm-featured-heading">
       <div className="hm-feat-head">
         <h2 id="hm-featured-heading">Featured</h2>
-        <p className="hm-feat-note">Paid placements</p>
+        <Link className="hm-show-all" href="/events">
+          Show all
+        </Link>
       </div>
       <ul className="hm-track" ref={track} onScroll={sync} tabIndex={0} aria-label="Featured events">
         {events.map((event, eventIndex) => (

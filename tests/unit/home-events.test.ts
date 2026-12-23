@@ -309,6 +309,31 @@ describe("event card worst cases", () => {
       createElement(HomeScreen, { home: { ...none, featured: three }, signedIn: false }),
     );
     expect(withThree.match(/hm-featured-card/g)?.length).toBe(3);
+    expect(withThree).toContain("hm-feat-badge");
+    expect(withThree).toContain(">Featured<");
+    expect(withThree).not.toContain("Paid placements");
+    expect(withThree).not.toContain("hm-o3");
+    expect(withThree).toContain('href="/events"');
+    expect(withThree).toContain('href="/category/music"');
+  });
+
+  it("puts a Featured badge on featured cards and leaves grid cards unmarked", () => {
+    const featured = renderToStaticMarkup(
+      createElement(EventCard, {
+        event: event({ id: "feat", startsAt: "2026-12-12T12:00:00.000Z", featured: true, href: "/e/example-highlife" }),
+        layout: "featured",
+      }),
+    );
+    expect(featured).toContain("hm-feat-badge");
+    expect(featured).toContain(">Featured<");
+
+    const grid = renderToStaticMarkup(
+      createElement(EventCard, {
+        event: event({ id: "grid", startsAt: "2026-12-12T12:00:00.000Z", featured: false, href: "/e/example-listening" }),
+        layout: "grid",
+      }),
+    );
+    expect(grid).not.toContain("hm-feat-badge");
   });
 
   it("shows Your ticket when signed in and Sign in when signed out", () => {
@@ -345,6 +370,9 @@ describe("event card worst cases", () => {
       "/find",
       "/#sell",
       "/#weekend",
+      "/events",
+      "/category/music",
+      "/category/nightlife",
     ]) {
       expect(html, path).toContain(`href="${path}"`);
     }

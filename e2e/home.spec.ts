@@ -56,7 +56,7 @@ const desktops: Size[] = [
 ];
 
 const allowedHref =
-  /^(?:\/|\/organizer|\/auth\/sign-in|\/find|\/e\/[a-z0-9-]+|#events|\/#sell|\/#weekend|\/search|\/help|\/free|\/pricing|\/featured|\/gate\/example|\/faqs|\/contact|\/refunds|\/report|\/about|\/terms|\/privacy|\/cookies|\/delete-my-data)$/;
+  /^(?:\/|\/organizer|\/auth\/sign-in|\/find|\/e\/[a-z0-9-]+|#events|\/#sell|\/#weekend|\/search|\/events|\/category\/(?:music|nightlife|food|art|comedy|church|talk|sport|family)|\/help|\/free|\/pricing|\/featured|\/gate\/example|\/faqs|\/contact|\/refunds|\/report|\/about|\/terms|\/privacy|\/cookies|\/delete-my-data)$/;
 
 function channel(value: number): number {
   const unit = value / 255;
@@ -145,7 +145,7 @@ async function expectHomeLayout(page: Page, size: Size) {
   expect(type, size.label).not.toBeNull();
   expect(type?.citySize, size.label).toBe(type?.headingSize);
   expect(type?.cityWeight, size.label).toBe(type?.headingWeight);
-  expect(Number(type?.headingWeight), size.label).toBe(600);
+  expect(Number(type?.headingWeight), size.label).toBe(700);
   expect(Number(type?.logoWeight), size.label).toBeGreaterThanOrEqual(600);
   expect(type?.logoFamily, size.label).toContain("Inter Home");
   expect(type?.underline, size.label).not.toBe("rgb(17, 17, 17)");
@@ -165,7 +165,7 @@ async function expectHomeLayout(page: Page, size: Size) {
   expect(edges, `${size.label} heading edges`).toBeTruthy();
   const tight = await page.evaluate(() => {
     const nodes = [
-      ...document.querySelectorAll(".hm-nav a, .hm-nav button, .hm-city-btn, .hm-hero-copy .hm-btn, .hm-filter-btn, .hm-pill, .hm-cat, .hm-city-tile"),
+      ...document.querySelectorAll(".hm-nav a, .hm-nav button, .hm-city-btn, .hm-hero-copy .hm-btn, .hm-filter-btn, .hm-pill, .hm-cat, .hm-city-tile, .hm-show-all, .hm-icon-btn"),
     ];
     return nodes
       .filter((node) => {
@@ -186,6 +186,7 @@ async function expectHomeLayout(page: Page, size: Size) {
     const list = getComputedStyle(node.closest(".hm-cats")!);
     return {
       tag: node.tagName,
+      href: node.getAttribute("href"),
       background: style.backgroundColor,
       radius: style.borderRadius,
       border: style.borderTopWidth,
@@ -200,7 +201,8 @@ async function expectHomeLayout(page: Page, size: Size) {
       tile: tileStyle?.width ?? "",
     };
   });
-  expect(cat.tag, `${size.label} category control`).toBe("BUTTON");
+  expect(cat.tag, `${size.label} category control`).toBe("A");
+  expect(cat.href, `${size.label} category href`).toMatch(/^\/category\/[a-z]+$/);
   expect(cat.background, `${size.label} category card`).not.toBe("rgba(0, 0, 0, 0)");
   expect(cat.radius, `${size.label} category radius`).toBe("16px");
   expect(cat.border, `${size.label} category border`).toBe("1px");
@@ -214,27 +216,68 @@ async function expectHomeLayout(page: Page, size: Size) {
   expect(cat.overflow, `${size.label} category scroll`).toBe("visible");
   const columns = size.width >= 1024 ? 3 : size.width >= 430 ? 2 : 1;
   expect(cat.columns, `${size.label} category columns`).toBe(columns);
-  const overlaps = await page.evaluate(() => {
-    const targets = [...document.querySelectorAll("h1, .hm-lede, .hm-hero-copy .hm-btn")].map((node) =>
-      node.getBoundingClientRect(),
-    );
-    const hits: string[] = [];
-    for (const obj of document.querySelectorAll(".hm-o3")) {
-      if (getComputedStyle(obj).display === "none") continue;
-      const box = obj.getBoundingClientRect();
-      if (box.width < 1 || box.height < 1) continue;
-      for (const target of targets) {
-        const width = Math.min(box.right, target.right) - Math.max(box.left, target.left);
-        const height = Math.min(box.bottom, target.bottom) - Math.max(box.top, target.top);
-        if (width > 1 && height > 1) hits.push(obj.className);
-      }
-    }
-    return hits;
+  await expect(page.locator(".hm-o3"), `${size.label} hero stickers`).toHaveCount(0);
+  const hero = await page.evaluate(() => {
+    const section = document.querySelector(".hm-hero");
+    const button = document.querySelector(".hm-hero-copy .hm-btn");
+    const featured = document.querySelector(".hm-featured-card");
+    const feedCard = document.querySelector("#weekend .hm-card, .hm-grid .hm-card");
+    const feedPoster = feedCard?.querySelector(".hm-poster");
+    const grid = document.querySelector(".hm-grid");
+    const track = document.querySelector(".hm-track");
+    const inputs = [...document.querySelectorAll(".hm-root input, .hm-root select, .hm-root textarea")];
+    if (!section || !button) return null;
+    const heroStyle = getComputedStyle(section);
+    const buttonBox = button.getBoundingClientRect();
+    const buttonStyle = getComputedStyle(button);
+    return {
+      stickers: document.querySelectorAll(".hm-o3").length,
+      radius: heroStyle.borderRadius,
+      background: heroStyle.backgroundColor,
+      buttonHeight: buttonBox.height,
+      buttonFont: buttonStyle.fontSize,
+      featuredWidth: featured ? featured.getBoundingClientRect().width : 0,
+      featuredPoster: featured?.querySelector(".hm-poster")?.getBoundingClientRect().width ?? 0,
+      feedPoster: feedPoster ? feedPoster.getBoundingClientRect().width : 0,
+      feedPosterHeight: feedPoster ? feedPoster.getBoundingClientRect().height : 0,
+      feedRadius: feedPoster ? getComputedStyle(feedPoster).borderRadius : "",
+      gridColumns: grid ? getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length : 0,
+      snap: track ? getComputedStyle(track).scrollSnapType : "",
+      inputFonts: inputs.map((node) => getComputedStyle(node).fontSize),
+      paidPlacements: document.body.innerText.includes("Paid placements"),
+    };
   });
-  expect(overlaps, `${size.label} objects over the hero copy`).toEqual([]);
+  expect(hero, size.label).not.toBeNull();
+  expect(hero?.stickers, `${size.label} stickers`).toBe(0);
+  expect(hero?.radius, `${size.label} hero radius`).toBe("0px");
+  expect(hero?.buttonHeight, `${size.label} hero button`).toBeGreaterThanOrEqual(43.5);
+  expect(hero?.buttonHeight, `${size.label} hero button max`).toBeLessThanOrEqual(44.5);
+  expect(["15px", "16px"], `${size.label} hero button type ${hero?.buttonFont}`).toContain(hero?.buttonFont);
+  for (const font of hero?.inputFonts ?? []) {
+    expect(font, `${size.label} input font`).toBe("16px");
+  }
+  expect(hero?.paidPlacements, `${size.label} paid placements`).toBe(false);
+  if (size.width < 768) {
+    expect(hero?.featuredWidth, `${size.label} featured card`).toBeGreaterThanOrEqual(239);
+    expect(hero?.featuredWidth, `${size.label} featured card`).toBeLessThanOrEqual(241);
+    expect(hero?.feedPoster, `${size.label} feed thumb`).toBeGreaterThanOrEqual(87);
+    expect(hero?.feedPoster, `${size.label} feed thumb`).toBeLessThanOrEqual(89);
+    expect(hero?.feedPosterHeight, `${size.label} feed thumb height`).toBeGreaterThanOrEqual(87);
+    expect(hero?.feedRadius, `${size.label} feed radius`).toBe("12px");
+    expect(hero?.gridColumns, `${size.label} feed columns`).toBe(1);
+  } else if (size.width < 960) {
+    expect(hero?.gridColumns, `${size.label} tablet columns`).toBe(2);
+  } else if (size.width < 1280) {
+    expect(hero?.gridColumns, `${size.label} desktop columns`).toBe(3);
+  } else {
+    expect(hero?.gridColumns, `${size.label} wide columns`).toBe(4);
+  }
+  if (size.width < 960) {
+    expect(hero?.snap, `${size.label} featured snap`).toContain("mandatory");
+  }
   if (size.height <= 500) {
     const pad = await page.evaluate(() => {
-      const panel = document.querySelector(".hm-hero-panel")?.getBoundingClientRect();
+      const panel = document.querySelector(".hm-hero")?.getBoundingClientRect();
       const heading = document.querySelector("h1")?.getBoundingClientRect();
       const button = document.querySelector(".hm-hero-copy .hm-btn")?.getBoundingClientRect();
       if (!panel || !heading || !button) return null;
@@ -290,6 +333,15 @@ test.describe("homepage", () => {
     expect(first).toBe("HEADER");
     await expect(page.getByText("Prices include all fees.").first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Featured" })).toBeVisible();
+    await expect(page.getByText("Paid placements")).toHaveCount(0);
+    await expect(page.locator(".hm-feat-badge").first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Show all" }).first()).toHaveAttribute("href", "/events");
+    const showAll = await page.locator(".hm-show-all").first().evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { decoration: style.textDecorationLine, weight: style.fontWeight };
+    });
+    expect(showAll.decoration).toBe("underline");
+    expect(Number(showAll.weight)).toBeGreaterThanOrEqual(600);
     await expect(page.getByRole("heading", { name: "This weekend" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Browse by category" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /pick your interests/i })).toHaveCount(0);
@@ -394,7 +446,7 @@ test.describe("homepage", () => {
       const style = getComputedStyle(node);
       return { background: style.backgroundColor, color: style.color };
     });
-    expect(colors).toEqual({ background: "rgb(17, 17, 17)", color: "rgb(255, 255, 255)" });
+    expect(colors).toEqual({ background: "rgb(53, 53, 53)", color: "rgb(255, 255, 255)" });
   });
 
   test("phone sheets trap focus and close", async ({ page, browserName }) => {
@@ -615,12 +667,12 @@ test.describe("homepage", () => {
     await page.evaluate(() => {
       document.documentElement.dataset.theme = "dark";
     });
-    await expect.poll(async () => page.locator(".hm-root").evaluate((node) => getComputedStyle(node).backgroundColor)).toBe("rgb(17, 17, 17)");
+    await expect.poll(async () => page.locator(".hm-root").evaluate((node) => getComputedStyle(node).backgroundColor)).toBe("rgb(21, 21, 21)");
     await page.evaluate(() => {
       document.documentElement.dataset.theme = "light";
     });
     await page.emulateMedia({ colorScheme: "dark" });
-    await expect.poll(async () => page.locator(".hm-root").evaluate((node) => getComputedStyle(node).backgroundColor)).toBe("rgb(247, 247, 247)");
+    await expect.poll(async () => page.locator(".hm-root").evaluate((node) => getComputedStyle(node).backgroundColor)).toBe("rgb(248, 248, 248)");
   });
 });
 
