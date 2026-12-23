@@ -35,7 +35,7 @@ export function SiteFooter({
               </li>
             </ul>
           </div>
-          <div>
+          <div className="hm-foot-cities">
             <h2>Cities</h2>
             <ul>
               {counts.map((item) => (

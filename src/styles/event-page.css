@@ -47,6 +47,16 @@
 
 .ev-main { padding: 14px 16px 0; }
 
+@media (max-width: 767px) {
+  .ev-layout > .ev-like,
+  .ev-layout > .ev-report-slot {
+    margin-left: 16px;
+    margin-right: 16px;
+    width: auto;
+    max-width: none;
+  }
+}
+
 .hm-root .ev-page .poster {
   position: relative;
   width: 100%;
