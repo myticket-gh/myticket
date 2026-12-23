@@ -5,9 +5,9 @@ import { useCallback, useMemo, useState } from "react";
 
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { SiteHeader } from "@/components/shell/SiteHeader";
-import { SiteLink } from "@/components/shell/SiteLink";
+import { SiteMenu } from "@/components/shell/SiteMenu";
+import { useNavSession } from "@/components/shell/use-nav-session";
 import { useTicketHref } from "@/components/shell/use-ticket-href";
-import { headerHref } from "@/lib/nav/public-links";
 import {
   CITIES,
   displayedLists,
@@ -31,7 +31,7 @@ import { Hero } from "./Hero";
 import { SellBand } from "./SellBand";
 import { Sheet } from "./Sheet";
 
-export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: boolean }) {
+export function HomeScreen({ home, signedIn, accountName = "" }: { home: HomeModel; signedIn: boolean; accountName?: string }) {
   const [city, setCity] = useState<CityId>(home.city);
   const [when, setWhen] = useState<WhenFilter>({ kind: "any" });
   const [category, setCategory] = useState<CategoryId | "any">("any");
@@ -42,6 +42,8 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
   const [searchOpen, setSearchOpen] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const ticket = useTicketHref();
+  const session = useNavSession(signedIn, accountName);
+  const signedInNow = signedIn || session.signedIn;
 
   const now = useMemo(() => new Date(home.now), [home.now]);
   const lists = displayedLists(home, { city, when, category, price, query });
@@ -86,7 +88,8 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
   return (
     <div className="hm-root hm-home">
       <SiteHeader
-        signedIn={signedIn}
+        signedIn={signedInNow}
+        accountName={session.name || accountName}
         query={query}
         menuOpen={menuOpen}
         onQuery={(value) => {
@@ -221,21 +224,13 @@ export function HomeScreen({ home, signedIn }: { home: HomeModel; signedIn: bool
         <SellBand />
       </main>
       <SiteFooter counts={cityCounts} onCity={chooseCity} />
-      <Sheet open={menuOpen} title="Menu" from="top" sheetId="hm-menu-sheet" onClose={closeMenu}>
-        <nav className="hm-sheet-nav" aria-label="Menu">
-          {signedIn || ticket.cached ? (
-            <SiteLink href={ticket.href}>Your ticket</SiteLink>
-          ) : (
-            <SiteLink href="/auth/sign-in">Sign in</SiteLink>
-          )}
-          <SiteLink href="/#sell" onClick={closeMenu}>
-            Sell tickets
-          </SiteLink>
-          <SiteLink href="/organizer">For organisers</SiteLink>
-          <SiteLink href="/find">Find my tickets</SiteLink>
-          <SiteLink href={headerHref.explore}>Explore</SiteLink>
-          <SiteLink href={headerHref.help}>Help</SiteLink>
-        </nav>
+      <Sheet open={menuOpen} title="Menu" from="top" sheetId="hm-menu-sheet" variant="menu" onClose={closeMenu}>
+        <SiteMenu
+          signedIn={signedInNow}
+          showTicket={signedInNow || ticket.cached}
+          ticketHref={signedInNow ? "/tickets" : ticket.href}
+          onClose={closeMenu}
+        />
       </Sheet>
       <Sheet open={cityOpen} title="Choose a city" from="bottom" sheetId="hm-city-sheet" onClose={closeCity}>
         <div className="hm-sheet-nav">

@@ -10,6 +10,7 @@ type Props = {
   from: "top" | "bottom";
   onClose: () => void;
   sheetId?: string;
+  variant?: "menu";
   children: ReactNode;
 };
 
@@ -17,7 +18,7 @@ function motionOff(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export function Sheet({ open, title, from, onClose, sheetId, children }: Props) {
+export function Sheet({ open, title, from, onClose, sheetId, variant, children }: Props) {
   const titleId = useId();
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -110,10 +111,11 @@ export function Sheet({ open, title, from, onClose, sheetId, children }: Props) 
     <div className="hm-layer" data-open={visible ? "true" : "false"} data-shown={shown ? "true" : "false"}>
       <div className="hm-scrim" onClick={onClose} />
       <div
-        className="hm-sheet"
+        className={variant === "menu" ? "hm-sheet hm-sheet-menu" : "hm-sheet"}
         id={sheetId}
         data-hm-sheet=""
         data-from={from}
+        data-variant={variant}
         data-open={visible ? "true" : "false"}
         role="dialog"
         aria-modal="true"

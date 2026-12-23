@@ -23,6 +23,28 @@
   min-height: 100dvh;
 }
 
+.cf-exit {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.cf-exit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: #efefef;
+  color: inherit;
+  font-size: 22px;
+  text-decoration: none;
+}
+
+:root[data-theme="dark"] .cf-exit-btn { background: #221d18; }
+
 .cf-main { min-width: 0; }
 
 .cf-mark {

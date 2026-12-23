@@ -6,7 +6,7 @@ import { loadPayoutAccount, memberIsOwner } from "@/lib/organizer/manage-data";
 
 export default async function ChangePayoutPage() {
   const data = await loadOrganiser();
-  if (!data.signedIn) redirect("/auth/sign-in?next=/organizer/payouts/change");
+  if (!data.signedIn) redirect("/auth/sign-in?returnTo=/organizer/payouts/change");
   const owner = await memberIsOwner();
   if (!owner) redirect("/organizer/payouts");
   const account = await loadPayoutAccount();

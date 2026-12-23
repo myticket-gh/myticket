@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { channelForContact, formatWait } from "@/lib/auth/front-door";
 import { getUserMessage } from "@/lib/errors/catalog";
+import { readReturnTo } from "@/lib/auth/return-to";
 import { createClient } from "@/lib/supabase/client";
 
 import {
@@ -29,7 +30,7 @@ function configured() {
 export function SignInLive() {
   const params = useSearchParams();
   const router = useRouter();
-  const returnTo = params.get("returnTo") ?? "/";
+  const returnTo = readReturnTo(params);
   const [email, setEmail] = useState("");
   const [digits, setDigits] = useState(EMPTY);
   const [sent, setSent] = useState(false);
@@ -159,7 +160,7 @@ export function SignInLive() {
 export function MoreOptionsLive() {
   const router = useRouter();
   const params = useSearchParams();
-  const returnTo = params.get("returnTo") ?? "/";
+  const returnTo = readReturnTo(params);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);

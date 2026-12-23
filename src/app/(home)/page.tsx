@@ -47,13 +47,15 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const city = requestedCity(params.city);
   const offline = flag(params.offline);
   const home = buildHome(new Date(), city);
+  const account = await loadAccount();
+  const signedIn = account !== "signin";
+  const accountName = signedIn ? account.menu.name : "";
   if (flag(params.menu)) {
-    const account = await loadAccount();
     if (account === "signin") redirect(`/auth/sign-in?returnTo=${encodeURIComponent("/?menu=1")}`);
     return (
       <>
         <HomeOffline forced={offline} />
-        <HomeScreen home={home} signedIn />
+        <HomeScreen home={home} signedIn accountName={account.menu.name} />
         <AccountMenu model={account.menu} hrefs={liveHrefs} closeHref="/" />
       </>
     );
@@ -61,7 +63,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   return (
     <>
       <HomeOffline forced={offline} />
-      <HomeScreen home={home} signedIn={false} />
+      <HomeScreen home={home} signedIn={signedIn} accountName={accountName} />
       {flag(params.loggedOut) ? <LoggedOutToast /> : null}
     </>
   );

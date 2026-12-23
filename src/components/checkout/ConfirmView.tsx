@@ -52,6 +52,14 @@ export function ConfirmView({ model }: { model: ConfirmModel }) {
 
   return (
     <div className={refund ? "cf-layout cf-refund" : late ? "cf-layout cf-late" : "cf-layout"}>
+      <div className="cf-exit">
+        <a className="cf-exit-btn" href={model.slug ? `/e/${model.slug}` : "/events"} aria-label="Back">
+          ←
+        </a>
+        <a className="cf-exit-btn" href="/events" aria-label="Close">
+          ×
+        </a>
+      </div>
       <div className="cf-main">
         <div className={refund ? "cf-mark cf-mark-sand" : "cf-mark"} aria-hidden="true">
           {refund ? <ReceiptIcon /> : <CheckIcon size={late ? 40 : 46} />}
@@ -212,6 +220,9 @@ export function ConfirmView({ model }: { model: ConfirmModel }) {
                 </button>
               )
             ) : null}
+            <a className="cf-btn cf-btn-ghost" href="/events">
+              Explore more events
+            </a>
           </>
         )}
       </div>

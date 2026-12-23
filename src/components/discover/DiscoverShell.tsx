@@ -5,18 +5,24 @@ import { useCallback, useState, type ReactNode } from "react";
 import { Sheet } from "@/components/home/Sheet";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { SiteHeader } from "@/components/shell/SiteHeader";
-import { SiteLink } from "@/components/shell/SiteLink";
+import { SiteMenu } from "@/components/shell/SiteMenu";
+import { useNavSession } from "@/components/shell/use-nav-session";
+import { useTicketHref } from "@/components/shell/use-ticket-href";
 import { buildHome, type CityId } from "@/lib/events/home";
-import { cityFromUrl, cityLinkTarget, headerHref } from "@/lib/nav/public-links";
+import { cityFromUrl, cityLinkTarget } from "@/lib/nav/public-links";
 
 export function DiscoverShell({
   children,
   query = "",
   preview = false,
+  signedIn = false,
+  accountName = "",
 }: {
   children: ReactNode;
   query?: string;
   preview?: boolean;
+  signedIn?: boolean;
+  accountName?: string;
 }) {
   const [text, setText] = useState(query);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -24,11 +30,15 @@ export function DiscoverShell({
   const counts = buildHome(new Date()).cityCounts;
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
+  const session = useNavSession(signedIn, accountName);
+  const ticket = useTicketHref();
+  const signedInNow = signedIn || session.signedIn;
 
   return (
     <div className="hm-root" data-preview={preview ? "true" : undefined}>
       <SiteHeader
-        signedIn={false}
+        signedIn={signedInNow}
+        accountName={session.name || accountName}
         query={text}
         menuOpen={menuOpen}
         onQuery={setText}
@@ -43,17 +53,13 @@ export function DiscoverShell({
           window.location.assign(cityLinkTarget(city, known));
         }}
       />
-      <Sheet open={menuOpen} title="Menu" from="top" sheetId="hm-menu-sheet" onClose={closeMenu}>
-        <nav className="hm-sheet-nav" aria-label="Menu">
-          <SiteLink href="/auth/sign-in">Sign in</SiteLink>
-          <SiteLink href="/#sell" onClick={closeMenu}>
-            Sell tickets
-          </SiteLink>
-          <SiteLink href="/organizer">For organisers</SiteLink>
-          <SiteLink href="/find">Find my tickets</SiteLink>
-          <SiteLink href={headerHref.explore}>Explore</SiteLink>
-          <SiteLink href={headerHref.help}>Help</SiteLink>
-        </nav>
+      <Sheet open={menuOpen} title="Menu" from="top" sheetId="hm-menu-sheet" variant="menu" onClose={closeMenu}>
+        <SiteMenu
+          signedIn={signedInNow}
+          showTicket={signedInNow || ticket.cached}
+          ticketHref={signedInNow ? "/tickets" : ticket.href}
+          onClose={closeMenu}
+        />
       </Sheet>
       <Sheet open={searchOpen} title="Search" from="top" sheetId="hm-search-sheet" onClose={closeSearch}>
         <form className="hm-sheet-search" role="search" action="/search" method="get">

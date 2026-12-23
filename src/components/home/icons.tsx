@@ -27,6 +27,15 @@ export function CloseIcon({ className }: IconProps) {
   return <Stroke className={className} d="M6 6l12 12M18 6L6 18" />;
 }
 
+export function TicketIcon({ className }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H20v3.2a2.3 2.3 0 0 0 0 4.6V17H6.5A2.5 2.5 0 0 1 4 14.5v-6Z" />
+      <path d="M9 6v11" />
+    </svg>
+  );
+}
+
 export function ChevronIcon({ className }: IconProps) {
   return <Stroke className={className} d="M6 9l6 6 6-6" />;
 }

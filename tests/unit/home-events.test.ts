@@ -343,8 +343,9 @@ describe("event card worst cases", () => {
     expect(out).toContain('href="/auth/sign-in"');
     expect(out).not.toContain("Your ticket");
     const inn = renderToStaticMarkup(createElement(HomeScreen, { home, signedIn: true }));
-    expect(inn).toContain("Your ticket");
-    expect(inn).toContain('href="/find"');
+    expect(inn).toContain('aria-label="Your tickets"');
+    expect(inn).toContain('href="/tickets"');
+    expect(inn).toContain('aria-label="Account"');
     expect(inn).not.toContain('href="/auth/sign-in"');
   });
 
@@ -368,7 +369,7 @@ describe("event card worst cases", () => {
       "/delete-my-data",
       "/organizer",
       "/find",
-      "/#sell",
+      "/organizer",
       "/#weekend",
       "/events",
       "/category/music",

@@ -1,6 +1,6 @@
-import Link from "next/link";
-
+import { OrganizerGate } from "@/components/organizer/OrganizerGate";
 import { MyEventsScreen, type MyEventRow } from "@/components/organizer/hub/Screens";
+import { PageChrome } from "@/components/shell/PageChrome";
 import { loadOrganiser, loadSales } from "@/lib/organizer/actions";
 import { formatCedis } from "@/lib/fees/quote";
 import { eventCapacity } from "@/lib/organizer/live-frames";
@@ -15,12 +15,9 @@ export default async function EventList() {
   const data = await loadOrganiser();
   if (!data.signedIn) {
     return (
-      <main className="screen">
-        <h1>My events</h1>
-        <p>
-          <Link href="/auth/sign-in?next=/organizer/events">Sign in</Link>
-        </p>
-      </main>
+      <PageChrome>
+        <OrganizerGate title="My events" returnTo="/organizer/events" />
+      </PageChrome>
     );
   }
   const organiserName = "name" in data && data.name ? data.name : "Organiser";

@@ -6,11 +6,12 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { getUserMessage } from "@/lib/errors/catalog";
+import { readReturnTo } from "@/lib/auth/return-to";
 import { createClient } from "@/lib/supabase/client";
 
 export function SignInClient() {
   const params = useSearchParams();
-  const returnTo = params.get("returnTo") ?? "/";
+  const returnTo = readReturnTo(params);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [message, setMessage] = useState<string | null>(null);

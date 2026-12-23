@@ -576,7 +576,7 @@ export function PayoutsScreen({
     >
       {!signedIn ? (
         <p>
-          <Link href="/auth/sign-in?next=/organizer/payouts">Sign in</Link> to see payout history.
+          <Link href="/auth/sign-in?returnTo=/organizer/payouts">Sign in</Link> to see payout history.
         </p>
       ) : error || !summary ? (
         <p className="om-alert" role="alert">
