@@ -1,0 +1,122 @@
+name: Deploy staging
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout staging
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Require CLOUDFLARE_API_TOKEN
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is not set. Add CLOUDFLARE_API_TOKEN in GitHub Repository Secrets (Settings → Secrets and variables → Actions) so this workflow can deploy the staging Worker."
+            exit 1
+          fi
+
+      - name: Build OpenNext worker
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          # Match Workers Builds so next.config.ts inlines the staging Turnstile site key.
+          WORKERS_CI: "1"
+          WORKERS_CI_BRANCH: staging
+          CLOUDFLARE_ENV: staging
+        run: |
+          if [ -z "${NEXT_PUBLIC_SUPABASE_URL}" ] || [ -z "${NEXT_PUBLIC_SUPABASE_ANON_KEY}" ]; then
+            echo "::error::NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY must be set in GitHub Repository Secrets. Next.js inlines NEXT_PUBLIC_* at build time; wrangler.jsonc does not provide these values."
+            exit 1
+          fi
+          npx opennextjs-cloudflare build
+
+      - name: Deploy staging Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'bfc94cb5f5ee78f77c75522e7e167d3b' }}
+        run: npx wrangler deploy --env staging
+
+      - name: Smoke check staging URLs
+        id: smoke
+        run: |
+          set -euo pipefail
+          urls=(
+            "https://myticket-staging.theouterspacegh.workers.dev/"
+            "https://myticket-staging.theouterspacegh.workers.dev/events"
+            "https://myticket-staging.theouterspacegh.workers.dev/category/music"
+          )
+          failed=0
+          results=""
+          for url in "${urls[@]}"; do
+            code=""
+            for attempt in 1 2 3 4 5 6; do
+              code="$(curl -sS -o /dev/null -w "%{http_code}" --max-time 30 "$url" || true)"
+              if [ "$code" = "200" ]; then
+                break
+              fi
+              sleep 5
+            done
+            if [ "$code" = "200" ]; then
+              results="${results}- ${url}: HTTP ${code} (pass)"$'\n'
+            else
+              results="${results}- ${url}: HTTP ${code:-curl_failed} (fail)"$'\n'
+              failed=1
+            fi
+          done
+          {
+            echo "smoke_results<<EOF"
+            printf "%s" "$results"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          printf "%s" "$results"
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::Staging smoke check failed. One or more URLs did not return HTTP 200."
+            exit 1
+          fi
+
+      - name: Write deploy summary
+        if: always()
+        env:
+          SMOKE_RESULTS: ${{ steps.smoke.outputs.smoke_results }}
+        run: |
+          sha="$(git rev-parse HEAD)"
+          {
+            echo "## Staging deploy"
+            echo
+            echo "- Commit: \`${sha}\`"
+            echo "- Worker: \`myticket-staging\` (\`wrangler deploy --env staging\`)"
+            echo "- \`keep_vars: true\` in \`wrangler.jsonc\` leaves existing Worker secrets and dashboard vars in place"
+            echo
+            echo "### Smoke checks"
+            echo
+            if [ -n "${SMOKE_RESULTS}" ]; then
+              printf "%s\n" "${SMOKE_RESULTS}"
+            else
+              echo "- Smoke checks did not run"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
