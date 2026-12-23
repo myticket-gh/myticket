@@ -241,7 +241,7 @@ export function BrowseFilters({
             </button>
             <button
               type="button"
-              className="br-show hm-btn"
+              className="br-show hm-btn hm-filter-show"
               onClick={() => {
                 setSheetOpen(false);
                 router.push(href(draft));

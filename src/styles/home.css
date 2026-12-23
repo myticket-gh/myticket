@@ -1926,7 +1926,15 @@ body:has(.hm-root.hm-home) {
   font-size: 16px;
 }
 
-.hm-org-form .hm-btn { align-self: flex-start; }
+.hm-org-form .hm-btn {
+  align-self: flex-start;
+  padding: 0 22px;
+}
+
+.hm-org-land .hm-gate-back,
+.hm-gate .hm-gate-back {
+  padding-left: 16px;
+}
 
 .hm-org-tiles {
   display: flex;
@@ -1968,6 +1976,12 @@ body:has(.hm-root.hm-home) {
   min-height: 44px;
   padding: 0 16px;
   border-radius: 999px;
+}
+
+.hm-root .br-sheet-foot .br-show,
+.hm-root .br-sheet-foot .hm-filter-show {
+  width: auto;
+  flex: 1;
 }
 
 .ft-landing { max-width: 720px; }

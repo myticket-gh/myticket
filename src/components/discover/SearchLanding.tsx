@@ -18,7 +18,6 @@ export function SearchLanding({ city = "Accra" }: { city?: CityId }) {
           enterKeyHint="search"
           placeholder="Search events, artists, venues"
           autoComplete="off"
-          autoFocus
         />
         <button type="submit" className="hm-btn">
           Search

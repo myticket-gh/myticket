@@ -61,11 +61,10 @@ export function SiteMenu({
               <SiteLink className="hm-btn hm-btn-soft" href={ticketHref} onClick={onClose}>
                 Your tickets
               </SiteLink>
-            ) : (
-              <SiteLink className="hm-btn hm-btn-soft" href="/auth/sign-in" onClick={onClose}>
-                Sign in
-              </SiteLink>
-            )}
+            ) : null}
+            <SiteLink className="hm-btn hm-btn-soft" href="/auth/sign-in" onClick={onClose}>
+              Sign in
+            </SiteLink>
             <SiteLink className="hm-btn" href="/organizer" onClick={onClose}>
               Sell tickets
             </SiteLink>

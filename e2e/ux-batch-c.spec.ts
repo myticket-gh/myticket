@@ -117,6 +117,40 @@ test.describe("batch C nav and dead ends", () => {
     await expect(page.getByRole("main").getByRole("link", { name: "This weekend" })).toBeVisible();
   });
 
+  test("filter sheet footer keeps Clear all and Show results on one row", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/events");
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Filters" });
+    await expect(sheet).toBeVisible();
+    const clear = sheet.getByRole("button", { name: "Clear all" });
+    const show = sheet.getByRole("button", { name: "Show results" });
+    await expect(clear).toBeVisible();
+    await expect(show).toBeVisible();
+    const layout = await sheet.evaluate((node) => {
+      const foot = node.querySelector(".br-sheet-foot");
+      const clearBtn = [...node.querySelectorAll("button")].find((item) => item.textContent === "Clear all");
+      const showBtn = [...node.querySelectorAll("button")].find((item) => item.textContent === "Show results");
+      if (!foot || !clearBtn || !showBtn) return null;
+      const footBox = foot.getBoundingClientRect();
+      const clearBox = clearBtn.getBoundingClientRect();
+      const showBox = showBtn.getBoundingClientRect();
+      return {
+        sameRow: Math.abs(clearBox.top - showBox.top) <= 2,
+        overflow: foot.scrollWidth - foot.clientWidth,
+        clearRight: clearBox.right,
+        showLeft: showBox.left,
+        footRight: footBox.right,
+        showRight: showBox.right,
+      };
+    });
+    expect(layout).not.toBeNull();
+    expect(layout?.sameRow).toBe(true);
+    expect(layout?.overflow ?? 99).toBeLessThanOrEqual(1);
+    expect((layout?.showRight ?? 9999) <= (layout?.footRight ?? 0) + 1).toBe(true);
+    expect((layout?.clearRight ?? 0) <= (layout?.showLeft ?? 0) + 1).toBe(true);
+  });
+
   test("sign-in page hides the header Sign in button", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/auth/sign-in");

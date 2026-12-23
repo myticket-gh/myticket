@@ -16,17 +16,22 @@ export function useNavSession(initialSignedIn = false, initialName = ""): { sign
   useEffect(() => {
     try {
       const supabase = createClient();
-      void supabase.auth.getUser().then(({ data }) => {
-        const user = data.user;
-        setSignedIn(Boolean(user));
-        const meta = user?.user_metadata ?? {};
-        const label =
-          (typeof meta.full_name === "string" && meta.full_name) ||
-          (typeof meta.name === "string" && meta.name) ||
-          user?.email ||
-          "";
-        setName(label);
-      });
+      void supabase.auth
+        .getUser()
+        .then(({ data }) => {
+          const user = data.user;
+          setSignedIn(Boolean(user));
+          const meta = user?.user_metadata ?? {};
+          const label =
+            (typeof meta.full_name === "string" && meta.full_name) ||
+            (typeof meta.name === "string" && meta.name) ||
+            user?.email ||
+            "";
+          setName(label);
+        })
+        .catch(() => {
+          if (!initialSignedIn) setSignedIn(false);
+        });
     } catch {
       if (!initialSignedIn) setSignedIn(false);
     }

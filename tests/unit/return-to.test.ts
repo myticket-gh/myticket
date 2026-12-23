@@ -13,6 +13,11 @@ describe("return URL query param", () => {
   it("rejects open redirects", () => {
     expect(readReturnTo(new URLSearchParams("returnTo=https://evil.example"))).toBe("/");
     expect(readReturnTo(new URLSearchParams("next=//evil.example"))).toBe("/");
+    expect(readReturnTo(new URLSearchParams("returnTo=/\\evil.example"))).toBe("/");
+    expect(readReturnTo(new URLSearchParams("returnTo=/\\\\evil.example"))).toBe("/");
+    expect(readReturnTo(new URLSearchParams("returnTo=/\tevil"))).toBe("/");
+    expect(readReturnTo(new URLSearchParams("returnTo=/organizer"))).toBe("/organizer");
+    expect(readReturnTo(new URLSearchParams("returnTo=/account/saved"))).toBe("/account/saved");
   });
 
   it("builds sign-in links with returnTo", () => {

@@ -5,9 +5,11 @@ import { useCallback, useState, type ReactNode } from "react";
 import { Sheet } from "@/components/home/Sheet";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { SiteHeader } from "@/components/shell/SiteHeader";
-import { SiteLink } from "@/components/shell/SiteLink";
+import { SiteMenu } from "@/components/shell/SiteMenu";
+import { useNavSession } from "@/components/shell/use-nav-session";
+import { useTicketHref } from "@/components/shell/use-ticket-href";
 import { buildHome, type CityCount, type CityId } from "@/lib/events/home";
-import { cityFromUrl, cityLinkTarget, headerHref } from "@/lib/nav/public-links";
+import { cityFromUrl, cityLinkTarget } from "@/lib/nav/public-links";
 import "@/styles/home.css";
 import "@/styles/public-info.css";
 
@@ -28,11 +30,14 @@ export function PublicInfoChrome({
   const counts: CityCount[] = buildHome(new Date()).cityCounts;
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
+  const session = useNavSession();
+  const ticket = useTicketHref();
 
   return (
     <div className="hm-root">
       <SiteHeader
-        signedIn={false}
+        signedIn={session.signedIn}
+        accountName={session.name}
         query={query}
         menuOpen={menuOpen}
         onQuery={setQuery}
@@ -50,17 +55,13 @@ export function PublicInfoChrome({
           window.location.assign(cityLinkTarget(city, known));
         }}
       />
-      <Sheet open={menuOpen} title="Menu" from="top" sheetId="pi-menu-sheet" onClose={closeMenu}>
-        <nav className="hm-sheet-nav" aria-label="Menu">
-          <SiteLink href="/auth/sign-in">Sign in</SiteLink>
-          <SiteLink href="/#sell" onClick={closeMenu}>
-            Sell tickets
-          </SiteLink>
-          <SiteLink href="/organizer">For organisers</SiteLink>
-          <SiteLink href="/find">Find my tickets</SiteLink>
-          <SiteLink href={headerHref.explore}>Explore</SiteLink>
-          <SiteLink href={headerHref.help}>Help</SiteLink>
-        </nav>
+      <Sheet open={menuOpen} title="Menu" from="top" sheetId="pi-menu-sheet" variant="menu" onClose={closeMenu}>
+        <SiteMenu
+          signedIn={session.signedIn}
+          showTicket={session.signedIn || ticket.cached}
+          ticketHref={session.signedIn ? "/tickets" : ticket.href}
+          onClose={closeMenu}
+        />
       </Sheet>
       <Sheet open={searchOpen} title="Search" from="top" sheetId="pi-search-sheet" onClose={closeSearch}>
         <form className="hm-sheet-search" role="search" action="/search" method="get">
