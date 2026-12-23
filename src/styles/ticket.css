@@ -336,13 +336,13 @@
   --hm-line: #e3e3e3;
   --hm-btn: #111111;
   --hm-btn-text: #ffffff;
-  background: var(--bg-page);
+  background: var(--hm-page);
   color: #111111;
 }
 
 :root[data-theme="dark"] body:has(.pass-fixed),
 body:has(.pass-fixed) {
-  background: var(--bg-page);
+  background: #f7f7f7;
   color: #111111;
 }
 
@@ -792,8 +792,8 @@ body:has(.pass-fixed) {
 }
 .tk-tabs button {
   flex: 1;
-  height: 40px;
-  min-height: 40px;
+  height: 44px;
+  min-height: 44px;
   border: 0;
   border-radius: 999px;
   padding: 0;
