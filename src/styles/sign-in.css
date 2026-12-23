@@ -4,7 +4,7 @@
    and footer tokens are left alone. */
 
 .si-root {
-  --si-page: #f7f7f7;
+  --si-page: var(--bg-page);
   --si-card: #ffffff;
   --si-ink: #111111;
   --si-muted: #5c5c5c;
@@ -16,7 +16,7 @@
   --si-otp-error: #9c1c14;
   --si-missing: #111111;
   --si-link: #111111;
-  --si-bar: #f7f7f7;
+  --si-bar: var(--bg-page);
   --si-icon: #221d18;
   --si-on-icon: #f7f7f7;
   --si-forest: #d7e6dc;
@@ -44,7 +44,7 @@
 }
 
 :root[data-theme="dark"] .si-root {
-  --si-page: #14110e;
+  --si-page: var(--bg-page);
   --si-card: #1c1814;
   --si-ink: #f3ede3;
   --si-muted: #b3a898;
@@ -56,7 +56,7 @@
   --si-otp-error: #ff8a80;
   --si-missing: #ff8a63;
   --si-link: #ff8a63;
-  --si-bar: #1c1814;
+  --si-bar: var(--bg-page);
   --si-icon: #f3ede3;
   --si-on-icon: #14110e;
   --si-forest: #12301f;
@@ -75,7 +75,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .si-root {
-    --si-page: #14110e;
+    --si-page: var(--bg-page);
     --si-card: #1c1814;
     --si-ink: #f3ede3;
     --si-muted: #b3a898;
@@ -87,7 +87,7 @@
     --si-otp-error: #ff8a80;
     --si-missing: #ff8a63;
     --si-link: #ff8a63;
-    --si-bar: #1c1814;
+    --si-bar: var(--bg-page);
     --si-icon: #f3ede3;
     --si-on-icon: #14110e;
     --si-forest: #12301f;
@@ -1348,16 +1348,16 @@
 }
 
 body:has(.si-root) {
-  background: #f7f7f7;
+  background: var(--bg-page);
 }
 
 :root[data-theme="dark"] body:has(.si-root) {
-  background: #14110e;
+  background: var(--bg-page);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) body:has(.si-root) {
-    background: #14110e;
+    background: var(--bg-page);
   }
 }
 

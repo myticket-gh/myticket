@@ -51,6 +51,8 @@ describe("browse routes", () => {
     expect(card).toContain('from "next/image"');
     expect(card).toContain("unoptimized");
     expect(card).not.toMatch(/<img[\s>]/);
+    expect(card).not.toContain("br-featured");
+    expect(card).toContain("event poster");
   });
 
   it("keeps the listing search input id as ds-q for existing homepage e2e", () => {

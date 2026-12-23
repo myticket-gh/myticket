@@ -31,7 +31,7 @@ export function SellBand() {
           <div key={ringIndex} className={`hm-ring hm-ring-${ringIndex + 1}`}>
             {ring.map((poster, posterIndex) => (
               <span key={`${ringIndex}-${posterIndex}`} className="hm-rp" style={{ ["--hm-i" as string]: posterIndex, ["--hm-n" as string]: ring.length }}>
-                <img src={`/home/posters/${poster}-s.jpg`} alt="" width={240} height={240} loading="lazy" decoding="async" />
+                <img src={`/home/posters/${poster}-s.jpg`} alt="" width={240} height={240} loading="eager" decoding="async" />
               </span>
             ))}
           </div>

@@ -334,7 +334,7 @@ test.describe("homepage", () => {
     await expect(page.getByText("Prices include all fees.").first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Featured" })).toBeVisible();
     await expect(page.getByText("Paid placements")).toHaveCount(0);
-    await expect(page.locator(".hm-feat-badge").first()).toBeVisible();
+    await expect(page.locator(".hm-feat-badge")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Show all" }).first()).toHaveAttribute("href", "/events");
     const showAll = await page.locator(".hm-show-all").first().evaluate((node) => {
       const style = getComputedStyle(node);
