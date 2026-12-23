@@ -34,6 +34,10 @@ Skills are a guide, not a rulebook. Flag a conflict instead of silently followin
 
 Reports list the skills used, one line each. Proof is step-by-step screenshots, side-by-sides, and command output with exit codes. Never video. Reproduce a bug, with before and after shots, before fixing it.
 
-Do not bring back scroll-snap, and do not pad a height to force a fit. `home.css` loads after `ticket.css`. A ticket rule that must survive that order includes `.hm-root` in the selector.
+Do not pad a height to force a fit. `home.css` loads after `ticket.css`. A ticket rule that must survive that order includes `.hm-root` in the selector.
+
+D1/D2 recurring patterns: keep Luma tokens in `src/styles/tokens.css`. Homepage D1 surface tokens (`--bg-page`, `--hero-wash`, and the `--hm-*` aliases that point at them) apply on `.hm-root.hm-home` only. Bare `.hm-root` keeps the shared shell and must not remap those homepage tokens. `.hm-root a { color: inherit; font-weight: inherit; text-decoration: none; }` beats a lone `a` rule, so restore link colour and weight on the more specific class (`.hm-root a.hm-btn`, `.hm-root .tk-help a`). Option 1 homepage Featured uses a 240px snap-scroll rail; that supersedes the older “do not bring back scroll-snap” note for this rail only.
+
+Static check invariants, run by `npm run lint` and `npm run check:suppressions`: every `next/image` `<Image>` in `src/` sets `unoptimized`; CSS rules that target `input`, `select`, or `textarea` keep `font-size` at least `16px` (checkbox, radio, and hidden inputs may be smaller); bare `.hm-root` does not override homepage-only D1 tokens outside `tokens.css` and `.hm-root.hm-home`; every new `scripts/suppressions-allowlist.txt` row needs `until: YYYY-MM-DD`, and expired rows fail. Grandfathered Wave 2 rows without `until:` expire on 2027-12-31.
 
 Side-by-sides: `npm run sbs -- --ids s06,tk5-dt --themes light,dark`. The frame map is `design/frame-map.json`. Approved PNGs are `design/approved/`. Output is `artifacts/sbs/`.

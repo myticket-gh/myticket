@@ -782,3 +782,13 @@ Reduced motion means gentler, not zero: opacity and colour changes that explain 
 | Keyboard focus movement | Keyboard actions never animate |
 | Page-to-page route transitions | Frequent navigation; native load is faster and safer |
 | Scanner verdicts | Must be instant at the door |
+
+---
+
+## 15. Intentional Deviations
+
+These shipped choices differ from Luma frames or from an older line in this file. They are deliberate.
+
+1. **44px controls and 16px inputs.** Luma frames draw some controls at 34px. My Ticket keeps 44×44 px targets and 16px input type so iPhone Safari does not zoom the page on focus (WCAG 2.2 AA, mobile-native). Zoom stays enabled.
+2. **Option 1 homepage cards.** Phone Featured is a 240px snap-scroll rail (`scroll-snap-type: x mandatory`). Phone lists use 88px square rows. Desktop grids are 4 columns from 1280px. This supersedes the older “no scroll-snap” note in §5.3 for that Featured rail only.
+3. **24px stacked `.os-inline` organiser subfields.** Lineup and dates rows keep 24px-tall inline inputs (still 16px type) so WCAG 2.2 AA 2.5.8 spacing holds and the primary Save CTA stays above the fold on `c1l` (390×1117) and `c1m` (390×1170).

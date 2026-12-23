@@ -50,3 +50,28 @@ Merged into `staging`. Concise record of Task 0, Wave 1, and Wave 2.
 
 - Gate scans record the verified ticket `token`, so multi-ticket orders check in the scanned ticket.
 - Poster upload validates JPEG/PNG/WebP magic bytes and a 5 MB cap. Migration `20261222040000_event_posters_bucket.sql` adds the public `event-posters` bucket.
+
+## Wave 3A — PR #70 (`eebbb381`)
+
+- Covering indexes for unindexed public foreign keys, including `orders`, `tickets`, `refunds`, and `payments`.
+- Consolidated duplicate permissive RLS policies without changing `anon` / `authenticated` access.
+
+## Wave 3B — PR #71 (`78c87600`)
+
+- Accessible `loading.tsx` and `error.tsx` boundaries on checkout, organiser, admin, and account routes.
+
+## D1 — PR #72 (`4038a5f5`)
+
+- Luma tokens in `tokens.css` and shared primitive consolidation.
+
+## D2C — PR #73 (`0bb94b39`)
+
+- Organiser declutter, 44px controls, 16px inputs, and 24px `.os-inline` rows so mobile Save stays in frame.
+
+## D2B — PR #74 (`a80663d5`)
+
+- Unified `/events`, `/category/[slug]`, and simplified search filters.
+
+## D2A — PR #75 (`fa1b5935`)
+
+- Option 1 homepage hero, 240px Featured snap-rail, and 88px mobile feed rows.
