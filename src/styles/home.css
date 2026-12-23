@@ -90,6 +90,11 @@ body:has(.hm-root.hm-home) {
   line-height: 1.5;
 }
 
+.hm-root.af-sitehead {
+  min-height: 0;
+  background: transparent;
+}
+
 .hm-root.hm-home {
   --hm-page: var(--bg-page);
   --hm-soft: var(--bg-soft);
@@ -247,6 +252,7 @@ body:has(.hm-root.hm-home) {
 
 .hm-root a.hm-btn.hm-btn-soft,
 .hm-root button.hm-btn.hm-btn-soft {
+  background: var(--hm-card);
   color: var(--hm-text);
 }
 

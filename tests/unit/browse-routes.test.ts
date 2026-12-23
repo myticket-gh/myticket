@@ -77,8 +77,11 @@ describe("browse routes", () => {
     const eventsLoading = read("src/app/events/loading.tsx");
     expect(loading).toContain("BrowseScreen");
     expect(loading).toContain("skeleton");
-    expect(loading).toContain("DiscoverShell");
+    expect(loading).toContain("hm-root");
+    expect(loading).not.toContain("DiscoverShell");
     expect(eventsLoading).toContain("skeleton");
+    expect(eventsLoading).toContain("hm-root");
+    expect(eventsLoading).not.toContain("DiscoverShell");
     const layout = read("src/app/category/[slug]/layout.tsx");
     expect(layout).toContain("notFound");
     expect(layout).toContain("categoryFromSlug");

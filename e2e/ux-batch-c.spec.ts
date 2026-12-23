@@ -156,5 +156,10 @@ test.describe("batch C nav and dead ends", () => {
     await page.goto("/auth/sign-in");
     await expect(page.locator(".hm-nav")).toHaveCount(1);
     await expect(page.locator(".hm-nav-signin")).toHaveCount(0);
+    const sheet = page.locator(".af-root");
+    await expect(sheet).toBeVisible();
+    const chrome = await page.locator(".af-sitehead").boundingBox();
+    expect(chrome?.height ?? 9999).toBeLessThan(160);
+    await expect(page.getByRole("heading", { name: "Sign in or create an account" })).toBeInViewport();
   });
 });

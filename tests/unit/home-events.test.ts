@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -57,6 +58,16 @@ function event(partial: Partial<HomeEvent> & Pick<HomeEvent, "id" | "startsAt">)
     id: partial.id,
   };
 }
+
+describe("homepage loading shell", () => {
+  it("does not render a second site header while the homepage streams", () => {
+    const loading = readFileSync("src/app/(home)/loading.tsx", "utf8");
+    expect(loading).toContain("hm-root");
+    expect(loading).not.toContain("DiscoverShell");
+    expect(loading).not.toContain("SiteHeader");
+    expect(loading).not.toContain("hm-nav");
+  });
+});
 
 describe("example loader", () => {
   it("returns a future set with at most three featured events", () => {
