@@ -238,6 +238,7 @@ test.describe("consent focus and nav spacing", () => {
     test.skip(browserName !== "chromium", "text spacing is checked in one browser");
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto("/");
+    await expect(page.locator(".hm-nav")).toHaveCount(1);
     await page.addStyleTag({ content: TEXT_SPACING });
     await expectNoHorizontalScroll(page, "320 text spacing");
     const nav = await page.locator(".hm-nav").evaluate((node) => {

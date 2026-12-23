@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { footerHref, headerHref, prefetchTarget } from "@/lib/nav/public-links";
+import { footerHref, prefetchTarget } from "@/lib/nav/public-links";
 import "@/styles/auth-find.css";
 
-import { BackIcon, ChevronIcon, HelpIcon, SearchIcon, SlidersIcon } from "./icons";
+import { FrontDoorChrome } from "./FrontDoorChrome";
+import { BackIcon, HelpIcon, SearchIcon, SlidersIcon } from "./icons";
 
 const FOOTER: { title: string; links: { label: string; href: string }[] }[] = [
   {
@@ -28,7 +29,7 @@ const FOOTER: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: "Organisers",
     links: [
-      { label: "Sell tickets", href: "/#sell" },
+      { label: "Sell tickets", href: "/organizer" },
       { label: "Pricing", href: footerHref.pricing },
       { label: "Get featured", href: footerHref.featured },
       { label: "Gate scanner", href: footerHref.scanner },
@@ -119,18 +120,6 @@ export function FrontDoorFooter() {
 export function DiscoverBehind() {
   return (
     <>
-      <header className="af-homehead">
-        <Link className="af-word" href="/">
-          My Ticket
-        </Link>
-        <span className="af-grow" />
-        <Link className="af-sell" href="/#sell">
-          Sell tickets
-        </Link>
-        <Link className="af-signin" href="/auth/sign-in">
-          Sign in
-        </Link>
-      </header>
       <div className="af-phonehome" aria-hidden="true">
         <h2>
           What&apos;s on in
@@ -292,7 +281,7 @@ export function DiscoverBehind() {
           <div className="af-helpstack">
             <div className="af-helpcard">
               <b>WhatsApp us</b>
-              <span>+233 30 000 0000 PLACEHOLDER</span>
+              <span>Help centre and WhatsApp support</span>
             </div>
             <div className="af-helpcard">
               <b>Find my tickets</b>
@@ -310,8 +299,6 @@ export function FrontDoorShell({
   layout = "narrow",
   phoneTitle,
   deskTitle,
-  current = "discover",
-  showSignIn = false,
   onBack,
   backHref,
   children,
@@ -350,55 +337,12 @@ export function FrontDoorShell({
       <div className="af-chrome" />
       {sheet ? (
         <>
-          <header className="af-nav">
-            <Link className="af-word" href="/">
-              My Ticket
-            </Link>
-            <Link className="af-on" href={headerHref.explore}>
-              Discover
-            </Link>
-            <Link href={headerHref.ticket}>My tickets</Link>
-            <Link href="/?city=Accra">
-              Accra <ChevronIcon />
-            </Link>
-            <span className="af-grow" />
-            <Link className="af-nav-search" href="/search">
-              Search events
-            </Link>
-            <Link className="af-sell" href="/#sell">
-              Sell tickets
-            </Link>
-          </header>
+          <FrontDoorChrome />
           <DiscoverBehind />
         </>
       ) : (
         <>
-          <header className="af-nav">
-            <Link className="af-word" href="/">
-              My Ticket
-            </Link>
-            <Link className={current === "discover" ? "af-on" : undefined} href={headerHref.explore}>
-              Discover
-            </Link>
-            <Link className={current === "tickets" ? "af-on" : undefined} href={headerHref.ticket}>
-              My tickets
-            </Link>
-            <Link href="/?city=Accra">
-              Accra <ChevronIcon />
-            </Link>
-            <span className="af-grow" />
-            <Link className="af-nav-search" href="/search">
-              Search events
-            </Link>
-            <Link className="af-sell" href="/#sell">
-              Sell tickets
-            </Link>
-            {showSignIn ? (
-              <Link className="af-signin" href="/auth/sign-in">
-                Sign in
-              </Link>
-            ) : null}
-          </header>
+          <FrontDoorChrome />
           <div className="af-phonebar">
             {back}
             {phoneTitle ? <h1>{phoneTitle}</h1> : <span className="af-grow" />}

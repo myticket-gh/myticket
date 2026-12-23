@@ -1,11 +1,10 @@
 import { BrowseScreen, emptyBrowseQuery } from "@/components/discover/BrowseScreen";
-import { DiscoverShell } from "@/components/discover/DiscoverShell";
 import "@/styles/home.css";
 import "@/styles/discover.css";
 
 export default function CategoryLoading() {
   return (
-    <DiscoverShell>
+    <div className="hm-root">
       <BrowseScreen
         title="Events"
         query={emptyBrowseQuery()}
@@ -15,6 +14,6 @@ export default function CategoryLoading() {
         showCategory={false}
         skeleton
       />
-    </DiscoverShell>
+    </div>
   );
 }

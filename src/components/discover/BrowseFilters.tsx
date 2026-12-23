@@ -234,7 +234,14 @@ export function BrowseFilters({
           <div className="br-sheet-foot">
             <button
               type="button"
-              className="br-show"
+              className="hm-clear"
+              onClick={() => setDraft(clearQuery(draft, lockCategory))}
+            >
+              Clear all
+            </button>
+            <button
+              type="button"
+              className="br-show hm-btn hm-filter-show"
               onClick={() => {
                 setSheetOpen(false);
                 router.push(href(draft));

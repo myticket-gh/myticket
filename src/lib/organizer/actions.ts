@@ -504,7 +504,7 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
 async function handleRemote(action: string, form: FormData): Promise<never> {
   const supabase = await createClient();
   const { data: user } = await supabase.auth.getUser();
-  if (!user.user) redirect("/auth/sign-in?next=/organizer");
+  if (!user.user) redirect("/auth/sign-in?returnTo=/organizer");
 
   if (action === "profile") {
     await supabase.rpc("create_organizer", {

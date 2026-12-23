@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { PageChrome } from "@/components/shell/PageChrome";
 import { prefetchTarget } from "@/lib/nav/public-links";
 
 export function DateChangeStatusBar() {
@@ -135,7 +136,7 @@ export function DateChangeDeskFooter({ live = false }: { live?: boolean }) {
           <FootItem live={live} href="/#weekend">
             This weekend
           </FootItem>
-          <FootItem live={live} href="/free">
+          <FootItem live={live} href="/search?price=free">
             Free events
           </FootItem>
           <FootItem live={live} href="/find">
@@ -201,7 +202,7 @@ export function DateChangeDeskFooter({ live = false }: { live?: boolean }) {
           <FootItem live={live} href="/cookies">
             Cookies
           </FootItem>
-          <FootItem live={live} href="/delete-my-data">
+          <FootItem live={live} href="/account/delete">
             Delete my data
           </FootItem>
         </div>
@@ -234,19 +235,21 @@ export function DateChangeShell({
   children: ReactNode;
   aside?: ReactNode;
 }) {
-  return (
+  const body = (
     <div className="dc-root" data-preview={preview ? "true" : undefined}>
       {preview ? <DateChangeStatusBar /> : null}
       {preview ? <DateChangeUrlBar url={phoneUrl} /> : null}
       {preview ? <DateChangeDeskChrome url={deskUrl} /> : null}
-      <DateChangeDeskNav live={!preview} />
+      {preview ? <DateChangeDeskNav /> : null}
       <main className="dc-main">
         <div className="dc-main-inner">
           <div className="dc-col">{children}</div>
           {aside ? <aside className="dc-aside">{aside}</aside> : null}
         </div>
       </main>
-      <DateChangeDeskFooter live={!preview} />
+      {preview ? <DateChangeDeskFooter /> : null}
     </div>
   );
+  if (preview) return body;
+  return <PageChrome>{body}</PageChrome>;
 }

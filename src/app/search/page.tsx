@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 
 import { BrowseScreen } from "@/components/discover/BrowseScreen";
 import { DiscoverShell } from "@/components/discover/DiscoverShell";
+import { SearchLanding } from "@/components/discover/SearchLanding";
 import { parseBrowseQuery, sortBrowseEvents } from "@/components/discover/browse-query";
-import { HomeScreen } from "@/components/home/HomeScreen";
 import { filterDiscover, listingCatalog } from "@/lib/discover/catalog";
 import { isDiscoverListing } from "@/lib/discover/query";
-import { buildHome, type CityId } from "@/lib/events/home";
+import { type CityId } from "@/lib/events/home";
 import { cityFromUrl } from "@/lib/nav/public-links";
 import "@/styles/home.css";
 import "@/styles/discover.css";
@@ -27,8 +27,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const params = await searchParams;
   if (!isDiscoverListing(params)) {
-    const city = requestedCity(params.city) ?? "Accra";
-    return { title: `What’s on in ${city}` };
+    return { title: "Search events", description: "Search and filter upcoming events on My Ticket." };
   }
   const query = parseBrowseQuery(params, { defaultCity: "Accra" });
   if (query.q) return { title: `Search · ${query.q}` };
@@ -38,7 +37,12 @@ export async function generateMetadata({
 export default async function SearchPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   if (!isDiscoverListing(params)) {
-    return <HomeScreen home={buildHome(new Date(), requestedCity(params.city))} signedIn={false} />;
+    const city = requestedCity(params.city) ?? "Accra";
+    return (
+      <DiscoverShell>
+        <SearchLanding city={city} />
+      </DiscoverShell>
+    );
   }
 
   const now = new Date();

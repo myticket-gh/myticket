@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -59,6 +60,16 @@ function event(partial: Partial<HomeEvent> & Pick<HomeEvent, "id" | "startsAt">)
     id: partial.id,
   };
 }
+
+describe("homepage loading shell", () => {
+  it("does not render a second site header while the homepage streams", () => {
+    const loading = readFileSync("src/app/(home)/loading.tsx", "utf8");
+    expect(loading).toContain("hm-root");
+    expect(loading).not.toContain("DiscoverShell");
+    expect(loading).not.toContain("SiteHeader");
+    expect(loading).not.toContain("hm-nav");
+  });
+});
 
 describe("example loader", () => {
   it("returns a future set with at most three featured events", () => {
@@ -378,8 +389,9 @@ describe("event card worst cases", () => {
     expect(out).toContain('href="/auth/sign-in"');
     expect(out).not.toContain("Your ticket");
     const inn = renderToStaticMarkup(createElement(HomeScreen, { home, signedIn: true }));
-    expect(inn).toContain("Your ticket");
-    expect(inn).toContain('href="/find"');
+    expect(inn).toContain('aria-label="Your tickets"');
+    expect(inn).toContain('href="/tickets"');
+    expect(inn).toContain('aria-label="Account"');
     expect(inn).not.toContain('href="/auth/sign-in"');
   });
 
@@ -402,7 +414,7 @@ describe("event card worst cases", () => {
       "/account/delete",
       "/organizer",
       "/find",
-      "/#sell",
+      "/organizer",
       "/#weekend",
       "/events",
       "/category/music",

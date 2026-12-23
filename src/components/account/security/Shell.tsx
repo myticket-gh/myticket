@@ -5,9 +5,10 @@ import { useCallback, useState, type ReactNode } from "react";
 import { Sheet } from "@/components/home/Sheet";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { SiteHeader } from "@/components/shell/SiteHeader";
-import { SiteLink } from "@/components/shell/SiteLink";
+import { SiteMenu } from "@/components/shell/SiteMenu";
+import { useTicketHref } from "@/components/shell/use-ticket-href";
 import { buildHome, type CityId } from "@/lib/events/home";
-import { cityFromUrl, cityLinkTarget, headerHref } from "@/lib/nav/public-links";
+import { cityFromUrl, cityLinkTarget } from "@/lib/nav/public-links";
 import "@/styles/home.css";
 import "@/styles/account-security.css";
 
@@ -26,6 +27,7 @@ export function SecurityChrome({
   const counts = buildHome(new Date()).cityCounts;
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
+  const ticket = useTicketHref();
 
   return (
     <div className="as-root">
@@ -49,17 +51,13 @@ export function SecurityChrome({
           }}
         />
       </div>
-      <Sheet open={menuOpen} title="Menu" from="top" sheetId="as-menu-sheet" onClose={closeMenu}>
-        <nav className="hm-sheet-nav" aria-label="Menu">
-          <SiteLink href="/auth/sign-in">Sign in</SiteLink>
-          <SiteLink href="/#sell" onClick={closeMenu}>
-            Sell tickets
-          </SiteLink>
-          <SiteLink href="/organizer">For organisers</SiteLink>
-          <SiteLink href="/find">Find my tickets</SiteLink>
-          <SiteLink href={headerHref.explore}>Explore</SiteLink>
-          <SiteLink href={headerHref.help}>Help</SiteLink>
-        </nav>
+      <Sheet open={menuOpen} title="Menu" from="top" sheetId="as-menu-sheet" variant="menu" onClose={closeMenu}>
+        <SiteMenu
+          signedIn={signedIn}
+          showTicket={signedIn || ticket.cached}
+          ticketHref={signedIn ? "/tickets" : ticket.href}
+          onClose={closeMenu}
+        />
       </Sheet>
       <Sheet open={searchOpen} title="Search" from="top" sheetId="as-search-sheet" onClose={closeSearch}>
         <form className="hm-sheet-search" role="search" action="/search" method="get">

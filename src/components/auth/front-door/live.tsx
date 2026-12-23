@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { channelForContact, formatWait } from "@/lib/auth/front-door";
 import { getUserMessage } from "@/lib/errors/catalog";
+import { readReturnTo } from "@/lib/auth/return-to";
 import { createClient } from "@/lib/supabase/client";
 
 import {
@@ -28,6 +29,7 @@ function configured() {
 
 export function SignInLive({ returnTo = "/" }: { returnTo?: string }) {
   const router = useRouter();
+  const safeReturnTo = readReturnTo({ returnTo });
   const [email, setEmail] = useState("");
   const [digits, setDigits] = useState(EMPTY);
   const [sent, setSent] = useState(false);
@@ -53,7 +55,7 @@ export function SignInLive({ returnTo = "/" }: { returnTo?: string }) {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?returnTo=${encodeURIComponent(returnTo)}`,
+        redirectTo: `${window.location.origin}/auth/callback?returnTo=${encodeURIComponent(safeReturnTo)}`,
       },
     });
     if (error) setMessage(error.message);
@@ -94,7 +96,7 @@ export function SignInLive({ returnTo = "/" }: { returnTo?: string }) {
       setTriesLeft(left);
       setWrong(true);
       setMessage(getUserMessage("INVALID_CODE"));
-    } else window.location.href = returnTo;
+    } else window.location.href = safeReturnTo;
   }
 
   if (!sent) {
@@ -157,7 +159,7 @@ export function SignInLive({ returnTo = "/" }: { returnTo?: string }) {
 export function MoreOptionsLive() {
   const router = useRouter();
   const params = useSearchParams();
-  const returnTo = params.get("returnTo") ?? "/";
+  const returnTo = readReturnTo(params);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);

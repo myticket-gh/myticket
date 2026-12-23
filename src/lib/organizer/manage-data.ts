@@ -170,7 +170,7 @@ export async function openManaged(eventId: string): Promise<ManagedEvent> {
   const managed = await loadManaged(eventId);
   if (managed) return managed;
   const data = await loadOrganiser();
-  if (!data.signedIn) redirect(`/auth/sign-in?next=/organizer/events/${eventId}`);
+  if (!data.signedIn) redirect(`/auth/sign-in?returnTo=/organizer/events/${eventId}`);
   notFound();
 }
 
