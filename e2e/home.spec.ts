@@ -150,10 +150,11 @@ async function expectHomeLayout(page: Page, size: Size) {
   expect(type?.logoFamily, size.label).toContain("Inter Home");
   expect(type?.underline, size.label).not.toBe("rgb(17, 17, 17)");
   expect(type?.searchFill, size.label).not.toBe("rgba(0, 0, 0, 0)");
-  await expect(page.locator(".hm-nav-sell"), size.label).toBeVisible();
   if (size.width < 768) {
+    await expect(page.locator(".hm-nav-sell"), size.label).toBeHidden();
     await expect(page.locator(".hm-nav-signin"), size.label).toBeHidden();
   } else {
+    await expect(page.locator(".hm-nav-sell"), size.label).toBeVisible();
     await expect(page.locator(".hm-nav-signin"), size.label).toBeVisible();
   }
   const edges = await page.evaluate(() => {
@@ -846,23 +847,27 @@ async function expectBannerClear(page: Page, label: string) {
     const root = document.querySelector(".hm-root");
     const button = document.querySelector(".mt-consent-btn");
     const sell = document.querySelector(".hm-nav-sell");
-    if (!banner || !root || !button || !sell) return null;
+    const menu = document.querySelector(".hm-nav-menu");
+    const chrome = sell && getComputedStyle(sell).display !== "none" ? sell : menu;
+    if (!banner || !root || !button || !chrome) return null;
     const paragraph = banner.querySelector("p");
     return {
       banner: getComputedStyle(banner).fontFamily,
       root: getComputedStyle(root).fontFamily,
       paragraph: paragraph ? getComputedStyle(paragraph).fontSize : "",
       button: getComputedStyle(button).fontSize,
-      sell: getComputedStyle(sell).fontSize,
+      sell: getComputedStyle(chrome).fontSize,
       buttonHeight: button.getBoundingClientRect().height,
-      sellHeight: sell.getBoundingClientRect().height,
+      sellHeight: chrome.getBoundingClientRect().height,
     };
   });
   expect(bannerType, label).not.toBeNull();
   expect(bannerType?.banner, label).toBe(bannerType?.root);
   expect(bannerType?.paragraph, label).toBe("15px");
-  expect(bannerType?.button, label).toBe(bannerType?.sell);
-  expect(bannerType && Math.abs(bannerType.buttonHeight - bannerType.sellHeight), label).toBeLessThanOrEqual(1);
+  if (bannerType && (page.viewportSize()?.width ?? 0) >= 768) {
+    expect(bannerType.button, label).toBe(bannerType.sell);
+    expect(Math.abs(bannerType.buttonHeight - bannerType.sellHeight), label).toBeLessThanOrEqual(1);
+  }
   await expectAccessible(page);
 }
 

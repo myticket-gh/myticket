@@ -17,9 +17,24 @@ async function applyTheme(page: Page, theme: (typeof themes)[number]) {
 
 async function expectSignedOutNav(page: Page, width: number) {
   await expect(page.locator(".hm-nav")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sell tickets" }).first()).toHaveAttribute("href", "/organizer");
   await expect(page.getByText("Your ticket", { exact: true })).toHaveCount(0);
-  if (width >= 768) {
+  if (width < 768) {
+    await expect(page.locator(".hm-nav-sell")).toBeHidden();
+    await expect(page.locator(".hm-nav-signin")).toBeHidden();
+    const header = await page.locator(".hm-nav-wrap").boundingBox();
+    expect(header?.height ?? 999).toBeLessThanOrEqual(76);
+    const rows = await page.locator(".hm-nav").evaluate((node) => {
+      const items = [...node.querySelectorAll("a, button")].filter((item) => {
+        const box = item.getBoundingClientRect();
+        return box.width > 0 && box.height > 0;
+      });
+      const tops = items.map((item) => Math.round(item.getBoundingClientRect().top));
+      return new Set(tops).size;
+    });
+    expect(rows).toBe(1);
+  } else {
+    await expect(page.locator(".hm-nav-sell")).toBeVisible();
+    await expect(page.locator(".hm-nav-sell")).toHaveAttribute("href", "/organizer");
     await expect(page.locator(".hm-nav-signin")).toBeVisible();
     await expect(page.locator(".hm-nav-signin")).toHaveAttribute("href", "/auth/sign-in");
   }
@@ -75,9 +90,14 @@ test.describe("batch C nav and dead ends", () => {
     const organizerGate = page.getByRole("heading", { name: "Your events" });
     if (await organizerGate.count()) {
       await expect(organizerGate).toBeVisible();
-      await expect(page.getByRole("link", { name: "← Back" })).toBeVisible();
+      await expect(page.getByRole("main").getByRole("link", { name: /Back|Browse events/ })).toBeVisible();
       const signIn = page.locator('a[href*="returnTo=%2Forganizer"]');
       if (await signIn.count()) await expect(signIn.first()).toBeVisible();
+      const tiles = page.locator(".hm-org-tile");
+      if (await tiles.count()) {
+        await expect(tiles).toHaveCount(5);
+        await expect(page.getByRole("link", { name: /My events/ })).toBeVisible();
+      }
     } else {
       await expect(page.getByRole("heading", { name: /Akwaaba|My events|Your events/ })).toBeVisible();
     }

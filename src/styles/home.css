@@ -474,6 +474,8 @@ body:has(.hm-root.hm-home) {
 
 .hm-nav-signin { display: none; }
 
+.hm-nav-sell { display: none; }
+
 .hm-search {
   display: none;
   align-items: center;
@@ -1653,6 +1655,7 @@ body:has(.hm-root.hm-home) {
     padding: 0;
   }
   .hm-nav-signin { display: inline-flex; }
+  .hm-nav-sell { display: inline-flex; }
   .hm-sell { height: 560px; }
   .hm-ring-1 { --hm-r: 200px; --hm-s: 58px; }
   .hm-ring-2 { --hm-r: 285px; --hm-s: 76px; }
@@ -1727,15 +1730,16 @@ body:has(.hm-root.hm-home) {
 @media (max-width: 767px) {
   .hm-nav-wrap { max-width: 100%; min-width: 0; }
   .hm-nav {
-    height: auto;
+    height: 56px;
     min-height: 56px;
+    max-height: 56px;
     max-width: 100%;
     min-width: 0;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
-  .hm-logo,
+  .hm-logo { max-width: 100%; }
   .hm-nav-sell,
-  .hm-ticket { max-width: 100%; }
+  .hm-nav-signin { display: none; }
 }
 
 @media (max-width: 359px) {
@@ -1896,6 +1900,60 @@ body:has(.hm-root.hm-home) {
 }
 
 .hm-gate-meta { color: var(--hm-text-2); }
+
+.hm-org-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.hm-org-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hm-org-form input {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--hm-field);
+  background: var(--hm-page);
+  color: var(--hm-text);
+  font-size: 16px;
+}
+
+.hm-org-form .hm-btn { align-self: flex-start; }
+
+.hm-org-tiles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.hm-root a.hm-org-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--hm-soft);
+  color: var(--hm-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.hm-org-tile-hint {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--hm-text-2);
+}
 
 .hm-root .br-sheet-foot {
   display: flex;

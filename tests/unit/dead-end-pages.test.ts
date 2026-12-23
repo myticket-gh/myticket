@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ConfirmView } from "@/components/checkout/ConfirmView";
 import { SearchLanding } from "@/components/discover/SearchLanding";
 import { OrganizerGate } from "@/components/organizer/OrganizerGate";
+import { OrganizerLanding } from "@/components/organizer/OrganizerLanding";
 
 describe("dead-end pages", () => {
   it("renders a focused search landing instead of the homepage hero", () => {
@@ -24,6 +25,25 @@ describe("dead-end pages", () => {
     expect(html).toContain("/auth/sign-in?returnTo=%2Forganizer");
     expect(html).not.toContain("running locally");
     expect(html).not.toContain("?next=");
+  });
+
+  it("renders the signed-in organizer landing as monochrome tiles", () => {
+    const html = renderToStaticMarkup(
+      createElement(OrganizerLanding, {
+        name: "Outer Space (sample)",
+        payoutReady: false,
+      }),
+    );
+    expect(html).toContain("Your events");
+    expect(html).toContain("Host name: Outer Space (sample)");
+    expect(html).toContain('href="/organizer/events"');
+    expect(html).toContain('href="/organizer/events/new"');
+    expect(html).toContain('href="/organizer/get-paid"');
+    expect(html).toContain('href="/organizer/payouts"');
+    expect(html).toContain('href="/organizer/featured"');
+    expect(html).toContain("Browse events");
+    expect(html).toContain("hm-org-tile");
+    expect(html).not.toContain("running locally");
   });
 
   it("gives confirmation an exit and explore CTA", () => {
