@@ -31,5 +31,5 @@ export function contentWindow(
 export function pageColor(png: Rgba, originY: number, rows: number): number[] | null;
 export function primaryButtonColor(png: Rgba, originY: number, rows: number, cssWidth: number): number[] | null;
 export function channelDelta(left: number[] | null, right: number[] | null): number[] | null;
-export function paletteOver(delta: number[] | null): boolean;
+export function paletteOver(delta: number[] | null, approved?: number[] | null, build?: number[] | null): boolean;
 export function pageKind(color: number[] | null): "light" | "dark" | null;

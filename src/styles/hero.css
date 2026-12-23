@@ -320,6 +320,22 @@
   background: var(--text);
 }
 
+@media (max-height: 560px) {
+  .hm-root.hm-home .hm-hero-wrap {
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .hm-root.hm-home .hm-hero-copy {
+    gap: 6px;
+  }
+
+  .hm-hero-cards {
+    gap: 8px;
+  }
+}
+
 @media (max-width: 359px) {
   .hm-hero-controls {
     gap: 4px;
@@ -343,7 +359,7 @@
 @media (min-width: 1024px) {
   .hm-root.hm-home .hm-hero-wrap {
     grid-template-columns: minmax(0, 1fr) minmax(320px, 0.92fr);
-    align-items: center;
+    align-items: start;
     gap: 40px;
     padding-top: 36px;
     padding-bottom: 40px;

@@ -446,7 +446,7 @@ test.describe("homepage", () => {
       const style = getComputedStyle(node);
       return { background: style.backgroundColor, color: style.color };
     });
-    expect(colors).toEqual({ background: "rgb(53, 53, 53)", color: "rgb(255, 255, 255)" });
+    expect(colors).toEqual({ background: "rgb(17, 17, 17)", color: "rgb(255, 255, 255)" });
   });
 
   test("phone sheets trap focus and close", async ({ page, browserName }) => {
