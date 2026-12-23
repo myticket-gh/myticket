@@ -73,7 +73,7 @@ describe("production preview and demo gates", () => {
     expect(response.status).toBe(404);
   });
 
-  it("leaves /preview/* and /api/demo/* reachable in staging", async () => {
+  it("leaves /preview/* and /api/demo/* reachable on localhost even when APP_ENV is staging", async () => {
     vi.stubEnv("APP_ENV", "staging");
     vi.stubEnv("ENVIRONMENT", "staging");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");

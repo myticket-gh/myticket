@@ -9,16 +9,12 @@ const HOST_BY_ID: Record<string, string> = {
   "example-listening": "Accra Collective",
 };
 
-/** example-highlife already stores the buyer total, so it is not quoted again. */
-const ALREADY_ALL_IN = new Set(["example-highlife"]);
-
 function categoryName(id: CategoryId): string {
   return CATEGORIES.find((item) => item.id === id)?.name ?? id;
 }
 
 function listedPrice(event: HomeEvent): number {
   if (event.pricePesewas <= 0) return 0;
-  if (ALREADY_ALL_IN.has(event.id)) return event.pricePesewas;
   return allInPesewas(event.pricePesewas);
 }
 

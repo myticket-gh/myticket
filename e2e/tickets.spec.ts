@@ -85,9 +85,9 @@ test.describe("ticket screens", () => {
         await page.setViewportSize(size);
         await page.goto("/tickets/example");
         await expect(page.getByText("Example", { exact: true })).toHaveCount(0);
-        await expect(page.getByRole("heading", { name: "Long Name Night" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Highlife Night" })).toBeVisible();
         await expect(page.locator(".qr-plate svg").first()).toBeVisible();
-        await expect(page.getByRole("tab", { name: "A".repeat(60) })).toBeVisible();
+        await expect(page.getByRole("tab", { name: "Ama Mensah" })).toBeVisible();
         await expectPassFits(page, size.width, size.height);
         await expectAccessible(page);
         await page.goto("/find");

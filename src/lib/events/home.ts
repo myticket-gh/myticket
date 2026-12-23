@@ -1,4 +1,5 @@
-import { formatCedis, quoteOrder } from "@/lib/fees/quote";
+import { allInPesewas } from "@/lib/discover/format";
+import { formatCedis } from "@/lib/fees/quote";
 import { homepageHref } from "@/lib/events/slugs";
 
 /** Africa/Accra is UTC+0 all year, so calendar dates are UTC dates. */
@@ -117,10 +118,6 @@ export type HomeModel = {
 };
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-
-const HIGHLIFE_FROM = quoteOrder([
-  { unitPricePesewas: 10000, quantity: 1, admitsCount: 1 },
-]).buyerTotalPesewas;
 
 const POSTER = (name: string) => `/home/posters/${name}.jpg`;
 
@@ -369,7 +366,7 @@ const SEEDS: Seed[] = [
     venue: "Pavilion, Accra",
     city: "Accra",
     category: "music",
-    pricePesewas: HIGHLIFE_FROM,
+    pricePesewas: 10000,
     fromPrice: true,
     poster: POSTER("p17"),
     posterWidth: 800,
@@ -605,6 +602,10 @@ function inThisWeek(iso: string, now: Date): boolean {
   return key >= dayKeyOf(today.year, today.month, today.day) && key <= dayKeyOf(end.year, end.month, end.day);
 }
 
+function listedBuyerPesewas(seed: Seed): number {
+  return allInPesewas(seed.pricePesewas);
+}
+
 function toEvent(seed: Seed, starts: Date): HomeEvent {
   const dayLabel = formatDay(starts);
   const timeLabel = formatTime(starts);
@@ -615,7 +616,7 @@ function toEvent(seed: Seed, starts: Date): HomeEvent {
     city: seed.city,
     category: seed.category,
     pricePesewas: seed.pricePesewas,
-    priceLabel: formatHomePrice(seed.pricePesewas, seed.fromPrice),
+    priceLabel: formatHomePrice(listedBuyerPesewas(seed), seed.fromPrice),
     fromPrice: seed.fromPrice,
     poster: seed.poster,
     posterWidth: seed.posterWidth,

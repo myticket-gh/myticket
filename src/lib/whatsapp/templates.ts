@@ -26,4 +26,4 @@ export const WHATSAPP_TEMPLATES = {
   recovery: "wa_ticket_recovery",
 } as const;
 
-export const SUPPORT_NUMBER = "+233 30 000 0000";
+export const SUPPORT_CONTACT = "help@myticket.gh";

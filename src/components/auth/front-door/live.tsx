@@ -26,10 +26,8 @@ function configured() {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) && Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
-export function SignInLive() {
-  const params = useSearchParams();
+export function SignInLive({ returnTo = "/" }: { returnTo?: string }) {
   const router = useRouter();
-  const returnTo = params.get("returnTo") ?? "/";
   const [email, setEmail] = useState("");
   const [digits, setDigits] = useState(EMPTY);
   const [sent, setSent] = useState(false);
