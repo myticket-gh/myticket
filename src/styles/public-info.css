@@ -1,5 +1,5 @@
 .pi-page {
-  --pi-page: #f7f7f7;
+  --pi-page: var(--bg-page);
   --pi-card: #ffffff;
   --pi-soft: #efefef;
   --pi-line: #e2e2e2;
@@ -20,7 +20,7 @@
 }
 
 :root[data-theme="dark"] .pi-page {
-  --pi-page: #14110e;
+  --pi-page: var(--bg-page);
   --pi-card: #1c1814;
   --pi-soft: #2a241e;
   --pi-line: #3a332b;
@@ -45,11 +45,11 @@
 }
 
 .hm-root:has(.pi-page) {
-  background: #f7f7f7;
+  background: var(--bg-page);
 }
 
 :root[data-theme="dark"] .hm-root:has(.pi-page) {
-  background: #14110e;
+  background: var(--bg-page);
 }
 
 .pi-backrow {
@@ -342,11 +342,11 @@
 .pi-bar {
   margin-top: auto;
   padding: 12px 16px 34px;
-  background: var(--pi-page, #f7f7f7);
+  background: var(--bg-page);
   box-shadow: 0 -1px 0 var(--pi-line);
 }
 
-:root[data-theme="dark"] .pi-bar { background: #14110e; }
+:root[data-theme="dark"] .pi-bar { background: var(--bg-page); }
 
 .pi-reasons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 

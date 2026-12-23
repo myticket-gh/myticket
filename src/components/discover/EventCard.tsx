@@ -18,11 +18,10 @@ export function EventCard({
   return (
     <Link className={`ds-card ds-poster-${poster}`} href={event.href}>
       <span className="ds-poster">
-        {event.featured ? <span className="ds-badge ds-badge-gold ds-featured-art">Featured</span> : null}
         {event.art ? (
           <PosterArt art={event.art} label={event.title} />
         ) : event.posterSrc ? (
-          <img src={event.posterSrc} alt="" width={800} height={800} />
+          <img src={event.posterSrc} alt={`${event.title} event poster`} width={800} height={800} />
         ) : (
           <span className="ds-art ds-art-ink" aria-hidden="true" />
         )}
@@ -31,7 +30,6 @@ export function EventCard({
         <span className="ds-when">{event.whenLabel}</span>
         <span className="ds-title">{event.title}</span>
         <span className="ds-venue">{event.venue}</span>
-        {event.featured ? <span className="ds-badge ds-badge-gold ds-featured-inline">Featured</span> : null}
       </span>
       {badge === "free" ? (
         <span className="ds-badge ds-badge-free">Free</span>

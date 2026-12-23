@@ -11,16 +11,10 @@ export function BrowseEventCard({ event }: { event: DiscoverEvent }) {
   return (
     <Link className="br-card" href={event.href}>
       <span className="br-thumb">
-        {event.featured ? (
-          <span className="br-featured">
-            <span className="br-featured-dot" aria-hidden="true" />
-            Featured
-          </span>
-        ) : null}
         {event.art ? (
           <PosterArt art={event.art} label={event.title} />
         ) : event.posterSrc ? (
-          <Image src={event.posterSrc} alt="" width={800} height={800} unoptimized />
+          <Image src={event.posterSrc} alt={`${event.title} event poster`} width={800} height={800} unoptimized />
         ) : (
           <span className="br-thumb-fallback" aria-hidden="true" />
         )}

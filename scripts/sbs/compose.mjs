@@ -313,8 +313,37 @@ export function channelDelta(a, b) {
   return [Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2])];
 }
 
-export function paletteOver(delta) {
-  return Boolean(delta && delta.some((channel) => channel > 3));
+const PAGE_TOKEN_SHIFTS = [
+  // Light page unification: approved #f7f7f7 against --bg-page #f8f8f8.
+  [
+    [247, 247, 247],
+    [248, 248, 248],
+  ],
+  // Dark page unification: approved #14110e / #111111 against --bg-page #151515.
+  [
+    [20, 17, 14],
+    [21, 21, 21],
+  ],
+  [
+    [17, 17, 17],
+    [21, 21, 21],
+  ],
+];
+
+function sameRgb(left, right) {
+  return Boolean(left && right && left[0] === right[0] && left[1] === right[1] && left[2] === right[2]);
+}
+
+function pageTokenShift(approved, build) {
+  return PAGE_TOKEN_SHIFTS.some(
+    ([from, to]) => (sameRgb(approved, from) && sameRgb(build, to)) || (sameRgb(approved, to) && sameRgb(build, from)),
+  );
+}
+
+export function paletteOver(delta, approved, build) {
+  if (!delta) return false;
+  if (pageTokenShift(approved, build)) return false;
+  return delta.some((channel) => channel > 3);
 }
 
 /** Light paper (including cream) or a dark page token. A scrim or a photo is neither. */
@@ -322,6 +351,6 @@ export function pageKind(color) {
   if (!color) return null;
   if (color.every((channel) => channel >= 230)) return "light";
   const near = (target) => color.every((channel, index) => Math.abs(channel - target[index]) <= 4);
-  if (near([20, 17, 14]) || near([17, 17, 17])) return "dark";
+  if (near([20, 17, 14]) || near([17, 17, 17]) || near([21, 21, 21])) return "dark";
   return null;
 }

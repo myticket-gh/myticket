@@ -1,0 +1,388 @@
+/* Homepage hero rebuild. Imported only by Hero.tsx so Batch C can edit home.css without merge conflicts. */
+
+.hm-root.hm-home .hm-nav-wrap {
+  background:
+    linear-gradient(135deg, #f6d2c4 0%, #f3c3d4 42%, #d9c8f0 100%);
+  color: #151515;
+}
+
+.hm-root.hm-home .hm-nav-wrap::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0.28;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+.hm-root.hm-home .hm-nav {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hm-root.hm-home .hm-nav-wrap {
+    background: linear-gradient(135deg, #3b2a2e 0%, #33293c 48%, #262a45 100%);
+    color: #ffffff;
+  }
+
+  :root:not([data-theme="light"]) .hm-root.hm-home .hm-nav-wrap::before {
+    mix-blend-mode: overlay;
+    opacity: 0.22;
+  }
+}
+
+:root[data-theme="dark"] .hm-root.hm-home .hm-nav-wrap {
+  background: linear-gradient(135deg, #3b2a2e 0%, #33293c 48%, #262a45 100%);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .hm-root.hm-home .hm-nav-wrap::before {
+  mix-blend-mode: overlay;
+  opacity: 0.22;
+}
+
+:root[data-theme="light"] .hm-root.hm-home .hm-nav-wrap {
+  background: linear-gradient(135deg, #f6d2c4 0%, #f3c3d4 42%, #d9c8f0 100%);
+  color: #151515;
+}
+
+.hm-root.hm-home .hm-hero {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow: clip;
+  border-radius: 0;
+  color: var(--text);
+  background:
+    linear-gradient(135deg, #f6d2c4 0%, #f3c3d4 42%, #d9c8f0 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hm-root.hm-home .hm-hero {
+    background: linear-gradient(135deg, #3b2a2e 0%, #33293c 48%, #262a45 100%);
+    color: #ffffff;
+  }
+}
+
+:root[data-theme="dark"] .hm-root.hm-home .hm-hero {
+  background: linear-gradient(135deg, #3b2a2e 0%, #33293c 48%, #262a45 100%);
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .hm-root.hm-home .hm-hero {
+  background: linear-gradient(135deg, #f6d2c4 0%, #f3c3d4 42%, #d9c8f0 100%);
+  color: #151515;
+}
+
+.hm-root.hm-home .hm-hero-grain {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0.28;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hm-root.hm-home .hm-hero-grain {
+    mix-blend-mode: overlay;
+    opacity: 0.22;
+  }
+}
+
+:root[data-theme="dark"] .hm-root.hm-home .hm-hero-grain {
+  mix-blend-mode: overlay;
+  opacity: 0.22;
+}
+
+.hm-root.hm-home .hm-hero-wrap {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 20px;
+  padding-top: 20px;
+  padding-bottom: 24px;
+}
+
+.hm-root.hm-home .hm-hero-copy {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  max-width: 36rem;
+  text-align: left;
+}
+
+.hm-root.hm-home .hm-hero-h {
+  display: block;
+  max-width: 100%;
+  color: inherit;
+}
+
+.hm-root.hm-home .hm-hero-h .hm-city-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
+  min-height: 44px;
+  margin: 0 0 0 0.04em;
+  padding: 0 0.06em;
+}
+
+.hm-root.hm-home .hm-lede {
+  color: var(--text-2);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hm-root.hm-home .hm-lede {
+    color: #f0e6ea;
+  }
+}
+
+:root[data-theme="dark"] .hm-root.hm-home .hm-lede {
+  color: #f0e6ea;
+}
+
+.hm-root.hm-home .hm-hero-copy .hm-btn {
+  min-height: 44px;
+  height: 44px;
+  padding: 0 18px;
+  font-size: 16px;
+  background: #111111;
+  color: #ffffff;
+}
+
+.hm-root.hm-home a.hm-hero-copy .hm-btn,
+.hm-root.hm-home .hm-hero-copy a.hm-btn {
+  background: #111111;
+  color: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hm-root.hm-home .hm-hero-copy a.hm-btn {
+    background: #ffffff;
+    color: #111111;
+  }
+}
+
+:root[data-theme="dark"] .hm-root.hm-home .hm-hero-copy a.hm-btn {
+  background: #ffffff;
+  color: #111111;
+}
+
+:root[data-theme="light"] .hm-root.hm-home .hm-hero-copy a.hm-btn {
+  background: #111111;
+  color: #ffffff;
+}
+
+.hm-hero-cards {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hm-hero-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(78vw, 280px);
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 0;
+  touch-action: pan-y;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  cursor: grab;
+  padding-bottom: 4px;
+}
+
+.hm-hero-track:active {
+  cursor: grabbing;
+}
+
+.hm-hero-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  overflow: hidden;
+  scroll-snap-align: start;
+  border-radius: 20px;
+  background: var(--bg-card);
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: 0 10px 28px rgba(21, 21, 21, 0.12);
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.hm-hero-card img {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.hm-hero-card-poster {
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--bg-soft);
+}
+
+.hm-hero-card-poster img,
+.hm-hero-card-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hm-hero-card-fallback {
+  background: var(--bg-inset);
+}
+
+.hm-hero-card-body {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px 14px;
+}
+
+.hm-hero-card-when,
+.hm-hero-card-where {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.hm-hero-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.hm-hero-card-price {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hm-hero-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hm-root.hm-home .hm-hero-nav {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.hm-hero-dots {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
+}
+
+.hm-root.hm-home .hm-hero-dot {
+  position: relative;
+  width: 28px;
+  height: 44px;
+  min-width: 28px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.hm-root.hm-home .hm-hero-dot::after {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: 9px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 28%, transparent);
+}
+
+.hm-root.hm-home .hm-hero-dot[aria-current="true"]::after {
+  left: 3px;
+  width: 22px;
+  background: var(--text);
+}
+
+@media (max-height: 560px) {
+  .hm-root.hm-home .hm-hero-wrap {
+    gap: 6px;
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
+
+  .hm-root.hm-home .hm-hero-copy {
+    gap: 4px;
+  }
+
+  .hm-hero-cards {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 359px) {
+  .hm-hero-controls {
+    gap: 4px;
+  }
+
+  .hm-root.hm-home .hm-hero-dot {
+    width: 24px;
+    min-width: 24px;
+  }
+
+  .hm-root.hm-home .hm-hero-dot::after {
+    left: 7px;
+  }
+
+  .hm-root.hm-home .hm-hero-dot[aria-current="true"]::after {
+    left: 2px;
+    width: 20px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hm-root.hm-home .hm-hero-wrap {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 0.92fr);
+    align-items: start;
+    gap: 40px;
+    padding-top: 36px;
+    padding-bottom: 40px;
+  }
+
+  .hm-root.hm-home .hm-hero-copy {
+    max-width: 34rem;
+    gap: 14px;
+  }
+
+  .hm-hero-track {
+    grid-auto-columns: min(100%, 340px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-hero-track {
+    scroll-behavior: auto;
+  }
+
+  .hm-hero-card,
+  .hm-hero-nav,
+  .hm-hero-dot {
+    transition: none;
+  }
+}

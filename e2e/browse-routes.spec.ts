@@ -124,14 +124,13 @@ test.describe("browse routes", () => {
     await expectNoAxeViolations(page);
   });
 
-  test("featured cards show a frosted Featured badge", async ({ page }) => {
+  test("browse cards never show a Featured badge", async ({ page }) => {
     await page.setViewportSize(desktop);
     await page.goto("/events?sort=popular");
     await dismissConsent(page);
-    const badge = page.locator(".br-featured").first();
-    await expect(badge).toBeVisible();
-    await expect(badge).toContainText("Featured");
-    await expect(badge.locator(".br-featured-dot")).toBeVisible();
+    await expect(page.locator(".br-card").first()).toBeVisible();
+    await expect(page.locator(".br-featured")).toHaveCount(0);
+    await expect(page.locator(".br-featured-dot")).toHaveCount(0);
   });
 
   test("listing search keeps the ds-q field and a custom date across submit", async ({ page }) => {

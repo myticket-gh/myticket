@@ -2,7 +2,7 @@
    Dedicated to this batch so held SiteHeader / SiteFooter / ui primitives stay untouched. */
 
 .af-root {
-  --af-page: #f7f7f7;
+  --af-page: var(--bg-page);
   --af-card: #ffffff;
   --af-ink: #111111;
   --af-muted: #5c5c5c;
@@ -12,7 +12,7 @@
   --af-field: #ffffff;
   --af-danger: #9c1c14;
   --af-link: #111111;
-  --af-bar: #f7f7f7;
+  --af-bar: var(--bg-page);
   --af-gold: #f0b323;
   --af-gold-tint: #fbebc4;
   --af-gold-ink: #6b4a00;
@@ -42,7 +42,7 @@
 }
 
 :root[data-theme="dark"] .af-root {
-  --af-page: #14110e;
+  --af-page: var(--bg-page);
   --af-card: #1c1814;
   --af-ink: #f3ede3;
   --af-muted: #b3a898;
@@ -52,7 +52,7 @@
   --af-field: #1c1814;
   --af-danger: #ff8a80;
   --af-link: #ff8a63;
-  --af-bar: #1c1814;
+  --af-bar: var(--bg-page);
   --af-gold-tint: #3a2e10;
   --af-gold-ink: #f0b323;
   --af-forest: #3fb27f;
@@ -69,7 +69,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .af-root {
-    --af-page: #14110e;
+    --af-page: var(--bg-page);
     --af-card: #1c1814;
     --af-ink: #f3ede3;
     --af-muted: #b3a898;
@@ -79,7 +79,7 @@
     --af-field: #1c1814;
     --af-danger: #ff8a80;
     --af-link: #ff8a63;
-    --af-bar: #1c1814;
+    --af-bar: var(--bg-page);
     --af-gold-tint: #3a2e10;
     --af-gold-ink: #f0b323;
     --af-forest: #3fb27f;
@@ -143,16 +143,16 @@
 }
 
 body:has(.af-root) {
-  background: #f7f7f7;
+  background: var(--bg-page);
 }
 
 :root[data-theme="dark"] body:has(.af-root) {
-  background: #14110e;
+  background: var(--bg-page);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) body:has(.af-root) {
-    background: #14110e;
+    background: var(--bg-page);
   }
 }
 
@@ -216,12 +216,12 @@ body:has(.af-root) {
 }
 
 :root[data-theme="dark"] .af-homehead {
-  background: #14110e;
+  background: var(--bg-page);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .af-homehead {
-    background: #14110e;
+    background: var(--bg-page);
   }
 }
 
@@ -1251,15 +1251,7 @@ body:has(.af-root) {
   }
 
   .af-spons {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    background: #111111;
-    color: #fff;
-    border-radius: 999px;
-    padding: 4px 10px;
-    font-size: 12px;
-    letter-spacing: 0;
+    display: none;
   }
 
   .af-weekend {

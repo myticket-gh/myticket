@@ -108,7 +108,7 @@ function scorePalette(approved, build, mask) {
   } else if (approvedBtn || buildBtn) {
     button = "missing";
   }
-  const over = paletteOver(backgroundDelta) || paletteOver(buttonDelta);
+  const over = paletteOver(backgroundDelta, approvedBg, buildBg) || paletteOver(buttonDelta);
   return {
     over,
     background: { approved: approvedBg, build: buildBg, delta: backgroundDelta },

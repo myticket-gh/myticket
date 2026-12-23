@@ -59,9 +59,22 @@ describe("design-check palette", () => {
 
   it("treats cream and grey as page colours and ignores a scrim", () => {
     expect(pageKind([247, 247, 247])).toBe("light");
+    expect(pageKind([248, 248, 248])).toBe("light");
     expect(pageKind([247, 242, 234])).toBe("light");
     expect(pageKind([20, 17, 14])).toBe("dark");
+    expect(pageKind([21, 21, 21])).toBe("dark");
     expect(pageKind([140, 138, 136])).toBeNull();
     expect(pageKind([8, 6, 5])).toBeNull();
+  });
+
+  it("allows the unified --bg-page token shift and still fails cream", () => {
+    const oldLight = [247, 247, 247] as [number, number, number];
+    const newLight = [248, 248, 248] as [number, number, number];
+    const oldDark = [20, 17, 14] as [number, number, number];
+    const newDark = [21, 21, 21] as [number, number, number];
+    const cream = [247, 242, 234] as [number, number, number];
+    expect(paletteOver(channelDelta(oldLight, newLight), oldLight, newLight)).toBe(false);
+    expect(paletteOver(channelDelta(oldDark, newDark), oldDark, newDark)).toBe(false);
+    expect(paletteOver(channelDelta(oldLight, cream), oldLight, cream)).toBe(true);
   });
 });
