@@ -52,7 +52,7 @@ export function EventCard({ event, layout }: { event: HomeEvent; layout: Layout 
             alt={`${event.title} event poster`}
             width={event.posterWidth}
             height={event.posterHeight}
-            loading="lazy"
+            loading="eager"
             decoding="async"
           />
         ) : (

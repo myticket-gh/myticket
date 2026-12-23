@@ -161,6 +161,7 @@ export function Hero({ city, cityOpen, onOpenCity }: { city: string; cityOpen: b
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerUp}
+              onDragStart={(event) => event.preventDefault()}
               onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
                 if (event.key === "ArrowRight") {
                   event.preventDefault();
@@ -178,7 +179,9 @@ export function Hero({ city, cityOpen, onOpenCity }: { city: string; cityOpen: b
                   className="hm-hero-card"
                   href={event.href ?? "/events"}
                   data-hero-slide=""
+                  draggable={false}
                   aria-label={`${event.title}, ${event.whenLabel}`}
+                  onDragStart={(event) => event.preventDefault()}
                   onClick={(click: MouseEvent<HTMLAnchorElement>) => {
                     if (dragged.current) {
                       click.preventDefault();
@@ -194,7 +197,9 @@ export function Hero({ city, cityOpen, onOpenCity }: { city: string; cityOpen: b
                         width={event.posterWidth}
                         height={event.posterHeight}
                         unoptimized
+                        draggable={false}
                         priority={eventIndex === 0}
+                        onDragStart={(dragEvent) => dragEvent.preventDefault()}
                       />
                     ) : (
                       <span className="hm-hero-card-fallback" aria-hidden="true" />
@@ -219,14 +224,13 @@ export function Hero({ city, cityOpen, onOpenCity }: { city: string; cityOpen: b
               >
                 ‹
               </button>
-              <div className="hm-hero-dots" role="tablist" aria-label="Hero events">
+              <div className="hm-hero-dots" aria-label="Hero events">
                 {events.map((event, eventIndex) => (
                   <button
                     key={event.id}
                     type="button"
                     className="hm-hero-dot"
-                    role="tab"
-                    aria-selected={eventIndex === index}
+                    aria-current={eventIndex === index ? "true" : undefined}
                     aria-label={`Show ${event.title}`}
                     onClick={() => goTo(eventIndex)}
                   />

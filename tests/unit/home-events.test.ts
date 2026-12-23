@@ -365,6 +365,9 @@ describe("event card worst cases", () => {
     expect(html).toContain("Explore events");
     expect(html).toContain("Previous hero event");
     expect(html).toContain("Next hero event");
+    expect(html).toContain('draggable="false"');
+    expect(html).toContain('aria-current="true"');
+    expect(html).not.toContain('role="tablist"');
   });
 
   it("shows Your ticket when signed in and Sign in when signed out", () => {
