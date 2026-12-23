@@ -34,8 +34,10 @@ for (const viewport of [
       await expect(form.getByLabel("Details")).toBeVisible();
       await expect(form.getByLabel("How can we reach you? (optional)")).toBeVisible();
       const submit = form.getByRole("button", { name: "Send report" });
-      const box = await submit.boundingBox();
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      // Desktop sheets open from scale(0.96), so the first bounding box can land under 44px.
+      await expect
+        .poll(async () => (await submit.boundingBox())?.height ?? 0)
+        .toBeGreaterThanOrEqual(44);
       await form.getByRole("radio", { name: "Scam" }).check();
       await form.getByLabel("Details").fill("This listing asks people to pay outside the app.");
       await submit.click();
