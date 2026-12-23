@@ -4,7 +4,7 @@ import { ContactScreen } from "@/components/public-info/screens";
 
 export const metadata: Metadata = {
   title: "Contact us",
-  description: "Send My Ticket a message. WhatsApp is the fastest reply.",
+  description: "Send My Ticket a message. We reply by email within a day.",
 };
 
 export default function ContactPage() {

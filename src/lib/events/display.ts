@@ -1,3 +1,4 @@
+import { allInPesewas } from "@/lib/discover/format";
 import { seedHomeEvent } from "@/lib/events/home";
 import { homepageSeedId } from "@/lib/events/slugs";
 import type { PublicEvent } from "@/lib/events/types";
@@ -25,7 +26,7 @@ export function displayEventFromSeed(slug: string, now = new Date()): PublicEven
     capBlocked: false,
     whatsappSales: false,
     displayOnly: true,
-    listPricePesewas: home.pricePesewas,
+    listPricePesewas: allInPesewas(home.pricePesewas),
     listFrom: home.fromPrice,
     tiers: [],
   };

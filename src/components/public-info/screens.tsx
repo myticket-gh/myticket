@@ -115,14 +115,13 @@ export function HelpScreen() {
         </div>
         <section className="pi-card pi-stuck">
           <h2>Still stuck?</h2>
-          <p className="pi-copy">We reply on WhatsApp 8 AM to 10 PM, every day.</p>
-          <a className="pi-btn sm" href="https://wa.me/233300000000">
-            <ChatIcon /> Chat on WhatsApp
-          </a>
-          <a className="pi-btn quiet sm" href="mailto:help@myticket.gh">
+          <p className="pi-copy">Send a message and we reply by email, usually within a day.</p>
+          <a className="pi-btn sm" href="mailto:help@myticket.gh">
             <MailIcon /> Email help@myticket.gh
           </a>
-          <span className="pi-badge">PLACEHOLDER · real number and email to come</span>
+          <SiteLink className="pi-btn quiet sm" href="/contact">
+            Contact form
+          </SiteLink>
         </section>
       </div>
       <aside className="pi-card pi-aside">
@@ -352,11 +351,10 @@ export function ContactScreen({ sent = false, siteKey }: { sent?: boolean; siteK
       <form className="pi-split pi-wide" onSubmit={onSubmit}>
         <div className="pi-body">
         <h1 className="pi-h">Contact us</h1>
-        <p className="pi-lead">Fastest on WhatsApp. We reply within a few hours.</p>
-        <a className="pi-btn sm" href="https://wa.me/233300000000">
-          <ChatIcon /> WhatsApp +233 30 000 0000
+        <p className="pi-lead">Send the form below, or email help@myticket.gh. We reply within a day.</p>
+        <a className="pi-btn sm" href="mailto:help@myticket.gh">
+          <MailIcon /> Email help@myticket.gh
         </a>
-        <span className="pi-badge">PLACEHOLDER · real contacts to come</span>
         <label className="pi-label" htmlFor="contact-email">
           Your email
         </label>
@@ -549,14 +547,6 @@ function SearchIcon() {
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
       <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
       <path d="M16 16.5 20 20.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function ChatIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path d="M5 16.5V7.5A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5v6A2.5 2.5 0 0 1 16.5 16H9L5 19.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
     </svg>
   );
 }

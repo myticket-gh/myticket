@@ -1,3 +1,4 @@
+import { allInPesewas } from "@/lib/discover/format";
 import { loadExampleEvents, type CategoryId, type HomeEvent } from "@/lib/events/home";
 
 export type RelatedCard = {
@@ -39,7 +40,7 @@ function toRelated(item: HomeEvent, featured: boolean): RelatedCard {
     title: item.title,
     when: item.whenLabel,
     venue: item.venue,
-    pesewas: item.pricePesewas,
+    pesewas: allInPesewas(item.pricePesewas),
     poster: item.poster,
     featured,
   };

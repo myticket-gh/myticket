@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { base64UrlToBytes, bytesToBase64Url, FIXED_WINDOW, secondsLeft, timeWindow } from "@/lib/tickets/codec";
-import { WORST_TICKET_NAMES } from "@/lib/tickets/examples";
+import { EXAMPLE_PASS_HOLDERS, EXAMPLE_PASS_TITLE } from "@/lib/tickets/examples";
 import { newTicketKey, signWindow } from "@/lib/tickets/keys";
 import type { PassPayload } from "@/lib/tickets/pass";
 import { passStorageKey, readPassCache, writePassCache, type CachedPass } from "@/lib/tickets/pass-cache";
@@ -224,7 +224,7 @@ export function TicketPass({
 
 async function examplePass(): Promise<PassPayload> {
   const tickets = await Promise.all(
-    WORST_TICKET_NAMES.map(async (holderName, seq) => {
+    EXAMPLE_PASS_HOLDERS.map(async (holderName, seq) => {
       const { privateKey, publicKey } = newTicketKey();
       return {
         token: bytesToBase64Url(crypto.getRandomValues(new Uint8Array(16))),
@@ -242,7 +242,7 @@ async function examplePass(): Promise<PassPayload> {
   return {
     serverNow: Date.now(),
     reference: "example",
-    title: "Long Name Night",
+    title: EXAMPLE_PASS_TITLE,
     venue: "Yard, Accra",
     startsAt: null,
     endsAt: null,

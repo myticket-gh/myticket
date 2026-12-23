@@ -12,8 +12,9 @@ import {
   readCfAccessConfigFromEnv,
   verifyCloudflareAccessJwt,
 } from "@/lib/cloudflare-access/verify-access-jwt";
-import { isProduction } from "@/lib/env";
 import { appEnvironment } from "@/lib/runtime-env";
+
+const AUTH_REFRESH_TIMEOUT_MS = 2500;
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
@@ -65,6 +66,40 @@ function isPreviewOrDemoPath(pathname: string): boolean {
   );
 }
 
+function isLocalPreviewHost(hostname: string): boolean {
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname === "[::1]";
+}
+
+/** Hide design-system and preview fixtures on deployed hosts. Local Playwright keeps them. */
+function hideInternalPreview(request: NextRequest): boolean {
+  const environment = appEnvironment();
+  if (environment === "production") return true;
+  if (environment === "local") return false;
+  return !isLocalPreviewHost(request.nextUrl.hostname);
+}
+
+function hasSupabaseAuthCookie(request: NextRequest): boolean {
+  return request.cookies.getAll().some((cookie) => cookie.name.includes("auth-token"));
+}
+
+async function refreshSession(
+  getUser: () => Promise<unknown>,
+): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      getUser(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("auth_refresh_timeout")), AUTH_REFRESH_TIMEOUT_MS);
+      }),
+    ]);
+  } catch {
+    /* A slow or missing Auth response must not stall the page. */
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 function adminApiError(error: string, status: number): NextResponse {
   return NextResponse.json({ error }, { status });
 }
@@ -80,18 +115,14 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (isProduction() && request.nextUrl.pathname.startsWith("/design-system")) {
-    return new NextResponse("Not found", { status: 404 });
-  }
-
-  if (appEnvironment() === "production" && isPreviewOrDemoPath(path)) {
+  if (hideInternalPreview(request) && (path.startsWith("/design-system") || isPreviewOrDemoPath(path))) {
     return new NextResponse("Not found", { status: 404 });
   }
 
   const ctx = createSupabaseForRequest(request);
 
-  if (ctx) {
-    await ctx.supabase.auth.getUser();
+  if (ctx && hasSupabaseAuthCookie(request)) {
+    await refreshSession(() => ctx.supabase.auth.getUser());
   }
 
   const adminApi = isAdminApiPath(path);
@@ -127,7 +158,18 @@ export async function middleware(request: NextRequest) {
         : new NextResponse("Not found", { status: 404 });
     }
 
-    const { data: userData } = await ctx.supabase.auth.getUser();
+    let userData: { user: { email?: string } | null } = { user: null };
+    try {
+      const result = await Promise.race([
+        ctx.supabase.auth.getUser(),
+        new Promise<never>((_, reject) => {
+          setTimeout(() => reject(new Error("auth_refresh_timeout")), AUTH_REFRESH_TIMEOUT_MS);
+        }),
+      ]);
+      userData = result.data;
+    } catch {
+      userData = { user: null };
+    }
     const email = userData.user?.email;
 
     const isPlatformAdminDb = userData.user
@@ -174,6 +216,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api/internal(?:/|$)|refund-details(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2)$).*)",
+    "/((?!_next/static|_next/image|_next/webpack-hmr|favicon.ico|api/internal(?:/|$)|refund-details(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2)$).*)",
   ],
 };
