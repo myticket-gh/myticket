@@ -293,7 +293,7 @@ input.os-field.is-strong {
 }
 
 .os-artist {
-  min-height: 48px;
+  min-height: 56px;
 }
 
 .os-row .os-main,
@@ -306,13 +306,14 @@ input.os-field.is-strong {
 .os-inline {
   display: block;
   width: 100%;
-  min-height: 44px;
+  min-height: 24px;
   border: 0;
   background: transparent;
   color: var(--ink);
   font: inherit;
   font-size: 16px;
   font-weight: 700;
+  line-height: 1.25;
   padding: 0;
   outline: none;
 }
@@ -324,14 +325,14 @@ input.os-field.is-strong {
 }
 
 .os-inline.os-sub {
-  min-height: 44px;
+  min-height: 24px;
   font-size: 16px;
   font-weight: 500;
   color: var(--muted);
 }
 
 .os-pass {
-  min-height: 48px;
+  min-height: 56px;
   border-bottom: 1px solid var(--line);
   align-items: center;
 }
