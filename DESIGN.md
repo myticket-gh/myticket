@@ -289,7 +289,7 @@ Existing `--s1`…`--s10` names become aliases of `--s-*` in D1 and are removed 
 - Content widths: 960px default, 1200px for organiser/admin dashboards and wide home grids; full-page forms use a 560px column (720px when they have a side summary from 1024).
 - Event cards (Option 1): phone lists use **88px** square compact rows; the Featured rail is a **240px** mobile swipeable track; desktop grids are **4 columns of ~276px from 1280px+**.
 - Breakpoints: 360, 768, 1024, 1280, 1440. Prefer width and container queries; **no `max-height` pixel hacks** (the 8 rules in `home.css:1404-1428` are replaced by flex/grid flow, `min-height: 100svh` and `clamp()`).
-- Heights: `100dvh` for app shells and full-page forms, `100svh` for the hero. No scroll-snap, no padding a height to force a fit (AGENTS.md).
+- Heights: `100dvh` for app shells and full-page forms, `100svh` for the hero. No padding a height to force a fit (AGENTS.md). Scroll-snap stays unused except the approved Option 1 homepage Featured rail (`scroll-snap-type: x mandatory`); see §15.
 
 ### 5.4 Touch and safe areas
 
@@ -782,3 +782,13 @@ Reduced motion means gentler, not zero: opacity and colour changes that explain 
 | Keyboard focus movement | Keyboard actions never animate |
 | Page-to-page route transitions | Frequent navigation; native load is faster and safer |
 | Scanner verdicts | Must be instant at the door |
+
+---
+
+## 15. Intentional Deviations
+
+These shipped choices differ from Luma frames or from an older line in this file. They are deliberate.
+
+1. **44px controls and 16px inputs.** Luma frames draw some controls at 34px. My Ticket keeps 44×44 px targets and 16px input type so iPhone Safari does not zoom the page on focus (WCAG 2.2 AA, mobile-native). Zoom stays enabled.
+2. **Option 1 homepage cards.** Phone Featured is a 240px snap-scroll rail (`scroll-snap-type: x mandatory`). Phone lists use 88px square rows. Desktop grids are 4 columns from 1280px. This supersedes the older “no scroll-snap” note in §5.3 for that Featured rail only.
+3. **24px stacked `.os-inline` organiser subfields.** Lineup and dates rows keep 24px-tall inline inputs (still 16px type) so WCAG 2.2 AA 2.5.8 spacing holds and the primary Save CTA stays above the fold on `c1l` (390×1117) and `c1m` (390×1170).
