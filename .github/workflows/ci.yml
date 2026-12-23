@@ -110,6 +110,19 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
+      - name: Free leftover Supabase listeners on port 54322
+        run: |
+          supabase stop --all --no-backup || true
+          ids="$(docker ps -aq --filter "publish=54322" || true)"
+          if [ -n "$ids" ]; then docker rm -f $ids || true; fi
+          supabase_ids="$(docker ps -aq --filter "name=supabase" || true)"
+          if [ -n "$supabase_ids" ]; then docker rm -f $supabase_ids || true; fi
+          for _ in 1 2 3 4 5 6 7 8 9 10; do
+            if ! ss -ltnH | awk '{print $4}' | grep -Eq '(^|:)54322$'; then
+              break
+            fi
+            sleep 1
+          done
       - run: supabase start -x studio,imgproxy,mailpit,vector,edge-runtime
       - run: supabase db reset
       - run: supabase test db
@@ -126,14 +139,86 @@ jobs:
         with:
           version: 3.5.0
       - run: npm ci
+      - name: Free leftover Supabase listeners on port 54322
+        run: |
+          supabase stop --all --no-backup || true
+          ids="$(docker ps -aq --filter "publish=54322" || true)"
+          if [ -n "$ids" ]; then docker rm -f $ids || true; fi
+          supabase_ids="$(docker ps -aq --filter "name=supabase" || true)"
+          if [ -n "$supabase_ids" ]; then docker rm -f $supabase_ids || true; fi
+          for _ in 1 2 3 4 5 6 7 8 9 10; do
+            if ! ss -ltnH | awk '{print $4}' | grep -Eq '(^|:)54322$'; then
+              break
+            fi
+            sleep 1
+          done
       - run: supabase start -x studio,imgproxy,mailpit,vector,edge-runtime
       - run: supabase db reset
       - run: npm run db:drift
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
 
-  e2e:
+  e2e-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start timing
+        run: |
+          echo "JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+          {
+            echo "## e2e-build timing"
+            echo
+            echo "| Step | Duration |"
+            echo "| --- | ---: |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Restore Next.js cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**/*.ts', 'src/**/*.tsx', 'src/**/*.css') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - name: npm ci
+        run: |
+          start=$(date +%s)
+          npm ci
+          echo "| npm ci | $(( $(date +%s) - start ))s |" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build Next.js
+        run: |
+          start=$(date +%s)
+          npm run build
+          echo "| next build | $(( $(date +%s) - start ))s |" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+      - name: Upload Next.js build
+        uses: actions/upload-artifact@v4
+        with:
+          name: next-e2e-build
+          path: .next
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+      - name: Job duration summary
+        if: always()
+        run: |
+          if [ -n "${JOB_STARTED_AT:-}" ]; then
+            echo "| **job total** | $(( $(date +%s) - JOB_STARTED_AT ))s |" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  e2e-playwright:
+    needs: e2e-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:16
@@ -149,31 +234,246 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@v4
+      - name: Start timing
+        run: |
+          echo "JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+          {
+            echo "## e2e-playwright shard ${{ matrix.shard }}/4 timing"
+            echo
+            echo "| Step | Duration |"
+            echo "| --- | ---: |"
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run build
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
-      - run: npm run test:e2e
+      - name: npm ci
+        run: |
+          start=$(date +%s)
+          npm ci
+          echo "| npm ci | $(( $(date +%s) - start ))s |" >> "$GITHUB_STEP_SUMMARY"
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Playwright
+        run: |
+          start=$(date +%s)
+          npx playwright install --with-deps chromium webkit
+          echo "| playwright install | $(( $(date +%s) - start ))s |" >> "$GITHUB_STEP_SUMMARY"
+      - name: Download Next.js build
+        uses: actions/download-artifact@v4
+        with:
+          name: next-e2e-build
+          path: .next
+      - name: Run Playwright shard
+        run: |
+          start=$(date +%s)
+          npm run test:e2e -- --shard=${{ matrix.shard }}/4
+          echo "| playwright shard ${{ matrix.shard }}/4 | $(( $(date +%s) - start ))s |" >> "$GITHUB_STEP_SUMMARY"
         env:
           CI: "true"
-      - name: Side-by-side proof for s06 and tk5-dt
-        run: npm run sbs -- --ids s06,tk5-dt --themes light,dark
-        env:
-          CI: "true"
-      - name: Design check
-        run: npm run design-check
-        env:
-          CI: "true"
-      - name: Upload side-by-side and design-check artifacts
+      - name: Upload Playwright artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: design-proof
+          name: playwright-shard-${{ matrix.shard }}
+          path: |
+            artifacts/
+            test-results/
+          if-no-files-found: ignore
+      - name: Job duration summary
+        if: always()
+        run: |
+          if [ -n "${JOB_STARTED_AT:-}" ]; then
+            echo "| **job total** | $(( $(date +%s) - JOB_STARTED_AT ))s |" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  e2e-sbs:
+    needs: e2e-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start timing
+        run: |
+          echo "JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+          {
+            echo "## e2e-sbs timing"
+            echo
+            echo "| Step | Duration |"
+            echo "| --- | ---: |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: npm ci
+        run: |
+          start=$(date +%s)
+          npm ci
+          echo "| npm ci | $(( $(date +%s) - start ))s |" >> "$GITHUB_STEP_SUMMARY"
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Playwright
+        run: |
+          start=$(date +%s)
+          npx playwright install --with-deps chromium
+          echo "| playwright install | $(( $(date +%s) - start ))s |" >> "$GITHUB_STEP_SUMMARY"
+      - name: Download Next.js build
+        uses: actions/download-artifact@v4
+        with:
+          name: next-e2e-build
+          path: .next
+      - name: Side-by-side proof for s06 and tk5-dt
+        run: |
+          start=$(date +%s)
+          npm run sbs -- --ids s06,tk5-dt --themes light,dark
+          echo "| sbs | $(( $(date +%s) - start ))s |" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          CI: "true"
+      - name: Upload side-by-side artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-proof-sbs
           path: artifacts/
           if-no-files-found: error
+      - name: Job duration summary
+        if: always()
+        run: |
+          if [ -n "${JOB_STARTED_AT:-}" ]; then
+            echo "| **job total** | $(( $(date +%s) - JOB_STARTED_AT ))s |" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  e2e-design-check:
+    needs: e2e-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start timing
+        run: |
+          echo "JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+          {
+            echo "## e2e-design-check shard ${{ matrix.shard }}/4 timing"
+            echo
+            echo "| Step | Duration |"
+            echo "| --- | ---: |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: npm ci
+        run: |
+          start=$(date +%s)
+          npm ci
+          echo "| npm ci | $(( $(date +%s) - start ))s |" >> "$GITHUB_STEP_SUMMARY"
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Playwright
+        run: |
+          start=$(date +%s)
+          npx playwright install --with-deps chromium
+          echo "| playwright install | $(( $(date +%s) - start ))s |" >> "$GITHUB_STEP_SUMMARY"
+      - name: Download Next.js build
+        uses: actions/download-artifact@v4
+        with:
+          name: next-e2e-build
+          path: .next
+      - name: Design check shard
+        run: |
+          start=$(date +%s)
+          npm run design-check -- --shard=${{ matrix.shard }}/4
+          echo "| design-check shard ${{ matrix.shard }}/4 | $(( $(date +%s) - start ))s |" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          CI: "true"
+          DESIGN_CHECK_OUT: artifacts/design-check/shard-${{ matrix.shard }}
+      - name: Upload design-check artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-proof-shard-${{ matrix.shard }}
+          path: artifacts/
+          if-no-files-found: error
+      - name: Job duration summary
+        if: always()
+        run: |
+          if [ -n "${JOB_STARTED_AT:-}" ]; then
+            echo "| **job total** | $(( $(date +%s) - JOB_STARTED_AT ))s |" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  e2e:
+    needs:
+      - e2e-build
+      - e2e-playwright
+      - e2e-sbs
+      - e2e-design-check
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every e2e shard
+        run: |
+          start=$(date +%s)
+          {
+            echo "## e2e timing"
+            echo
+            echo "| Job | Result |"
+            echo "| --- | --- |"
+            echo "| e2e-build | ${{ needs.e2e-build.result }} |"
+            echo "| e2e-playwright | ${{ needs.e2e-playwright.result }} |"
+            echo "| e2e-sbs | ${{ needs.e2e-sbs.result }} |"
+            echo "| e2e-design-check | ${{ needs.e2e-design-check.result }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          failed=0
+          for result in \
+            "${{ needs.e2e-build.result }}" \
+            "${{ needs.e2e-playwright.result }}" \
+            "${{ needs.e2e-sbs.result }}" \
+            "${{ needs.e2e-design-check.result }}"
+          do
+            if [ "$result" != "success" ]; then
+              echo "e2e shard failed or skipped: $result"
+              failed=1
+            fi
+          done
+          echo "| aggregator | $(( $(date +%s) - start ))s |" >> "$GITHUB_STEP_SUMMARY"
+          exit "$failed"
