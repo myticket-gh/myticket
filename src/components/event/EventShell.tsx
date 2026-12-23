@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { Sheet } from "@/components/home/Sheet";
 import { SiteFooter } from "@/components/shell/SiteFooter";
@@ -20,6 +21,11 @@ export function EventShell({ children }: { children: ReactNode }) {
   const closeSearch = useCallback(() => setSearchOpen(false), []);
   const session = useNavSession();
   const ticket = useTicketHref();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
     <div className="hm-root">

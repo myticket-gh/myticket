@@ -1,7 +1,7 @@
 /* Confirmation (s06) and the live ticket (s07). Values come from the frame source. */
 
 .cf-page {
-  background: #f7f7f7;
+  background: var(--bg-page);
   color: #111111;
   min-height: 100dvh;
   display: flex;
@@ -336,7 +336,7 @@
   --hm-line: #e3e3e3;
   --hm-btn: #111111;
   --hm-btn-text: #ffffff;
-  background: #f7f7f7;
+  background: var(--hm-page);
   color: #111111;
 }
 
@@ -707,7 +707,7 @@ body:has(.pass-fixed) {
 
 /* Ticket states tk1–tk7 and the missing / error screens. */
 .tk-page {
-  background: #f7f7f7;
+  background: var(--bg-page);
   color: #111111;
   min-height: 100dvh;
 }
@@ -792,8 +792,8 @@ body:has(.pass-fixed) {
 }
 .tk-tabs button {
   flex: 1;
-  height: 40px;
-  min-height: 40px;
+  height: 44px;
+  min-height: 44px;
   border: 0;
   border-radius: 999px;
   padding: 0;
@@ -814,6 +814,10 @@ body:has(.pass-fixed) {
 :root[data-theme="dark"] .tk-note { color: #a8a8a8; }
 
 .mt2-desk { display: none; }
+
+.hm-root:has(.tk-page) > header.hm-nav-wrap {
+  position: static;
+}
 
 @media (min-width: 1024px) {
   .tk-page:not([data-buyer-screen="mt2"]) {

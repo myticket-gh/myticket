@@ -2,7 +2,7 @@
 
 Approved frames in `design/approved/` are the spec. Frames beat `docs/DECISIONS.md` (D-228). `docs/DECISIONS.md` beats skills. When a skill conflicts with a frame or a decision, follow the frame or the decision and say so.
 
-Every screen works from 320 to 1920 wide, including 1024×600, in light and dark. No horizontal scroll. A sticky or fixed bar must not cover text or a primary action. Check at 0, 25, 50, 75, and 100 percent of scroll. The tk1 primary under the sticky header at 1024×600 is a known bug. Keep that check as an expected failure. The header fix is held for a later batch. Do not restyle the footer or the sticky header in this batch.
+Every screen works from 320 to 1920 wide, including 1024×600, in light and dark. No horizontal scroll. A sticky or fixed bar must not cover text or a primary action. Check at 0, 25, 50, 75, and 100 percent of scroll. Ticket screens keep the site header in normal flow so it cannot cover the pass or the primary action.
 
 In dark mode a main primary is a light fill with dark text. Black primaries stay where the frames draw them: s06L, s06R, duplicate, and the tk screens. s06 keeps the cream secondary `#f3ede3` on `#14110e`.
 

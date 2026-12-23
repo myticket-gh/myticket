@@ -85,7 +85,7 @@ export function FrontDoorFooter() {
             <span>WhatsApp</span>
           </div>
           <p className="af-handle">
-            @myticket.gh <span>PLACEHOLDER</span>
+            @myticket.gh
           </p>
         </div>
         {FOOTER.map((column) => (

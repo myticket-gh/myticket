@@ -200,7 +200,7 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
               <div className="poster ev-poster">
                 {event.posterUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- same poster treatment as the homepage
-                  <img src={event.posterUrl} alt="" width={800} height={800} />
+                  <img src={event.posterUrl} alt={`${event.title} event poster`} width={800} height={800} />
                 ) : (
                   <span className="ev-poster-empty">No poster</span>
                 )}

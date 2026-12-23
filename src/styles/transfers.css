@@ -1,7 +1,7 @@
 /* Ticket transfers. Frames beat the light-fill dark primary rule: these buttons stay dark with white type. */
 
 .hm-root .xfer-page {
-  background: #f7f7f7;
+  background: var(--bg-page);
   color: #161616;
   font-family: Inter, sans-serif;
   min-height: 70vh;
@@ -235,7 +235,7 @@
     z-index: 4;
     margin: 0;
     padding: 10px 16px calc(33px + env(safe-area-inset-bottom));
-    background: #f7f7f7;
+    background: var(--bg-page);
     border-top: 1px solid #e2e2e2;
     box-sizing: border-box;
   }
