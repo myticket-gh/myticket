@@ -13,10 +13,14 @@ function safePath(raw: string): string | null {
     if (code < 32 || code === 127) return null;
   }
   try {
-    const resolved = new URL(raw, RETURN_ORIGIN);
-    if (resolved.origin !== RETURN_ORIGIN) return null;
-    if (resolved.username || resolved.password) return null;
-    return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+    const parsed = new URL(raw, RETURN_ORIGIN);
+    if (parsed.origin !== RETURN_ORIGIN) return null;
+    if (parsed.username || parsed.password) return null;
+    if (!parsed.pathname.startsWith("/") || parsed.pathname.startsWith("//")) return null;
+    if (parsed.pathname.includes("\\")) return null;
+    const out = parsed.pathname + parsed.search + parsed.hash;
+    if (!out.startsWith("/") || out.startsWith("//")) return null;
+    return out;
   } catch {
     return null;
   }

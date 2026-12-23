@@ -16,6 +16,10 @@ describe("return URL query param", () => {
     expect(readReturnTo(new URLSearchParams("returnTo=/\\evil.example"))).toBe("/");
     expect(readReturnTo(new URLSearchParams("returnTo=/\\\\evil.example"))).toBe("/");
     expect(readReturnTo(new URLSearchParams("returnTo=/\tevil"))).toBe("/");
+    expect(readReturnTo(new URLSearchParams("returnTo=/.//evil.example"))).toBe("/");
+    expect(readReturnTo(new URLSearchParams("returnTo=/..//evil.example"))).toBe("/");
+    expect(readReturnTo(new URLSearchParams("returnTo=/%2e%2e//evil.example"))).toBe("/");
+    expect(readReturnTo(new URLSearchParams("returnTo=/foo/..//evil.example"))).toBe("/");
     expect(readReturnTo(new URLSearchParams("returnTo=/organizer"))).toBe("/organizer");
     expect(readReturnTo(new URLSearchParams("returnTo=/account/saved"))).toBe("/account/saved");
   });
