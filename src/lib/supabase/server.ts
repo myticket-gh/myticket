@@ -1,5 +1,5 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 
 import type { Database } from "./database.types";
@@ -7,6 +7,9 @@ import type { Database } from "./database.types";
 export type { SupabaseDbClient, SupabaseRpcName } from "./rpc-dynamic";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
+
+let cachedPublicClient: { key: string; client: SupabaseClient<Database> } | null = null;
+let cachedServiceClient: { key: string; client: SupabaseClient<Database> } | null = null;
 
 async function isHttpsServerRequest(): Promise<boolean> {
   try {
@@ -67,9 +70,15 @@ export function createPublicClient() {
   if (!url || !key) {
     throw new Error("Supabase public env is not configured.");
   }
-  return createSupabaseClient<Database>(url, key, {
+  const cacheKey = `${url}::${key}`;
+  if (cachedPublicClient && cachedPublicClient.key === cacheKey) {
+    return cachedPublicClient.client;
+  }
+  const client = createSupabaseClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  cachedPublicClient = { key: cacheKey, client };
+  return client;
 }
 
 export function createServiceClient() {
@@ -78,7 +87,13 @@ export function createServiceClient() {
   if (!url || !key) {
     return null;
   }
-  return createSupabaseClient<Database>(url, key, {
+  const cacheKey = `${url}::${key}`;
+  if (cachedServiceClient && cachedServiceClient.key === cacheKey) {
+    return cachedServiceClient.client;
+  }
+  const client = createSupabaseClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  cachedServiceClient = { key: cacheKey, client };
+  return client;
 }

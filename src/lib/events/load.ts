@@ -1,5 +1,6 @@
 import { cache } from "react";
 
+import { createTtlCache } from "@/lib/cache/ttl-cache";
 import { allInPesewas } from "@/lib/checkout/server";
 import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
 import { displayEventFromSeed } from "@/lib/events/display";
@@ -34,6 +35,17 @@ type RemoteEvent = {
 };
 
 export const STAND_IN_POSTER = "/posters/example-poster.svg";
+
+/** Short-TTL in-isolate cache for public (non-private) event lookups. */
+const publicEventCache = createTtlCache<PublicEvent | null>({
+  freshMs: 20_000,
+  staleMs: 120_000,
+  maxEntries: 200,
+});
+
+export function clearPublicEventCache(): void {
+  publicEventCache.clear();
+}
 
 export function posterOrStandIn(url: string | null | undefined): string {
   return url || STAND_IN_POSTER;
@@ -101,6 +113,15 @@ export async function fetchPublicEvent(slug: string, key = ""): Promise<PublicEv
   if (isLocalPreview()) {
     const stored = memoryStore().getEvent(slug, key);
     if (stored) return stored;
+    return displayEventFromSeed(slug);
+  }
+  if (!key) {
+    const cached = await publicEventCache.getOrLoad(slug, async () => {
+      const lookup = await loadRemoteEvent(slug, "");
+      if (lookup.status === "error") throw new Error("public_event_unavailable");
+      return lookup.event;
+    });
+    if (cached) return cached;
     return displayEventFromSeed(slug);
   }
   const lookup = await loadRemoteEvent(slug, key);
