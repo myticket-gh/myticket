@@ -47,6 +47,12 @@ const NOTICES: Record<string, string> = {
   "poster-type": "Use a JPG, PNG, or WebP poster under 5 MB.",
   "poster-store": "The poster could not be saved. Try again.",
   saved: "Saved.",
+  draft_dates: "Nothing was saved. The event must end after it starts. Check the dates and times.",
+  draft_details: "Nothing was saved. Enter an event name, a valid ticket price, and at least one ticket.",
+  draft_tier_missing: "Nothing was saved. This ticket type is no longer available. Reopen the event and try again.",
+  draft_tier_failed: "Some event details were saved, but the ticket type was not. Check the ticket details and save again.",
+  draft_save_failed: "Nothing was saved. Please try again.",
+  draft_only: "Only drafts can be edited here. Use the date-change option to move a published event.",
   checked_in: "Checked in.",
   not_going_saved: "Marked as not going. The spot is free for the waitlist.",
   not_going_paid: "Paid tickets aren't refunded for a change of mind. The buyer can transfer theirs.",
@@ -357,6 +363,18 @@ async function packCallback(eventId: string): Promise<string | undefined> {
   return `${proto}://${host}/organizer/events/${eventId}`;
 }
 
+function validEventDates(starts: string | null | undefined, ends: string | null | undefined): boolean {
+  // Datetime-local inputs are Ghana time (GMT); stored timestamps include their time zone.
+  const time = (value: string | null | undefined): number => {
+    if (!value) return Number.NaN;
+    const local = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(value);
+    return Date.parse(local ? value + "Z" : value);
+  };
+  const start = time(starts);
+  const end = time(ends);
+  return Number.isFinite(start) && Number.isFinite(end) && end > start;
+}
+
 function go(path: string, notice?: string): never {
   const url = notice ? `${path}${path.includes("?") ? "&" : "?"}notice=${encodeURIComponent(notice)}` : path;
   redirect(url);
@@ -395,6 +413,35 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
     });
     adoptDraftDates(event.id);
     go(`/organizer/events/${event.id}`, "saved");
+  }
+  if (action === "event-update") {
+    const eventId = String(form.get("eventId") ?? "");
+    const event = store.listMine().find((item) => item.id === eventId);
+    if (!event) go("/organizer/events", "needs_fix");
+    if (event.status !== "draft") go(`/organizer/events/${eventId}`, "draft_only");
+    const price = cedisToPesewas(String(form.get("price") ?? ""));
+    const quantity = Number(form.get("quantity"));
+    const back = `/organizer/events/${eventId}/edit`;
+    if (price == null || !Number.isInteger(quantity) || quantity < 1) go(back, "needs_fix");
+    const title = String(form.get("title") ?? "").trim();
+    if (!validEventDates(String(form.get("starts") ?? "") || event.startsAt, String(form.get("ends") ?? "") || event.endsAt)) {
+      go(back, "draft_dates");
+    }
+    if (title) event.title = title;
+    event.venue = String(form.get("venue") ?? "").trim();
+    event.description = String(form.get("description") ?? "").trim();
+    const starts = String(form.get("starts") ?? "");
+    const ends = String(form.get("ends") ?? "");
+    if (starts) event.startsAt = starts;
+    if (ends) event.endsAt = ends;
+    const tierId = String(form.get("tierId") ?? "");
+    const tier = event.tiers.find((item) => item.id === tierId) ?? event.tiers[0];
+    if (tier) {
+      tier.name = String(form.get("tier") ?? tier.name).trim() || tier.name;
+      tier.pricePesewas = price;
+      tier.quantity = quantity;
+    }
+    go(`/organizer/events/${eventId}`, "saved");
   }
   if (action === "publish") {
     const result = store.publish(String(form.get("eventId")));
@@ -550,6 +597,85 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
       admits_count: admits,
     });
     go(`/organizer/events/${event.id}`, "saved");
+  }
+
+  if (action === "event-update") {
+    const editId = String(form.get("eventId") ?? "");
+    const back = `/organizer/events/${editId}/edit`;
+    const manage = `/organizer/events/${editId}`;
+    if (!editId) go("/organizer/events", "needs_fix");
+    const { data: current, error: currentError } = await supabase
+      .from("events")
+      .select("id, status, starts_at, ends_at")
+      .eq("id", editId)
+      .eq("organizer_id", org.id)
+      .maybeSingle();
+    if (currentError || !current) go("/organizer/events", "draft_save_failed");
+    if (current.status !== "draft") go(manage, "draft_only");
+    const price = cedisToPesewas(String(form.get("price") ?? ""));
+    const quantity = Number(form.get("quantity"));
+    const title = String(form.get("title") ?? "").trim();
+    if (!title || price == null || !Number.isInteger(quantity) || quantity < 1) go(back, "draft_details");
+    const starts = String(form.get("starts") ?? "");
+    const ends = String(form.get("ends") ?? "");
+    if (!validEventDates(starts || current.starts_at, ends || current.ends_at)) go(back, "draft_dates");
+    const patch: {
+      title: string;
+      venue_name: string;
+      description: string;
+      starts_at?: string;
+      ends_at?: string;
+    } = {
+      title,
+      venue_name: String(form.get("venue") ?? "").trim(),
+      description: String(form.get("description") ?? "").trim(),
+    };
+    if (starts) patch.starts_at = starts;
+    if (ends) patch.ends_at = ends;
+    const tierId = String(form.get("tierId") ?? "");
+    const tierResult = tierId
+      ? await supabase
+          .from("ticket_tiers")
+          .select("sales_opens_at, sales_closes_at, hide_after_close, max_per_order")
+          .eq("id", tierId)
+          .eq("event_id", editId)
+          .maybeSingle()
+      : null;
+    const tier = tierResult?.data ?? null;
+    if (tierId && (tierResult?.error || !tier)) go(back, "draft_tier_missing");
+    // RLS limits the update to events owned by the signed-in organiser.
+    // The status condition also stops a draft that was published concurrently.
+    const { data: updated, error } = await supabase
+      .from("events")
+      .update(patch)
+      .eq("id", editId)
+      .eq("organizer_id", org.id)
+      .eq("status", "draft")
+      .select("id")
+      .maybeSingle();
+    if (error) go(back, "draft_save_failed");
+    if (!updated) go(manage, "draft_only");
+    if (tier) {
+      const { data: savedTier, error: tierError } = await supabase.rpc("organiser_save_tier", {
+        p_event_id: editId,
+        p_tier_id: tierId,
+        p_name: String(form.get("tier") ?? "General").trim() || "General",
+        p_price_pesewas: price,
+        p_quantity: quantity,
+        p_sales_opens_at: asSqlRpcOptional(tier.sales_opens_at ?? null),
+        p_sales_closes_at: asSqlRpcOptional(tier.sales_closes_at ?? null),
+        p_hide_after_close: tier.hide_after_close ?? false,
+        p_max_per_order: asSqlRpcOptional(tier.max_per_order ?? null),
+      });
+      // The RPC reports validation and permission failures in its returned JSON.
+      const tierSaved =
+        savedTier !== null &&
+        typeof savedTier === "object" &&
+        !Array.isArray(savedTier) &&
+        savedTier.ok === true;
+      if (tierError || !tierSaved) go(back, "draft_tier_failed");
+    }
+    go(manage, "saved");
   }
 
   const eventId = String(form.get("eventId") ?? "");

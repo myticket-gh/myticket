@@ -7,8 +7,6 @@ import { localGateView } from "@/lib/scanner/gate-server";
 import { checkedInCount, staffLinks } from "@/lib/scanner/memory";
 import type { TeamPerson } from "@/lib/organizer/tools-model";
 
-const LONG_NAME = "A".repeat(60);
-
 export default async function OrganiserGatePage({
   params,
   searchParams,
@@ -79,18 +77,8 @@ export default async function OrganiserGatePage({
       notice={notice}
       gap={null}
       showRoles={false}
+      checkedIn={count}
     />
   );
-  return (
-    <main>
-      <p>
-        Checked in: <strong>{count}</strong>
-      </p>
-      <p>{LONG_NAME}</p>
-      {["Akosua Adwoa Ọkọ", "فاطمة", "王伟"].map((guest) => (
-        <p key={guest}>{guest}</p>
-      ))}
-      {screen}
-    </main>
-  );
+  return screen;
 }

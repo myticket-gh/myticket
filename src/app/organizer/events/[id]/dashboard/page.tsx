@@ -66,6 +66,7 @@ export default async function EventDashboardPage({ params }: { params: Promise<{
           backHref={`/organizer/events/${event.id}`}
           viewHref={`/e/${event.slug}`}
           preview={false}
+      draft={event.status === "draft"}
           error
         />
       );
@@ -96,6 +97,7 @@ export default async function EventDashboardPage({ params }: { params: Promise<{
       backHref={`/organizer/events/${event.id}`}
       viewHref={`/e/${event.slug}`}
       preview={false}
+      draft={event.status === "draft"}
       paused={limit.status === "ok" && limit.meter.usedPesewas >= limit.meter.capPesewas}
       reconcileMismatch={money.reconcileMismatch}
     />

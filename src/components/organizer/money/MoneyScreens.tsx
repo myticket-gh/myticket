@@ -262,6 +262,7 @@ export function EventDashboardScreen({
   paused,
   error,
   reconcileMismatch,
+  draft = false,
 }: {
   organiserName: string;
   title: string;
@@ -287,6 +288,8 @@ export function EventDashboardScreen({
   paused?: boolean;
   error?: boolean;
   reconcileMismatch?: boolean;
+  /** Draft events show "Draft" instead of "On sale". */
+  draft?: boolean;
 }) {
   const soldWidth = capacity > 0 ? Math.min(100, Math.round((sold / capacity) * 100)) : 0;
   const used = meter?.usedPesewas ?? 0;
@@ -297,7 +300,7 @@ export function EventDashboardScreen({
       viewHref={viewHref}
       backHref={backHref}
       wide
-      barCenter={<span className={paused ? "om-pill om-paused" : "om-pill"}>{paused ? "Paused" : "On sale"}</span>}
+      barCenter={<span className={paused ? "om-pill om-paused" : "om-pill"}>{draft ? "Draft" : paused ? "Paused" : "On sale"}</span>}
       barRight={
         <Link className="mp-icon-btn" href={shareHref} aria-label="Share event">
           <MoneyGlyph name="share" />

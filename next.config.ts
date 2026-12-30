@@ -29,6 +29,21 @@ const nextConfig: NextConfig = {
       static: 180,
     },
   },
+  async redirects() {
+    // Common mistyped or guessed URLs land on the real screen instead of a 404.
+    return [
+      { source: "/auth/sign-up", destination: "/auth/sign-in", permanent: false },
+      { source: "/account", destination: "/account/settings", permanent: false },
+      { source: "/account/profile", destination: "/account/settings", permanent: false },
+      { source: "/profile", destination: "/account/settings", permanent: false },
+      { source: "/saved", destination: "/account/saved", permanent: false },
+      { source: "/my-tickets", destination: "/tickets", permanent: false },
+      { source: "/scan", destination: "/gate-scanner", permanent: false },
+      { source: "/scanner", destination: "/gate-scanner", permanent: false },
+      { source: "/check-in", destination: "/gate-scanner", permanent: false },
+      { source: "/sell", destination: "/organizer", permanent: false },
+    ];
+  },
   ...(stagingSiteKey ? { env: { NEXT_PUBLIC_TURNSTILE_SITE_KEY: stagingSiteKey } } : {}),
   async headers() {
     return [

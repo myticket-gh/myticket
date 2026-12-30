@@ -381,7 +381,7 @@ export function LiveDoor({ token }: { token: string }) {
   }
 
   return (
-    <main className={`gate ${checking || !verdict ? "" : `gate-${verdict.kind}`}`}>
+    <main className={`gate ${checking || !verdict ? "" : `gate-${verdict.kind}`}${!pack && (checking || !verdict) ? " gate-door-code" : ""}`}>
       {verdict && !checking ? null : <p className="gate-kicker">{pack ? pack.title : "Staff door"}</p>}
       <h1>{checking ? "Checking..." : (verdict?.title ?? (pack ? "Ready" : "Enter the door code"))}</h1>
       {pack && !verdict && !checking ? <div className="gate-finder">Point at the ticket QR</div> : null}
@@ -393,7 +393,7 @@ export function LiveDoor({ token }: { token: string }) {
       {syncNote ? <p role="status" aria-live="polite">{syncNote}</p> : null}
       {verdict && note ? <p role="status">{note}</p> : null}
       {!pack ? (
-        <form onSubmit={(event) => void redeem(event)}>
+        <form className="gate-code-form" onSubmit={(event) => void redeem(event)}>
           <label>
             Door code
             <input value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="off" />
