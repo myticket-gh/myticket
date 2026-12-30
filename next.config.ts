@@ -19,7 +19,7 @@ const stagingSiteKey = stagingWorkersBuildSiteKey({
   alreadySet: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
 });
 
-const IMMUTABLE_CACHE = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
+const PUBLIC_ASSET_CACHE = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -34,15 +34,15 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/home/:path*",
-        headers: IMMUTABLE_CACHE,
+        headers: PUBLIC_ASSET_CACHE,
       },
       {
         source: "/fonts/:path*",
-        headers: IMMUTABLE_CACHE,
+        headers: PUBLIC_ASSET_CACHE,
       },
       {
         source: "/posters/:path*",
-        headers: IMMUTABLE_CACHE,
+        headers: PUBLIC_ASSET_CACHE,
       },
       {
         source: "/refund-details/:path*",

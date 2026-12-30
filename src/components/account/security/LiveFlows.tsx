@@ -209,7 +209,7 @@ export function EmailFlow() {
     void accountWhoami().then(async (next) => {
       setWho(next);
       if (next.signedIn) await startStepUp("change_email");
-    });
+    }).catch(() => setWho({ signedIn: false }));
   }, []);
 
   if (!who) return <Note title="Account" body="Loading your account." />;
@@ -330,7 +330,7 @@ export function ConfirmFlow({ action }: { action: StepAction }) {
     void accountWhoami().then(async (next) => {
       setWho(next);
       if (next.signedIn) await startStepUp(action);
-    });
+    }).catch(() => setWho({ signedIn: false }));
   }, [action]);
 
   if (!who) return <Note title="Confirm it's you" body="Loading your account." />;
@@ -395,7 +395,7 @@ export function PasswordFlow() {
     void accountWhoami().then(async (next) => {
       setWho(next);
       if (next.signedIn) await startStepUp("set_password");
-    });
+    }).catch(() => setWho({ signedIn: false }));
   }, []);
 
   if (!who) return <Note title="Account" body="Loading your account." />;

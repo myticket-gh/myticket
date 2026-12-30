@@ -101,6 +101,58 @@ function hasSupabaseAuthCookie(request: NextRequest): boolean {
   return request.cookies.getAll().some((cookie) => cookie.name.includes("auth-token"));
 }
 
+// This untrusted claim only decides whether to refresh. Authorization still uses getUser().
+function decodeCookieJson(value: string): unknown {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+function accessTokenFreshForPrefetch(request: NextRequest): boolean {
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!url) return false;
+    const key = `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
+    const all = request.cookies.getAll().filter(
+      (cookie) => cookie.name === key || cookie.name.startsWith(`${key}.`),
+    );
+    const whole = all.filter((cookie) => cookie.name === key);
+    let value = "";
+    if (whole.length > 0) {
+      if (all.length !== 1) return false;
+      value = whole[0].value;
+    } else {
+      if (all.length === 0) return false;
+      for (let i = 0; i < all.length; i++) {
+        const chunks = all.filter((cookie) => cookie.name === `${key}.${i}`);
+        if (chunks.length !== 1 || !chunks[0].value) return false;
+        value += chunks[0].value;
+      }
+    }
+
+    const session = (value.startsWith("base64-")
+      ? decodeCookieJson(value.slice("base64-".length))
+      : JSON.parse(value)) as { access_token?: unknown; expires_at?: unknown } | null;
+    if (!session || typeof session.access_token !== "string") return false;
+    const parts = session.access_token.split(".");
+    if (parts.length !== 3) return false;
+    const claims = decodeCookieJson(parts[1]) as { exp?: unknown } | null;
+    const exp = claims?.exp;
+    const now = Date.now() / 1000;
+    if (typeof exp !== "number" || !Number.isFinite(exp) || exp - now <= 300) return false;
+    if (
+      session.expires_at !== undefined &&
+      (typeof session.expires_at !== "number" ||
+        !Number.isFinite(session.expires_at) ||
+        session.expires_at - now <= 300)
+    ) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function refreshSession(
   getUser: () => Promise<unknown>,
 ): Promise<void> {
@@ -150,9 +202,14 @@ export async function middleware(request: NextRequest) {
   const isAdminPath = request.nextUrl.pathname.startsWith("/admin") || adminApi;
   const ctx = createSupabaseForRequest(request, isHttps);
 
-  // Skip redundant session refresh on Next.js RSC prefetches and on admin paths
-  // (the admin guard below already calls getUser() directly).
-  if (ctx && !isAdminPath && hasSupabaseAuthCookie(request) && !isPrefetchRequest(request)) {
+  // Prefetches must refresh expiring sessions here because Server Components
+  // cannot persist rotated refresh tokens. The admin guard calls getUser() itself.
+  if (
+    ctx &&
+    !isAdminPath &&
+    hasSupabaseAuthCookie(request) &&
+    !(isPrefetchRequest(request) && accessTokenFreshForPrefetch(request))
+  ) {
     await refreshSession(() => ctx.supabase.auth.getUser());
   }
 
