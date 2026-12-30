@@ -13,7 +13,10 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  "observability": { "enabled": true },
+  "observability": {
+    "enabled": true,
+    "traces": { "enabled": true }
+  },
   // Default `wrangler deploy` (no --env) ships myticket-staging with these vars.
   "vars": {
     "ENVIRONMENT": "staging",

@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import type { NextConfig } from "next";
 
+import { CONTENT_SECURITY_POLICY, PERMISSIONS_POLICY } from "./src/lib/security/headers";
 import { parseJsonc, stagingWorkersBuildSiteKey, turnstileTestKeyProblems } from "./src/lib/turnstile/staging-keys";
 
 const wrangler = parseJsonc(readFileSync(join(process.cwd(), "wrangler.jsonc"), "utf8"));
@@ -18,8 +19,16 @@ const stagingSiteKey = stagingWorkersBuildSiteKey({
   alreadySet: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
 });
 
+const PUBLIC_ASSET_CACHE = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
+  },
   async redirects() {
     // Common mistyped or guessed URLs land on the real screen instead of a 404.
     return [
@@ -39,6 +48,18 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/home/:path*",
+        headers: PUBLIC_ASSET_CACHE,
+      },
+      {
+        source: "/fonts/:path*",
+        headers: PUBLIC_ASSET_CACHE,
+      },
+      {
+        source: "/posters/:path*",
+        headers: PUBLIC_ASSET_CACHE,
+      },
+      {
         source: "/refund-details/:path*",
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       },
@@ -48,6 +69,8 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
+          { key: "Permissions-Policy", value: PERMISSIONS_POLICY },
+          { key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY },
         ],
       },
     ];

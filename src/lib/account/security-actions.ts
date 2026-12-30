@@ -1,7 +1,7 @@
 "use server";
 
 import { ghanaMobile } from "@/lib/auth/profile";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, hasAuthCookie } from "@/lib/supabase/server";
 
 export type StepAction = "change_email" | "add_passkey" | "set_password" | "remove_sign_in" | "delete_account";
 
@@ -56,24 +56,36 @@ function isStepAction(value: string): value is StepAction {
   return (ACTIONS as readonly string[]).includes(value);
 }
 
-export async function accountWhoami(): Promise<
-  { signedIn: false; unconfigured?: boolean } | { signedIn: true; email: string; phone: string; name: string }
-> {
-  const supabase = await db();
-  if (!supabase) return { signedIn: false, unconfigured: true };
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) return { signedIn: false };
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("display_name, phone")
-    .eq("user_id", data.user.id)
-    .maybeSingle();
-  return {
-    signedIn: true,
-    email: data.user.email ?? "",
-    phone: profile?.phone ?? "",
-    name: profile?.display_name ?? "",
-  };
+export type AccountWhoami =
+  | { signedIn: false; unconfigured?: boolean }
+  | { signedIn: true; email: string; phone: string; name: string };
+
+export async function accountWhoami(): Promise<AccountWhoami> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return { signedIn: false, unconfigured: true };
+  }
+  if (!(await hasAuthCookie())) {
+    return { signedIn: false };
+  }
+  try {
+    const supabase = await db();
+    if (!supabase) return { signedIn: false, unconfigured: true };
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) return { signedIn: false };
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("display_name, phone")
+      .eq("user_id", data.user.id)
+      .maybeSingle();
+    return {
+      signedIn: true,
+      email: data.user.email ?? "",
+      phone: profile?.phone ?? "",
+      name: profile?.display_name ?? "",
+    };
+  } catch {
+    return { signedIn: false };
+  }
 }
 
 export async function startStepUp(action: string): Promise<SecurityCall> {
@@ -145,11 +157,15 @@ export async function undoEmailChange(token: string): Promise<SecurityCall> {
 }
 
 export async function deleteThisAccount(confirm: string): Promise<SecurityCall> {
-  const supabase = await db();
-  if (!supabase) return { ok: false, error: "unconfigured" };
-  const { data, error } = await supabase.rpc("delete_account", { p_confirm: confirm });
-  if (error) return { ok: false, error: "save" };
-  return fromRpc(data);
+  try {
+    const supabase = await db();
+    if (!supabase) return { ok: false, error: "unconfigured" };
+    const { data, error } = await supabase.rpc("delete_account", { p_confirm: confirm });
+    if (error) return { ok: false, error: "save" };
+    return fromRpc(data);
+  } catch {
+    return { ok: false, error: "save" };
+  }
 }
 
 export async function saveAccountPassword(password: string, again: string): Promise<SecurityCall> {
