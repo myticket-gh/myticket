@@ -517,3 +517,10 @@
   outline: 2px solid var(--hm-focus);
   outline-offset: 2px;
 }
+
+/* Short landscape phones (568x320, 844x390, 932x430): keep at least 16px between the hero top and the heading. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hm-root.hm-home .hm-hero-wrap {
+    padding-top: 16px;
+  }
+}
