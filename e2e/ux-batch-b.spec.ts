@@ -63,6 +63,12 @@ test.describe("ux batch b", () => {
     await deck.locator('.hm-hero-card[data-deck-pos="0"]').focus();
     await page.keyboard.press("ArrowLeft");
     await expect(page.locator(".hm-hero-cards .hm-sr")).toContainText("1 of 6");
+    await expect(deck.locator('.hm-hero-card[data-deck-pos="0"]')).toBeFocused();
+    for (const [key, expected] of [["ArrowRight", "2 of 6"], ["ArrowRight", "3 of 6"], ["ArrowLeft", "2 of 6"], ["End", "6 of 6"], ["Home", "1 of 6"], ["ArrowLeft", "6 of 6"]]) {
+      await page.keyboard.press(key!);
+      await expect(page.locator(".hm-hero-cards .hm-sr")).toContainText(expected!);
+      await expect(deck.locator('.hm-hero-card[data-deck-pos="0"]')).toBeFocused();
+    }
   });
 
   test("mobile swipe changes the hero card and tapping the front card opens the event", async ({ page, browserName }) => {

@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -66,6 +67,13 @@ export function Hero({ city, cityOpen, onOpenCity }: { city: string; cityOpen: b
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
+  const [keyboardFocus, setKeyboardFocus] = useState(0);
+
+  // Move focus only after keyboard navigation has committed the new front card.
+  useLayoutEffect(() => {
+    if (keyboardFocus === 0) return;
+    deck.current?.querySelector<HTMLElement>('.hm-hero-card[data-deck-pos="0"]')?.focus({ preventScroll: true });
+  }, [keyboardFocus]);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -176,19 +184,30 @@ export function Hero({ city, cityOpen, onOpenCity }: { city: string; cityOpen: b
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      event.preventDefault();
-      next();
-    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      event.preventDefault();
-      prev();
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      goTo(0);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      goTo(count - 1);
+    if (count === 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+    let target: (current: number) => number;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowDown":
+        target = (current) => current + 1;
+        break;
+      case "ArrowLeft":
+      case "ArrowUp":
+        target = (current) => current - 1;
+        break;
+      case "Home":
+        target = () => 0;
+        break;
+      case "End":
+        target = () => count - 1;
+        break;
+      default:
+        return;
     }
+    event.preventDefault();
+    setIndex((current) => ((target(current) % count) + count) % count);
+    setDx(0);
+    setKeyboardFocus((request) => request + 1);
   }
 
   const active = events[index];
@@ -240,6 +259,7 @@ export function Hero({ city, cityOpen, onOpenCity }: { city: string; cityOpen: b
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
               onDragStart={(event) => event.preventDefault()}
+              onKeyDown={onKeyDown}
             >
               {events.map((event, eventIndex) => {
                 const position = (eventIndex - index + count) % count;
@@ -265,7 +285,6 @@ export function Hero({ city, cityOpen, onOpenCity }: { city: string; cityOpen: b
                     style={style}
                     onDragStart={(dragEvent) => dragEvent.preventDefault()}
                     onClick={(click) => onCardClick(click, position)}
-                    onKeyDown={isFront ? onKeyDown : undefined}
                   >
                     <span className="hm-hero-card-poster">
                       {event.poster ? (
