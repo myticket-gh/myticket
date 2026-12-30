@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
@@ -304,8 +304,28 @@ function CouponView(props: CheckoutPayProps) {
 }
 
 function Details(props: CheckoutPayProps) {
-  const method = props.method ?? "momo";
-  const network = props.network ?? "mtn";
+  // Controlled by CheckoutFlow when handlers are passed; otherwise keep the choice locally so the
+  // network pickers and card option always respond (design previews render without handlers).
+  const [localMethod, setLocalMethod] = useState<"momo" | "card">(props.method ?? "momo");
+  const [localNetwork, setLocalNetwork] = useState<PayNetwork>(props.network ?? "mtn");
+  useEffect(() => {
+    if (props.method) setLocalMethod(props.method);
+  }, [props.method]);
+  useEffect(() => {
+    if (props.network) setLocalNetwork(props.network);
+  }, [props.network]);
+  const method = props.onMethod ? (props.method ?? "momo") : localMethod;
+  const network = props.onNetwork ? (props.network ?? "mtn") : localNetwork;
+  const chooseMethod = (next: "momo" | "card") => {
+    setLocalMethod(next);
+    props.onMethod?.(next);
+  };
+  const chooseNetwork = (next: PayNetwork) => {
+    setLocalNetwork(next);
+    setLocalMethod("momo");
+    props.onMethod?.("momo");
+    props.onNetwork?.(next);
+  };
   const fieldError = props.fieldError ?? {};
   const freeDesign = props.screen === "m4z";
   const covered = props.screen === "free";
@@ -403,23 +423,56 @@ function Details(props: CheckoutPayProps) {
               <h3 id={netsId} className="ck-sec">
                 {PAY_COPY.payWithMomoHead}
               </h3>
-              <div className="ck-nets" role="group" aria-labelledby={netsId}>
-                {NETWORKS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="ck-net"
-                    aria-pressed={method === "momo" && network === item.id}
-                    onClick={() => {
-                      props.onMethod?.("momo");
-                      props.onNetwork?.(item.id);
-                    }}
-                  >
-                    <span className="ck-swatch" style={{ background: item.color }} aria-hidden="true" />
-                    {item.label}
-                  </button>
-                ))}
+              <div
+                className="ck-nets"
+                role="radiogroup"
+                aria-labelledby={netsId}
+                onKeyDown={(event) => {
+                  const keys = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"];
+                  if (!keys.includes(event.key)) return;
+                  event.preventDefault();
+                  const current = method === "momo" ? NETWORKS.findIndex((item) => item.id === network) : -1;
+                  const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
+                  const nextIndex = (Math.max(current, 0) + step + NETWORKS.length) % NETWORKS.length;
+                  const nextItem = NETWORKS[nextIndex];
+                  if (!nextItem) return;
+                  chooseNetwork(nextItem.id);
+                  const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("button.ck-net");
+                  buttons[nextIndex]?.focus();
+                }}
+              >
+                {NETWORKS.map((item) => {
+                  const selected = method === "momo" && network === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="radio"
+                      className="ck-net"
+                      aria-checked={selected}
+                      data-selected={selected ? "true" : "false"}
+                      tabIndex={selected || (method !== "momo" && item.id === "mtn") ? 0 : -1}
+                      onClick={() => {
+                        chooseNetwork(item.id);
+                      }}
+                    >
+                      <span className="ck-swatch" style={{ background: item.color }} aria-hidden="true">
+                        {selected ? (
+                          <svg className="ck-net-check" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                            <path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        ) : null}
+                      </span>
+                      {item.label}
+                    </button>
+                  );
+                })}
               </div>
+              <p className="ck-net-picked" aria-live="polite">
+                {method === "card"
+                  ? "Paying by card."
+                  : `Paying with ${NETWORKS.find((item) => item.id === network)?.label ?? "MTN MoMo"}.`}
+              </p>
               <div className="ck-momo">
                 <span className="ck-pre">MoMo</span>
                 <span className="ck-momo-num">{props.phone || "Your phone number"}</span>
@@ -431,7 +484,7 @@ function Details(props: CheckoutPayProps) {
                 type="button"
                 className="ck-choice"
                 aria-pressed={method === "card"}
-                onClick={() => props.onMethod?.("card")}
+                onClick={() => chooseMethod("card")}
               >
                 <CardIcon />
                 <span className="ck-choice-copy">

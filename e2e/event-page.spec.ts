@@ -132,6 +132,9 @@ async function noHorizontalScroll(page: Page) {
 test.describe("event page", () => {
   test.beforeEach(async ({ page }) => {
     await rememberConsent(page);
+    await page.route("https://www.google.com/maps/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>Map</title>" }),
+    );
   });
 
   test("every seeded event renders, and an unknown slug is a 404", async ({ page }) => {
@@ -237,6 +240,8 @@ test.describe("event page", () => {
         if (consent === "shown") await expect(banner).toBeVisible();
         else await expect(banner).toHaveCount(0);
         const link = page.getByRole("link", { name: "Browse events" });
+        await expect(link).toBeVisible();
+        await flushFocusScroll(page);
         const where = `${consent} ${size.width}x${size.height}`;
 
         for (const gap of [0, 1, 2]) {
@@ -336,8 +341,12 @@ test.describe("event page", () => {
         for (const size of AXE) {
           await page.setViewportSize(size);
           const response = await page.goto(`/preview/g1/${id}`);
-          if (id === "ev6") expect(response?.status(), id).toBe(404);
-          else expect(response?.status(), `${id} ${size.width}`).toBe(200);
+          if (id === "ev6") {
+            expect(response?.status(), id).toBe(404);
+            await expect(page.locator("html#__next_error__")).toHaveCount(0);
+            await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+            await expect(page).toHaveTitle(/\S/);
+          } else expect(response?.status(), `${id} ${size.width}`).toBe(200);
           if (id === "s03" || id === "s03-windows" || id === "s03m" || id === "n09" || id === "b8") {
             await expect(page.getByRole("dialog")).toBeVisible();
           }

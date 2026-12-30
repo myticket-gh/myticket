@@ -1,52 +1,13 @@
-/* Homepage hero rebuild. Imported only by Hero.tsx so Batch C can edit home.css without merge conflicts. */
+/* Homepage hero. Imported only by Hero.tsx. */
 
+/* Top nav on the homepage: clean bar that matches the page background (no gradient, no grain). */
 .hm-root.hm-home .hm-nav-wrap {
-  background:
-    linear-gradient(135deg, #f6d2c4 0%, #f3c3d4 42%, #d9c8f0 100%);
-  color: #151515;
+  background: var(--hm-page);
+  color: var(--hm-text);
 }
 
 .hm-root.hm-home .hm-nav-wrap::before {
-  content: "";
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  opacity: 0.28;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-}
-
-.hm-root.hm-home .hm-nav {
-  position: relative;
-  z-index: 1;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .hm-root.hm-home .hm-nav-wrap {
-    background: linear-gradient(135deg, #3b2a2e 0%, #33293c 48%, #262a45 100%);
-    color: #ffffff;
-  }
-
-  :root:not([data-theme="light"]) .hm-root.hm-home .hm-nav-wrap::before {
-    mix-blend-mode: overlay;
-    opacity: 0.22;
-  }
-}
-
-:root[data-theme="dark"] .hm-root.hm-home .hm-nav-wrap {
-  background: linear-gradient(135deg, #3b2a2e 0%, #33293c 48%, #262a45 100%);
-  color: #ffffff;
-}
-
-:root[data-theme="dark"] .hm-root.hm-home .hm-nav-wrap::before {
-  mix-blend-mode: overlay;
-  opacity: 0.22;
-}
-
-:root[data-theme="light"] .hm-root.hm-home .hm-nav-wrap {
-  background: linear-gradient(135deg, #f6d2c4 0%, #f3c3d4 42%, #d9c8f0 100%);
-  color: #151515;
+  content: none;
 }
 
 .hm-root.hm-home .hm-hero {
@@ -99,39 +60,64 @@
   opacity: 0.22;
 }
 
+/* Centered hero: copy stacked and centred, deck centred underneath (Luma rhythm). */
 .hm-root.hm-home .hm-hero-wrap {
   position: relative;
   z-index: 1;
   display: grid;
-  gap: 20px;
-  padding-top: 20px;
-  padding-bottom: 24px;
+  justify-items: center;
+  gap: 28px;
+  padding-top: 28px;
+  padding-bottom: 32px;
 }
 
 .hm-root.hm-home .hm-hero-copy {
   display: grid;
-  justify-items: start;
-  gap: 10px;
-  max-width: 36rem;
-  text-align: left;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+  text-align: center;
 }
 
 .hm-root.hm-home .hm-hero-h {
   display: block;
   max-width: 100%;
   color: inherit;
+  text-align: center;
+  text-wrap: balance;
 }
 
+/* City picker: fixed slot sized for the longest city so switching never shifts the headline. */
 .hm-root.hm-home .hm-hero-h .hm-city-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.12em;
   min-height: 44px;
-  margin: 0 0 0 0.04em;
+  margin: 0;
   padding: 0 0.06em;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: 10px;
+  transition: opacity 120ms ease-out;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hm-root.hm-home .hm-hero-h .hm-city-btn:active {
+  opacity: 0.7;
+}
+
+.hm-root.hm-home .hm-hero-h .hm-city-name {
+  white-space: nowrap;
 }
 
 .hm-root.hm-home .hm-lede {
+  margin-inline: auto;
+  max-width: 32ch;
+  text-align: center;
   color: var(--text-2);
 }
 
@@ -148,13 +134,13 @@
 .hm-root.hm-home .hm-hero-copy .hm-btn {
   min-height: 44px;
   height: 44px;
-  padding: 0 18px;
+  padding: 0 22px;
+  border-radius: 999px;
   font-size: 16px;
   background: #111111;
   color: #ffffff;
 }
 
-.hm-root.hm-home a.hm-hero-copy .hm-btn,
 .hm-root.hm-home .hm-hero-copy a.hm-btn {
   background: #111111;
   color: #ffffff;
@@ -177,44 +163,81 @@
   color: #ffffff;
 }
 
-.hm-hero-cards {
+/* Stacked deck of swipeable cards (about the featured-card width, 240px, or smaller). */
+.hm-hero-cards.hm-hero-deck-wrap {
+  --deck-card: min(240px, calc(100vw - 112px));
   display: grid;
-  gap: 12px;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
   min-width: 0;
 }
 
-.hm-hero-track {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: min(78vw, 280px);
-  gap: 12px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 0;
+.hm-hero-deck {
+  position: relative;
+  width: calc(var(--deck-card) + 56px);
+  max-width: 100%;
+  height: calc(var(--deck-card) + 118px);
   touch-action: pan-y;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
+  user-select: none;
+  -webkit-user-select: none;
   cursor: grab;
-  padding-bottom: 4px;
 }
 
-.hm-hero-track:active {
+.hm-hero-deck.is-dragging {
   cursor: grabbing;
 }
 
-.hm-hero-card {
+.hm-hero-deck .hm-hero-card {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--deck-card) / 2 - 22px);
   display: grid;
   grid-template-rows: auto 1fr;
+  width: var(--deck-card);
+  height: calc(var(--deck-card) + 108px);
   min-width: 0;
   overflow: hidden;
-  scroll-snap-align: start;
-  border-radius: 20px;
+  border-radius: 22px;
   background: var(--bg-card);
   color: var(--text);
   text-decoration: none;
-  box-shadow: 0 10px 28px rgba(21, 21, 21, 0.12);
+  box-shadow:
+    0 18px 40px rgba(21, 21, 21, 0.22),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+  transform-origin: 50% 100%;
+  transform: translate3d(var(--deck-drag, 0px), 0, 0) rotate(var(--deck-tilt, 0deg));
+  transition:
+    transform 320ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 240ms ease-out;
   -webkit-user-drag: none;
-  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  outline-offset: 4px;
+}
+
+.hm-hero-deck.is-dragging .hm-hero-card[data-deck-pos="0"] {
+  transition: none;
+}
+
+.hm-hero-deck .hm-hero-card[data-deck-pos="1"] {
+  transform: translate3d(10px, 8px, 0) rotate(3deg) scale(0.96);
+  filter: brightness(0.96);
+}
+
+.hm-hero-deck .hm-hero-card[data-deck-pos="2"] {
+  transform: translate3d(20px, 16px, 0) rotate(6deg) scale(0.92);
+  filter: brightness(0.92);
+}
+
+.hm-hero-deck .hm-hero-card[data-deck-pos="hidden"] {
+  transform: translate3d(28px, 22px, 0) rotate(8deg) scale(0.88);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hm-hero-deck .hm-hero-card[data-deck-pos="1"],
+.hm-hero-deck .hm-hero-card[data-deck-pos="2"] {
+  cursor: pointer;
 }
 
 .hm-hero-card img {
@@ -243,8 +266,10 @@
 
 .hm-hero-card-body {
   display: grid;
+  align-content: start;
   gap: 2px;
   padding: 12px 14px 14px;
+  text-align: left;
 }
 
 .hm-hero-card-when,
@@ -252,9 +277,16 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .hm-hero-card-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   font-size: 16px;
   font-weight: 700;
   line-height: 1.25;
@@ -269,8 +301,9 @@
 .hm-hero-controls {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 12px;
+  width: min(100%, 360px);
 }
 
 .hm-root.hm-home .hm-hero-nav {
@@ -322,17 +355,9 @@
 
 @media (max-height: 560px) {
   .hm-root.hm-home .hm-hero-wrap {
-    gap: 6px;
+    gap: 16px;
     padding-top: 16px;
-    padding-bottom: 8px;
-  }
-
-  .hm-root.hm-home .hm-hero-copy {
-    gap: 4px;
-  }
-
-  .hm-hero-cards {
-    gap: 6px;
+    padding-bottom: 12px;
   }
 }
 
@@ -356,33 +381,146 @@
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .hm-root.hm-home .hm-hero-wrap {
-    grid-template-columns: minmax(0, 1fr) minmax(320px, 0.92fr);
-    align-items: start;
-    gap: 40px;
-    padding-top: 36px;
-    padding-bottom: 40px;
+    gap: 36px;
+    padding-top: 48px;
+    padding-bottom: 56px;
   }
 
-  .hm-root.hm-home .hm-hero-copy {
-    max-width: 34rem;
-    gap: 14px;
+  .hm-root.hm-home .hm-hero-h {
+    font-size: clamp(44px, 5.4vw, 72px);
+    line-height: 1.04;
   }
+}
 
-  .hm-hero-track {
-    grid-auto-columns: min(100%, 340px);
+@media (min-width: 1024px) {
+  .hm-hero-cards.hm-hero-deck-wrap {
+    --deck-card: 240px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hm-hero-track {
-    scroll-behavior: auto;
+  .hm-hero-deck .hm-hero-card,
+  .hm-hero-nav,
+  .hm-hero-dot,
+  .hm-root.hm-home .hm-hero-h .hm-city-btn {
+    transition: none;
+  }
+}
+
+/* Short landscape phones: keep the centred hero copy and Explore button clear of the consent banner. */
+@media (max-height: 420px) and (orientation: landscape) {
+  .hm-root.hm-home .hm-hero-wrap {
+    gap: 12px;
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
 
-  .hm-hero-card,
-  .hm-hero-nav,
-  .hm-hero-dot {
-    transition: none;
+  .hm-root.hm-home .hm-hero-copy {
+    gap: 6px;
+  }
+
+  .hm-root.hm-home .hm-hero-h {
+    font-size: 28px;
+    line-height: 1.1;
+  }
+
+  .hm-hero-cards.hm-hero-deck-wrap {
+    gap: 8px;
+  }
+}
+
+/* Short phones: keep the Explore button at least 8px above the consent banner. */
+@media (max-width: 767px) and (max-height: 520px) {
+  .hm-root.hm-home .hm-hero-wrap {
+    gap: 16px;
+    padding-top: 12px;
+  }
+
+  .hm-root.hm-home .hm-hero-copy {
+    gap: 8px;
+  }
+}
+
+/* Short tablets/windows (e.g. 768x501): smaller centred heading keeps Explore above the consent banner. */
+@media (min-width: 768px) and (max-height: 560px) {
+  .hm-root.hm-home .hm-hero-wrap {
+    gap: 14px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .hm-root.hm-home .hm-hero-copy {
+    gap: 8px;
+  }
+
+  .hm-root.hm-home .hm-hero-h {
+    font-size: 36px;
+    line-height: 1.08;
+  }
+}
+
+/* City picker: separate pills with a clear selected state in both themes. */
+#hm-city-sheet.hm-sheet .hm-sheet-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 4px 16px;
+}
+
+#hm-city-sheet.hm-sheet .hm-sheet-nav button.hm-choice {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1.5px solid var(--hm-line);
+  border-radius: 999px;
+  background: var(--hm-soft);
+  color: var(--hm-text);
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#hm-city-sheet.hm-sheet .hm-sheet-nav button.hm-choice::after {
+  content: "";
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--hm-line);
+  border-radius: 50%;
+}
+
+#hm-city-sheet.hm-sheet .hm-sheet-nav button.hm-choice[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 18%, var(--hm-card));
+  color: var(--hm-text);
+  font-weight: 700;
+}
+
+#hm-city-sheet.hm-sheet .hm-sheet-nav button.hm-choice[aria-pressed="true"]::after {
+  content: "";
+  border: 6px solid var(--brand);
+  background: var(--hm-card);
+}
+
+#hm-city-sheet.hm-sheet .hm-sheet-nav button.hm-choice:focus-visible {
+  outline: 2px solid var(--hm-focus);
+  outline-offset: 2px;
+}
+
+/* Short landscape phones (568x320, 844x390, 932x430): keep at least 16px between the hero top and the heading. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hm-root.hm-home .hm-hero-wrap {
+    padding-top: 16px;
   }
 }

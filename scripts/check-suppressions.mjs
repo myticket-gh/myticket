@@ -19,7 +19,7 @@ const GRANDFATHERED_UNTIL = "2027-12-31";
 const GRANDFATHERED = new Set([
   "src/components/home/SellBand.tsx:3",
   "src/components/ui/PosterSlot.tsx:5",
-  "src/components/event/EventView.tsx:202",
+  "src/components/event/EventView.tsx:216",
   "src/components/discover/EventCard.tsx:1",
   "src/components/home/EventCard.tsx:1",
   "src/components/home/Hero.tsx:1",
