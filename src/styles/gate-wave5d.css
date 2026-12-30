@@ -1,0 +1,230 @@
+/* Wave 5D: scanner exits, scanner consistency, single focus rings, skeletons, consent clearance. */
+
+.gate-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #000000;
+  color: #ffffff;
+}
+
+.gate-shell:has(> .gate.gate-door-code) {
+  background: var(--bg-page);
+  color: var(--text);
+}
+
+.gate-exits {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 4px max(16px, env(safe-area-inset-left));
+  font-family: Inter, "Inter Home", sans-serif;
+}
+
+.gate-exit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  color: #ffffff;
+  background: #1f1f1f;
+  box-shadow: inset 0 0 0 1px #3a3a3a;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.gate-shell:has(> .gate.gate-door-code) .gate-exit {
+  color: var(--text);
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.gate-exit:active {
+  transform: scale(0.97);
+}
+
+.gate-exit:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.gate-shell:has(> .gate.gate-door-code) .gate-exit:focus-visible {
+  outline-color: var(--focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-exit {
+    transition: none;
+  }
+  .gate-exit:active {
+    transform: none;
+  }
+}
+
+.gate-shell > .gate {
+  flex: 1 0 auto;
+  min-height: 0;
+  padding-top: 12px;
+  padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--mt-consent-reserve, 0px));
+}
+
+/* Demo scanner: match the app's rounded controls and heading scale. */
+.gate-shell .gate:not(.gate-door-code) button {
+  border-radius: 14px;
+}
+
+.gate-shell .gate:not(.gate-door-code) h1 {
+  font-size: clamp(2rem, 9vw, 3.25rem);
+}
+
+.gate-shell .gate input {
+  border-radius: 14px;
+}
+
+/* Single focus ring on scanner inputs: outline only, no second inset border. */
+.gate-shell .gate input:focus-visible,
+.gate-shell .gate-code-form input:focus-visible {
+  outline: 2px solid var(--focus, #ffffff);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.gate-shell .gate:not(.gate-door-code) input:focus-visible {
+  outline-color: #ffffff;
+}
+
+.gate-shell .gate button:focus-visible,
+.gate-shell .gate a:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.gate-shell .gate.gate-door-code button:focus-visible {
+  outline-color: var(--focus);
+}
+
+/* Door-code screen: keep the form readable and centred on wide screens. */
+@media (min-width: 768px) {
+  .gate-shell > .gate.gate-door-code {
+    align-items: center;
+  }
+
+  .gate-shell > .gate.gate-door-code > * {
+    width: min(100%, 440px);
+  }
+
+  .gate-shell > .gate.gate-door-code h1 {
+    font-size: clamp(2rem, 4vw, 2.75rem);
+  }
+}
+
+/* Account loading skeletons: status text is for screen readers only. */
+.w5d-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.w5d-skel {
+  display: block;
+  border-radius: 14px;
+  background: var(--bg-soft, #ececec);
+  min-height: 18px;
+}
+
+:root[data-theme="dark"] .w5d-skel {
+  background: #242424;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .w5d-skel {
+    background: #242424;
+  }
+}
+
+.w5d-skel-stack {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+/* Consent banner clearance on account and admin screens. */
+.ac-page,
+.as-root,
+.ad-root,
+.ao-root {
+  padding-bottom: var(--mt-consent-reserve, 0px);
+}
+
+/* Single focus ring on account security fields (resting border stays, ring is the outline). */
+.as-field:focus-visible {
+  outline: 2px solid var(--focus, var(--as-text));
+  outline-offset: 2px;
+}
+
+/* Help search: visible single focus ring (was removed with no replacement). */
+html body .hm-root .pi-page .pi-search:focus-within,
+html body .hm-root .pi-page .pi-field:focus-visible,
+html body .hm-root .pi-page textarea.pi-field:focus-visible,
+html body .hm-root .pi-page select.pi-field:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Find my tickets: one ring on the field, not a second ring on the inner input. */
+.af-root .af-field input:focus-visible {
+  outline: none;
+}
+
+/* System dark mode (no explicit data-theme) matches explicit dark for badges and checks. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pi-badge {
+    background: #3a2e10;
+    color: #f0b323;
+  }
+
+  :root:not([data-theme="light"]) .pi-check {
+    background: #3fb27f;
+  }
+}
+
+.hm-root:has(.pi-page) {
+  padding-bottom: var(--mt-consent-reserve, 0px);
+}
+
+.gate-exits {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.gate-exits .gate-exit[href="/organizer"] {
+  margin-left: auto;
+}
+
+button.gate-exit {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Find my tickets: keep the footer clear of the cookie banner. */
+.af-root {
+  padding-bottom: var(--mt-consent-reserve, 0px);
+}

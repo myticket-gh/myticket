@@ -1,0 +1,193 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+const widths = [
+  { width: 320, height: 640 },
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1440, height: 900 },
+];
+
+async function overflow(page: Page) {
+  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+}
+
+async function axe(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+}
+
+async function scrollY(page: Page) {
+  return page.evaluate(() => window.scrollY);
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("myticket_consent", "declined");
+  });
+});
+
+test.describe("wave 5d scanner, account and admin UX", () => {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`scanner screens offer Back, Home and Organizer exits (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of widths) {
+        await page.setViewportSize(size);
+        for (const route of ["/gate/example", "/gate/wave5d-unknown-door-token"]) {
+          await page.goto(route);
+          const nav = page.getByRole("navigation", { name: "Leave the scanner" });
+          await expect(nav).toBeVisible();
+          const back = nav.getByRole("button", { name: "Back" });
+          const home = nav.getByRole("link", { name: "Home" });
+          const organizer = nav.getByRole("link", { name: "Organizer" });
+          await expect(home).toHaveAttribute("href", "/");
+          await expect(organizer).toHaveAttribute("href", "/organizer");
+          for (const control of [back, home, organizer]) {
+            await expect(control).toBeVisible();
+            const box = await control.boundingBox();
+            expect(box && box.height >= 44 && box.width >= 44, `${route} ${size.width}`).toBeTruthy();
+          }
+          expect(await overflow(page), `${route} ${size.width}`).toBeLessThanOrEqual(1);
+          expect(await scrollY(page), `${route} opens at top`).toBe(0);
+        }
+      }
+      await page.goto("/gate/example");
+      await axe(page);
+      await page.getByRole("navigation", { name: "Leave the scanner" }).getByRole("link", { name: "Home" }).click();
+      await expect(page).toHaveURL(/\/$/);
+    });
+  }
+
+  test("bare /gate redirects to the scanner explainer", async ({ page }) => {
+    await page.goto("/gate");
+    await expect(page).toHaveURL(/\/gate-scanner$/);
+  });
+
+  test("scanner Back reverses the previous step instead of jumping home", async ({ page }) => {
+    await page.goto("/gate-scanner");
+    await page.goto("/gate/example");
+    await page.getByRole("navigation", { name: "Leave the scanner" }).getByRole("button", { name: "Back" }).click();
+    await expect(page).toHaveURL(/\/gate-scanner$/);
+  });
+
+  test("scanner Back on a fresh tab falls back to the scanner explainer, not a dead end", async ({ page }) => {
+    await page.goto("/gate/example");
+    await page.getByRole("navigation", { name: "Leave the scanner" }).getByRole("button", { name: "Back" }).click();
+    await expect(page).toHaveURL(/\/gate-scanner$/);
+  });
+
+  test("help Back returns to the previous page step by step", async ({ page }) => {
+    await page.goto("/gate-scanner");
+    await page.goto("/help");
+    expect(await scrollY(page)).toBe(0);
+    await page.getByRole("button", { name: "Back" }).first().click();
+    await expect(page).toHaveURL(/\/gate-scanner$/);
+  });
+
+  test("find Back returns to the previous page step by step", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/help");
+    await page.goto("/find");
+    expect(await scrollY(page)).toBe(0);
+    const back = page.locator('[aria-label="Back"]').first();
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(page).toHaveURL(/\/help$/);
+  });
+
+  test("pages opened from a scrolled page start at the top, and Back restores the earlier spot", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
+    await page.goto("/help", { waitUntil: "networkidle" });
+    // Let hydration finish so the initial "open at top" scroll has already run.
+    await page.waitForTimeout(1000);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const started = performance.now();
+          const step = () => {
+            window.scrollTo(0, 300);
+            if (window.scrollY > 50 || performance.now() - started > 3000) resolve();
+            else requestAnimationFrame(step);
+          };
+          step();
+        }),
+    );
+    await page.waitForTimeout(200);
+    const before = await scrollY(page);
+    expect(before, "help page should be scrollable").toBeGreaterThan(50);
+    await page.goto("/find");
+    await page.waitForTimeout(300);
+    expect(await scrollY(page)).toBe(0);
+    await page.locator('[aria-label="Back"]:visible').first().click();
+    await expect(page).toHaveURL(/\/help$/);
+    await page.waitForTimeout(400);
+    expect(await scrollY(page)).toBeGreaterThan(50);
+  });
+
+  for (const route of ["/help", "/find", "/gate/example", "/gate-scanner", "/account/settings", "/admin"]) {
+    test(`${route} opens at the top`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 500 });
+      await page.goto(route);
+      await page.waitForTimeout(500);
+      expect(await scrollY(page)).toBe(0);
+    });
+  }
+
+  test("door-code input shows a single focus ring", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/gate/wave5d-unknown-door-token");
+    const input = page.getByLabel("Door code");
+    await expect(input).toBeVisible();
+    await input.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    if (await input.evaluate((el) => el.matches(":focus-visible"))) {
+      const shadow = await input.evaluate((el) => getComputedStyle(el).boxShadow);
+      expect(shadow === "none" || shadow === "").toBeTruthy();
+    }
+  });
+
+  test("account and admin loading screens keep loading text screen-reader only", async () => {
+    for (const file of ["src/app/account/loading.tsx", "src/app/admin/loading.tsx", "src/app/admin/mfa/enroll/page.tsx", "src/app/admin/mfa/verify/page.tsx"]) {
+      const source = readFileSync(file, "utf8");
+      expect(source, file).not.toMatch(/<p[^>]*>\s*Loading/);
+      expect(source, file).toContain("w5d-sr");
+    }
+    const flows = readFileSync("src/components/account/security/LiveFlows.tsx", "utf8");
+    expect(flows).toContain('<span className="w5d-sr">{body}</span>');
+  });
+
+  for (const scheme of ["light", "dark"] as const) {
+    test(`help and find have no overflow and visible focus (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const size of widths) {
+        await page.setViewportSize(size);
+        for (const route of ["/help", "/find"]) {
+          const response = await page.goto(route);
+          expect(response?.status(), route).toBeLessThan(400);
+          expect(await overflow(page), `${route} ${size.width}`).toBeLessThanOrEqual(1);
+        }
+      }
+      await page.goto("/help");
+      const search = page.getByPlaceholder("Search help");
+      await search.focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      const ring = await search.evaluate((el) => {
+        const label = el.closest("label") ?? el;
+        const cs = getComputedStyle(label);
+        return { visible: el.matches(":focus-visible"), outline: cs.outlineStyle, width: cs.outlineWidth };
+      });
+      if (ring.visible) {
+        expect(ring.outline).not.toBe("none");
+        expect(parseFloat(ring.width)).toBeGreaterThanOrEqual(2);
+      }
+      await axe(page);
+      await page.goto("/find");
+      await axe(page);
+    });
+  }
+});

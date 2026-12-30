@@ -1,3 +1,4 @@
+import "@/styles/gate-wave5d.css";
 import type { ReactNode } from "react";
 
 import { EventShell } from "@/components/event/EventShell";
