@@ -108,6 +108,7 @@ export function BottomSheet({ open, onClose, title, children, className, openerR
   const layer = (
     <div
       className="sc-layer"
+      data-checkout={checkout ? "true" : undefined}
       ref={layerRef}
       aria-hidden={!open || !visible ? true : undefined}
       inert={!open || !visible ? true : undefined}

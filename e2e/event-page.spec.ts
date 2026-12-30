@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { G1_STATES } from "../src/lib/events/preview";
 import { HOMEPAGE_SLUGS } from "../src/lib/events/slugs";
+import { expectPreviewReady } from "./preview-ready";
 
 const AXE = [
   { width: 320, height: 568 },
@@ -343,12 +344,12 @@ test.describe("event page", () => {
           const response = await page.goto(`/preview/g1/${id}`);
           if (id === "ev6") {
             expect(response?.status(), id).toBe(404);
-            await expect(page.locator("html#__next_error__")).toHaveCount(0);
+            await expectPreviewReady(page, page.locator("html#__next_error__"), `${id} ${size.width}`, 404, "detached");
             await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
             await expect(page).toHaveTitle(/\S/);
           } else expect(response?.status(), `${id} ${size.width}`).toBe(200);
           if (id === "s03" || id === "s03-windows" || id === "s03m" || id === "n09" || id === "b8") {
-            await expect(page.getByRole("dialog")).toBeVisible();
+            await expectPreviewReady(page, page.getByRole("dialog"), `${id} ${size.width}`, 200);
           }
           await expectAccessible(page);
         }

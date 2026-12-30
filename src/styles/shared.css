@@ -1386,5 +1386,6 @@ fieldset.ev-report-options > legend {
 
 .sc-check input[type="checkbox"]:checked {
   border-color: var(--brand);
-  background: var(--brand);
+  /* Dark checkmark keeps 3:1 contrast on both light and dark brand colours. */
+  background: var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5 8 14l7.5-8' fill='none' stroke='%23111111' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }

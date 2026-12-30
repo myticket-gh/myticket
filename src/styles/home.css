@@ -1971,9 +1971,15 @@ body:has(.hm-root.hm-home) {
 
 /* Wave 4: the shared SiteFooter also renders inside auth/find shells. */
 .hm-root.af-sitefoot {
-  display: block;
+  display: none;
   min-height: 0;
   background: transparent;
+}
+
+@media (min-width: 900px) {
+  .hm-root.af-sitefoot {
+    display: block;
+  }
 }
 
 .hm-root.af-sitefoot > .hm-foot {

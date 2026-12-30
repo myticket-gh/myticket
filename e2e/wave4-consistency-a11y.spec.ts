@@ -130,6 +130,21 @@ test.describe("wave 4 consistency and accessibility", () => {
     }
   });
 
+  test("auth and find footers appear only on desktop", async ({ page }) => {
+    await declineConsent(page);
+    for (const path of ["/find", "/auth/sign-in", "/auth/sign-in/whatsapp"]) {
+      await page.setViewportSize({ width: 899, height: 844 });
+      await page.goto(path);
+      const footer = page.locator(".af-sitefoot");
+      await expect(footer, path).toHaveCount(1);
+      await expect(footer, path).toBeHidden();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(footer, path).toBeHidden();
+      await page.setViewportSize({ width: 900, height: 844 });
+      await expect(footer.locator("footer.hm-foot"), path).toBeVisible();
+    }
+  });
+
   test("footer links stay clear of the cookie banner on desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const path of ["/", "/find", "/auth/sign-in"]) {
@@ -147,6 +162,52 @@ test.describe("wave 4 consistency and accessibility", () => {
           .map((node) => node.textContent?.trim());
       });
       expect(covered, path).toEqual([]);
+      const spacing = await page.evaluate(() => {
+        const footer = document.querySelector("footer.hm-foot")!;
+        return {
+          body: Number.parseFloat(getComputedStyle(document.body).paddingBottom),
+          footer: Number.parseFloat(getComputedStyle(footer).paddingBottom),
+          reserve: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mt-consent-reserve")),
+          gap: document.documentElement.scrollHeight - (footer.getBoundingClientRect().bottom + window.scrollY),
+        };
+      });
+      expect(spacing.body, path).toBe(0);
+      expect(spacing.reserve, path).toBeGreaterThan(0);
+      expect(spacing.footer, path).toBeCloseTo(32 + spacing.reserve, 0);
+      expect(spacing.gap, path).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test("mobile auth and find actions stay clear of the cookie banner", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [path, name] of [
+      ["/find", "Send code"],
+      ["/auth/sign-in", "More options"],
+      ["/auth/sign-in/whatsapp", "Help centre"],
+    ]) {
+      await page.goto(path);
+      const banner = page.locator(".mt-consent");
+      await expect(banner).toBeVisible();
+      await page.waitForFunction(() => document.documentElement.style.getPropertyValue("--mt-consent-reserve") !== "");
+      const action = page.locator("#content").locator("a, button").filter({ hasText: name }).filter({ visible: true });
+      await expect(action, path).toBeVisible();
+      await action.evaluate((node) => node.scrollIntoView({ block: "nearest" }));
+      await expect.poll(async () => {
+        const [a, b] = await Promise.all([action.boundingBox(), banner.boundingBox()]);
+        return a && b ? a.y + a.height - b.y : 1;
+      }, { message: path }).toBeLessThanOrEqual(0);
+      const padding = await page.evaluate(() => {
+        const root = document.querySelector(".af-root, .si-root")!;
+        const main = root.querySelector("main")!;
+        return {
+          body: Number.parseFloat(getComputedStyle(document.body).paddingBottom),
+          total: Number.parseFloat(getComputedStyle(root).paddingBottom) +
+            (root.querySelector(".af-signin-card") ? Number.parseFloat(getComputedStyle(main).paddingBottom) : 0),
+          reserve: Number.parseFloat(document.documentElement.style.getPropertyValue("--mt-consent-reserve")),
+        };
+      });
+      expect(padding.body, path).toBe(0);
+      expect(padding.total, path).toBeCloseTo(padding.reserve, 0);
     }
   });
 

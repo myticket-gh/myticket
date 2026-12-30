@@ -224,10 +224,11 @@
   }
 }
 
-/* Wave 4: an open sheet or dialog sits above the cookie banner, so the banner
-   never covers lower sheet options such as "Choose a city". */
+/* Wave 4: hide the cookie banner while a sheet or dialog is open, so the banner
+   never covers lower sheet options such as "Choose a city". Checkout sheets
+   already render above the banner and retain the previous consent behaviour. */
 html:has(.hm-layer[data-open="true"]) .mt-consent,
-html:has(.sc-layer:not([aria-hidden="true"])) .mt-consent {
+html:has(.sc-layer:not([aria-hidden="true"]):not([data-checkout="true"])) .mt-consent {
   visibility: hidden;
   pointer-events: none;
 }

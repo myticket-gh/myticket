@@ -1366,3 +1366,10 @@ body:has(.si-root) {
 .si-pass .si-deskhome {
   flex: 1;
 }
+
+/* Below desktop the auth footer is hidden; keep the last controls above the consent banner. */
+@media (max-width: 899.98px) {
+  .si-root {
+    padding-bottom: var(--mt-consent-reserve, 0px);
+  }
+}

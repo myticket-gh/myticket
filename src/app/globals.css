@@ -56,9 +56,6 @@ body {
   scroll-padding-bottom: calc(var(--mt-consent-reserve, 0px) + 12px);
   background: var(--bg-page);
   color: var(--text);
-  /* Wave 4: while the cookie banner is showing, leave room under the page so
-     the last controls and footer links can scroll clear of it. */
-  padding-bottom: var(--mt-consent-reserve, 0px);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   padding-left: env(safe-area-inset-left);
