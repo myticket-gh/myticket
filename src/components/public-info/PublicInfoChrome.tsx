@@ -45,7 +45,7 @@ export function PublicInfoChrome({
         onOpenSearch={() => setSearchOpen(true)}
       />
       <main className={className ? `pi-page ${className}` : "pi-page"}>
-        {back ? <InfoBack title={barTitle} /> : null}
+        {back ? <InfoBack title={barTitle} heading={className?.includes("pi-help")} /> : null}
         {children}
       </main>
       <SiteFooter
@@ -76,7 +76,7 @@ export function PublicInfoChrome({
   );
 }
 
-export function InfoBack({ title }: { title?: string }) {
+export function InfoBack({ title, heading = false }: { title?: string; heading?: boolean }) {
   return (
     <div className="pi-backrow">
       <button
@@ -96,7 +96,7 @@ export function InfoBack({ title }: { title?: string }) {
           <path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
-      {title ? <span className="pi-backtitle">{title}</span> : null}
+      {title ? heading ? <h1 className="pi-backtitle">{title}</h1> : <span className="pi-backtitle">{title}</span> : null}
       <span className="pi-backgap" />
     </div>
   );

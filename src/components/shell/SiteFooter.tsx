@@ -10,7 +10,8 @@ export function SiteFooter({
   onCity,
 }: {
   counts: CityCount[];
-  onCity: (city: CityId) => void;
+  /** When omitted (server-rendered shells), city rows link to `/?city=`. */
+  onCity?: (city: CityId) => void;
 }) {
   return (
     <footer className="hm-foot">
@@ -40,13 +41,23 @@ export function SiteFooter({
             <ul>
               {counts.map((item) => (
                 <li key={item.city}>
-                  <button type="button" className="hm-city-link" onClick={() => onCity(item.city)}>
-                    <span>{item.city}</span>
-                    <span className="hm-meta">
-                      {eventCountLabel(item.count)}
-                      <ChevronRightIcon />
-                    </span>
-                  </button>
+                  {onCity ? (
+                    <button type="button" className="hm-city-link" onClick={() => onCity(item.city)}>
+                      <span>{item.city}</span>
+                      <span className="hm-meta">
+                        {eventCountLabel(item.count)}
+                        <ChevronRightIcon />
+                      </span>
+                    </button>
+                  ) : (
+                    <SiteLink className="hm-city-link" href={`/?city=${encodeURIComponent(item.city)}`}>
+                      <span>{item.city}</span>
+                      <span className="hm-meta">
+                        {eventCountLabel(item.count)}
+                        <ChevronRightIcon />
+                      </span>
+                    </SiteLink>
+                  )}
                 </li>
               ))}
             </ul>

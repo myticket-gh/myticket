@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { expectPreviewReady } from "./preview-ready";
+
 const CHECKOUT_PREVIEW_IDS = [
   "s04",
   "s04c",
@@ -565,9 +567,12 @@ test.describe("checkout preview accessibility", () => {
           const response = await page.goto(`/preview/g1/${id}`);
           expect(response?.status(), `${id} ${size.width}`).toBe(200);
           const pagePending = id === "s05" || id === "s05c" || id === "s05g";
-          if (id === "m4z") await expect(page.getByRole("heading", { name: "New coupon" })).toBeVisible();
-          else if (pagePending) await expect(page.locator(".ck-pending-page")).toBeVisible();
-          else await expect(page.getByRole("dialog")).toBeVisible();
+          const ready = id === "m4z"
+            ? page.getByRole("heading", { name: "New coupon" })
+            : pagePending
+              ? page.locator(".ck-pending-page")
+              : page.getByRole("dialog");
+          await expectPreviewReady(page, ready, `${id} ${size.width}`, 200);
           await expectAccessible(page);
         }
       }

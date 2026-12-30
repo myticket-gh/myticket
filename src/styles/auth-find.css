@@ -184,7 +184,7 @@ body:has(.af-root) {
   margin: 0;
   flex: 1;
   text-align: center;
-  font-size: 17px;
+  font-size: 22px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -1559,6 +1559,10 @@ body:has(.af-root) {
 .af-eye {
   border: 0;
   background: none;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
   padding: 8px;
   cursor: pointer;
   color: var(--af-muted);
@@ -1621,7 +1625,11 @@ body:has(.af-root) {
   }
 }
 
-/* Wave 3: keep the consent banner from covering the lower sign-in actions. */
-.af-root:has(.af-signin-card) .af-main {
-  padding-bottom: var(--mt-consent-reserve, 0px);
+/* Wave 4: below desktop the auth/find footers are hidden, so these containers
+   reserve room for the consent banner once. Desktop reserves it in SiteFooter. */
+@media (max-width: 899.98px) {
+  .af-root:has(.af-signin-card) .af-main,
+  .af-root:not(:has(.af-signin-card)):not([data-sheet="true"]) {
+    padding-bottom: var(--mt-consent-reserve, 0px);
+  }
 }

@@ -17,28 +17,28 @@
   overflow: clip;
   border-radius: 0;
   color: var(--text);
-  background:
-    linear-gradient(135deg, #f6d2c4 0%, #f3c3d4 42%, #d9c8f0 100%);
+  background: var(--hm-page);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .hm-root.hm-home .hm-hero {
-    background: linear-gradient(135deg, #3b2a2e 0%, #33293c 48%, #262a45 100%);
+    background: var(--hm-page);
     color: #ffffff;
   }
 }
 
 :root[data-theme="dark"] .hm-root.hm-home .hm-hero {
-  background: linear-gradient(135deg, #3b2a2e 0%, #33293c 48%, #262a45 100%);
+  background: var(--hm-page);
   color: #ffffff;
 }
 
 :root[data-theme="light"] .hm-root.hm-home .hm-hero {
-  background: linear-gradient(135deg, #f6d2c4 0%, #f3c3d4 42%, #d9c8f0 100%);
+  background: var(--hm-page);
   color: #151515;
 }
 
 .hm-root.hm-home .hm-hero-grain {
+  display: none;
   pointer-events: none;
   position: absolute;
   inset: 0;
@@ -67,8 +67,8 @@
   display: grid;
   justify-items: center;
   gap: 28px;
-  padding-top: 28px;
-  padding-bottom: 32px;
+  padding-top: 44px;
+  padding-bottom: 36px;
 }
 
 .hm-root.hm-home .hm-hero-copy {
@@ -87,6 +87,10 @@
   color: inherit;
   text-align: center;
   text-wrap: balance;
+  font-size: clamp(38px, 10.4vw, 44px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
 }
 
 /* City picker: fixed slot sized for the longest city so switching never shifts the headline. */
@@ -383,14 +387,16 @@
 
 @media (min-width: 768px) {
   .hm-root.hm-home .hm-hero-wrap {
-    gap: 36px;
-    padding-top: 48px;
-    padding-bottom: 56px;
+    gap: 40px;
+    padding-top: 72px;
+    padding-bottom: 64px;
   }
 
   .hm-root.hm-home .hm-hero-h {
-    font-size: clamp(44px, 5.4vw, 72px);
-    line-height: 1.04;
+    font-size: clamp(52px, 6.2vw, 80px);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.04em;
   }
 }
 
@@ -522,5 +528,14 @@
 @media (orientation: landscape) and (max-height: 500px) {
   .hm-root.hm-home .hm-hero-wrap {
     padding-top: 16px;
+  }
+}
+
+/* Short viewports keep the compact headline and spacing so Explore stays clear of the consent banner. */
+@media (max-height: 560px) and (orientation: portrait) {
+  .hm-root.hm-home .hm-hero-h {
+    font-size: 32px;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
   }
 }

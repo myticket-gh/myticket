@@ -33,6 +33,24 @@
   --pi-ring: #7a6e60;
 }
 
+/* Wave 4: system dark mode (no explicit data-theme) gets the same dark public-info colours. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pi-page {
+  --pi-page: var(--bg-page);
+  --pi-card: #1c1814;
+  --pi-soft: #2a241e;
+  --pi-line: #3a332b;
+  --pi-ink: #f3ede3;
+  --pi-muted: #d0d0d0;
+  --pi-btn: #111111;
+  --pi-btn-text: #ffffff;
+  --pi-on: #f3ede3;
+  --pi-on-text: #14110e;
+  --pi-ring: #7a6e60;
+}
+}
+
+
 :root[data-theme="dark"] .pi-badge {
   background: #3a2e10;
   color: #f0b323;
@@ -77,6 +95,8 @@
 .pi-back svg { width: 20px; height: 20px; }
 
 .pi-backtitle {
+  margin: 0;
+  line-height: inherit;
   position: absolute;
   left: 0;
   right: 0;
