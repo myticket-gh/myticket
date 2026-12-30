@@ -17,6 +17,7 @@ import {
   searchSuggestions,
   weekCountLabel,
   type CityId,
+  type HomeEvent,
   type HomeModel,
   type PriceBand,
   type WhenFilter,
@@ -30,6 +31,23 @@ import { FilterBar } from "./FilterBar";
 import { Hero } from "./Hero";
 import { SellBand } from "./SellBand";
 import { Sheet } from "./Sheet";
+
+const FEATURED_HORIZON_MS = 180 * 24 * 60 * 60 * 1000;
+
+/**
+ * Featured carousel: never show an event that already started, and prefer events
+ * in the next six months so a yearly event that rolled into next year (and reads
+ * like a past date) does not appear while nearer events exist.
+ */
+function featuredEvents(events: HomeEvent[], now: Date): HomeEvent[] {
+  const nowMs = now.getTime();
+  const upcoming = events.filter((event) => {
+    const startsMs = Date.parse(event.startsAt);
+    return Number.isFinite(startsMs) && startsMs > nowMs;
+  });
+  const nearTerm = upcoming.filter((event) => Date.parse(event.startsAt) <= nowMs + FEATURED_HORIZON_MS);
+  return nearTerm.length > 0 ? nearTerm : upcoming;
+}
 
 export function HomeScreen({ home, signedIn, accountName = "" }: { home: HomeModel; signedIn: boolean; accountName?: string }) {
   const [city, setCity] = useState<CityId>(home.city);
@@ -101,7 +119,7 @@ export function HomeScreen({ home, signedIn, accountName = "" }: { home: HomeMod
       />
       <main>
         <Hero city={city} cityOpen={cityOpen} onOpenCity={() => setCityOpen(true)} />
-        <FeaturedRow events={lists.featured} />
+        <FeaturedRow events={featuredEvents(lists.featured, now)} />
         <div className="hm-sec hm-wrap" id="events">
           <FilterBar
             when={when}

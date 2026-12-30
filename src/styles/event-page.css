@@ -1242,6 +1242,18 @@
   line-height: 24px;
 }
 
+.ev-page .sc-field input:focus-visible,
+.ev-page .sc-field textarea:focus-visible,
+.ev-page .sc-field select:focus-visible,
+.sc-sheet .sc-field input:focus-visible,
+.sc-sheet .sc-field textarea:focus-visible,
+.sc-sheet .sc-field select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+  border-color: var(--focus);
+  box-shadow: none;
+}
+
 .hm-root .sc-sheet button.btn {
   min-height: 56px;
   border-radius: var(--r-full);

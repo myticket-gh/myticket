@@ -24,17 +24,25 @@ function asCity(city: string): CityId {
   return (CITIES as readonly string[]).includes(city) ? (city as CityId) : "Accra";
 }
 
+const NEAR_TERM_MS = 180 * 24 * 60 * 60 * 1000;
+
 function heroEvents(city: string): HomeEvent[] {
-  const home = buildHome(new Date(), asCity(city));
+  const now = new Date();
+  const nowMs = now.getTime();
+  const horizonMs = nowMs + NEAR_TERM_MS;
+  const home = buildHome(now, asCity(city));
   const seen = new Set<string>();
-  const picked: HomeEvent[] = [];
+  const nearTerm: HomeEvent[] = [];
+  const later: HomeEvent[] = [];
   for (const event of [...home.featured, ...home.weekend, ...home.events]) {
     if (!event.href || seen.has(event.id)) continue;
+    const startsMs = Date.parse(event.startsAt);
+    if (!Number.isFinite(startsMs) || startsMs <= nowMs) continue;
     seen.add(event.id);
-    picked.push(event);
-    if (picked.length >= 6) break;
+    if (startsMs <= horizonMs) nearTerm.push(event);
+    else later.push(event);
   }
-  return picked;
+  return [...nearTerm, ...later].slice(0, 6);
 }
 
 function posterAlt(title: string): string {
@@ -239,7 +247,16 @@ export function Hero({ city, cityOpen, onOpenCity }: { city: string; cityOpen: b
             </button>
           </h1>
           <p className="hm-lede">Concerts, parties, comedy and more. Prices include all fees.</p>
-          <a className="hm-btn" href="#events">
+          <a
+            className="hm-btn"
+            href="#events"
+            onClick={(click) => {
+              click.preventDefault();
+              document.getElementById("events")?.scrollIntoView({
+                behavior: reduceMotion ? "auto" : "smooth",
+              });
+            }}
+          >
             Explore events
           </a>
         </div>
