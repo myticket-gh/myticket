@@ -20,12 +20,16 @@ const sizes = [
 ];
 
 test.describe("wave 2 home, event map and MoMo", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route("https://www.google.com/maps/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>Map</title>" }),
+    );
+  });
   test("homepage nav has no gradient and the hero copy is centred", async ({ page }) => {
     for (const size of sizes) {
       await page.setViewportSize(size);
       await page.goto("/");
-      const nav = await page.locator("header.hm-nav-wrap").evaluate((node) => getComputedStyle(node).backgroundImage);
-      expect(nav, `${size.width} nav background`).toBe("none");
+      await expect(page.locator("header.hm-nav-wrap"), `${size.width} nav background`).toHaveCSS("background-image", "none");
       const centred = await page.evaluate(() => {
         const copy = document.querySelector(".hm-hero-copy")!.getBoundingClientRect();
         const h1 = document.querySelector(".hm-hero-h")!.getBoundingClientRect();

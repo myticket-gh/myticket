@@ -132,6 +132,9 @@ async function noHorizontalScroll(page: Page) {
 test.describe("event page", () => {
   test.beforeEach(async ({ page }) => {
     await rememberConsent(page);
+    await page.route("https://www.google.com/maps/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>Map</title>" }),
+    );
   });
 
   test("every seeded event renders, and an unknown slug is a 404", async ({ page }) => {
@@ -237,6 +240,8 @@ test.describe("event page", () => {
         if (consent === "shown") await expect(banner).toBeVisible();
         else await expect(banner).toHaveCount(0);
         const link = page.getByRole("link", { name: "Browse events" });
+        await expect(link).toBeVisible();
+        await flushFocusScroll(page);
         const where = `${consent} ${size.width}x${size.height}`;
 
         for (const gap of [0, 1, 2]) {

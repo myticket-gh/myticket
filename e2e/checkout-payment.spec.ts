@@ -638,7 +638,9 @@ test.describe("checkout preview accessibility", () => {
           const target =
             label === "Name on ticket" || label === "Phone" || label === "Email"
               ? dialog.getByLabel(label, label === "Phone" ? { exact: true } : {})
-              : dialog.getByRole("button", { name: label });
+              : label === "Have a coupon?"
+                ? dialog.getByRole("button", { name: label })
+                : dialog.getByRole("radio", { name: label });
           await target.focus();
           await target.evaluate((el) => {
             let scroll: HTMLElement | null = el.parentElement;

@@ -158,8 +158,20 @@ export function BuyBar({
       nudge(target);
       requestAnimationFrame(() => requestAnimationFrame(() => nudge(target)));
     };
+    const onWindowBlur = () => {
+      const check = () => {
+        const active = document.activeElement;
+        if (active instanceof HTMLIFrameElement) nudge(active);
+      };
+      check();
+      requestAnimationFrame(() => requestAnimationFrame(check));
+    };
     document.addEventListener("focusin", onFocusIn);
-    return () => document.removeEventListener("focusin", onFocusIn);
+    window.addEventListener("blur", onWindowBlur);
+    return () => {
+      document.removeEventListener("focusin", onFocusIn);
+      window.removeEventListener("blur", onWindowBlur);
+    };
   }, []);
 
   function refreshHold() {
