@@ -290,8 +290,15 @@ legend {
 
 .sc-field:focus-within input,
 .sc-field input:focus,
-.sc-field input:focus-visible {
+.sc-field input:focus-visible,
+.sc-field:focus-within textarea,
+.sc-field textarea:focus,
+.sc-field textarea:focus-visible,
+.sc-field:focus-within select,
+.sc-field select:focus,
+.sc-field select:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 
 .sc-field:focus-within {
@@ -1323,4 +1330,61 @@ fieldset.sc-stack legend {
 
 .hm-root .sc-tier[disabled] {
   color: var(--text-muted);
+}
+
+/* Wave 4: stacked radio/checkbox options keep a 10px gap, 48px rows, and a
+   selected state that tints with the brand instead of inverting to a solid
+   white pill with a bare dot in dark mode. */
+fieldset.ev-report-options {
+  display: grid;
+  gap: 10px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+fieldset.ev-report-options > legend {
+  margin-bottom: 0;
+  padding: 0;
+}
+
+.sc-choice,
+.sc-check {
+  min-height: 48px;
+  border: 1.5px solid transparent;
+}
+
+.sc-choice input[type="radio"],
+.sc-check input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--line-strong);
+  background: transparent;
+  display: inline-grid;
+  place-content: center;
+}
+
+.sc-choice input[type="radio"] { border-radius: 50%; }
+.sc-check input[type="checkbox"] { border-radius: 6px; }
+
+.sc-choice:has(input:checked),
+.sc-check:has(input:checked) {
+  border-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 14%, var(--bg-card));
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sc-choice input[type="radio"]:checked {
+  border: 6px solid var(--brand);
+  background: var(--bg-card);
+}
+
+.sc-check input[type="checkbox"]:checked {
+  border-color: var(--brand);
+  background: var(--brand);
 }

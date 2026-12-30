@@ -110,7 +110,7 @@ export function ReportEventForm({
       <BottomSheet open={open} onClose={() => setOpen(false)} title="Report this event" openerRef={openerRef}>
         <form className="ev-stack" aria-label="Report this event" onSubmit={onSubmit}>
           <p className="ev-copy">Tell us what is wrong with {eventTitle}. You do not need an account.</p>
-          <fieldset className="ev-stack" aria-describedby="report-error">
+          <fieldset className="ev-stack ev-report-options" aria-describedby="report-error">
             <legend className="ev-label">What is wrong?</legend>
             {TYPES.map((type) => (
               <label className="sc-choice" key={type.value}>

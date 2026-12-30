@@ -1,60 +1,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { footerHref, prefetchTarget } from "@/lib/nav/public-links";
+import { buildHome } from "@/lib/events/home";
+import { SiteFooter } from "@/components/shell/SiteFooter";
+import { footerHref } from "@/lib/nav/public-links";
+import "@/styles/home.css";
 import "@/styles/auth-find.css";
 
 import { FrontDoorChrome } from "./FrontDoorChrome";
 import { BackIcon, HelpIcon, SearchIcon, SlidersIcon } from "./icons";
 
-const FOOTER: { title: string; links: { label: string; href: string }[] }[] = [
-  {
-    title: "Discover",
-    links: [
-      { label: "Browse events", href: footerHref.browse },
-      { label: "This weekend", href: footerHref.weekend },
-      { label: "Free events", href: footerHref.free },
-      { label: "Find my tickets", href: footerHref.find },
-    ],
-  },
-  {
-    title: "Cities",
-    links: [
-      { label: "Accra", href: "/?city=Accra" },
-      { label: "Kumasi", href: "/?city=Kumasi" },
-      { label: "Tema", href: "/?city=Tema" },
-      { label: "Takoradi", href: "/?city=Takoradi" },
-    ],
-  },
-  {
-    title: "Organisers",
-    links: [
-      { label: "Sell tickets", href: "/organizer" },
-      { label: "Pricing", href: footerHref.pricing },
-      { label: "Get featured", href: footerHref.featured },
-      { label: "Gate scanner", href: footerHref.scanner },
-    ],
-  },
-  {
-    title: "Help",
-    links: [
-      { label: "Help centre", href: footerHref.help },
-      { label: "FAQs", href: footerHref.faqs },
-      { label: "Contact us", href: footerHref.contact },
-      { label: "Refund policy", href: footerHref.refunds },
-      { label: "Report an event", href: footerHref.report },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
-      { label: "Terms", href: footerHref.terms },
-      { label: "Privacy", href: footerHref.privacy },
-      { label: "Cookies", href: footerHref.cookies },
-      { label: "Delete my data", href: footerHref.deleteData },
-    ],
-  },
-];
 
 const FEATURED = [
   { art: "af-ink", title: "ACCRA\nSUNSET\nSESSIONS", when: "SAT 19 DEC · 4 PM", name: "Accra Sunset Sessions", where: "Skybar 25 · by Kasa Collective", price: "from GH¢ 271.80" },
@@ -70,52 +25,6 @@ const WEEKEND = [
   { art: "af-green", mark: "YOGA", when: "Sat 5 Dec · 7 AM", name: "Beach Yoga", where: "Labadi Beach", price: "Free" },
   { art: "af-gold", mark: "JAM", when: "Sat 5 Dec · 9 PM", name: "Jollof & Jams", where: "Labone", price: "Sold out" },
 ];
-
-export function FrontDoorFooter() {
-  return (
-    <footer className="af-foot">
-      <div className="af-foot-grid">
-        <div>
-          <p className="af-brand">My Ticket</p>
-          <p>Tickets that can&apos;t be faked. Made in Ghana.</p>
-          <div className="af-social">
-            <span>IG</span>
-            <span>X</span>
-            <span>TikTok</span>
-            <span>WhatsApp</span>
-          </div>
-          <p className="af-handle">
-            @myticket.gh
-          </p>
-        </div>
-        {FOOTER.map((column) => (
-          <div key={column.title}>
-            <h2>{column.title.toUpperCase()}</h2>
-            <ul>
-              {column.links.map((link) => (
-                <li key={link.label}>
-                  <Link href={link.href} prefetch={prefetchTarget(link.href) ? undefined : false}>
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-      <div className="af-foot-end">
-        <span>© 2026 My Ticket · Accra · Kumasi · Tema · Takoradi</span>
-        <span className="af-pays">
-          <i>MTN MoMo</i>
-          <i>Telecel</i>
-          <i>AT</i>
-          <i>VISA</i>
-          <i>Paystack</i>
-        </span>
-      </div>
-    </footer>
-  );
-}
 
 export function DiscoverBehind() {
   return (
@@ -363,7 +272,9 @@ export function FrontDoorShell({
       )}
       {sheet ? children : null}
       {bar ? <div className="af-bar">{bar}</div> : null}
-      {sheet ? <FrontDoorFooter /> : <FrontDoorFooter />}
+      <div className="hm-root af-sitefoot">
+        <SiteFooter counts={buildHome(new Date()).cityCounts} />
+      </div>
     </div>
   );
 }

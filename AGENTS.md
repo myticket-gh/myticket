@@ -41,3 +41,13 @@ D1/D2 recurring patterns: keep Luma tokens in `src/styles/tokens.css`. Homepage 
 Static check invariants, run by `npm run lint` and `npm run check:suppressions`: every `next/image` `<Image>` in `src/` sets `unoptimized`; CSS rules that target `input`, `select`, or `textarea` keep `font-size` at least `16px` (checkbox, radio, and hidden inputs may be smaller); bare `.hm-root` does not override homepage-only D1 tokens outside `tokens.css` and `.hm-root.hm-home`; every new `scripts/suppressions-allowlist.txt` row needs `until: YYYY-MM-DD`, and expired rows fail. Grandfathered Wave 2 rows without `until:` expire on 2027-12-31.
 
 Side-by-sides: `npm run sbs -- --ids s06,tk5-dt --themes light,dark`. The frame map is `design/frame-map.json`. Approved PNGs are `design/approved/`. Output is `artifacts/sbs/`.
+
+## Waves 1–4 invariants
+
+- Stacked sheet, picker, and radio options keep an 8–10px gap and at least a 48px tap target. A selected option uses a brand-tinted surface and brand ring, never a solid white pill with a bare dot in dark mode. On "Report this event", do not restyle the submit area; only the option list and focus rings.
+- A focused input, textarea, or select shows one focus ring. If a wrapper or label draws `:focus-within`, the inner control must not also draw `:focus` or `:focus-visible` (include `textarea` and `select`, not only `input`).
+- `DocumentTitleGuard` keeps the previous document title during client navigation so the tab does not flash empty.
+- The homepage nav stays a solid page-coloured bar with no gradient. The homepage hero (`.hm-root.hm-home .hm-hero`) is the solid page background in light and dark, with no gradient wash and no grain overlay. Keep short-phone and landscape hero padding compact enough that Explore stays at least 8px above the consent banner, and keep at least 16px between the hero top and the heading on short landscape phones.
+- Public, account, and help pages share `SiteFooter` (`.hm-foot`). City names such as Tema and Takoradi must stay fully visible and clear of the cookie banner.
+- System dark mode (`prefers-color-scheme: dark` without `data-theme="light"`) must set public-info text tokens, not only the page background. Dark page backgrounds are `#151515`.
+- `/help` and `/auth/passkey` each expose one `h1`. Header search (`.hm-search`) and the password visibility toggle (`.af-eye`) are at least 44×44.

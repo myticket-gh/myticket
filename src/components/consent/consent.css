@@ -223,3 +223,11 @@
     padding: 0 16px;
   }
 }
+
+/* Wave 4: an open sheet or dialog sits above the cookie banner, so the banner
+   never covers lower sheet options such as "Choose a city". */
+html:has(.hm-layer[data-open="true"]) .mt-consent,
+html:has(.sc-layer:not([aria-hidden="true"])) .mt-consent {
+  visibility: hidden;
+  pointer-events: none;
+}

@@ -24,13 +24,13 @@ body:has(.hm-root) {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) body:has(.hm-root) {
-    background: #111111;
+    background: #151515;
     color: #ffffff;
   }
 }
 
 :root[data-theme="dark"] body:has(.hm-root) {
-  background: #111111;
+  background: #151515;
   color: #ffffff;
 }
 
@@ -140,7 +140,7 @@ body:has(.hm-root.hm-home) {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .hm-root {
-    --hm-page: #111111;
+    --hm-page: #151515;
     --hm-soft: #1d1d1d;
     --hm-card: #1d1d1d;
     --hm-menu: #292929;
@@ -163,7 +163,7 @@ body:has(.hm-root.hm-home) {
 }
 
 :root[data-theme="dark"] .hm-root {
-  --hm-page: #111111;
+  --hm-page: #151515;
   --hm-soft: #1d1d1d;
   --hm-card: #1d1d1d;
   --hm-menu: #292929;
@@ -493,6 +493,7 @@ body:has(.hm-root.hm-home) {
   align-items: center;
   gap: 8px;
   min-height: 44px;
+  height: 44px;
   min-width: 180px;
   flex: 0 0 auto;
   padding: 0 12px;
@@ -1470,9 +1471,12 @@ body:has(.hm-root.hm-home) {
   padding: 0 16px;
 }
 
+/* Wave 4: selected filter chips use the city-picker tint, not a solid white pill in dark mode. */
 .hm-sheet .hm-choice:has(input:checked) {
-  background: var(--hm-btn);
-  color: var(--hm-btn-text);
+  background: color-mix(in srgb, var(--brand) 18%, var(--hm-card));
+  color: var(--hm-text);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px var(--brand);
 }
 
 .hm-sheet-foot {
@@ -1963,4 +1967,25 @@ body:has(.hm-root.hm-home) {
 
 @keyframes hm-spin {
   to { transform: rotate(360deg); }
+}
+
+/* Wave 4: the shared SiteFooter also renders inside auth/find shells. */
+.hm-root.af-sitefoot {
+  display: block;
+  min-height: 0;
+  background: transparent;
+}
+
+.hm-root.af-sitefoot > .hm-foot {
+  margin-top: 56px;
+}
+
+.hm-root .hm-foot a.hm-city-link {
+  display: flex;
+}
+
+.hm-foot .hm-city-link > span:first-child {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  overflow: visible;
 }

@@ -631,7 +631,7 @@ export function PasskeyScreen({
           <KeyIcon />
         </div>
         <div className="si-offer-copy">
-          <h2 id="si-passkey-title">Skip the code next time</h2>
+          <h1 id="si-passkey-title">Skip the code next time</h1>
           <p>Add a passkey and sign in with your device&apos;s fingerprint, face or PIN, or your phone. Nothing to remember, and the email code always still works.</p>
         </div>
         {note ? (

@@ -75,3 +75,10 @@ Merged into `staging`. Concise record of Task 0, Wave 1, and Wave 2.
 ## D2A — PR #75 (`fa1b5935`)
 
 - Option 1 homepage hero, 240px Featured snap-rail, and 88px mobile feed rows.
+
+## Waves 1–4 — staging UI consistency
+
+- Wave 1 (#83): speed, Worker stability, no-flash Back navigation, `/account/delete`, and security hardening.
+- Wave 2 (#85): centred homepage hero, city picker spacing and dark selected state, event map, and MoMo selection.
+- Wave 3 (#84): standalone sign-in, organizer draft reopening, refunds, signed-out Create Event gating, and gate cleanup. `DocumentTitleGuard` keeps the title across client navigation.
+- Wave 4: report and filter option gaps with cohesive dark selected states; one focus ring on fields; one `SiteFooter` with full city names; dark pages `#151515` including system-dark help text; `/help` and `/auth/passkey` headings; 44px search and password toggle; cookie banner no longer covers open sheets or footer links; homepage hero is a solid page background with a larger, bolder headline and more space below the nav.
