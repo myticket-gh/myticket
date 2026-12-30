@@ -732,12 +732,21 @@
 
 .mp-nets {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   gap: 8px;
 }
 
 .mp-net {
-  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 44px;
+  max-width: 100%;
+  min-height: 48px;
   border: 0;
   border-radius: 999px;
   background: var(--sand);
@@ -745,14 +754,25 @@
   font: inherit;
   font-size: 14px;
   font-weight: 700;
-  padding: 0 12px;
-  white-space: nowrap;
+  line-height: 1.25;
+  padding: 4px 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
   cursor: pointer;
 }
 
-@media (max-width: 360px) {
+@media (max-width: 560px) {
   .mp-nets {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mp-net {
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 4px;
+    border-radius: 16px;
   }
 }
 
