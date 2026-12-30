@@ -82,8 +82,8 @@ test.describe("wave 4 consistency and accessibility", () => {
         };
         return { textarea: visible(node), wrapper: visible(wrapper), shadow: getComputedStyle(node).boxShadow };
       });
-      expect(rings.textarea).toBe(false);
-      expect(rings.wrapper).toBe(true);
+      expect(rings.textarea).toBe(true);
+      expect(rings.wrapper).toBe(false);
       expect(rings.shadow).toBe("none");
     });
 

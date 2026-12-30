@@ -37,7 +37,7 @@ export function BrowseScreen({
       <header className="br-head">
         <div className="br-head-copy">
           <h1>{title}</h1>
-          {skeleton ? <p>Loading events…</p> : <p>{countLabel}</p>}
+          {skeleton ? <p className="br-sr">Loading events</p> : <p>{countLabel}</p>}
         </div>
         {showSort && !skeleton ? <SortToggle path={path} query={query} lockCategory={lockCategory} /> : null}
         {lockCategory && !skeleton ? (

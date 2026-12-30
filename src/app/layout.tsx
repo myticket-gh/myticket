@@ -4,6 +4,7 @@ import "./globals.css";
 import { AnalyticsProvider } from "@/components/consent/AnalyticsProvider";
 import { ConsentBanner } from "@/components/consent/ConsentBanner";
 import { DocumentTitleGuard } from "@/components/shell/DocumentTitleGuard";
+import { PublicNavigation } from "@/components/shell/PublicNavigation";
 import { appearanceBootScript } from "@/lib/ui/appearance";
 
 export const metadata: Metadata = {
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <DocumentTitleGuard />
+        <PublicNavigation />
         <AnalyticsProvider>
           <div id="content">{children}</div>
           <ConsentBanner />

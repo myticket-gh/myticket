@@ -217,6 +217,8 @@ describe("Wave 1 speed and Worker stability", () => {
   it("configures client Router Cache staleTimes.dynamic >= 30 and removes Loading events text from home loading.tsx", () => {
     expect(nextConfig.experimental?.staleTimes?.dynamic).toBeGreaterThanOrEqual(30);
     const tree = JSON.stringify(HomeLoading());
-    expect(tree).not.toContain("Loading events");
+    // Only a screen-reader label may announce loading; nothing visible flashes.
+    expect(tree).toContain('"className":"br-sr","children":"Loading events"');
+    expect(tree.replace('"className":"br-sr","children":"Loading events"', "")).not.toContain("Loading events");
   });
 });

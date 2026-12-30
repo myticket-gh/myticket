@@ -2,6 +2,8 @@
 
 import { useCallback, useState, type ReactNode } from "react";
 
+import { stepBackOrFallback } from "@/lib/nav/step-back";
+
 import { Sheet } from "@/components/home/Sheet";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { SiteHeader } from "@/components/shell/SiteHeader";
@@ -84,12 +86,7 @@ export function InfoBack({ title, heading = false }: { title?: string; heading?:
         className="pi-back"
         aria-label="Back"
         onClick={() => {
-          const referrer = document.referrer;
-          if (referrer.startsWith(window.location.origin)) {
-            window.history.back();
-            return;
-          }
-          window.location.assign("/");
+          stepBackOrFallback("/");
         }}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">

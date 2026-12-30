@@ -17,6 +17,7 @@ import {
   searchSuggestions,
   weekCountLabel,
   type CityId,
+  type HomeEvent,
   type HomeModel,
   type PriceBand,
   type WhenFilter,
@@ -30,6 +31,21 @@ import { FilterBar } from "./FilterBar";
 import { Hero } from "./Hero";
 import { SellBand } from "./SellBand";
 import { Sheet } from "./Sheet";
+
+/**
+ * Featured carousel: hide only events that have already started.
+ * A yearly event that rolled into next year is still upcoming and stays, so the
+ * featured count and filter clamping keep every featured fixture. The six-month
+ * preference applies only to the hero deck, which backfills later events.
+ */
+function featuredEvents(events: HomeEvent[], now: Date): HomeEvent[] {
+  const nowMs = now.getTime();
+  return events.filter((event) => {
+    const startsMs = Date.parse(event.startsAt);
+    // Keep events whose date cannot be parsed; only hide events known to have started.
+    return Number.isNaN(startsMs) || startsMs > nowMs;
+  });
+}
 
 export function HomeScreen({ home, signedIn, accountName = "" }: { home: HomeModel; signedIn: boolean; accountName?: string }) {
   const [city, setCity] = useState<CityId>(home.city);
@@ -101,7 +117,7 @@ export function HomeScreen({ home, signedIn, accountName = "" }: { home: HomeMod
       />
       <main>
         <Hero city={city} cityOpen={cityOpen} onOpenCity={() => setCityOpen(true)} />
-        <FeaturedRow events={lists.featured} />
+        <FeaturedRow events={featuredEvents(lists.featured, now)} />
         <div className="hm-sec hm-wrap" id="events">
           <FilterBar
             when={when}

@@ -275,7 +275,6 @@ function Skeleton() {
           ))}
         </div>
       </div>
-      <p className="ds-skel-caption">Loading events…</p>
     </div>
   );
 }

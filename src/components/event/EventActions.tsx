@@ -1,12 +1,15 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useState } from "react";
 
+import { stepBackOrFallback } from "@/lib/nav/step-back";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { eventIcsHref, googleCalendarHref, outlookCalendarHref } from "@/lib/events/calendar";
 
-import { BellIcon, CalIcon, ChevronIcon, DotsIcon, HeartIcon, ShareIcon } from "./icons";
+import { BellIcon, CalIcon, ChevronIcon, DotsIcon, HeartIcon, ShareIcon, BackIcon } from "./icons";
 
 const SAVE_PREFIX = "myticket-saved-event:";
 
@@ -163,5 +166,22 @@ export function EventActions({
         </div>
       </BottomSheet>
     </div>
+  );
+}
+
+export function PosterBack() {
+  return (
+    <Link
+      className="ev-float"
+      href="/"
+      aria-label="Back"
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault();
+        stepBackOrFallback("/");
+      }}
+    >
+      <BackIcon />
+    </Link>
   );
 }

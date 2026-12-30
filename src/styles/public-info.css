@@ -612,18 +612,26 @@
   background-repeat: no-repeat;
 }
 .pi-page .pi-search input { box-shadow: none; }
+/* One flush focus ring, matching .sc-field. The resting border is an inset shadow, so drop it while focused. */
 .pi-page .pi-field:focus,
 .pi-page .pi-field:focus-visible,
-.pi-page .pi-search:focus,
-.pi-page .pi-search:focus-visible,
-.pi-page .pi-search:focus-within,
+.pi-page input.pi-field:focus,
+.pi-page select.pi-field:focus,
+.pi-page textarea.pi-field:focus,
+.pi-page input.pi-field:focus-visible,
+.pi-page select.pi-field:focus-visible,
+.pi-page textarea.pi-field:focus-visible,
+.pi-page .pi-search:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+.pi-page .pi-search:focus:not(:focus-within),
 .pi-page .pi-search input:focus,
 .pi-page .pi-search input:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 1.5px var(--pi-ring);
+  box-shadow: none;
 }
-.pi-page .pi-search input:focus,
-.pi-page .pi-search input:focus-visible { box-shadow: none; }
 :root[data-theme="dark"] .pi-page a.pi-btn.quiet,
 :root[data-theme="dark"] .pi-page button.pi-btn.quiet {
   background: #221d18;
