@@ -147,7 +147,7 @@ test.describe("wave 4 consistency and accessibility", () => {
 
   test("footer links stay clear of the cookie banner on desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    for (const path of ["/", "/find", "/auth/sign-in"]) {
+    for (const path of ["/", "/find", "/help", "/auth/sign-in"]) {
       await page.goto(path);
       await expect(page.locator(".mt-consent")).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -175,6 +175,37 @@ test.describe("wave 4 consistency and accessibility", () => {
       expect(spacing.reserve, path).toBeGreaterThan(0);
       expect(spacing.footer, path).toBeCloseTo(32 + spacing.reserve, 0);
       expect(spacing.gap, path).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test("consent spacing is reserved once on Find and Help at every breakpoint", async ({ page }) => {
+    const cases = [
+      { path: "/", root: ".hm-root", hiddenMax: 0, widths: [1280] },
+      { path: "/find", root: ".af-root", hiddenMax: 899, widths: [390, 899, 900, 1280] },
+      { path: "/help", root: ".hm-root:has(.pi-page)", hiddenMax: 767, widths: [390, 767, 768, 899, 1280] },
+    ];
+    for (const item of cases) {
+      for (const width of item.widths) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(item.path);
+        await expect(page.locator(".mt-consent")).toBeVisible();
+        await page.waitForFunction(() => document.documentElement.style.getPropertyValue("--mt-consent-reserve") !== "");
+        const label = item.path + " at " + width;
+        const hidden = width <= item.hiddenMax;
+        const footer = page.locator("footer.hm-foot").first();
+        if (hidden) await expect(footer, label).toBeHidden();
+        else await expect(footer, label).toBeVisible();
+        await expect.poll(async () => page.evaluate(({ root, hidden }) => {
+          const reserve = Number.parseFloat(document.documentElement.style.getPropertyValue("--mt-consent-reserve"));
+          const node = document.querySelector(root)!;
+          const padding = Number.parseFloat(getComputedStyle(node).paddingBottom);
+          const footer = document.querySelector("footer.hm-foot")!;
+          if (!(reserve > 0)) return false;
+          if (hidden) return Math.abs(padding - reserve) <= 1;
+          const gap = document.documentElement.scrollHeight - (footer.getBoundingClientRect().bottom + window.scrollY);
+          return padding === 0 && gap <= 1;
+        }, { root: item.root, hidden }), { message: label }).toBe(true);
+      }
     }
   });
 

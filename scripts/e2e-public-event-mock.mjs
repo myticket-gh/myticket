@@ -13,6 +13,21 @@ const server = http.createServer((req, res) => {
       return;
     }
     if (url.startsWith("/auth/v1/user")) {
+      // Local E2E account fixture; every other session remains signed out.
+      if ((req.headers.authorization || "").endsWith(".wave5d-account-test")) {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({
+          id: "00000000-0000-4000-8000-00000000005d",
+          aud: "authenticated",
+          role: "authenticated",
+          email: "wave5d@example.com",
+          app_metadata: {},
+          user_metadata: {},
+          identities: [],
+          created_at: "2026-01-01T00:00:00Z",
+        }));
+        return;
+      }
       res.writeHead(401, { "content-type": "application/json" });
       res.end(JSON.stringify({ message: "no session" }));
       return;

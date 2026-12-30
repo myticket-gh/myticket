@@ -1,3 +1,4 @@
+import "@/styles/gate-wave5d.css";
 import type { ReactNode } from "react";
 
 import { ADMIN_OPS_NAV, type AdminOpsScreen } from "@/lib/admin/ops-frames";

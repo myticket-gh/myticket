@@ -1,5 +1,7 @@
 "use client";
 
+import "@/styles/gate-wave5d.css";
+
 import { useCallback, useState, type ReactNode } from "react";
 
 import { Sheet } from "@/components/home/Sheet";
