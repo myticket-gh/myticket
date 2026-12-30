@@ -190,4 +190,75 @@ test.describe("wave 5d scanner, account and admin UX", () => {
       await axe(page);
     });
   }
+
+  for (const route of ["/account/settings", "/account/saved"]) {
+    test(route + " Back on a fresh tab returns to the home menu", async ({ page, context, baseURL }) => {
+      const exp = Math.floor(Date.now() / 1000) + 3600;
+      const id = "00000000-0000-4000-8000-00000000005d";
+      const payload = Buffer.from(JSON.stringify({ exp, sub: id })).toString("base64url");
+      const session = {
+        access_token: "e30." + payload + ".wave5d-account-test",
+        refresh_token: "wave5d-refresh",
+        token_type: "bearer",
+        expires_in: 3600,
+        expires_at: exp,
+        user: { id, aud: "authenticated", email: "wave5d@example.com" },
+      };
+      await context.addCookies([{
+        name: "sb-127-auth-token",
+        value: "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"),
+        url: baseURL!,
+      }]);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(route, { waitUntil: "networkidle" });
+      await expect(page).toHaveURL(new RegExp(route + "$"));
+      const back = page.locator("a.ac-back");
+      await expect(back).toHaveAttribute("href", "/?menu=1");
+      expect(await page.evaluate(() => window.history.length)).toBeLessThanOrEqual(2);
+      await back.click();
+      await expect(page).toHaveURL(/\/\?menu=1$/);
+    });
+  }
+
+  test("fresh-tab Back preserves link destinations and falls back only when needed", async ({ browser, baseURL }) => {
+    const cases: { href: string | null; expected: string }[] = [
+      { href: "/?menu=1", expected: "/?menu=1" },
+      { href: "/", expected: "/" },
+      { href: "/help", expected: "/help" },
+      { href: null, expected: "/gate-scanner" },
+      { href: "", expected: "/gate-scanner" },
+      { href: "#", expected: "/gate-scanner" },
+    ];
+    for (const item of cases) {
+      const context = await browser.newContext({ baseURL });
+      try {
+        await context.addInitScript(() => localStorage.setItem("myticket_consent", "declined"));
+        const page = await context.newPage();
+        await page.goto("/gate/example", { waitUntil: "networkidle" });
+        await page.evaluate((href) => {
+          const link = document.createElement("a");
+          link.textContent = "Test Back";
+          link.setAttribute("data-step-back", "");
+          if (href !== null) link.setAttribute("href", href);
+          document.querySelector(".gate-exits")!.appendChild(link);
+        }, item.href);
+        await page.getByText("Test Back", { exact: true }).click();
+        await expect(page, String(item.href)).toHaveURL(new URL(item.expected, baseURL).href);
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
+  test("scanner content does not stack another full-screen height or top safe area", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const route of ["/gate/example", "/gate/wave5d-unknown-door-token"]) {
+      await page.goto(route, { waitUntil: "networkidle" });
+      const style = await page.locator(".gate-shell .gate").first().evaluate((node) => {
+        const css = getComputedStyle(node);
+        return { minHeight: css.minHeight, paddingTop: css.paddingTop };
+      });
+      expect(style, route).toEqual({ minHeight: "0px", paddingTop: "12px" });
+    }
+  });
 });

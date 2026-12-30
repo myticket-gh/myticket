@@ -143,7 +143,7 @@ export function RouteBehavior({ fallback }: { fallback: string }) {
         return;
       }
       const href = control instanceof HTMLAnchorElement ? control.getAttribute("href") : null;
-      const dest = href && href !== "/" && !href.startsWith("/?") ? href : fallback;
+      const dest = href && href !== "#" ? href : fallback;
       window.location.assign(dest);
     };
     document.addEventListener("click", onClick, true);

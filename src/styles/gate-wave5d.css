@@ -205,8 +205,11 @@ html body .hm-root .pi-page select.pi-field:focus-visible {
   }
 }
 
-.hm-root:has(.pi-page) {
-  padding-bottom: var(--mt-consent-reserve, 0px);
+/* Public info pages hide the footer on phones; otherwise the footer reserves this space. */
+@media (max-width: 767px) {
+  .hm-root:has(.pi-page) {
+    padding-bottom: var(--mt-consent-reserve, 0px);
+  }
 }
 
 .gate-exits {
@@ -224,7 +227,9 @@ button.gate-exit {
   cursor: pointer;
 }
 
-/* Find my tickets: keep the footer clear of the cookie banner. */
-.af-root {
-  padding-bottom: var(--mt-consent-reserve, 0px);
+/* Find my tickets and auth pages show the footer from 900px up; the footer reserves this space there. */
+@media (max-width: 899.98px) {
+  .af-root {
+    padding-bottom: var(--mt-consent-reserve, 0px);
+  }
 }
