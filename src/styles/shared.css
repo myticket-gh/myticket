@@ -125,9 +125,7 @@ legend {
 .sc-choice input:focus-visible,
 .sc-check input:focus-visible,
 .sc-segment input:focus,
-.sc-segment input:focus-visible,
-.sc-field input:focus,
-.sc-field input:focus-visible {
+.sc-segment input:focus-visible {
   outline: none;
 }
 
@@ -288,23 +286,24 @@ legend {
   font-size: var(--fs-body);
 }
 
-.sc-field:focus-within input,
+.sc-field:focus-within {
+  outline: none;
+}
+
 .sc-field input:focus,
-.sc-field input:focus-visible,
-.sc-field:focus-within textarea,
 .sc-field textarea:focus,
-.sc-field textarea:focus-visible,
-.sc-field:focus-within select,
-.sc-field select:focus,
-.sc-field select:focus-visible {
+.sc-field select:focus {
   outline: none;
   box-shadow: none;
 }
 
-.sc-field:focus-within {
+.sc-field input:focus-visible,
+.sc-field textarea:focus-visible,
+.sc-field select:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: var(--r-md);
+  outline-offset: 0;
+  border-color: var(--focus);
+  box-shadow: none;
 }
 
 .sc-field[data-invalid="true"] input {
@@ -777,6 +776,31 @@ legend {
   flex-direction: column;
   overflow: hidden;
   padding: 0;
+}
+
+.sc-sheet .sheet-body:has(.sheet-scroll) > .form-stack {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 0;
+}
+
+.sc-sheet:not(.sc-checkout) .sheet-scroll {
+  padding: var(--s-4);
+}
+
+.sc-sheet:not(.sc-checkout) .sheet-scroll > .ev-muted {
+  margin-top: var(--s-3);
+}
+
+.sc-sheet:not(.sc-checkout) .sheet-action {
+  /* .sc-panel.sc-sheet already reserves the bottom safe area. */
+  padding: var(--s-3) var(--s-4);
+}
+
+.sc-sheet .sheet-body:has(.sheet-scroll) > [role="alert"] {
+  padding-inline: var(--s-4);
 }
 
 .sc-actions {

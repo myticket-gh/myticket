@@ -194,18 +194,7 @@ export function CheckoutFlow({
     }
     setBusy(true);
     setError("");
-    const response = await fetch("/api/checkout/hold", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        eventId: event.id,
-        tierId: tier.id,
-        quantity: nextQty,
-        idempotencyKey: keyFor(event.id, tier.id, nextQty),
-        turnstileToken: humanToken(),
-      }),
-    });
-    const body = (await response.json()) as {
+    type HoldResponse = {
       ok?: boolean;
       message?: string;
       holdId?: string;
@@ -214,10 +203,28 @@ export function CheckoutFlow({
       buyerTotalPesewas?: number;
       quote?: Record<string, number>;
     };
-    setBusy(false);
-    if (!body.ok || !body.holdId || !body.orderId || !body.expiresAt) {
+    let body: HoldResponse | null = null;
+    try {
+      const response = await fetch("/api/checkout/hold", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          eventId: event.id,
+          tierId: tier.id,
+          quantity: nextQty,
+          idempotencyKey: keyFor(event.id, tier.id, nextQty),
+          turnstileToken: humanToken(),
+        }),
+      });
+      body = (await response.json()) as HoldResponse;
+    } catch {
+      body = null;
+    } finally {
+      setBusy(false);
+    }
+    if (!body?.ok || !body.holdId || !body.orderId || !body.expiresAt) {
       setTurnstileNonce((value) => value + 1);
-      setError(body.message || "Something went wrong. Try again in a moment.");
+      setError(body?.message || "Something went wrong. Try again in a moment.");
       return;
     }
     const next: Hold = {

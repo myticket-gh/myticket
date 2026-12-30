@@ -11,9 +11,9 @@ import { eventSchedule, venueCity } from "@/lib/events/schedule";
 import type { PublicEvent } from "@/lib/events/types";
 
 import { BuyBar } from "./BuyBar";
-import { EventActions, PosterMore } from "./EventActions";
+import { EventActions, PosterBack, PosterMore } from "./EventActions";
 import { EventShell } from "./EventShell";
-import { BackIcon, CalIcon, ChatIcon, ChevronIcon, InfoIcon, PinIcon } from "./icons";
+import { CalIcon, ChatIcon, ChevronIcon, InfoIcon, PinIcon } from "./icons";
 import { ReportEventForm } from "./ReportEventForm";
 
 import "@/styles/home.css";
@@ -219,9 +219,7 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
                   <span className="ev-poster-empty">No poster</span>
                 )}
                 <div className="ev-poster-nav">
-                  <Link className="ev-float" href="/" aria-label="Back">
-                    <BackIcon />
-                  </Link>
+                  <PosterBack />
                   <PosterMore />
                 </div>
               </div>
