@@ -341,8 +341,12 @@ test.describe("event page", () => {
         for (const size of AXE) {
           await page.setViewportSize(size);
           const response = await page.goto(`/preview/g1/${id}`);
-          if (id === "ev6") expect(response?.status(), id).toBe(404);
-          else expect(response?.status(), `${id} ${size.width}`).toBe(200);
+          if (id === "ev6") {
+            expect(response?.status(), id).toBe(404);
+            await expect(page.locator("html#__next_error__")).toHaveCount(0);
+            await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+            await expect(page).toHaveTitle(/\S/);
+          } else expect(response?.status(), `${id} ${size.width}`).toBe(200);
           if (id === "s03" || id === "s03-windows" || id === "s03m" || id === "n09" || id === "b8") {
             await expect(page.getByRole("dialog")).toBeVisible();
           }
