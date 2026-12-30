@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { FlowBack } from "@/components/organizer/FlowBack";
+
 import { signInHref } from "@/lib/auth/return-to";
 
 export function OrganizerGate({
@@ -12,7 +14,7 @@ export function OrganizerGate({
   return (
     <main className="hm-gate hm-wrap">
       <p className="hm-gate-back">
-        <Link href="/">← Back</Link>
+        <FlowBack fallback="/events">← Back</FlowBack>
       </p>
       <div className="hm-gate-card">
         <h1>{title}</h1>

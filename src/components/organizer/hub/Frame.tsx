@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { FlowBack } from "@/components/organizer/FlowBack";
 
 import { OrganiserShell } from "@/components/organizer/frames/Shell";
 import "@/styles/organiser-hub.css";
@@ -47,9 +48,9 @@ export function HubFrame({
                   <Glyph name="close" />
                 </Link>
               ) : backHref ? (
-                <Link className="hb-icon" href={backHref} aria-label="Back">
+                <FlowBack className="hb-icon" fallback={backHref} ariaLabel="Back">
                   <Glyph name="back" />
-                </Link>
+                </FlowBack>
               ) : (
                 <span />
               )}

@@ -21,6 +21,8 @@ import {
 } from "@/lib/organizer/manage-data";
 import { asSqlRpcOptional } from "@/lib/supabase/sql-rpc-null";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
+import { cityCookieName, normaliseCity, organiserDisplayName } from "@/lib/organizer/display-name";
 
 export type OrganiserEvent = {
   id: string;
@@ -33,6 +35,7 @@ export type OrganiserEvent = {
   endsAt: string;
   isExample: boolean;
   privateKey?: string;
+  posterUrl?: string | null;
   tiers: { id: string; name: string; pricePesewas: number; quantity: number; admitsCount: number }[];
 };
 
@@ -41,6 +44,10 @@ const POSTER = STAND_IN_POSTER;
 const NOTICES: Record<string, string> = {
   "needs_payout": "Paid events need Get paid before they can go live. Free events can publish now.",
   "needs_fix": "The account name doesn't match the organiser name, so nothing was sent to Paystack.",
+  organiser_setup_failed: "We couldn't set up your organiser account, so the event was not saved. Please try again.",
+  tier_removed: "Ticket type removed.",
+  tier_keep_one: "Keep at least one ticket type.",
+  tier_has_sales: "This ticket type already has sales, so it can't be removed.",
   pending: "Saved as pending. Paid events stay unpublished until a Paystack test recipient is verified.",
   verified: "Test recipient saved. You can publish paid events.",
   "poster-stub": "Poster checked. File storage isn't configured, so a stand-in poster is shown instead.",
@@ -198,6 +205,7 @@ function fromMemory(event: MemoryEvent): OrganiserEvent {
     endsAt: event.endsAt,
     isExample: event.isExample,
     privateKey: event.privateKey,
+    posterUrl: event.posterUrl,
     tiers: event.tiers.map((tier) => ({
       id: tier.id,
       name: tier.name,
@@ -216,6 +224,7 @@ export async function loadOrganiser() {
       local: true,
       name: store.organiser.name,
       payoutReady: store.organiser.payoutReady,
+      logoUrl: null as string | null,
       recipientStatus: store.recipient?.status ?? null,
       organizerId: store.organiser.id,
       events: store.listMine().map(fromMemory),
@@ -225,14 +234,19 @@ export async function loadOrganiser() {
     const supabase = await createClient();
     const { data: user } = await supabase.auth.getUser();
     if (!user.user) return { signedIn: false as const, local: false, events: [] as OrganiserEvent[] };
-    const { data: orgs } = await supabase.from("organizers").select("id, display_name, payout_ready").limit(1);
+    const { data: orgs } = await supabase.from("organizers").select("id, display_name, payout_ready, logo_url").limit(1);
     const org = orgs?.[0];
     if (!org) {
-      return { signedIn: true as const, local: false, name: "", payoutReady: false, recipientStatus: null, events: [] as OrganiserEvent[] };
+      const { data: profile } = await supabase.from("profiles").select("display_name").eq("user_id", user.user.id).maybeSingle();
+      const name = organiserDisplayName({
+        profileName: profile?.display_name ?? null,
+        email: user.user.email ?? null,
+      });
+      return { signedIn: true as const, local: false, name, payoutReady: false, recipientStatus: null, logoUrl: null as string | null, events: [] as OrganiserEvent[] };
     }
     const { data: events } = await supabase
       .from("events")
-      .select("id, slug, title, status, visibility, venue_name, starts_at, ends_at, is_example, private_key, ticket_tiers(id, name, price_pesewas, quantity, admits_count)")
+      .select("id, slug, title, status, visibility, venue_name, starts_at, ends_at, is_example, private_key, poster_url, ticket_tiers(id, name, price_pesewas, quantity, admits_count)")
       .eq("organizer_id", org.id);
     const mapped: OrganiserEvent[] = (events ?? []).map((event) => ({
       id: event.id,
@@ -245,6 +259,7 @@ export async function loadOrganiser() {
       endsAt: event.ends_at ?? "",
       isExample: Boolean(event.is_example),
       privateKey: event.private_key ?? undefined,
+      posterUrl: event.poster_url ?? null,
       tiers: (event.ticket_tiers ?? []).map((tier: { id: string; name: string; price_pesewas: number; quantity: number; admits_count: number }) => ({
         id: tier.id,
         name: tier.name,
@@ -258,6 +273,7 @@ export async function loadOrganiser() {
       local: false,
       name: org.display_name as string,
       payoutReady: Boolean(org.payout_ready),
+      logoUrl: (org as { logo_url?: string | null }).logo_url ?? null,
       recipientStatus: null,
       events: mapped,
       organizerId: org.id as string,
@@ -391,6 +407,11 @@ export async function handleOrganiserForm(form: FormData) {
 
 async function handleLocal(action: string, form: FormData): Promise<never> {
   const store = memoryStore();
+  if (action === "avatar") {
+    const nextName = String(form.get("name") ?? "").trim();
+    if (nextName.length >= 2) store.saveProfile(nextName, "");
+    go("/organizer/profile", "saved");
+  }
   if (action === "profile") {
     store.saveProfile(String(form.get("name") ?? ""), String(form.get("whatsapp") ?? ""));
     go("/organizer", "saved");
@@ -409,9 +430,15 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
       endsAt: String(form.get("ends") ?? new Date().toISOString()),
       description: String(form.get("description") ?? ""),
       visibility: form.get("visibility") === "private" ? "private" : "public",
-      tiers: [{ name: String(form.get("tier") ?? "General"), pricePesewas: price, quantity, admitsCount: admits }],
+      tiers: tierRowsFromForm(form).map((row, index) => ({
+        name: row.name,
+        pricePesewas: index === 0 ? price : (cedisToPesewas(row.price) ?? 0),
+        quantity: index === 0 ? quantity : Math.max(1, Number(row.quantity) || 1),
+        admitsCount: admits,
+      })),
     });
     adoptDraftDates(event.id);
+    await rememberCity(event.id, form);
     go(`/organizer/events/${event.id}`, "saved");
   }
   if (action === "event-update") {
@@ -441,7 +468,20 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
       tier.pricePesewas = price;
       tier.quantity = quantity;
     }
+    await rememberCity(eventId, form);
     go(`/organizer/events/${eventId}`, "saved");
+  }
+  if (action === "delete-tier") {
+    const eventId = String(form.get("eventId") ?? "");
+    const tierId = String(form.get("tierId") ?? "");
+    const back = "/organizer/events/" + eventId + "/tickets";
+    const event = store.listMine().find((item) => item.id === eventId);
+    if (!event) go("/organizer/events", "needs_fix");
+    if (event.tiers.length < 2) go(back, "tier_keep_one");
+    const before = event.tiers.length;
+    event.tiers = event.tiers.filter((tier) => tier.id !== tierId);
+    if (event.tiers.length === before) go(back, "needs_fix");
+    go(back, "tier_removed");
   }
   if (action === "publish") {
     const result = store.publish(String(form.get("eventId")));
@@ -548,10 +588,118 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
   go("/organizer");
 }
 
+
+async function maybeStorePoster(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  organizerId: string,
+  eventId: string,
+  form: FormData,
+): Promise<void> {
+  const file = form.get("poster");
+  if (!(file instanceof File) || file.size === 0) return;
+  const inspected = await inspectPosterUpload(file);
+  if (!inspected.ok) return;
+  let objectPath: string;
+  try {
+    objectPath = posterStoragePath(organizerId, eventId, inspected.ext);
+  } catch {
+    return;
+  }
+  const bucket = postersBucketName();
+  const storageClient = createServiceClient() ?? supabase;
+  const uploaded = await storageClient.storage.from(bucket).upload(objectPath, inspected.bytes, {
+    contentType: inspected.mime,
+    upsert: false,
+  });
+  if (uploaded.error) return;
+  const publicUrl = storageClient.storage.from(bucket).getPublicUrl(objectPath).data.publicUrl;
+  if (!publicUrl) return;
+  await supabase.from("events").update({ poster_url: publicUrl }).eq("id", eventId).eq("organizer_id", organizerId);
+}
+
+async function provisionOrganiser(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  user: { id: string; email?: string | null },
+): Promise<{ id: string; display_name: string } | null> {
+  const { data: profile } = await supabase.from("profiles").select("display_name").eq("user_id", user.id).maybeSingle();
+  let name = organiserDisplayName({
+    profileName: profile?.display_name ?? null,
+    email: user.email ?? null,
+  });
+  if (name.trim().length < 2) name = "Organiser";
+  const created = await supabase.rpc("create_organizer", {
+    p_display_name: name.slice(0, 80),
+    p_whatsapp: "",
+  });
+  if (created.error) return null;
+  const { data: orgs } = await supabase.from("organizers").select("id, display_name").limit(1);
+  const org = orgs?.[0];
+  if (!org) return null;
+  return { id: org.id as string, display_name: String(org.display_name ?? name) };
+}
+
+
+function tierRowsFromForm(form: FormData): { id: string; name: string; price: string; quantity: string }[] {
+  const names = form.getAll("tier").map((value) => String(value));
+  const prices = form.getAll("price").map((value) => String(value));
+  const quantities = form.getAll("quantity").map((value) => String(value));
+  const ids = form.getAll("tierId").map((value) => String(value));
+  return names.map((name, index) => ({
+    id: ids[index] ?? "",
+    name: name.trim() || "General",
+    price: prices[index] ?? "",
+    quantity: quantities[index] ?? "",
+  }));
+}
+
+async function rememberCity(eventId: string, form: FormData): Promise<void> {
+  const city = normaliseCity(String(form.get("city") ?? ""));
+  if (!city || !eventId) return;
+  const jar = await cookies();
+  jar.set(cityCookieName(eventId), city, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+    httpOnly: true,
+  });
+}
+
 async function handleRemote(action: string, form: FormData): Promise<never> {
   const supabase = await createClient();
   const { data: user } = await supabase.auth.getUser();
   if (!user.user) redirect("/auth/sign-in?returnTo=/organizer");
+
+  if (action === "avatar") {
+    const { data: orgs } = await supabase.from("organizers").select("id, display_name").limit(1);
+    let org = orgs?.[0];
+    if (!org) {
+      org = (await provisionOrganiser(supabase, user.user)) ?? undefined;
+    }
+    if (!org) go("/organizer/profile", "organiser_setup_failed");
+    const nextName = String(form.get("name") ?? "").trim();
+    if (nextName.length >= 2) {
+      await supabase.from("organizers").update({ display_name: nextName.slice(0, 80) }).eq("id", org.id);
+    }
+    const file = form.get("avatar");
+    if (file instanceof File && file.size > 0) {
+      const inspected = await inspectPosterUpload(file);
+      if (!inspected.ok) go("/organizer/profile", "poster-type");
+      const organizer = safeStorageSegment(String(org.id));
+      const objectPath = organizer + "/avatar/" + crypto.randomUUID() + "." + inspected.ext;
+      const bucket = postersBucketName();
+      const storageClient = createServiceClient() ?? supabase;
+      const uploaded = await storageClient.storage.from(bucket).upload(objectPath, inspected.bytes, {
+        contentType: inspected.mime,
+        upsert: true,
+      });
+      if (uploaded.error) go("/organizer/profile", "poster-store");
+      const publicUrl = storageClient.storage.from(bucket).getPublicUrl(objectPath).data.publicUrl;
+      if (publicUrl) {
+        await supabase.from("organizers").update({ logo_url: publicUrl }).eq("id", org.id);
+      }
+    }
+    go("/organizer/profile", "saved");
+  }
 
   if (action === "profile") {
     await supabase.rpc("create_organizer", {
@@ -562,8 +710,11 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
   }
 
   const { data: orgs } = await supabase.from("organizers").select("id, display_name").limit(1);
-  const org = orgs?.[0];
-  if (!org) go("/organizer", "needs_fix");
+  let org = orgs?.[0];
+  if (!org) {
+    org = (await provisionOrganiser(supabase, user.user)) ?? undefined;
+    if (!org) go("/organizer", "organiser_setup_failed");
+  }
 
   if (action === "event") {
     const price = cedisToPesewas(String(form.get("price") ?? ""));
@@ -596,6 +747,21 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
       quantity,
       admits_count: admits,
     });
+    const extraRows = tierRowsFromForm(form).slice(1);
+    for (const row of extraRows) {
+      const extraPrice = cedisToPesewas(row.price);
+      const extraQty = Number(row.quantity);
+      if (extraPrice == null || !Number.isInteger(extraQty) || extraQty < 1) continue;
+      await supabase.from("ticket_tiers").insert({
+        event_id: event.id,
+        name: row.name,
+        price_pesewas: extraPrice,
+        quantity: extraQty,
+        admits_count: admits,
+      });
+    }
+    await rememberCity(event.id, form);
+    await maybeStorePoster(supabase, String(org.id), event.id, form);
     go(`/organizer/events/${event.id}`, "saved");
   }
 
@@ -675,10 +841,73 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
         savedTier.ok === true;
       if (tierError || !tierSaved) go(back, "draft_tier_failed");
     }
+    const submitted = tierRowsFromForm(form);
+    const { data: existingTiers } = await supabase.from("ticket_tiers").select("id").eq("event_id", editId);
+    const keep = new Set(submitted.map((row) => row.id).filter(Boolean));
+    for (const row of submitted.slice(1)) {
+      const extraPrice = cedisToPesewas(row.price);
+      const extraQty = Number(row.quantity);
+      if (extraPrice == null || !Number.isInteger(extraQty) || extraQty < 1) continue;
+      if (row.id) {
+        await supabase
+          .from("ticket_tiers")
+          .update({ name: row.name, price_pesewas: extraPrice, quantity: extraQty })
+          .eq("id", row.id)
+          .eq("event_id", editId);
+      } else {
+        await supabase.from("ticket_tiers").insert({
+          event_id: editId,
+          name: row.name,
+          price_pesewas: extraPrice,
+          quantity: extraQty,
+          admits_count: 1,
+        });
+      }
+    }
+    const remaining = existingTiers ?? [];
+    if (remaining.length > 1 && keep.size > 0) {
+      for (const existing of remaining) {
+        if (keep.has(existing.id)) continue;
+        if (remaining.length - 1 < 1) continue;
+        const sold = await supabase.from("order_items").select("id", { count: "exact", head: true }).eq("tier_id", existing.id);
+        if ((sold.count ?? 0) > 0) continue;
+        const removed = await supabase.from("ticket_tiers").delete().eq("id", existing.id).eq("event_id", editId).select("id");
+        if (removed.error || !removed.data?.length) {
+          const service = createServiceClient();
+          if (service) await service.from("ticket_tiers").delete().eq("id", existing.id).eq("event_id", editId);
+        }
+      }
+    }
+    await rememberCity(editId, form);
+    await maybeStorePoster(supabase, String(org.id), editId, form);
     go(manage, "saved");
   }
 
   const eventId = String(form.get("eventId") ?? "");
+  if (action === "delete-tier") {
+    const back = "/organizer/events/" + eventId + "/tickets";
+    const tierId = String(form.get("tierId") ?? "");
+    if (!eventId || !tierId) go(back, "needs_fix");
+    const { data: owned } = await supabase
+      .from("events")
+      .select("id")
+      .eq("id", eventId)
+      .eq("organizer_id", org.id)
+      .maybeSingle();
+    if (!owned) go(back, "needs_fix");
+    const { data: tiers } = await supabase.from("ticket_tiers").select("id").eq("event_id", eventId);
+    if ((tiers ?? []).length < 2) go(back, "tier_keep_one");
+    const sold = await supabase.from("order_items").select("id", { count: "exact", head: true }).eq("tier_id", tierId);
+    if ((sold.count ?? 0) > 0) go(back, "tier_has_sales");
+    const removed = await supabase.from("ticket_tiers").delete().eq("id", tierId).eq("event_id", eventId).select("id");
+    if (removed.error || !removed.data?.length) {
+      const service = createServiceClient();
+      if (!service) go(back, "tier_unavailable");
+      const forced = await service.from("ticket_tiers").delete().eq("id", tierId).eq("event_id", eventId).select("id");
+      if (forced.error || !forced.data?.length) go(back, "tier_unavailable");
+    }
+    go(back, "tier_removed");
+  }
   if (action === "publish") {
     const { data } = await supabase.rpc("publish_event", { p_event_id: eventId });
     const result = data as { ok?: boolean; error?: string } | null;

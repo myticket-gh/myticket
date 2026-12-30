@@ -14,6 +14,7 @@ export type MyEventRow = {
   status: "live" | "draft" | "ended";
   thumb: string;
   thumbClass?: string;
+  posterUrl?: string | null;
   editHref?: string;
 };
 
@@ -33,9 +34,13 @@ function EventGroup({ rows, desktopHead }: { rows: MyEventRow[]; desktopHead?: b
       {rows.map((row) => (
         <Link className="hb-row" href={row.editHref ?? row.href} key={row.title} style={{ padding: "12px 0" }}>
           <span className={`hb-thumb ${row.thumbClass ?? ""}`} aria-hidden="true">
-            {row.thumb.split("\n").map((line) => (
-              <span key={line}>{line}</span>
-            ))}
+            {row.posterUrl && !row.posterUrl.includes("example-poster") ? (
+              <img className="hb-thumb-img" src={row.posterUrl} alt="" />
+            ) : (
+              row.thumb.split("\n").map((line) => (
+                <span key={line}>{line}</span>
+              ))
+            )}
           </span>
           <span>
             <strong>{row.title}</strong>
@@ -48,7 +53,7 @@ function EventGroup({ rows, desktopHead }: { rows: MyEventRow[]; desktopHead?: b
           <span className="hb-row-end">
             {row.amount ? <strong>{row.amount}</strong> : null}
             {row.sold ? <span className="hb-sub">{row.sold}</span> : null}
-            {row.status === "draft" ? <span className="hb-edit">Edit</span> : null}
+            {row.status === "draft" ? <span className="hb-edit">Continue editing</span> : null}
           </span>
         </Link>
       ))}
@@ -73,6 +78,21 @@ export function EventFilters({ rows, payoutLine }: { rows: MyEventRow[]; payoutL
 
   return (
     <>
+      {drafts.length ? (
+        <section className="hb-drafts" aria-labelledby="my-events-drafts">
+          <h2 id="my-events-drafts">Drafts · {drafts.length}</h2>
+          <ul>
+            {drafts.map((draft) => (
+              <li key={draft.href}>
+                <span>{draft.title}</span>
+                <Link className="hb-btn" href={draft.editHref ?? draft.href}>
+                  Continue editing
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <div className="hb-tabs" role="group" aria-label="Event filters">
         {tabs.map((tab) => (
           <button
@@ -86,10 +106,10 @@ export function EventFilters({ rows, payoutLine }: { rows: MyEventRow[]; payoutL
           </button>
         ))}
       </div>
-      {showLive && live.length ? <p className="hb-group">LIVE</p> : null}
-      {showLive ? <EventGroup rows={live} desktopHead /> : null}
       {showDrafts && drafts.length ? <p className="hb-group">DRAFTS</p> : null}
       {showDrafts ? <EventGroup rows={drafts} desktopHead /> : null}
+      {showLive && live.length ? <p className="hb-group">LIVE</p> : null}
+      {showLive ? <EventGroup rows={live} desktopHead /> : null}
       {showEnded && ended.length ? <p className="hb-group">ENDED</p> : null}
       {showEnded ? <EventGroup rows={ended} desktopHead /> : null}
       <Link className="hb-jump hb-list" href="/organizer/payouts" style={{ marginTop: 16 }}>

@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
+import { FlowBack } from "@/components/organizer/FlowBack";
+
 import "@/styles/organiser-frames.css";
 
 function IconBack() {
@@ -21,9 +23,9 @@ function IconClose() {
 
 export function BackButton({ href }: { href: string }) {
   return (
-    <Link className="og-icon" href={href} aria-label="Back">
+    <FlowBack className="og-icon" fallback={href} ariaLabel="Back">
       <IconBack />
-    </Link>
+    </FlowBack>
   );
 }
 

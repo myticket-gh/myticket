@@ -20,6 +20,8 @@ export function OrganiserChrome({
   return (
     <main className={wide ? "screen organiser" : "screen"}>
       <p>
+        <Link href="/">Home</Link>
+        {" · "}
         <Link href="/organizer">Organiser</Link>
       </p>
       <h1>{title}</h1>

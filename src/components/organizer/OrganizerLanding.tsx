@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProfileAvatar } from "@/components/organizer/ProfileAvatar";
 
 const TILES = [
   { href: "/organizer/events", label: "My events", hint: "See sales, guests and drafts" },
@@ -12,19 +13,45 @@ export function OrganizerLanding({
   name,
   notice,
   payoutReady,
+  drafts = [],
+  logoUrl = null,
 }: {
   name: string;
+  logoUrl?: string | null;
   notice?: string;
   payoutReady: boolean;
+  drafts?: { id: string; title: string; editHref: string }[];
 }) {
   return (
     <main className="hm-gate hm-wrap">
       <p className="hm-gate-back">
-        <Link href="/events">← Browse events</Link>
+        <Link href="/">Home</Link>
+        {" · "}
+        <Link href="/events">Browse events</Link>
       </p>
       <div className="hm-gate-card hm-org-land">
-        <h1>Your events</h1>
+        <div className="og-profile-head">
+          <h1>Your events</h1>
+          <ProfileAvatar initial={(name || "O").slice(0, 1)} logoUrl={logoUrl} />
+        </div>
         {notice ? <p role="status">{notice}</p> : null}
+        <section className="hm-org-drafts" aria-labelledby="org-drafts-title">
+          <h2 id="org-drafts-title">Drafts{drafts.length ? " · " + drafts.length : ""}</h2>
+          {drafts.length === 0 ? (
+            <p>No drafts yet. Save an event and it will show up here.</p>
+          ) : (
+            <ul>
+              {drafts.map((draft) => (
+                <li key={draft.id}>
+                  <span>{draft.title}</span>
+                  <Link className="hm-btn" href={draft.editHref}>
+                    Continue editing
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
         <p>{name ? `Host name: ${name}` : "Add the name guests should see."}</p>
         <form className="hm-org-form" action="/api/organizer" method="post">
           <input type="hidden" name="action" value="profile" />

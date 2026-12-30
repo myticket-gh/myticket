@@ -7,7 +7,9 @@ import { CancelledManageScreen, type HubLink, type HubTier } from "@/components/
 import { verifyAndMark } from "@/lib/checkout/server";
 import { isConfigMissing } from "@/lib/env/myticket";
 import { formatCedis } from "@/lib/fees/quote";
-import { FREE_PACKS, loadCoupons, loadOrganiser, loadSales } from "@/lib/organizer/actions";
+import { FREE_PACKS, loadCoupons, loadOrganiser, loadSales, noticeText } from "@/lib/organizer/actions";
+import { PublishSuccess } from "@/components/organizer/hub/PublishSuccess";
+import { headers } from "next/headers";
 import { loadFreeUsage } from "@/lib/organizer/manage-data";
 import { guestCounts } from "@/lib/organizer/frame-model";
 import { loadGuestBoard } from "@/lib/organizer/live-frames";
@@ -88,7 +90,7 @@ export default async function EventEditor({
 
   const extras = (
     <div className="hb-live-extra">
-      {notice ? <p className="note" role="status">{notice}</p> : null}
+      {notice && notice !== "published" ? <p className="note" role="status">{noticeText(notice) ?? notice}</p> : null}
       {noSales ? (
         <EmptySales
           title={event.title}
@@ -234,12 +236,23 @@ export default async function EventEditor({
     );
   }
 
+  const host = (await headers()).get("x-forwarded-host") ?? (await headers()).get("host") ?? "";
+  const proto = (await headers()).get("x-forwarded-proto") ?? "https";
+  const publicUrl = host ? proto + "://" + host + publicHref : publicHref;
+  const whatsappHref = "https://wa.me/?text=" + encodeURIComponent(event.title + " " + publicUrl);
+  const showLiveCard = notice === "published" || event.status === "published";
+
   return (
+    <>
+    {showLiveCard ? (
+      <PublishSuccess publicHref={publicHref} publicUrl={publicUrl} whatsappHref={whatsappHref} />
+    ) : null}
     <LiveManage
       eventBase={base}
       extras={extras}
       model={{
         organiserName,
+        posterUrl: event.posterUrl ?? null,
         viewHref: publicHref,
         backHref: "/organizer/events",
         title: event.title,
@@ -260,5 +273,6 @@ export default async function EventEditor({
         tiers,
       }}
     />
+  </>
   );
 }

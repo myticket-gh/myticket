@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { NetworkLogo } from "@/components/organizer/money/NetworkLogo";
+
 export function CopyButton({
   value,
   label = "Copy",
@@ -60,6 +62,7 @@ export function NetworkPicker({ initial = "mtn" }: { initial?: string }) {
           aria-checked={value === network.id}
           onClick={() => setValue(network.id)}
         >
+          <NetworkLogo network={network.id} />
           {network.label}
         </button>
       ))}

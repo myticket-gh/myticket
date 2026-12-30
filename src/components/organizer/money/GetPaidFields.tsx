@@ -3,10 +3,11 @@
 import { useState } from "react";
 
 import { MoneyGlyph } from "./MoneyFrame";
+import { NetworkLogo } from "./NetworkLogo";
 
 const NETWORKS = [
-  { id: "mtn", label: "MTN", tone: "mtn" },
-  { id: "telecel", label: "Telecel", tone: "telecel" },
+  { id: "mtn", label: "MTN MoMo", tone: "mtn" },
+  { id: "telecel", label: "Telecel Cash", tone: "telecel" },
   { id: "at", label: "AT Money", tone: "at" },
 ] as const;
 
@@ -72,7 +73,7 @@ export function GetPaidFields({
                 aria-checked={network === item.id}
                 onClick={() => setNetwork(item.id)}
               >
-                <span className="om-swatch" />
+                <NetworkLogo network={item.id} />
                 {item.label}
               </button>
             ))}
