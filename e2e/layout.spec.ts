@@ -79,9 +79,20 @@ test.describe("size matrix", () => {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto("/e/example-highlife");
         await expect(page.getByRole("heading", { name: "Highlife Night" })).toBeVisible();
+        await expect(page.getByLabel("Loading event")).toHaveCount(0);
+        await expect(page.locator("footer.hm-foot")).toHaveCount(1);
         await expect(page.getByText(/\d{1,2}(?::\d{2})?\s*(?:AM|PM)/).locator("visible=true").first()).toBeVisible();
         await expect(page.getByText(/GH¢\s*109\.64/).locator("visible=true").first()).toBeVisible();
-        await expect(page.getByText("Prices include all fees").first()).toBeVisible();
+        const footer = page.locator("footer.hm-foot");
+        if (size.width <= 640) {
+          await expect(footer.getByRole("heading", { name: "Cities" })).toBeHidden();
+          await expect(footer.locator(".hm-fees")).toBeHidden();
+          await expect(footer.locator(".hm-pay")).toBeHidden();
+        } else {
+          await expect(footer.getByRole("heading", { name: "Cities" })).toBeVisible();
+          await expect(footer.locator(".hm-fees")).toBeVisible();
+          await expect(footer.locator(".hm-pay")).toBeVisible();
+        }
         const whatsapp = page.getByRole("link", { name: "Get tickets on WhatsApp" });
         if (size.width < 1280) await expect(whatsapp).toBeVisible();
         else await expect(whatsapp).toBeHidden();
@@ -191,8 +202,13 @@ test.describe("size matrix", () => {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto("/e/example-highlife");
         await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
+        await expect(page.getByLabel("Loading event")).toHaveCount(0);
+        await expect(page.locator("footer.hm-foot")).toHaveCount(1);
         await expect(page.getByRole("button", { name: "Get tickets" })).toBeHidden();
         await expect(page.getByRole("link", { name: "Get tickets on WhatsApp" })).toBeHidden();
+        await expect(page.locator("footer.hm-foot").getByRole("heading", { name: "Cities" })).toBeVisible();
+        await expect(page.locator("footer.hm-foot .hm-fees")).toBeVisible();
+        await expect(page.locator("footer.hm-foot .hm-pay")).toBeVisible();
         await expectLayout(page, size);
         await expectAccessible(page);
         const card = await page.locator(".ev-card").boundingBox();

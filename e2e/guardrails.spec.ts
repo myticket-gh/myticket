@@ -127,9 +127,6 @@ test.describe("guardrails", () => {
 
   test("tk1 at 1024×600 keeps the primary clear of the sticky header", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "the sticky check runs on Chromium");
-    // Known bug: the sticky site header covers the tk1 primary at 1024×600.
-    // The header fix is held for a later batch. Do not delete this test or loosen the overlap check.
-    test.fail(true, "known: sticky header covers the tk1 primary at 1024×600");
     await remember(page, "light");
     await openPreview(page, "tk1", shortDesktop);
     const covered: string[] = [];

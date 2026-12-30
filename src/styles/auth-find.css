@@ -408,17 +408,28 @@ body:has(.af-root) {
   font-size: 16px;
 }
 
-.af-field.af-focus {
+.af-field.af-focus,
+.af-field:focus-within {
   box-shadow: inset 0 0 0 2px var(--af-ink);
 }
 
 .af-field input {
   flex: 1;
   min-width: 0;
+  min-height: 44px;
   height: 52px;
   border: 0;
   background: transparent;
   font-size: 16px;
+  outline: none;
+}
+
+.af-root :focus-visible {
+  outline: 3px solid var(--af-ink);
+  outline-offset: 2px;
+}
+
+.af-field input:focus-visible {
   outline: none;
 }
 
