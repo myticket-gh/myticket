@@ -43,9 +43,13 @@ function featuredEvents(events: HomeEvent[], now: Date): HomeEvent[] {
   const nowMs = now.getTime();
   const upcoming = events.filter((event) => {
     const startsMs = Date.parse(event.startsAt);
-    return Number.isFinite(startsMs) && startsMs > nowMs;
+    // Keep events whose date cannot be parsed; only hide events known to have started.
+    return Number.isNaN(startsMs) || startsMs > nowMs;
   });
-  const nearTerm = upcoming.filter((event) => Date.parse(event.startsAt) <= nowMs + FEATURED_HORIZON_MS);
+  const nearTerm = upcoming.filter((event) => {
+    const startsMs = Date.parse(event.startsAt);
+    return Number.isNaN(startsMs) || startsMs <= nowMs + FEATURED_HORIZON_MS;
+  });
   return nearTerm.length > 0 ? nearTerm : upcoming;
 }
 

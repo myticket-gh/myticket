@@ -1,93 +1,117 @@
 /**
- * Step-by-step Back for public/buyer pages.
+ * Deterministic step-by-step Back for public/buyer pages.
  *
- * Next.js client navigations call history.pushState, so counting those pushes
- * inside this tab tells us whether there is an earlier in-app entry to return
- * to. document.referrer is not reliable (it keeps the first document's
- * referrer across client navigations) and history.length also counts entries
- * from other sites, which could send a visitor off the site.
+ * Every history entry carries its own navigation session and step. The current
+ * entry is the only source of truth, so nothing is inherited from another entry
+ * or from an earlier visit. Next.js fields (__NA, __PRIVATE_NEXTJS_INTERNALS_TREE)
+ * are always preserved.
  */
-const DEPTH_KEY = "__mtNavDepth";
-const STORE_KEY = "myticket:nav-depth";
-
+type HistoryData = Record<string, unknown>;
 type PatchedHistory = History & { __mtStepBack?: boolean };
 
-function readStoredDepth(): number {
-  try {
-    const value = Number(window.sessionStorage.getItem(STORE_KEY));
-    return Number.isFinite(value) && value > 0 ? value : 0;
-  } catch {
-    return 0;
-  }
+export type NavigationTransition = {
+  kind: "push" | "pop" | "replace";
+  pathname: string;
+  step: number;
+};
+
+let sessionId = "";
+let transition: NavigationTransition | null = null;
+let backPending = false;
+
+function asData(value: unknown): HistoryData {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as HistoryData) : {};
 }
 
-function writeStoredDepth(depth: number) {
-  try {
-    window.sessionStorage.setItem(STORE_KEY, String(depth));
-  } catch {
-    // Storage can be unavailable (private mode); history.state still carries the depth.
-  }
+function currentData(): HistoryData {
+  return asData(window.history.state);
 }
 
-function stateDepth(): number | null {
-  const state = window.history.state as Record<string, unknown> | null;
-  const value = state && typeof state === "object" ? state[DEPTH_KEY] : undefined;
-  return typeof value === "number" ? value : null;
+function newSessionId(): string {
+  if (typeof window.crypto?.randomUUID === "function") return window.crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
-function currentDepth(): number {
-  return stateDepth() ?? readStoredDepth();
+function stamped(data: unknown, step: number): HistoryData {
+  return { ...asData(data), __mtNavSession: sessionId, __mtStep: step };
 }
 
-function withDepth(state: unknown, depth: number): Record<string, unknown> {
-  const base = state && typeof state === "object" ? (state as Record<string, unknown>) : {};
-  return { ...base, [DEPTH_KEY]: depth };
+/** Step of the current history entry; 0 when the entry does not belong to this document's session. */
+export function currentStep(): number {
+  const data = currentData();
+  const step = data.__mtStep;
+  return data.__mtNavSession === sessionId && typeof step === "number" && Number.isInteger(step) && step >= 0 ? step : 0;
 }
 
-/** Installs pushState tracking once per document. Safe to call repeatedly. */
+/** The most recent history transition. It stays until another navigation replaces it. */
+export function lastNavigationTransition(): NavigationTransition | null {
+  return transition;
+}
+
+/** Installs history tracking once per document. Safe to call repeatedly. */
 export function installStepBackTracking() {
   if (typeof window === "undefined") return;
   const history = window.history as PatchedHistory;
   if (history.__mtStepBack) return;
   history.__mtStepBack = true;
 
-  // A reload keeps the depth already stamped on this entry.
-  const existing = stateDepth();
-  if (existing !== null) writeStoredDepth(existing);
+  sessionId = newSessionId();
+  try {
+    window.sessionStorage.removeItem("myticket:nav-depth");
+  } catch {
+    // The legacy counter is unused; blocked storage does not affect navigation.
+  }
 
   const originalPush = history.pushState;
-  history.pushState = function patchedPushState(data: unknown, unused: string, url?: string | URL | null) {
-    const depth = currentDepth() + 1;
-    writeStoredDepth(depth);
-    return originalPush.call(this, withDepth(data, depth), unused, url);
-  };
-
-  // Keep the depth stamp if the router rewrites the current entry's state.
   const originalReplace = history.replaceState;
-  history.replaceState = function patchedReplaceState(data: unknown, unused: string, url?: string | URL | null) {
-    const depth = stateDepth();
-    const incoming = data && typeof data === "object" ? (data as Record<string, unknown>)[DEPTH_KEY] : undefined;
-    const next = depth !== null && typeof incoming !== "number" ? withDepth(data, depth) : data;
-    return originalReplace.call(this, next, unused, url);
+
+  // A full page load starts a new session at this entry.
+  originalReplace.call(history, stamped(history.state, 0), "");
+
+  history.pushState = function patchedPushState(data: unknown, unused: string, url?: string | URL | null) {
+    const step = currentStep() + 1;
+    const result = originalPush.call(this, stamped(data, step), unused, url);
+    backPending = false;
+    transition = { kind: "push", pathname: window.location.pathname, step };
+    return result;
   };
 
-  window.addEventListener("popstate", () => {
-    const depth = stateDepth();
-    if (depth !== null) writeStoredDepth(depth);
-    else writeStoredDepth(Math.max(0, readStoredDepth() - 1));
+  history.replaceState = function patchedReplaceState(data: unknown, unused: string, url?: string | URL | null) {
+    const step = currentStep();
+    const previousPath = window.location.pathname;
+    const result = originalReplace.call(this, stamped(data, step), unused, url);
+    const pathname = window.location.pathname;
+    // Next rewrites the entry after a traversal; keep the traversal as the recorded transition.
+    if (pathname !== previousPath && !(transition?.kind === "pop" && transition.pathname === pathname)) {
+      transition = { kind: "replace", pathname, step };
+    }
+    return result;
+  };
+
+  const onTraversal = () => {
+    backPending = false;
+    transition = { kind: "pop", pathname: window.location.pathname, step: currentStep() };
+  };
+  window.addEventListener("popstate", onTraversal, true);
+  window.addEventListener("pageshow", () => {
+    backPending = false;
   });
 }
 
-/** True when this tab has an earlier in-app history entry to go back to. */
+/** True when the current entry has an earlier in-app history entry in this session. */
 export function canStepBack(): boolean {
   if (typeof window === "undefined") return false;
   installStepBackTracking();
-  return currentDepth() > 0 && window.history.length > 1;
+  return currentStep() > 0 && window.history.length > 1;
 }
 
-/** Goes back one in-app step, or opens the fallback when this tab has no earlier in-app entry. */
+/** Goes back one in-app step, or opens the fallback when this entry is the start of the session. */
 export function stepBackOrFallback(fallback = "/") {
+  installStepBackTracking();
+  // Ignore a second tap while the first asynchronous traversal is still pending.
+  if (backPending) return;
   if (canStepBack()) {
+    backPending = true;
     window.history.back();
     return;
   }

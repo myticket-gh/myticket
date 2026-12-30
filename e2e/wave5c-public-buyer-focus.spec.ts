@@ -1,3 +1,6 @@
+import { createRequire } from "node:module";
+import path from "node:path";
+import { build } from "esbuild";
 import { expect, test, type Page } from "@playwright/test";
 
 const themes = ["light", "dark"] as const;
@@ -218,5 +221,180 @@ test.describe("wave 5c public buyer, focus rings, back-nav and skeletons", () =>
     await page.locator(".ev-poster-nav").getByRole("link", { name: "Back" }).click();
     await expect(page).toHaveURL(/\/search\?q=Accra/);
     await expect(page.getByRole("heading", { level: 1, name: /Results for/ })).toBeVisible();
+  });
+
+  test("in-app Back retraces / → event → another event → first event → /", async ({ page }) => {
+    await declineConsent(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await expect(page.locator("#hm-hero-heading")).toBeVisible();
+
+    const first = page.locator('.hm-featured a[href="/e/highlife-sundays-live"]').first();
+    await first.scrollIntoViewIfNeeded();
+    const firstHref = (await first.getAttribute("href"))!;
+    await first.click();
+    await expect(page).toHaveURL((url) => url.pathname === firstHref);
+    await expect(page.locator(".ev-page:not([aria-busy])")).toBeVisible();
+
+    const related = page.locator('.sc-related a[href^="/e/"]:visible').first();
+    await expect(related).toBeVisible();
+    const secondHref = (await related.getAttribute("href"))!;
+    expect(secondHref).not.toBe(firstHref);
+    await related.click();
+    await expect(page).toHaveURL((url) => url.pathname === secondHref);
+    await expect(page.locator(".ev-page:not([aria-busy])")).toBeVisible();
+
+    const entries = await page.evaluate(() => {
+      const state = window.history.state as Record<string, unknown>;
+      return { next: state.__NA, session: state.__mtNavSession, step: state.__mtStep };
+    });
+    expect(entries.next).toBe(true);
+    expect(typeof entries.session).toBe("string");
+    expect(entries.step).toBe(2);
+
+    const back = page.locator(".ev-poster-nav").getByRole("link", { name: "Back" });
+    await back.click();
+    await expect(page).toHaveURL((url) => url.pathname === firstHref);
+    await expect(page.locator(".ev-page:not([aria-busy])")).toBeVisible();
+
+    await expect.poll(() => page.evaluate(() => window.history.state?.__mtStep)).toBe(1);
+    await back.click();
+    await expect(page).toHaveURL((url) => url.pathname === "/");
+    await expect(page.locator("#hm-hero-heading")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.history.state?.__mtStep)).toBe(0);
+  });
+
+  test("direct open and reload of an event fall back to / without leaving the site", async ({ page, baseURL }) => {
+    await declineConsent(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      sessionStorage.setItem("myticket:nav-depth", "5");
+    });
+    // An external page earlier in the tab must never be the Back target.
+    await page.route("https://external.example/", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<a id='go'>Open event</a>" }),
+    );
+    await page.goto("https://external.example/");
+    await page.evaluate((url) => { document.getElementById("go")!.setAttribute("href", url); }, `${baseURL}/e/example-highlife`);
+    await page.locator("#go").click();
+    await expect(page).toHaveURL(/\/e\/example-highlife$/);
+    await expect(page.locator(".ev-page:not([aria-busy])")).toBeVisible();
+    await page.reload();
+    await expect(page.locator(".ev-page:not([aria-busy])")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.history.state?.__mtStep)).toBe(0);
+
+    await page.locator(".ev-poster-nav").getByRole("link", { name: "Back" }).click();
+    await expect(page).toHaveURL(`${baseURL}/`);
+    await expect(page.locator("#hm-hero-heading")).toBeVisible();
+  });
+
+  for (const theme of themes) {
+    test(`contact and report fields draw one flush focus ring in ${theme}`, async ({ page }) => {
+      await declineConsent(page);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.emulateMedia({ colorScheme: theme });
+      for (const [path, selectors] of [
+        ["/contact", ["#contact-email", "#contact-topic", "#contact-message"]],
+        ["/report", ["#report-event", "#report-details", "#report-email"]],
+      ] as const) {
+        await page.goto(path);
+        for (const selector of selectors) {
+          const field = page.locator(selector);
+          const before = await field.evaluate((node) => getComputedStyle(node).borderTopColor);
+          await field.focus();
+          await page.keyboard.press("Shift+Tab");
+          await page.keyboard.press("Tab");
+          await expect(field).toBeFocused();
+          const metrics = await field.evaluate((node) => {
+            const style = getComputedStyle(node);
+            const parent = getComputedStyle(node.parentElement!);
+            return {
+              outlineStyle: style.outlineStyle,
+              outlineWidth: style.outlineWidth,
+              outlineOffset: style.outlineOffset,
+              shadow: style.boxShadow,
+              border: style.borderTopColor,
+              parentOutline: parent.outlineStyle,
+            };
+          });
+          expect(metrics.outlineStyle).toBe("solid");
+          expect(metrics.outlineWidth).toBe("2px");
+          expect(metrics.outlineOffset).toBe("-2px");
+          expect(metrics.shadow).toBe("none");
+          expect(metrics.border).toBe(before);
+          expect(metrics.parentOutline).toBe("none");
+        }
+      }
+    });
+  }
+
+  test("public loading screens render visible skeleton cards", async ({ page }) => {
+    await declineConsent(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/events");
+    await expect(page.getByRole("heading", { level: 1, name: "All events" })).toBeVisible();
+
+    for (const file of ["src/app/(home)/loading.tsx", "src/app/events/loading.tsx", "src/app/search/loading.tsx"]) {
+      // Render the actual route loading component, then place it in the app so
+      // the deployed stylesheets determine its size.
+      const built = await build({
+        stdin: {
+          contents: [
+            'import { createElement } from "react";',
+            'import { renderToStaticMarkup } from "react-dom/server";',
+            'import Loading from "./' + file.replace(/\.tsx$/, "") + '";',
+            "export const html = renderToStaticMarkup(createElement(Loading));",
+          ].join("\n"),
+          resolveDir: process.cwd(),
+          loader: "tsx",
+        },
+        bundle: true,
+        write: false,
+        platform: "node",
+        format: "cjs",
+        jsx: "automatic",
+        loader: { ".css": "empty" },
+        absWorkingDir: process.cwd(),
+      });
+      const mod = { exports: {} as { html?: string } };
+      new Function("module", "exports", "require", built.outputFiles[0].text)(mod, mod.exports, createRequire(path.join(process.cwd(), "package.json")));
+      const html = mod.exports.html ?? "";
+
+      const result = await page.evaluate((markup) => {
+        const host = document.createElement("div");
+        host.id = "skeleton-test-host";
+        host.innerHTML = markup;
+        document.body.prepend(host);
+        const cards = [...host.querySelectorAll(".br-skel-card")].map((node) => {
+          const rect = node.getBoundingClientRect();
+          const thumb = node.firstElementChild as HTMLElement | null;
+          return {
+            height: rect.height,
+            width: rect.width,
+            thumbWidth: thumb?.getBoundingClientRect().width ?? 0,
+            background: thumb ? getComputedStyle(thumb).backgroundColor : "",
+          };
+        });
+        const label = host.querySelector(".br-sr") as HTMLElement | null;
+        const labelRect = label?.getBoundingClientRect();
+        const value = {
+          cards,
+          label: label?.textContent ?? "",
+          labelWidth: labelRect?.width ?? 0,
+        };
+        host.remove();
+        return value;
+      }, html);
+
+      expect(result.cards.length, file).toBe(6);
+      for (const card of result.cards) {
+        expect(card.height, file).toBeGreaterThan(80);
+        expect(card.width, file).toBeGreaterThan(80);
+        expect(card.thumbWidth, file).toBeGreaterThan(0);
+        expect(card.background, file).not.toBe("rgba(0, 0, 0, 0)");
+      }
+      expect(result.label, file).toContain("Loading events");
+      expect(result.labelWidth, file).toBeLessThanOrEqual(1);
+    }
   });
 });

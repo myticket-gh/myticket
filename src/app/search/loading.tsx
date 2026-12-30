@@ -8,7 +8,9 @@ export default function Loading() {
         <header className="br-head">
           <div className="br-head-copy">
             <h1>Search events</h1>
-            <div className="br-skel-line br-skel-line-short" aria-hidden="true" />
+            <div className="br-skel-copy" aria-hidden="true">
+              <span style={{ width: "96px" }} />
+            </div>
           </div>
         </header>
         <div className="br-skel">
@@ -21,9 +23,12 @@ export default function Loading() {
           <ul className="br-list" aria-hidden="true">
             {Array.from({ length: 6 }, (_, index) => (
               <li key={index} className="br-skel-card">
-                <div className="br-skel-poster" />
-                <div className="br-skel-line" />
-                <div className="br-skel-line br-skel-line-short" />
+                <span className="br-skel-thumb" />
+                <span className="br-skel-copy">
+                  <span />
+                  <span />
+                  <span />
+                </span>
               </li>
             ))}
           </ul>

@@ -795,7 +795,12 @@ legend {
 }
 
 .sc-sheet:not(.sc-checkout) .sheet-action {
-  padding: var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
+  /* .sc-panel.sc-sheet already reserves the bottom safe area. */
+  padding: var(--s-3) var(--s-4);
+}
+
+.sc-sheet .sheet-body:has(.sheet-scroll) > [role="alert"] {
+  padding-inline: var(--s-4);
 }
 
 .sc-actions {

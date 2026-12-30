@@ -37,9 +37,10 @@ function heroEvents(city: string): HomeEvent[] {
   for (const event of [...home.featured, ...home.weekend, ...home.events]) {
     if (!event.href || seen.has(event.id)) continue;
     const startsMs = Date.parse(event.startsAt);
-    if (!Number.isFinite(startsMs) || startsMs <= nowMs) continue;
+    // Keep events whose date cannot be parsed; only hide events known to have started.
+    if (!Number.isNaN(startsMs) && startsMs <= nowMs) continue;
     seen.add(event.id);
-    if (startsMs <= horizonMs) nearTerm.push(event);
+    if (Number.isNaN(startsMs) || startsMs <= horizonMs) nearTerm.push(event);
     else later.push(event);
   }
   return [...nearTerm, ...later].slice(0, 6);
