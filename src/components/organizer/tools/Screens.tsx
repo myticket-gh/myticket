@@ -373,7 +373,7 @@ export function CreateEventScreen({
               aria-label="Venue"
             />
           </label>
-          {venue.trim() ? (
+          {live && venue.trim() ? (
             <div className="ot-map" aria-live="polite">
               <iframe
                 className="ot-map-frame"
@@ -891,6 +891,7 @@ export function HostsListScreen({
   notice,
   gap,
   showRoles = true,
+  checkedIn,
 }: {
   live: boolean;
   eventId: string;
@@ -904,6 +905,7 @@ export function HostsListScreen({
   notice: string | null;
   gap: string | null;
   showRoles?: boolean;
+  checkedIn?: number;
 }) {
   return (
     <Frame organiserName={organiserName} viewHref={viewHref}>
@@ -914,8 +916,13 @@ export function HostsListScreen({
       </div>
       {notice ? <p className="ot-banner" role="status">{notice}</p> : null}
       {gap ? <p className="ot-banner">{gap}</p> : null}
-      <div className="ot-split ot-body">
+      <main className="ot-split ot-body">
         <div>
+          {typeof checkedIn === "number" ? (
+            <div className="ot-card ot-gate-count">
+              <span>Checked in:</span> <strong>{checkedIn}</strong>
+            </div>
+          ) : null}
           <p className="ot-lead">Gate staff can only scan tickets. If a scanner locks after 5 wrong backup codes, you can unlock it here.</p>
           {people.map((person) => (
             <div className={person.lift ? "ot-person is-lift" : "ot-person"} key={`${person.name}-${person.meta}`}>
@@ -946,7 +953,7 @@ export function HostsListScreen({
         <Dock>
           <Link className="ot-btn" href={addHref}><PlusIcon /> Add a person</Link>
         </Dock>
-      </div>
+      </main>
       {showRoles ? <ToolsLegal /> : null}
     </Frame>
   );

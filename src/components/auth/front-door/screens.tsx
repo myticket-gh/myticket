@@ -146,11 +146,11 @@ export function SignInSheet({
 }) {
   if (standalone) {
     return (
-      <FrontDoorShell preview={preview} phoneTitle="Sign in" deskTitle="Sign in" onBack={onClose} backHref="/">
+      <FrontDoorShell preview={preview} onBack={onClose} backHref="/">
         <section className="af-signin-card" aria-labelledby="af-signin-title">
-          <h2 className="af-h2" id="af-signin-title">
+          <h1 className="af-h2" id="af-signin-title">
             Sign in or create an account
-          </h2>
+          </h1>
           <p className="af-sub">One account to keep your tickets, saved events and receipts, and to sell tickets.</p>
           <form
             className="af-signin-form"

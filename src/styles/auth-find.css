@@ -1595,7 +1595,7 @@ body:has(.af-root) {
 
 .af-root .af-btn.af-more-submit {
   margin-top: 18px;
-  max-width: none;
+  max-width: 360px;
   width: 100%;
 }
 

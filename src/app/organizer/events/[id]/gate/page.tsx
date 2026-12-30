@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { HostsListScreen, UnlockScreen } from "@/components/organizer/tools/Screens";
 import { loadOrganiser } from "@/lib/organizer/actions";
 import { localGateView } from "@/lib/scanner/gate-server";
-import { staffLinks } from "@/lib/scanner/memory";
+import { checkedInCount, staffLinks } from "@/lib/scanner/memory";
 import type { TeamPerson } from "@/lib/organizer/tools-model";
 
 export default async function OrganiserGatePage({
@@ -37,6 +37,7 @@ export default async function OrganiserGatePage({
     }
   }
   const links = id === "e-highlife" ? staffLinks(id) : [];
+  const count = id === "e-highlife" ? checkedInCount(id) : (fromDb?.checkedIn ?? 0);
   const locked = links.find((link) => !link.revoked && link.lockedUntil != null && link.lockedUntil > Date.now());
   const people: TeamPerson[] = [
     { name: `${name} (you)`, meta: "Owner", badge: "Owner", tone: "owner", initial: name.slice(0, 1).toUpperCase() },
@@ -76,6 +77,7 @@ export default async function OrganiserGatePage({
       notice={notice}
       gap={null}
       showRoles={false}
+      checkedIn={count}
     />
   );
   return screen;
