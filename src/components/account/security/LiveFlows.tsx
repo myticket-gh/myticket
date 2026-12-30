@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { formatGhanaPhone } from "@/lib/auth/profile";
 import {
+  type AccountWhoami,
   accountWhoami,
   deleteThisAccount,
   googleSignInStatus,
@@ -91,7 +92,7 @@ export function PhoneFlow() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    void accountWhoami().then(setWho);
+    void accountWhoami().then(setWho).catch(() => setWho({ signedIn: false }));
   }, []);
 
   if (!who) return <Note title="Account" body="Loading your account." />;
@@ -208,7 +209,7 @@ export function EmailFlow() {
     void accountWhoami().then(async (next) => {
       setWho(next);
       if (next.signedIn) await startStepUp("change_email");
-    });
+    }).catch(() => setWho({ signedIn: false }));
   }, []);
 
   if (!who) return <Note title="Account" body="Loading your account." />;
@@ -329,7 +330,7 @@ export function ConfirmFlow({ action }: { action: StepAction }) {
     void accountWhoami().then(async (next) => {
       setWho(next);
       if (next.signedIn) await startStepUp(action);
-    });
+    }).catch(() => setWho({ signedIn: false }));
   }, [action]);
 
   if (!who) return <Note title="Confirm it's you" body="Loading your account." />;
@@ -394,7 +395,7 @@ export function PasswordFlow() {
     void accountWhoami().then(async (next) => {
       setWho(next);
       if (next.signedIn) await startStepUp("set_password");
-    });
+    }).catch(() => setWho({ signedIn: false }));
   }, []);
 
   if (!who) return <Note title="Account" body="Loading your account." />;
@@ -484,8 +485,8 @@ export function PasswordFlow() {
   );
 }
 
-export function DeleteFlow() {
-  const [who, setWho] = useState<Awaited<ReturnType<typeof accountWhoami>> | null>(null);
+export function DeleteFlow({ initialWho }: { initialWho?: AccountWhoami }) {
+  const [who, setWho] = useState<AccountWhoami | null>(initialWho ?? null);
   const [confirm, setConfirm] = useState("");
   const [needCode, setNeedCode] = useState(false);
   const [digits, setDigits] = useState(EMPTY);
@@ -494,8 +495,9 @@ export function DeleteFlow() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    void accountWhoami().then(setWho);
-  }, []);
+    if (initialWho) return;
+    void accountWhoami().then(setWho).catch(() => setWho({ signedIn: false }));
+  }, [initialWho]);
 
   if (!who) return <Note title="Account" body="Loading your account." />;
   if (!who.signedIn) return <NeedSignIn unconfigured={who.unconfigured} />;
@@ -503,30 +505,45 @@ export function DeleteFlow() {
   async function remove() {
     setBusy(true);
     setFail(null);
-    const result = await deleteThisAccount(confirm);
-    setBusy(false);
-    if (!result.ok && result.error === "step_up_required") {
-      await startStepUp("delete_account");
-      setNeedCode(true);
-      return;
+    try {
+      const result = await deleteThisAccount(confirm);
+      setBusy(false);
+      if (!result.ok && result.error === "step_up_required") {
+        const step = await startStepUp("delete_account");
+        if (!step.ok) {
+          setFail(step);
+          return;
+        }
+        setNeedCode(true);
+        return;
+      }
+      if (!result.ok) {
+        setFail(result);
+        return;
+      }
+      setGone(true);
+    } catch {
+      setBusy(false);
+      setFail({ ok: false, error: "save" });
     }
-    if (!result.ok) {
-      setFail(result);
-      return;
-    }
-    setGone(true);
   }
 
   async function confirmCode() {
     setBusy(true);
-    const verified = await verifyStepUp("delete_account", codeOf(digits));
-    setBusy(false);
-    if (!verified.ok) {
-      setFail(verified);
-      return;
+    setFail(null);
+    try {
+      const verified = await verifyStepUp("delete_account", codeOf(digits));
+      setBusy(false);
+      if (!verified.ok) {
+        setFail(verified);
+        return;
+      }
+      setNeedCode(false);
+      await remove();
+    } catch {
+      setBusy(false);
+      setFail({ ok: false, error: "save" });
     }
-    setNeedCode(false);
-    await remove();
   }
 
   return (

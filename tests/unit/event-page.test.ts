@@ -16,6 +16,7 @@ const rpc = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ rpc }),
+  createPublicClient: () => ({ rpc }),
   createServiceClient: () => null,
 }));
 
