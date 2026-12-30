@@ -32,25 +32,19 @@ import { Hero } from "./Hero";
 import { SellBand } from "./SellBand";
 import { Sheet } from "./Sheet";
 
-const FEATURED_HORIZON_MS = 180 * 24 * 60 * 60 * 1000;
-
 /**
- * Featured carousel: never show an event that already started, and prefer events
- * in the next six months so a yearly event that rolled into next year (and reads
- * like a past date) does not appear while nearer events exist.
+ * Featured carousel: hide only events that have already started.
+ * A yearly event that rolled into next year is still upcoming and stays, so the
+ * featured count and filter clamping keep every featured fixture. The six-month
+ * preference applies only to the hero deck, which backfills later events.
  */
 function featuredEvents(events: HomeEvent[], now: Date): HomeEvent[] {
   const nowMs = now.getTime();
-  const upcoming = events.filter((event) => {
+  return events.filter((event) => {
     const startsMs = Date.parse(event.startsAt);
     // Keep events whose date cannot be parsed; only hide events known to have started.
     return Number.isNaN(startsMs) || startsMs > nowMs;
   });
-  const nearTerm = upcoming.filter((event) => {
-    const startsMs = Date.parse(event.startsAt);
-    return Number.isNaN(startsMs) || startsMs <= nowMs + FEATURED_HORIZON_MS;
-  });
-  return nearTerm.length > 0 ? nearTerm : upcoming;
 }
 
 export function HomeScreen({ home, signedIn, accountName = "" }: { home: HomeModel; signedIn: boolean; accountName?: string }) {
