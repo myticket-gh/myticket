@@ -9,7 +9,14 @@ const LOGOS = {
  * Badge styles are inline so buyer checkout pages, which do not load the organiser
  * stylesheet, render the same crisp badge.
  */
-export function NetworkLogo({ network }: { network: "mtn" | "telecel" | "at" }) {
+export function NetworkLogo({
+  network,
+  decorative = true,
+}: {
+  network: "mtn" | "telecel" | "at";
+  /** Set to false when the logo is shown without an adjacent network name. */
+  decorative?: boolean;
+}) {
   const logo = LOGOS[network];
   return (
     <span
@@ -32,7 +39,8 @@ export function NetworkLogo({ network }: { network: "mtn" | "telecel" | "at" }) 
       <img
         className="om-logo-img"
         src={logo.src}
-        alt={logo.alt}
+        alt={decorative ? "" : logo.alt}
+        aria-hidden={decorative ? "true" : undefined}
         width={34}
         height={22}
         decoding="async"
