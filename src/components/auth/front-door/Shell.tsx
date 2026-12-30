@@ -355,7 +355,7 @@ export function FrontDoorShell({
           <div className="af-column">
             <div className="af-deskback">
               {back}
-              <h1>{deskTitle ?? phoneTitle ?? ""}</h1>
+              {deskTitle || phoneTitle ? <h1>{deskTitle ?? phoneTitle}</h1> : null}
             </div>
             {children}
           </div>

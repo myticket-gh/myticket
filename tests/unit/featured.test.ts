@@ -10,12 +10,12 @@ import {
 import { memoryAvailability, memoryCreateBooking, memoryMarkPaid } from "@/lib/featured/store";
 
 describe("featured quotes", () => {
-  it("grosses up 7 Accra homepage days to GH₵ 713.92", () => {
+  it("grosses up 7 Accra homepage days to GH¢ 713.92", () => {
     const quote = featuredQuote("accra_homepage", 7);
     expect(quote.subtotalPesewas).toBe(70_000);
     expect(quote.totalPesewas).toBe(71_392);
     expect(quote.paymentFeePesewas).toBe(1_392);
-    expect(formatFeaturedCedis(quote.totalPesewas)).toBe("GH₵ 713.92");
+    expect(formatFeaturedCedis(quote.totalPesewas)).toBe("GH¢ 713.92");
     expect(featuredGrossUp(70_000)).toBe(71_392);
   });
 

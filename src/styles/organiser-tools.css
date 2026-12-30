@@ -1266,3 +1266,92 @@ textarea.ot-field {
     display: none;
   }
 }
+
+/* Wave 3: venue map preview on Create/Edit event. */
+.ot-map {
+  margin-top: 12px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--white, var(--bg-card));
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ot-map-frame {
+  display: block;
+  width: 100%;
+  height: 200px;
+  border: 0;
+  background: var(--line);
+}
+
+.ot-map-caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 14px;
+  min-width: 0;
+}
+
+.ot-map-caption span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ot-map-caption a {
+  flex: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  color: inherit;
+}
+
+/* Wave 3: phone date/time inputs were clipped ("03/20/2", "07:0") at 390-430px. */
+@media (max-width: 480px) {
+  .ot-when-row {
+    flex-wrap: wrap;
+  }
+
+  .ot-when-row .ot-date {
+    flex: 1 1 170px;
+    min-width: 160px;
+  }
+
+  .ot-when-row .ot-time {
+    flex: 1 1 112px;
+    min-width: 112px;
+  }
+
+  .ot-when-row .ot-field {
+    padding-left: 10px;
+    padding-right: 6px;
+  }
+
+  .ot-when-row .ot-field input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .ot-when-row input[type="date"]::-webkit-calendar-picker-indicator,
+  .ot-when-row input[type="time"]::-webkit-calendar-picker-indicator {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.ot-gate-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+
+.ot-gate-count strong {
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+}

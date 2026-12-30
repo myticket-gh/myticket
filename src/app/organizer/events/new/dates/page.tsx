@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { OrganizerGate } from "@/components/organizer/OrganizerGate";
+import { PageChrome } from "@/components/shell/PageChrome";
 
 import { DatesScreen } from "@/components/organizer/setup/Screens";
 import { loadOrganiser, noticeText } from "@/lib/organizer/actions";
@@ -8,7 +9,13 @@ import { loadDates } from "@/lib/organizer/setup-save";
 export default async function NewDatesPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const query = await searchParams;
   const data = await loadOrganiser();
-  if (!data.signedIn) notFound();
+  if (!data.signedIn) {
+    return (
+      <PageChrome>
+        <OrganizerGate title="Create an event" returnTo="/organizer/events/new/dates" />
+      </PageChrome>
+    );
+  }
   const name = "name" in data && data.name ? data.name : "Organiser";
   const draft = isLocalPreview() ? loadDates("draft") : null;
   return (

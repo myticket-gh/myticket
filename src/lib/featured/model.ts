@@ -88,7 +88,7 @@ export function formatFeaturedCedis(pesewas: number): string {
   const cedis = Math.floor(abs / 100);
   const rest = (abs % 100).toString().padStart(2, "0");
   const grouped = cedis.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return `${sign}GH₵ ${grouped}.${rest}`;
+  return `${sign}GH¢ ${grouped}.${rest}`;
 }
 
 export type DayAvailability = {
@@ -273,7 +273,7 @@ export const SAMPLE_SLOTS: FeaturedSlotRow[] = [
     paymentFeePesewas: 80,
     totalPesewas: 4080,
     status: "refused",
-    refusalReason: "Poster had a phone number on it · GH₵ 40.00 refunded, Payment fee not refunded",
+    refusalReason: "Poster had a phone number on it · GH¢ 40.00 refunded, Payment fee not refunded",
     receiptCode: "FT-NOPE",
     paymentMethodLabel: "MTN MoMo •• 5512",
     paystackReference: "ft_nope",

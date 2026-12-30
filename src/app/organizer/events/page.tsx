@@ -36,14 +36,14 @@ export default async function EventList() {
     }
     const when = `${new Date(event.startsAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · ${event.venue}`;
     rows.push({
-      href: `/organizer/events/${event.id}`,
+      href: draft ? `/organizer/events/${event.id}/edit` : `/organizer/events/${event.id}`,
       title: event.title,
       when: draft ? `${when} · not published` : when,
       amount: draft ? undefined : amount,
       sold: draft ? undefined : sold,
       status: draft ? "draft" : ended ? "ended" : "live",
       thumb: thumbOf(event.title),
-      editHref: draft ? "/organizer/events/new" : undefined,
+      editHref: draft ? `/organizer/events/${event.id}/edit` : undefined,
     });
   }
   return <MyEventsScreen organiserName={organiserName} backHref="/organizer" rows={rows} payoutLine="See payouts" />;

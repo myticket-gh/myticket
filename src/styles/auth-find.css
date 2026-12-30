@@ -1579,3 +1579,49 @@ body:has(.af-root) {
   flex: 1;
   min-height: 0;
 }
+
+/* Wave 3: standalone /auth/sign-in. No Discover backdrop, no modal sheet. */
+.af-signin-card {
+  width: 100%;
+}
+
+.af-signin-form {
+  display: block;
+}
+
+.af-more-form {
+  display: block;
+}
+
+.af-root .af-btn.af-more-submit {
+  margin-top: 18px;
+  max-width: 360px;
+  width: 100%;
+}
+
+@media (min-width: 900px) {
+  .af-root:has(.af-signin-card) .af-main {
+    display: flex;
+    justify-content: center;
+    padding: 32px 24px 48px;
+  }
+
+  .af-root:has(.af-signin-card) .af-column {
+    width: min(480px, 100%);
+    margin: 0 auto;
+    background: var(--af-card, var(--bg-card));
+    border-radius: 28px;
+    padding: 12px 28px 28px;
+    box-shadow: inset 0 0 0 1.5px var(--af-card-line, var(--line));
+    flex: none;
+  }
+
+  .af-root:has(.af-signin-card) .af-deskback h1 {
+    font-size: 17px;
+  }
+}
+
+/* Wave 3: keep the consent banner from covering the lower sign-in actions. */
+.af-root:has(.af-signin-card) .af-main {
+  padding-bottom: var(--mt-consent-reserve, 0px);
+}

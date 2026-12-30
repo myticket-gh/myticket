@@ -124,6 +124,7 @@ function MockKeyboard() {
 
 export function SignInSheet({
   preview = false,
+  standalone = false,
   email,
   onEmail,
   onGoogle,
@@ -133,6 +134,8 @@ export function SignInSheet({
   onClose,
 }: {
   preview?: boolean;
+  /** Live /auth/sign-in: a focused page, never a sheet over a Discover backdrop. */
+  standalone?: boolean;
   email: string;
   onEmail?: (value: string) => void;
   onGoogle?: () => void;
@@ -141,6 +144,68 @@ export function SignInSheet({
   note?: string;
   onClose?: () => void;
 }) {
+  if (standalone) {
+    return (
+      <FrontDoorShell preview={preview} onBack={onClose} backHref="/">
+        <section className="af-signin-card" aria-labelledby="af-signin-title">
+          <h1 className="af-h2" id="af-signin-title">
+            Sign in or create an account
+          </h1>
+          <p className="af-sub">One account to keep your tickets, saved events and receipts, and to sell tickets.</p>
+          <form
+            className="af-signin-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onSend?.();
+            }}
+          >
+            <button type="button" className="af-gbtn" onClick={onGoogle} disabled={busy}>
+              <GoogleMark />
+              Continue with Google
+            </button>
+            <div className="af-or">or</div>
+            <label className="af-label" htmlFor="af-email">
+              Email
+            </label>
+            <div className="af-field">
+              <input
+                id="af-email"
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={email}
+                placeholder="ama.mensah@gmail.com"
+                onChange={(event) => onEmail?.(event.target.value)}
+              />
+            </div>
+            <button type="submit" className="af-btn af-ink" style={{ marginTop: 12 }} disabled={busy}>
+              Email me a code
+            </button>
+          </form>
+          <Link className="af-btn af-ghost" href="/auth/sign-in/whatsapp">
+            <ChatIcon />
+            Use WhatsApp instead
+          </Link>
+          <div className="af-more">
+            <Link href="/auth/sign-in/more">
+              More options <ChevronIcon />
+            </Link>
+          </div>
+          <p className="af-legal">
+            By continuing you agree to the <Link href={footerHref.terms}>Terms</Link> and{" "}
+            <Link href={footerHref.privacy}>Privacy policy</Link>.
+          </p>
+          {note ? (
+            <p className="af-status" role="status">
+              {note}
+            </p>
+          ) : null}
+        </section>
+      </FrontDoorShell>
+    );
+  }
+
   return (
     <FrontDoorShell preview={preview} sheet layout="wide" onBack={onClose} backHref="/">
       <button type="button" className="af-sheet-scrim" aria-label="Close" onClick={onClose} />
@@ -342,6 +407,13 @@ export function MoreOptionsScreen({
   return (
     <FrontDoorShell preview={preview} phoneTitle="More options" deskTitle="More options" onBack={onBack} backHref="/auth/sign-in">
       <h2 className="af-h2">Sign in with a password</h2>
+      <form
+        className="af-more-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit?.();
+        }}
+      >
       <label className="af-label" htmlFor="af-more-email">
         Email
       </label>
@@ -376,9 +448,15 @@ export function MoreOptionsScreen({
           Forgot password or don&apos;t have one? Use an email code
         </Link>
       </p>
-      <button type="button" className="af-btn" style={{ marginTop: 18, maxWidth: 360 }} onClick={onSubmit} disabled={busy}>
+      <button
+        type={preview ? "button" : "submit"}
+        className="af-btn af-more-submit"
+        onClick={preview ? onSubmit : undefined}
+        disabled={busy}
+      >
         Sign in
       </button>
+      </form>
       <div className="af-or">or</div>
       <div className="af-passkey">
         <button type="button" className="af-link" onClick={onPasskey}>

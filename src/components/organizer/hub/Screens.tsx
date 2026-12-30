@@ -38,7 +38,8 @@ export type ManageHubModel = {
   checkedIn: number;
   dashboardHref: string;
   shareHref: string;
-  editHref: string;
+  editHref?: string;
+  changeDateHref?: string;
   scanHref: string;
   ticketsHref: string;
   addTicketHref: string;
@@ -47,6 +48,8 @@ export type ManageHubModel = {
   actionsHref?: string;
   onMore?: ReactNode;
   overlay?: ReactNode;
+  /** Overrides the "On sale" badge, e.g. "Draft" before publishing. */
+  statusLabel?: string;
 };
 
 function buyerPays(pricePesewas: number, admitsCount: number): string {
@@ -89,7 +92,7 @@ export function ManageHubScreen(model: ManageHubModel) {
           <h2 style={{ margin: 0, fontSize: 16 }}>{model.title}</h2>
           <span className="hb-sub">{model.when}</span>
         </div>
-        <span className="hb-pill">On sale</span>
+        <span className={model.statusLabel ? "hb-pill is-draft" : "hb-pill"}>{model.statusLabel ?? "On sale"}</span>
       </div>
       <div className="hb-stats">
         <div className="hb-stat">
@@ -114,9 +117,15 @@ export function ManageHubScreen(model: ManageHubModel) {
         <Link className="hb-tool" href={model.shareHref}>
           <Glyph name="share" size={16} /> Share
         </Link>
-        <Link className="hb-tool" href={model.editHref}>
-          <Glyph name="edit" size={16} /> Edit
-        </Link>
+        {model.editHref ? (
+          <Link className="hb-tool" href={model.editHref}>
+            <Glyph name="edit" size={16} /> Edit
+          </Link>
+        ) : model.changeDateHref ? (
+          <Link className="hb-tool" href={model.changeDateHref}>
+            <Glyph name="cal" size={16} /> Change date
+          </Link>
+        ) : null}
         <Link className="hb-tool" href={model.scanHref}>
           <Glyph name="scan" size={16} /> Scan
         </Link>
@@ -174,7 +183,7 @@ export function EventActionsSheet({
 }: {
   title: string;
   closeHref: string;
-  editHref: string;
+  editHref?: string;
   dateHref: string;
   duplicateHref: string;
   cancelHref: string;
@@ -200,18 +209,20 @@ export function EventActionsSheet({
             <Glyph name="close" />
           </Link>
         )}
-        <Link className="hb-act" href={editHref}>
-          <i>
-            <Glyph name="edit" />
-          </i>
-          <span>
-            <strong>Edit event</strong>
-            <span className="hb-sub">Name, date, venue, description</span>
-          </span>
-          <span className="hb-chev" aria-hidden="true">
-            ›
-          </span>
-        </Link>
+        {editHref ? (
+          <Link className="hb-act" href={editHref}>
+            <i>
+              <Glyph name="edit" />
+            </i>
+            <span>
+              <strong>Edit event</strong>
+              <span className="hb-sub">Name, date, venue, description</span>
+            </span>
+            <span className="hb-chev" aria-hidden="true">
+              ›
+            </span>
+          </Link>
+        ) : null}
         <Link className="hb-act" href={dateHref}>
           <i>
             <Glyph name="cal" />
