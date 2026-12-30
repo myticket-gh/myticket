@@ -25,6 +25,7 @@ describe("wave 3 auth, organizer and scanner", () => {
       ["/account", "/account/settings"],
       ["/profile", "/account/settings"],
       ["/my-tickets", "/tickets"],
+      ["/saved", "/account/saved"],
       ["/scanner", "/gate-scanner"],
       ["/sell", "/organizer"],
     ]) {
@@ -37,7 +38,7 @@ describe("wave 3 auth, organizer and scanner", () => {
     const manage = readFileSync("src/app/organizer/events/[id]/page.tsx", "utf8");
     expect(list).not.toContain('editHref: draft ? "/organizer/events/new"');
     expect(list).toContain("/edit");
-    expect(manage).toContain("editHref: `/organizer/events/${event.id}/edit`");
+    expect(manage).toContain("event.status === \"draft\" ? `/organizer/events/${event.id}/edit` : undefined");
   });
 
   it("removes gate debug text", () => {
@@ -47,8 +48,42 @@ describe("wave 3 auth, organizer and scanner", () => {
   });
 
   it("labels refund statuses from stored refund rows", () => {
-    expect(refundStatusLabel("sent", null)).toBe("Refunded");
+    expect(refundStatusLabel("succeeded", null)).toBe("Refunded");
+    expect(refundStatusLabel("sent", "processed")).toBe("Refunded");
+    expect(refundStatusLabel("recorded", "processed")).toBe("Refunded");
+    expect(refundStatusLabel("sent", null)).toBe("In progress");
+    expect(refundStatusLabel("sent", "pending")).toBe("In progress");
     expect(refundStatusLabel("recorded", null)).toBe("In progress");
-    expect(refundStatusLabel("failed", null)).toBe("Needs buyer");
+    for (const status of ["failed", "needs_attention", "needs-attention"]) {
+      expect(refundStatusLabel(status, null)).toBe("Needs buyer");
+      expect(refundStatusLabel("sent", status)).toBe("Needs buyer");
+    }
+  });
+
+  it("submits password sign-in once and guards repeated submissions", () => {
+    const screens = readFileSync("src/components/auth/front-door/screens.tsx", "utf8");
+    const more = screens.slice(screens.indexOf("export function MoreOptionsScreen"));
+    const start = more.lastIndexOf("<button", more.indexOf("af-more-submit"));
+    const submit = more.slice(start, more.indexOf("</button>", start));
+    expect(submit).toContain('type={preview ? "button" : "submit"}');
+    expect(submit).toContain("onClick={preview ? onSubmit : undefined}");
+
+    const live = readFileSync("src/components/auth/front-door/live.tsx", "utf8");
+    const component = live.slice(live.indexOf("export function MoreOptionsLive"));
+    const handler = component.slice(component.indexOf("async function onSubmit"), component.indexOf("<MoreOptionsScreen"));
+    expect(handler).toContain("if (busy) return;");
+  });
+
+  it("scopes door-code styling to the door-code screen", () => {
+    const css = readFileSync("src/styles/scanner.css", "utf8");
+    const added = css.slice(css.indexOf("/* Wave 3:")).replace(/\/\*[\s\S]*?\*\//g, "");
+    const door = readFileSync("src/components/scanner/LiveDoor.tsx", "utf8");
+    expect(door).toContain('className="gate-code-form"');
+    expect(door).toContain("gate-door-code");
+    expect(added).toContain(".gate-code-form button");
+    for (const block of added.split("}")) {
+      if (!block.includes("{")) continue;
+      expect(block.split("{")[0].trim()).toMatch(/gate-door-code|gate-code-form/);
+    }
   });
 });

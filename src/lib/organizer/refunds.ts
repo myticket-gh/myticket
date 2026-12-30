@@ -35,8 +35,9 @@ const EMPTY: EventRefundSummary = {
 };
 
 export function refundStatusLabel(status: string, providerStatus: string | null): RefundStatusLabel {
-  if (status === "sent" || status === "processed" || status === "refunded" || providerStatus === "processed") return "Refunded";
-  if (status === "failed" || providerStatus === "failed" || providerStatus === "needs-attention") return "Needs buyer";
+  if (status === "succeeded" || providerStatus === "processed") return "Refunded";
+  const attention = ["failed", "needs_attention", "needs-attention"];
+  if (attention.includes(status) || (providerStatus !== null && attention.includes(providerStatus))) return "Needs buyer";
   return "In progress";
 }
 

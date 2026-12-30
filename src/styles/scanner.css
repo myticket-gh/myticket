@@ -104,18 +104,18 @@
 }
 
 /* Wave 3: staff door-code screen uses the app design system in light and dark mode. */
-.gate {
+.gate.gate-door-code {
   background: var(--bg-page);
   color: var(--text);
   max-width: 100%;
   overflow-x: clip;
 }
 
-.gate-kicker {
+.gate-door-code .gate-kicker {
   color: var(--text-2);
 }
 
-.gate form {
+.gate-code-form {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -123,7 +123,7 @@
   margin-top: 16px;
 }
 
-.gate label {
+.gate-code-form label {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -132,7 +132,7 @@
   color: var(--text);
 }
 
-.gate input {
+.gate-code-form input {
   min-height: 52px;
   width: 100%;
   box-sizing: border-box;
@@ -145,12 +145,12 @@
   box-shadow: inset 0 0 0 1.5px var(--line-strong);
 }
 
-.gate input:focus-visible {
+.gate-code-form input:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-.gate button {
+.gate-code-form button {
   background: var(--action);
   color: var(--action-fg);
   border-radius: 999px;
@@ -159,39 +159,14 @@
   touch-action: manipulation;
 }
 
-.gate button:disabled {
+.gate-code-form button:disabled {
   background: var(--action-disabled-bg);
   color: var(--action-disabled-fg);
   cursor: not-allowed;
 }
 
-.gate form > button[type="submit"] {
+.gate-code-form > button[type="submit"] {
   min-height: 52px;
   margin-top: 8px;
   font-size: 17px;
-}
-
-.gate-finder {
-  background: var(--bg-soft);
-  color: var(--text-2);
-}
-
-.gate-valid,
-.gate-invalid,
-.gate-wrong,
-.gate-already {
-  color: #000000;
-}
-
-.gate-valid {
-  background: #00c853;
-}
-
-.gate-invalid,
-.gate-wrong {
-  background: #ff3b30;
-}
-
-.gate-already {
-  background: #ffb300;
 }

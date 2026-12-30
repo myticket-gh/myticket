@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { OrganizerGate } from "@/components/organizer/OrganizerGate";
 import { CreateEventScreen, type CreateEventDraft } from "@/components/organizer/tools/Screens";
@@ -54,6 +54,7 @@ export default async function EditEventPage({
   }
   const event = data.events.find((item) => item.id === id);
   if (!event) notFound();
+  if (event.status !== "draft") redirect(`/organizer/events/${event.id}`);
   const name = "name" in data && data.name ? data.name : "Organiser";
   const tier = event.tiers[0];
   const start = ghanaParts(event.startsAt);

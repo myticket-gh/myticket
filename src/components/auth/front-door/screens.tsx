@@ -451,7 +451,7 @@ export function MoreOptionsScreen({
       <button
         type={preview ? "button" : "submit"}
         className="af-btn af-more-submit"
-        onClick={preview ? undefined : onSubmit}
+        onClick={preview ? onSubmit : undefined}
         disabled={busy}
       >
         Sign in

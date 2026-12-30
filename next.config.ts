@@ -27,6 +27,7 @@ const nextConfig: NextConfig = {
       { source: "/account", destination: "/account/settings", permanent: false },
       { source: "/account/profile", destination: "/account/settings", permanent: false },
       { source: "/profile", destination: "/account/settings", permanent: false },
+      { source: "/saved", destination: "/account/saved", permanent: false },
       { source: "/my-tickets", destination: "/tickets", permanent: false },
       { source: "/scan", destination: "/gate-scanner", permanent: false },
       { source: "/scanner", destination: "/gate-scanner", permanent: false },

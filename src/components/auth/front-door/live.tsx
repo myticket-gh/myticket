@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { channelForContact, formatWait } from "@/lib/auth/front-door";
 import { getUserMessage } from "@/lib/errors/catalog";
@@ -166,17 +166,28 @@ export function MoreOptionsLive() {
   const [showPassword, setShowPassword] = useState(false);
   const [note, setNote] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
 
   async function onSubmit() {
+    if (busy) return;
+    if (submitting.current) return;
     if (!configured()) {
       setNote("Sign-in is not configured yet. Set Supabase env names in .env.local.");
       return;
     }
     if (!email || !password) return;
+    submitting.current = true;
     setBusy(true);
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setBusy(false);
+    let error: { message: string } | null = null;
+    try {
+      const supabase = createClient();
+      ({ error } = await supabase.auth.signInWithPassword({ email, password }));
+    } catch {
+      error = { message: "Couldn't sign in. Check your connection and try again." };
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
     if (error) setNote(error.message);
     else window.location.href = returnTo;
   }
