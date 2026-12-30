@@ -42,6 +42,11 @@ const nextConfig: NextConfig = {
       { source: "/scanner", destination: "/gate-scanner", permanent: false },
       { source: "/check-in", destination: "/gate-scanner", permanent: false },
       { source: "/sell", destination: "/organizer", permanent: false },
+      { source: "/login", destination: "/auth/sign-in", permanent: false },
+      { source: "/signin", destination: "/auth/sign-in", permanent: false },
+      { source: "/signup", destination: "/auth/sign-in", permanent: false },
+      { source: "/register", destination: "/auth/sign-in", permanent: false },
+      { source: "/gate", destination: "/gate-scanner", permanent: false },
     ];
   },
   ...(stagingSiteKey ? { env: { NEXT_PUBLIC_TURNSTILE_SITE_KEY: stagingSiteKey } } : {}),

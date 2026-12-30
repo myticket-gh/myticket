@@ -176,8 +176,11 @@ describe("Wave 1 speed and Worker stability", () => {
     expect(getUser).toHaveBeenCalledTimes(1);
   });
 
-  it("still refreshes normal navigations with a valid session", async () => {
+  it("skips redundant middleware refresh on normal navigations when the token is fresh (>5m), and refreshes when expiring", async () => {
     await prefetch(sessionCookie(3600), {});
+    expect(getUser).not.toHaveBeenCalled();
+
+    await prefetch(sessionCookie(120), {});
     expect(getUser).toHaveBeenCalledTimes(1);
   });
 

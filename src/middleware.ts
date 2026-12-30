@@ -8,6 +8,7 @@ import {
 } from "@/lib/auth/admin-mfa";
 import { canAccessAdmin, parseAdminAllowlistEmails } from "@/lib/auth/admin-access";
 import { queryIsPlatformAdminDb } from "@/lib/auth/platform-admin-db";
+import { applyCacheHeaders, isCacheablePublicPage } from "@/lib/cache/edge-headers";
 import {
   readCfAccessConfigFromEnv,
   verifyCloudflareAccessJwt,
@@ -16,8 +17,17 @@ import { appEnvironment } from "@/lib/runtime-env";
 import { applySecurityHeaders } from "@/lib/security/headers";
 
 const AUTH_REFRESH_TIMEOUT_MS = 2500;
+const ACCESS_TOKEN_FRESH_WINDOW_SECONDS = 300;
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
+
+/**
+ * Single-flight map for concurrent auth refreshes within the same Worker isolate.
+ * Prevents two simultaneous requests (e.g. navigation + RSC prefetch) from racing
+ * to rotate the same Supabase refresh token and falsely bouncing a signed-in user
+ * back to /auth/sign-in.
+ */
+const inflightAuthRefreshes = new Map<string, Promise<CookieToSet[]>>();
 
 function isLocalPreviewHost(hostname: string): boolean {
   return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname === "[::1]";
@@ -30,10 +40,23 @@ function isHttpsRequest(request: NextRequest): boolean {
   return request.nextUrl.protocol === "https:";
 }
 
-function isPrefetchRequest(request: NextRequest): boolean {
-  if (request.headers.get("next-router-prefetch") === "1") return true;
-  const purpose = request.headers.get("purpose") ?? request.headers.get("sec-purpose") ?? "";
-  return purpose.toLowerCase().includes("prefetch");
+function applyRotatedCookies(
+  request: NextRequest,
+  response: NextResponse,
+  cookiesToSet: CookieToSet[],
+  isHttps: boolean,
+): NextResponse {
+  if (cookiesToSet.length === 0) return response;
+  cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+  const next = NextResponse.next({ request });
+  cookiesToSet.forEach(({ name, value, options }) =>
+    next.cookies.set(name, value, {
+      ...options,
+      secure: isHttps ? true : options?.secure,
+      sameSite: options?.sameSite ?? "lax",
+    }),
+  );
+  return next;
 }
 
 function createSupabaseForRequest(
@@ -46,6 +69,7 @@ function createSupabaseForRequest(
   if (!url || !key) return null;
 
   let response = NextResponse.next({ request });
+  let latestCookies: CookieToSet[] = [];
 
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -53,6 +77,7 @@ function createSupabaseForRequest(
         return request.cookies.getAll();
       },
       setAll(cookiesToSet: CookieToSet[]) {
+        latestCookies = cookiesToSet;
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = onSet?.(cookiesToSet) ?? NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
@@ -66,7 +91,7 @@ function createSupabaseForRequest(
     },
   });
 
-  return { supabase, getResponse: () => response };
+  return { supabase, getResponse: () => response, getCookiesToSet: () => latestCookies };
 }
 
 function countVerifiedTotpFactors(
@@ -101,6 +126,15 @@ function hasSupabaseAuthCookie(request: NextRequest): boolean {
   return request.cookies.getAll().some((cookie) => cookie.name.includes("auth-token"));
 }
 
+function authCookieFingerprint(request: NextRequest): string {
+  return request.cookies
+    .getAll()
+    .filter((cookie) => cookie.name.includes("auth-token"))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((cookie) => `${cookie.name}=${cookie.value}`)
+    .join(";");
+}
+
 // This untrusted claim only decides whether to refresh. Authorization still uses getUser().
 function decodeCookieJson(value: string): unknown {
   const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -109,7 +143,7 @@ function decodeCookieJson(value: string): unknown {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-function accessTokenFreshForPrefetch(request: NextRequest): boolean {
+function accessTokenIsFresh(request: NextRequest): boolean {
   try {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     if (!url) return false;
@@ -140,13 +174,17 @@ function accessTokenFreshForPrefetch(request: NextRequest): boolean {
     const claims = decodeCookieJson(parts[1]) as { exp?: unknown } | null;
     const exp = claims?.exp;
     const now = Date.now() / 1000;
-    if (typeof exp !== "number" || !Number.isFinite(exp) || exp - now <= 300) return false;
+    if (typeof exp !== "number" || !Number.isFinite(exp) || exp - now <= ACCESS_TOKEN_FRESH_WINDOW_SECONDS) {
+      return false;
+    }
     if (
       session.expires_at !== undefined &&
       (typeof session.expires_at !== "number" ||
         !Number.isFinite(session.expires_at) ||
-        session.expires_at - now <= 300)
-    ) return false;
+        session.expires_at - now <= ACCESS_TOKEN_FRESH_WINDOW_SECONDS)
+    ) {
+      return false;
+    }
     return true;
   } catch {
     return false;
@@ -168,6 +206,38 @@ async function refreshSession(
     /* A slow or missing Auth response must not stall the page. */
   } finally {
     if (timer) clearTimeout(timer);
+  }
+}
+
+async function refreshSessionSingleFlight(
+  request: NextRequest,
+  isHttps: boolean,
+): Promise<NextResponse> {
+  const fingerprint = authCookieFingerprint(request);
+  const existing = fingerprint ? inflightAuthRefreshes.get(fingerprint) : undefined;
+  if (existing) {
+    const cookiesToSet = await existing;
+    return applyRotatedCookies(request, NextResponse.next({ request }), cookiesToSet, isHttps);
+  }
+
+  const ctx = createSupabaseForRequest(request, isHttps);
+  if (!ctx) return NextResponse.next({ request });
+
+  const work = (async () => {
+    await refreshSession(() => ctx.supabase.auth.getUser());
+    return ctx.getCookiesToSet();
+  })();
+
+  if (fingerprint) {
+    inflightAuthRefreshes.set(fingerprint, work);
+  }
+  try {
+    await work;
+    return ctx.getResponse();
+  } finally {
+    if (fingerprint && inflightAuthRefreshes.get(fingerprint) === work) {
+      inflightAuthRefreshes.delete(fingerprint);
+    }
   }
 }
 
@@ -200,112 +270,131 @@ export async function middleware(request: NextRequest) {
 
   const adminApi = isAdminApiPath(path);
   const isAdminPath = request.nextUrl.pathname.startsWith("/admin") || adminApi;
-  const ctx = createSupabaseForRequest(request, isHttps);
+  const hasAuthCookie = hasSupabaseAuthCookie(request);
 
-  // Prefetches must refresh expiring sessions here because Server Components
-  // cannot persist rotated refresh tokens. The admin guard calls getUser() itself.
-  if (
-    ctx &&
-    !isAdminPath &&
-    hasSupabaseAuthCookie(request) &&
-    !(isPrefetchRequest(request) && accessTokenFreshForPrefetch(request))
-  ) {
-    await refreshSession(() => ctx.supabase.auth.getUser());
+  // Only instantiate Supabase & refresh in middleware when the user has an auth cookie
+  // whose access token is expired or within 5 minutes of expiry. Fresh tokens skip
+  // redundant middleware getUser() calls (Server Components still verify via getUser()),
+  // saving Worker CPU and avoiding concurrent refresh-token rotation races.
+  if (!isAdminPath) {
+    const response =
+      hasAuthCookie && !accessTokenIsFresh(request)
+        ? await refreshSessionSingleFlight(request, isHttps)
+        : NextResponse.next({ request });
+
+    const cacheablePublic = isCacheablePublicPage(
+      request.method,
+      path,
+      request.nextUrl.searchParams,
+      hasAuthCookie,
+    );
+    return applyCacheHeaders(applySecurityHeaders(response, isHttps), {
+      cacheablePublic,
+      hasAuthCookie,
+    });
   }
 
-  if (isAdminPath) {
-    const localPreview = appEnvironment() === "local" && !process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (
-      localPreview &&
-      (request.nextUrl.pathname === "/admin/limits" || request.nextUrl.pathname === "/api/admin/limit-request")
-    ) {
-      return applySecurityHeaders(NextResponse.next(), isHttps);
-    }
+  const localPreview = appEnvironment() === "local" && !process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (
+    localPreview &&
+    (request.nextUrl.pathname === "/admin/limits" || request.nextUrl.pathname === "/api/admin/limit-request")
+  ) {
+    return applyCacheHeaders(applySecurityHeaders(NextResponse.next(), isHttps), {
+      cacheablePublic: false,
+      hasAuthCookie,
+    });
+  }
 
-    const cfConfig = readCfAccessConfigFromEnv();
-    if (cfConfig) {
-      const jwt = request.headers.get("Cf-Access-Jwt-Assertion");
-      if (!jwt || !(await verifyCloudflareAccessJwt(jwt, cfConfig))) {
-        return adminApi
-          ? adminApiError("not_found", 404, isHttps)
-          : applySecurityHeaders(new NextResponse("Not found", { status: 404 }), isHttps);
-      }
-    }
-
-    if (!adminApi && path === "/admin/sign-in") {
-      return applySecurityHeaders(ctx?.getResponse() ?? NextResponse.next({ request }), isHttps);
-    }
-
-    const allowlist = parseAdminAllowlistEmails(process.env.ADMIN_ALLOWLIST_EMAILS);
-
-    if (!ctx) {
+  const cfConfig = readCfAccessConfigFromEnv();
+  if (cfConfig) {
+    const jwt = request.headers.get("Cf-Access-Jwt-Assertion");
+    if (!jwt || !(await verifyCloudflareAccessJwt(jwt, cfConfig))) {
       return adminApi
         ? adminApiError("not_found", 404, isHttps)
         : applySecurityHeaders(new NextResponse("Not found", { status: 404 }), isHttps);
     }
+  }
 
-    let userData: { user: { email?: string } | null } = { user: null };
-    let adminTimer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      const result = await Promise.race([
-        ctx.supabase.auth.getUser(),
-        new Promise<never>((_, reject) => {
-          adminTimer = setTimeout(() => reject(new Error("auth_refresh_timeout")), AUTH_REFRESH_TIMEOUT_MS);
-        }),
-      ]);
-      userData = result.data;
-    } catch {
-      userData = { user: null };
-    } finally {
-      if (adminTimer) clearTimeout(adminTimer);
-    }
-    const email = userData.user?.email;
-
-    const isPlatformAdminDb = userData.user
-      ? await queryIsPlatformAdminDb((fn) => ctx.supabase.rpc(fn))
-      : false;
-
-    const allowed = canAccessAdmin({
-      userEmail: email,
-      allowlistEmails: allowlist,
-      isPlatformAdminDb,
+  if (!adminApi && path === "/admin/sign-in") {
+    return applyCacheHeaders(applySecurityHeaders(NextResponse.next({ request }), isHttps), {
+      cacheablePublic: false,
+      hasAuthCookie,
     });
+  }
 
-    if (!allowed) {
-      if (!email) {
-        return adminApi
-          ? adminApiError("unauthorized", 401, isHttps)
-          : applySecurityHeaders(
-              NextResponse.redirect(new URL("/auth/sign-in?returnTo=/admin", request.url)),
-              isHttps,
-            );
-      }
+  const allowlist = parseAdminAllowlistEmails(process.env.ADMIN_ALLOWLIST_EMAILS);
+  const ctx = createSupabaseForRequest(request, isHttps);
+
+  if (!ctx) {
+    return adminApi
+      ? adminApiError("not_found", 404, isHttps)
+      : applySecurityHeaders(new NextResponse("Not found", { status: 404 }), isHttps);
+  }
+
+  let userData: { user: { email?: string } | null } = { user: null };
+  let adminTimer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      ctx.supabase.auth.getUser(),
+      new Promise<never>((_, reject) => {
+        adminTimer = setTimeout(() => reject(new Error("auth_refresh_timeout")), AUTH_REFRESH_TIMEOUT_MS);
+      }),
+    ]);
+    userData = result.data;
+  } catch {
+    userData = { user: null };
+  } finally {
+    if (adminTimer) clearTimeout(adminTimer);
+  }
+  const email = userData.user?.email;
+
+  const isPlatformAdminDb = userData.user
+    ? await queryIsPlatformAdminDb((fn) => ctx.supabase.rpc(fn))
+    : false;
+
+  const allowed = canAccessAdmin({
+    userEmail: email,
+    allowlistEmails: allowlist,
+    isPlatformAdminDb,
+  });
+
+  if (!allowed) {
+    if (!email) {
       return adminApi
-        ? adminApiError("forbidden", 403, isHttps)
-        : applySecurityHeaders(new NextResponse("Not found", { status: 404 }), isHttps);
-    }
-
-    if (adminApi || !isAdminMfaExemptPath(path)) {
-      const { data: aal, error: aalError } =
-        await ctx.supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (aalError || needsAdminAal2(aal?.currentLevel)) {
-        if (adminApi) {
-          return adminApiError("mfa_required", 403, isHttps);
-        }
-        const { data: factors, error: factorsError } = await ctx.supabase.auth.mfa.listFactors();
-        if (factorsError) {
-          return applySecurityHeaders(
-            NextResponse.redirect(new URL("/admin/mfa/enroll", request.url)),
+        ? adminApiError("unauthorized", 401, isHttps)
+        : applySecurityHeaders(
+            NextResponse.redirect(new URL("/auth/sign-in?returnTo=/admin", request.url)),
             isHttps,
           );
-        }
-        const target = adminMfaRedirectPath(countVerifiedTotpFactors(factors));
-        return applySecurityHeaders(NextResponse.redirect(new URL(target, request.url)), isHttps);
+    }
+    return adminApi
+      ? adminApiError("forbidden", 403, isHttps)
+      : applySecurityHeaders(new NextResponse("Not found", { status: 404 }), isHttps);
+  }
+
+  if (adminApi || !isAdminMfaExemptPath(path)) {
+    const { data: aal, error: aalError } =
+      await ctx.supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aalError || needsAdminAal2(aal?.currentLevel)) {
+      if (adminApi) {
+        return adminApiError("mfa_required", 403, isHttps);
       }
+      const { data: factors, error: factorsError } = await ctx.supabase.auth.mfa.listFactors();
+      if (factorsError) {
+        return applySecurityHeaders(
+          NextResponse.redirect(new URL("/admin/mfa/enroll", request.url)),
+          isHttps,
+        );
+      }
+      const target = adminMfaRedirectPath(countVerifiedTotpFactors(factors));
+      return applySecurityHeaders(NextResponse.redirect(new URL(target, request.url)), isHttps);
     }
   }
 
-  return applySecurityHeaders(ctx?.getResponse() ?? NextResponse.next({ request }), isHttps);
+  return applyCacheHeaders(applySecurityHeaders(ctx.getResponse(), isHttps), {
+    cacheablePublic: false,
+    hasAuthCookie: true,
+  });
 }
 
 export const config = {
