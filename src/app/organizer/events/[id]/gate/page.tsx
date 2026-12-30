@@ -4,10 +4,8 @@ import { notFound } from "next/navigation";
 import { HostsListScreen, UnlockScreen } from "@/components/organizer/tools/Screens";
 import { loadOrganiser } from "@/lib/organizer/actions";
 import { localGateView } from "@/lib/scanner/gate-server";
-import { checkedInCount, staffLinks } from "@/lib/scanner/memory";
+import { staffLinks } from "@/lib/scanner/memory";
 import type { TeamPerson } from "@/lib/organizer/tools-model";
-
-const LONG_NAME = "A".repeat(60);
 
 export default async function OrganiserGatePage({
   params,
@@ -39,7 +37,6 @@ export default async function OrganiserGatePage({
     }
   }
   const links = id === "e-highlife" ? staffLinks(id) : [];
-  const count = id === "e-highlife" ? checkedInCount(id) : (fromDb?.checkedIn ?? 0);
   const locked = links.find((link) => !link.revoked && link.lockedUntil != null && link.lockedUntil > Date.now());
   const people: TeamPerson[] = [
     { name: `${name} (you)`, meta: "Owner", badge: "Owner", tone: "owner", initial: name.slice(0, 1).toUpperCase() },
@@ -81,16 +78,5 @@ export default async function OrganiserGatePage({
       showRoles={false}
     />
   );
-  return (
-    <main>
-      <p>
-        Checked in: <strong>{count}</strong>
-      </p>
-      <p>{LONG_NAME}</p>
-      {["Akosua Adwoa Ọkọ", "فاطمة", "王伟"].map((guest) => (
-        <p key={guest}>{guest}</p>
-      ))}
-      {screen}
-    </main>
-  );
+  return screen;
 }

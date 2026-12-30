@@ -47,6 +47,8 @@ export type ManageHubModel = {
   actionsHref?: string;
   onMore?: ReactNode;
   overlay?: ReactNode;
+  /** Overrides the "On sale" badge, e.g. "Draft" before publishing. */
+  statusLabel?: string;
 };
 
 function buyerPays(pricePesewas: number, admitsCount: number): string {
@@ -89,7 +91,7 @@ export function ManageHubScreen(model: ManageHubModel) {
           <h2 style={{ margin: 0, fontSize: 16 }}>{model.title}</h2>
           <span className="hb-sub">{model.when}</span>
         </div>
-        <span className="hb-pill">On sale</span>
+        <span className={model.statusLabel ? "hb-pill is-draft" : "hb-pill"}>{model.statusLabel ?? "On sale"}</span>
       </div>
       <div className="hb-stats">
         <div className="hb-stat">

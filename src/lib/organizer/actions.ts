@@ -396,6 +396,31 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
     adoptDraftDates(event.id);
     go(`/organizer/events/${event.id}`, "saved");
   }
+  if (action === "event-update") {
+    const eventId = String(form.get("eventId") ?? "");
+    const event = store.listMine().find((item) => item.id === eventId);
+    if (!event) go("/organizer/events", "needs_fix");
+    const price = cedisToPesewas(String(form.get("price") ?? ""));
+    const quantity = Number(form.get("quantity"));
+    const back = `/organizer/events/${eventId}/edit`;
+    if (price == null || !Number.isInteger(quantity) || quantity < 1) go(back, "needs_fix");
+    const title = String(form.get("title") ?? "").trim();
+    if (title) event.title = title;
+    event.venue = String(form.get("venue") ?? "").trim();
+    event.description = String(form.get("description") ?? "").trim();
+    const starts = String(form.get("starts") ?? "");
+    const ends = String(form.get("ends") ?? "");
+    if (starts) event.startsAt = starts;
+    if (ends) event.endsAt = ends;
+    const tierId = String(form.get("tierId") ?? "");
+    const tier = event.tiers.find((item) => item.id === tierId) ?? event.tiers[0];
+    if (tier) {
+      tier.name = String(form.get("tier") ?? tier.name).trim() || tier.name;
+      tier.pricePesewas = price;
+      tier.quantity = quantity;
+    }
+    go(`/organizer/events/${eventId}`, "saved");
+  }
   if (action === "publish") {
     const result = store.publish(String(form.get("eventId")));
     go(`/organizer/events/${String(form.get("eventId"))}`, result.ok ? "published" : result.error);
@@ -550,6 +575,63 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
       admits_count: admits,
     });
     go(`/organizer/events/${event.id}`, "saved");
+  }
+
+  if (action === "event-update") {
+    const editId = String(form.get("eventId") ?? "");
+    const back = `/organizer/events/${editId}/edit`;
+    if (!editId) go("/organizer/events", "needs_fix");
+    const price = cedisToPesewas(String(form.get("price") ?? ""));
+    const quantity = Number(form.get("quantity"));
+    const title = String(form.get("title") ?? "").trim();
+    if (!title || price == null || !Number.isInteger(quantity) || quantity < 1) go(back, "needs_fix");
+    const starts = String(form.get("starts") ?? "");
+    const ends = String(form.get("ends") ?? "");
+    const patch: {
+      title: string;
+      venue_name: string;
+      description: string;
+      starts_at?: string;
+      ends_at?: string;
+    } = {
+      title,
+      venue_name: String(form.get("venue") ?? "").trim(),
+      description: String(form.get("description") ?? "").trim(),
+    };
+    if (starts) patch.starts_at = starts;
+    if (ends) patch.ends_at = ends;
+    // RLS limits the update to events owned by the signed-in organiser.
+    const { data: updated, error } = await supabase
+      .from("events")
+      .update(patch)
+      .eq("id", editId)
+      .eq("organizer_id", org.id)
+      .select("id")
+      .maybeSingle();
+    if (error || !updated) go(back, "needs_fix");
+    const tierId = String(form.get("tierId") ?? "");
+    if (tierId) {
+      const { data: tier } = await supabase
+        .from("ticket_tiers")
+        .select("sales_opens_at, sales_closes_at, hide_after_close, max_per_order")
+        .eq("id", tierId)
+        .eq("event_id", editId)
+        .maybeSingle();
+      if (tier) {
+        await supabase.rpc("organiser_save_tier", {
+          p_event_id: editId,
+          p_tier_id: tierId,
+          p_name: String(form.get("tier") ?? "General").trim() || "General",
+          p_price_pesewas: price,
+          p_quantity: quantity,
+          p_sales_opens_at: asSqlRpcOptional(tier.sales_opens_at ?? null),
+          p_sales_closes_at: asSqlRpcOptional(tier.sales_closes_at ?? null),
+          p_hide_after_close: tier.hide_after_close ?? false,
+          p_max_per_order: asSqlRpcOptional(tier.max_per_order ?? null),
+        });
+      }
+    }
+    go(`/organizer/events/${editId}`, "saved");
   }
 
   const eventId = String(form.get("eventId") ?? "");

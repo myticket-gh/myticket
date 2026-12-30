@@ -102,6 +102,7 @@ export function SignInLive({ returnTo = "/" }: { returnTo?: string }) {
   if (!sent) {
     return (
       <SignInSheet
+        standalone
         email={email}
         onEmail={setEmail}
         onGoogle={() => void signInWithGoogle()}

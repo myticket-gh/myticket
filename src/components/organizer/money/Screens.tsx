@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { BackButton, OrganiserShell } from "@/components/organizer/frames/Shell";
+import { formatCedis } from "@/lib/fees/quote";
 import { PayoutChangeScreen, SAMPLE_ORGANISER } from "@/components/organizer/manage/Screens";
 import "@/styles/organiser-money.css";
 
@@ -11,7 +12,8 @@ import { GatedPayButton, PayBackChoices } from "./PayBackChoices";
 
 type RefundStatus = "Refunded" | "In progress" | "Needs buyer";
 
-type RefundRow = {
+export type RefundRow = {
+  id?: string;
   name: string;
   detail: string;
   amount: string;
@@ -76,7 +78,7 @@ function RefundList({ rows }: { rows: RefundRow[] }) {
     <>
       <ul className="mn-refunds mn-phone-only">
         {rows.map((row) => (
-          <li key={row.name}>
+          <li key={row.id ?? row.name}>
             <div>
               <p className="mn-name">{row.name}</p>
               <p className="mn-sub">{row.detail}</p>
@@ -98,7 +100,7 @@ function RefundList({ rows }: { rows: RefundRow[] }) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.name}>
+            <tr key={row.id ?? row.name}>
               <td>{row.name}</td>
               <td>{row.detail}</td>
               <td>
@@ -126,17 +128,53 @@ const RP1W_ROWS: RefundRow[] = [
   { name: "Kojo Mensah", detail: "2 × GA · to MoMo •• 7720", amount: "GH¢ 500.00", status: "In progress" },
 ];
 
+export type LiveRefunds = {
+  refunded: number;
+  inProgress: number;
+  needsBuyer: number;
+  refundedPesewas: number;
+  totalPesewas: number;
+  rows: RefundRow[];
+  failed?: boolean;
+};
+
+function refundPercent(done: number, total: number): string {
+  if (total <= 0) return "0%";
+  return `${Math.round((done / total) * 1000) / 10}%`;
+}
+
+function RefundsEmpty({ failed }: { failed?: boolean }) {
+  return (
+    <p className="mn-note" role="status">
+      {failed
+        ? "We could not load refunds right now. Try again in a moment."
+        : "No refunds for this event. Refunds show here if a buyer is refunded or the event is cancelled."}
+    </p>
+  );
+}
+
 export function RefundsCancelledScreen({
   organiserName = SAMPLE_ORGANISER,
   backHref = "/organizer",
   viewHref = "/e/accra-sunset-sessions",
   eventLine = "Accra Sunset Sessions · cancelled 6:40 PM",
+  live,
 }: {
   organiserName?: string;
   backHref?: string;
   viewHref?: string;
   eventLine?: string;
+  /** Real refund data. Omitted only by the design preview frames. */
+  live?: LiveRefunds;
 }) {
+  const refunded = live ? live.refunded : 9;
+  const inProgress = live ? live.inProgress : 1;
+  const needsBuyer = live ? live.needsBuyer : 1;
+  const rows = live ? live.rows : RP1_ROWS;
+  const meter = live
+    ? `${formatCedis(live.refundedPesewas)} of ${formatCedis(live.totalPesewas)} back to buyers`
+    : "GH¢ 2,250.00 of GH¢ 2,750.00 back to buyers";
+  const width = live ? refundPercent(live.refundedPesewas, live.totalPesewas) : "81.8%";
   return (
     <MoneyPage organiserName={organiserName} viewHref={viewHref}>
       <div className="mn-solo">
@@ -145,22 +183,22 @@ export function RefundsCancelledScreen({
         <div className="mn-stats mn-stats-3">
           <div>
             <p>Refunded</p>
-            <strong>9</strong>
+            <strong>{refunded}</strong>
           </div>
           <div>
             <p>In progress</p>
-            <strong>1</strong>
+            <strong>{inProgress}</strong>
           </div>
           <div>
             <p>Needs buyer</p>
-            <strong>1</strong>
+            <strong>{needsBuyer}</strong>
           </div>
         </div>
         <div className="mn-meter" aria-hidden="true">
-          <span style={{ width: "81.8%" }} />
+          <span style={{ width }} />
         </div>
-        <p className="mn-meter-label">GH¢ 2,250.00 of GH¢ 2,750.00 back to buyers</p>
-        <RefundList rows={RP1_ROWS} />
+        <p className="mn-meter-label">{meter}</p>
+        {live && rows.length === 0 ? <RefundsEmpty failed={live.failed} /> : <RefundList rows={rows} />}
         <p className="mn-note">
           If a refund fails, we ask the buyer for a new MoMo number by email and WhatsApp. You don&apos;t need to do
           anything.
@@ -175,12 +213,22 @@ export function RefundsProgressScreen({
   backHref = "/organizer",
   viewHref = "/e/accra-sunset-sessions",
   eventLine = "Kasa Collective Live · refunds after reports",
+  live,
 }: {
   organiserName?: string;
   backHref?: string;
   viewHref?: string;
   eventLine?: string;
+  /** Real refund data. Omitted only by the design preview frames. */
+  live?: LiveRefunds;
 }) {
+  const refunded = live ? live.refunded : 36;
+  const inProgress = live ? live.inProgress : 24;
+  const rows = live ? live.rows : RP1W_ROWS;
+  const meter = live
+    ? `${formatCedis(live.refundedPesewas)} of ${formatCedis(live.totalPesewas)} back to buyers`
+    : "GH¢ 9,000.00 of GH¢ 15,000.00 back to buyers";
+  const width = live ? refundPercent(live.refundedPesewas, live.totalPesewas) : "60%";
   return (
     <MoneyPage organiserName={organiserName} viewHref={viewHref}>
       <div className="mn-solo">
@@ -189,32 +237,46 @@ export function RefundsProgressScreen({
         <div className="mn-stats mn-stats-2">
           <div>
             <p>Refunded</p>
-            <strong>36</strong>
+            <strong>{refunded}</strong>
           </div>
           <div>
             <p>In progress</p>
-            <strong>24</strong>
+            <strong>{inProgress}</strong>
           </div>
         </div>
         <div className="mn-meter" aria-hidden="true">
-          <span style={{ width: "60%" }} />
+          <span style={{ width }} />
         </div>
-        <p className="mn-meter-label">GH¢ 9,000.00 of GH¢ 15,000.00 back to buyers</p>
-        <div className="mn-warn mn-warn-plain" role="status">
-          <div>
-            <h2>Refund in progress</h2>
-            <p>
-              GH¢ 9,000.00 came out of money we were releasing to you for an event that ended cleanly. The other GH¢
-              6,000.00 is more than the GH¢ 2,000.00 you can owe us, so My Ticket checks it first. Those buyers see
-              &quot;Refund in progress&quot;.
-            </p>
-            <p>
-              You owe the GH¢ 6,000.00. We take it only from money we release to you after an event ends cleanly, never
-              from ticket money held for an event that hasn&apos;t happened yet. Or pay it back by MoMo.
-            </p>
+        <p className="mn-meter-label">{meter}</p>
+        {live ? (
+          live.needsBuyer > 0 ? (
+            <div className="mn-warn mn-warn-plain" role="status">
+              <div>
+                <h2>Some refunds need the buyer</h2>
+                <p>
+                  {live.needsBuyer} {live.needsBuyer === 1 ? "refund" : "refunds"} could not reach the buyer&apos;s MoMo
+                  or card. We ask the buyer for new details by email and WhatsApp. You don&apos;t need to do anything.
+                </p>
+              </div>
+            </div>
+          ) : null
+        ) : (
+          <div className="mn-warn mn-warn-plain" role="status">
+            <div>
+              <h2>Refund in progress</h2>
+              <p>
+                GH¢ 9,000.00 came out of money we were releasing to you for an event that ended cleanly. The other GH¢
+                6,000.00 is more than the GH¢ 2,000.00 you can owe us, so My Ticket checks it first. Those buyers see
+                &quot;Refund in progress&quot;.
+              </p>
+              <p>
+                You owe the GH¢ 6,000.00. We take it only from money we release to you after an event ends cleanly, never
+                from ticket money held for an event that hasn&apos;t happened yet. Or pay it back by MoMo.
+              </p>
+            </div>
           </div>
-        </div>
-        <RefundList rows={RP1W_ROWS} />
+        )}
+        {live && rows.length === 0 ? <RefundsEmpty failed={live.failed} /> : <RefundList rows={rows} />}
         <p className="mn-note">Ticket price only. Fees are non-refundable. We&apos;ll email you when every refund is done.</p>
       </div>
     </MoneyPage>

@@ -13,13 +13,13 @@ import { guestCounts } from "@/lib/organizer/frame-model";
 import { loadGuestBoard } from "@/lib/organizer/live-frames";
 import { eventCapacity } from "@/lib/organizer/live-frames";
 
-function whenLabel(startsAt: string, endsAt: string, visibility: string): string {
+function whenLabel(startsAt: string, endsAt: string, visibility: string, draft = false): string {
   const start = new Date(startsAt);
   const end = new Date(endsAt);
   const day = start.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   const startTime = start.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
   const endTime = end.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
-  const vis = visibility === "private" ? "Private" : "Public";
+  const vis = draft ? "Draft" : visibility === "private" ? "Private" : "Public";
   return `${day}, ${startTime} – ${endTime} · ${vis}`;
 }
 
@@ -83,7 +83,7 @@ export default async function EventEditor({
     pricePesewas: tier.pricePesewas,
     admitsCount: tier.admitsCount,
     soldLabel: `${tier.quantity} tickets`,
-    period: "On sale",
+    period: event.status === "draft" ? "Draft" : "On sale",
   }));
 
   const extras = (
@@ -92,7 +92,7 @@ export default async function EventEditor({
       {noSales ? (
         <EmptySales
           title={event.title}
-          when={whenLabel(event.startsAt, event.endsAt, event.visibility)}
+          when={whenLabel(event.startsAt, event.endsAt, event.visibility, event.status === "draft")}
           sold={0}
           capacity={capacity}
           path={publicHref}
@@ -243,14 +243,15 @@ export default async function EventEditor({
         viewHref: publicHref,
         backHref: "/organizer/events",
         title: event.title,
-        when: whenLabel(event.startsAt, event.endsAt, event.visibility),
+        when: whenLabel(event.startsAt, event.endsAt, event.visibility, event.status === "draft"),
         sold: sales?.ticketsSold ?? 0,
         capacity,
         salesPesewas: sales?.facePesewas ?? 0,
         checkedIn: counts.checkedIn,
         dashboardHref: `${base}/dashboard`,
         shareHref: `${base}/share`,
-        editHref: "/organizer/events/new",
+        editHref: `/organizer/events/${event.id}/edit`,
+        statusLabel: event.status === "draft" ? "Draft" : event.status === "ended" ? "Ended" : undefined,
         scanHref: `${base}/gate`,
         ticketsHref: `${base}/tickets`,
         addTicketHref: `${base}/tickets`,

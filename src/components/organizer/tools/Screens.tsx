@@ -215,6 +215,46 @@ function Dock({ children, pay }: { children: ReactNode; pay?: ReactNode }) {
   );
 }
 
+export type CreateEventDraft = {
+  id: string;
+  title: string;
+  venue: string;
+  description: string;
+  visibility: "public" | "private";
+  startDate: string;
+  startTime: string;
+  endDate: string;
+  endTime: string;
+  tierId: string | null;
+  tierName: string;
+  quantity: number;
+  priceCedis: string;
+  status: string;
+};
+
+const CITY_NAMES = ["Accra", "Kumasi", "Tema", "Takoradi"];
+
+function cityFromVenue(venue: string): string {
+  const found = CITY_NAMES.find((name) => venue.toLowerCase().includes(name.toLowerCase()));
+  return found ?? "Accra";
+}
+
+/** Copies the visible date and time inputs into the hidden starts/ends fields the server reads. */
+function syncWhen(form: HTMLFormElement) {
+  const value = (name: string) => {
+    const field = form.elements.namedItem(name);
+    return field instanceof HTMLInputElement ? field.value : "";
+  };
+  const starts = form.elements.namedItem("starts");
+  const ends = form.elements.namedItem("ends");
+  const startDate = value("startDate");
+  const startTime = value("startTime") || "00:00";
+  const endDate = value("endDate") || startDate;
+  const endTime = value("endTime") || startTime;
+  if (starts instanceof HTMLInputElement && startDate) starts.value = `${startDate}T${startTime}`;
+  if (ends instanceof HTMLInputElement && endDate) ends.value = `${endDate}T${endTime}`;
+}
+
 export function CreateEventScreen({
   live,
   organiserName,
@@ -222,6 +262,7 @@ export function CreateEventScreen({
   notice,
   freeHref,
   datesHref,
+  draft,
 }: {
   live: boolean;
   organiserName: string;
@@ -229,17 +270,31 @@ export function CreateEventScreen({
   notice: string | null;
   freeHref: string;
   datesHref: string;
+  draft?: CreateEventDraft | null;
 }) {
+  const editing = Boolean(draft);
   const [paid, setPaid] = useState(true);
-  const [city, setCity] = useState("Accra");
+  const [city, setCity] = useState(draft ? cityFromVenue(draft.venue) : "Accra");
+  const [venue, setVenue] = useState(draft ? draft.venue : live ? "Pavilion, Accra" : "Skybar 25, Cantonments");
   const [category, setCategory] = useState("Music");
-  const description = live
-    ? "An evening listening session."
-    : "Golden-hour sets from DJ Kwame Boateng and friends on Accra's highest rooftop.";
+  const description = draft
+    ? draft.description
+    : live
+      ? "An evening listening session."
+      : "Golden-hour sets from DJ Kwame Boateng and friends on Accra's highest rooftop.";
+  const startDate = draft?.startDate || "2027-03-20";
+  const startTime = draft?.startTime || "19:00";
+  const endDate = draft?.endDate || "2027-03-20";
+  const endTime = draft?.endTime || "23:00";
+  const closeHref = draft ? `/organizer/events/${draft.id}` : "/organizer";
+  const venueText = venue.trim();
+  const mapQuery = [venueText, venueText.toLowerCase().includes(city.toLowerCase()) ? "" : city, "Ghana"]
+    .filter(Boolean)
+    .join(", ");
   return (
     <Frame organiserName={organiserName} viewHref={viewHref}>
       <div className="ot-top is-create">
-        <Link className="og-icon" href="/organizer" aria-label="Close">
+        <Link className="og-icon" href={closeHref} aria-label="Close">
           <CloseIcon />
         </Link>
         <span />
@@ -249,16 +304,27 @@ export function CreateEventScreen({
       </div>
       {notice ? <p className="ot-banner" role="status">{notice}</p> : null}
       <div className="ot-split ot-body">
-        <form id="ot-create" action={live ? "/api/organizer" : undefined} method="post" onSubmit={live ? undefined : (event) => event.preventDefault()}>
-          <input type="hidden" name="action" value="event" />
-          <input type="hidden" name="visibility" value="public" />
+        <form
+          id="ot-create"
+          action={live ? "/api/organizer" : undefined}
+          method="post"
+          onSubmit={
+            live
+              ? (event) => syncWhen(event.currentTarget)
+              : (event) => event.preventDefault()
+          }
+        >
+          <input type="hidden" name="action" value={draft ? "event-update" : "event"} />
+          {draft ? <input type="hidden" name="eventId" value={draft.id} /> : null}
+          {draft?.tierId ? <input type="hidden" name="tierId" value={draft.tierId} /> : null}
+          <input type="hidden" name="visibility" value={draft?.visibility ?? "public"} />
           <input type="hidden" name="admits" value="1" />
-          <h1 className="ot-h">New event</h1>
+          <h1 className="ot-h">{editing ? "Edit event" : "New event"}</h1>
           <div className="ot-hero">
             <div className="ot-poster" aria-hidden="true"><span>SUN<br />SET</span></div>
             <div className="ot-hero-main">
               <label className="ot-label" htmlFor="ot-title">Event name</label>
-              <input id="ot-title" className="ot-field" name="title" required maxLength={80} defaultValue={live ? "Listening night" : "Accra Sunset Sessions"} />
+              <input id="ot-title" className="ot-field" name="title" required maxLength={80} defaultValue={draft ? draft.title : live ? "Listening night" : "Accra Sunset Sessions"} />
               <span className="ot-change">Change poster</span>
             </div>
           </div>
@@ -269,10 +335,10 @@ export function CreateEventScreen({
               <strong>Starts</strong>
               <label className="ot-field ot-date">
                 <CalIcon />
-                <input name="startDate" type={live ? "date" : "text"} defaultValue={live ? "2027-03-20" : "Sat 19 Dec"} aria-label="Start date" />
+                <input name="startDate" type={live ? "date" : "text"} defaultValue={live ? startDate : "Sat 19 Dec"} aria-label="Start date" />
               </label>
               <label className="ot-field ot-time">
-                <input name="startTime" type={live ? "time" : "text"} defaultValue={live ? "19:00" : "4:00 PM"} aria-label="Start time" />
+                <input name="startTime" type={live ? "time" : "text"} defaultValue={live ? startTime : "4:00 PM"} aria-label="Start time" />
               </label>
             </div>
             <div className="ot-stem" />
@@ -281,10 +347,10 @@ export function CreateEventScreen({
               <strong>Ends</strong>
               <label className="ot-field ot-date is-focus">
                 <CalIcon />
-                <input name="endDate" type={live ? "date" : "text"} defaultValue={live ? "2027-03-20" : "Sun 20 Dec"} aria-label="End date" />
+                <input name="endDate" type={live ? "date" : "text"} defaultValue={live ? endDate : "Sun 20 Dec"} aria-label="End date" />
               </label>
               <label className="ot-field ot-time is-focus">
-                <input name="endTime" type={live ? "time" : "text"} defaultValue={live ? "23:00" : "1:00 AM"} aria-label="End time" />
+                <input name="endTime" type={live ? "time" : "text"} defaultValue={live ? endTime : "1:00 AM"} aria-label="End time" />
               </label>
             </div>
             <div className="ot-when-foot">
@@ -293,13 +359,42 @@ export function CreateEventScreen({
               <span className="ot-meta" style={{ margin: 0 }}>Ghana time (GMT)</span>
             </div>
           </div>
-          <input type="hidden" name="starts" value={live ? "2027-03-20T19:00" : "2026-12-19T16:00"} />
-          <input type="hidden" name="ends" value={live ? "2027-03-20T23:00" : "2026-12-20T01:00"} />
+          <input type="hidden" name="starts" value={live ? `${startDate}T${startTime}` : "2026-12-19T16:00"} />
+          <input type="hidden" name="ends" value={live ? `${endDate}T${endTime}` : "2026-12-20T01:00"} />
           <h2 className="ot-sec">Where</h2>
           <label className="ot-field">
             <PinIcon />
-            <input name="venue" required maxLength={80} defaultValue={live ? "Pavilion, Accra" : "Skybar 25, Cantonments"} aria-label="Venue" />
+            <input
+              name="venue"
+              required
+              maxLength={80}
+              value={venue}
+              onChange={(event) => setVenue(event.target.value)}
+              aria-label="Venue"
+            />
           </label>
+          {venue.trim() ? (
+            <div className="ot-map" aria-live="polite">
+              <iframe
+                className="ot-map-frame"
+                title={`Map preview for ${mapQuery}`}
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=15&output=embed`}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+              />
+              <p className="ot-map-caption">
+                <PinIcon />
+                <span>{mapQuery}</span>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open in Maps
+                </a>
+              </p>
+            </div>
+          ) : null}
           <div className="ot-chips ot-city-chips" style={{ marginTop: 10 }} role="group" aria-label="City">
             {["Accra", "Kumasi", "Tema", "Takoradi"].map((item) => (
               <button key={item} className="ot-chip" type="button" aria-pressed={city === item} onClick={() => setCity(item)}>{item}</button>
@@ -349,14 +444,14 @@ export function CreateEventScreen({
           {live ? (
             <div className="ot-card ot-tier">
               <div className="ot-main">
-                <input className="ot-field" name="tier" required defaultValue="General" aria-label="Ticket name" />
+                <input className="ot-field" name="tier" required defaultValue={draft ? draft.tierName : "General"} aria-label="Ticket name" />
                 <span className="ot-sub">
-                  <input className="ot-qty" name="quantity" inputMode="numeric" required defaultValue="50" aria-label="Quantity" /> tickets
+                  <input className="ot-qty" name="quantity" inputMode="numeric" required defaultValue={draft ? String(draft.quantity) : "50"} aria-label="Quantity" /> tickets
                 </span>
               </div>
               <label>
                 <span className="ot-sr">Price in cedis</span>
-                <input className="ot-field" name="price" inputMode="decimal" required defaultValue="100" aria-describedby="price-hint" style={{ width: 110 }} />
+                <input className="ot-field" name="price" inputMode="decimal" required defaultValue={draft ? draft.priceCedis : "100"} aria-describedby="price-hint" style={{ width: 110 }} />
               </label>
             </div>
           ) : (
@@ -386,7 +481,7 @@ export function CreateEventScreen({
           </div>
         </form>
         <Dock>
-          <button className="ot-btn is-publish" type={live ? "submit" : "button"} form="ot-create">Publish and get link</button>
+          <button className="ot-btn is-publish" type={live ? "submit" : "button"} form="ot-create">{draft ? (draft.status === "draft" ? "Save and review" : "Save changes") : "Publish and get link"}</button>
         </Dock>
       </div>
       <ToolsLegal />
