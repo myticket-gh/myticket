@@ -1,5 +1,7 @@
 "use client";
 
+import "@/styles/gate-wave5d.css";
+
 import { useEffect, useState } from "react";
 
 import { formatGhanaPhone } from "@/lib/auth/profile";
@@ -58,9 +60,10 @@ function NeedSignIn({ unconfigured = false }: { unconfigured?: boolean }) {
 }
 
 function Note({ title, body }: { title: string; body: string }) {
+  const loading = body.startsWith("Loading");
   return (
     <SecurityChrome signedIn>
-      <main className="as-main">
+      <main className="as-main" aria-busy={loading || undefined}>
         <div className="as-bar">
           <BackButton href="/account/settings" />
           <h1>Account</h1>
@@ -68,7 +71,18 @@ function Note({ title, body }: { title: string; body: string }) {
         </div>
         <div className="as-body">
           <h2>{title}</h2>
-          <p className="as-lede">{body}</p>
+          {loading ? (
+            <div role="status" aria-live="polite">
+              <span className="w5d-sr">{body}</span>
+              <div className="w5d-skel-stack" aria-hidden="true">
+                <div className="w5d-skel" style={{ minHeight: 18, width: "72%" }} />
+                <div className="w5d-skel" style={{ minHeight: 56 }} />
+                <div className="w5d-skel" style={{ minHeight: 56 }} />
+              </div>
+            </div>
+          ) : (
+            <p className="as-lede">{body}</p>
+          )}
         </div>
       </main>
     </SecurityChrome>
@@ -561,7 +575,7 @@ export function DeleteFlow({ initialWho }: { initialWho?: AccountWhoami }) {
             <>
               <h2>Delete your account?</h2>
               <p className="as-lede">
-                We delete your profile and personal data. Upcoming tickets stop working. Payment records are kept for 6 years, as tax law requires. Confirm it&apos;s you is required as well as typing DELETE.
+                We delete your profile and personal data. Upcoming tickets stop working. Payment records are kept for 6 years, as tax law requires. You will also need to confirm it&apos;s you with a code.
               </p>
               {needCode ? (
                 <>

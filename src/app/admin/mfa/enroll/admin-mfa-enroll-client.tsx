@@ -96,7 +96,7 @@ export function AdminMfaEnrollClient() {
         <p>Scan the QR code with your authenticator app, then enter the 6-digit code. Email and WhatsApp codes never work for admin.</p>
 
         {state.phase === "loading" ? (
-          <p role="status">Preparing your QR code…</p>
+          <div role="status" aria-live="polite"><span className="w5d-sr">Preparing your QR code</span><div className="w5d-skel" aria-hidden="true" style={{ minHeight: 180, maxWidth: 220 }} /></div>
         ) : null}
 
         {state.phase === "error" ? (

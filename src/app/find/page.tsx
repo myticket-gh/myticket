@@ -1,3 +1,4 @@
+import "@/styles/gate-wave5d.css";
 import type { Metadata } from "next";
 
 import { FindLive } from "@/components/auth/front-door/live";
