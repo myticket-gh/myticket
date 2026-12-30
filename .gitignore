@@ -15,4 +15,4 @@ coverage
 supabase/.temp
 tsconfig.tsbuildinfo
 .open-next
-artifacts
+artifactstest-results
