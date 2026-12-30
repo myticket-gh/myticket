@@ -262,3 +262,51 @@ test.describe("wave 5d scanner, account and admin UX", () => {
     }
   });
 });
+
+test("account security reserves consent space once on mobile and desktop", async ({ page, context, baseURL }) => {
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const id = "00000000-0000-4000-8000-00000000005d";
+  const payload = Buffer.from(JSON.stringify({ exp, sub: id })).toString("base64url");
+  const session = {
+    access_token: "e30." + payload + ".wave5d-account-test",
+    refresh_token: "wave5d-refresh",
+    token_type: "bearer",
+    expires_in: 3600,
+    expires_at: exp,
+    user: { id, aud: "authenticated", email: "wave5d@example.com" },
+  };
+  await context.addCookies([{
+    name: "sb-127-auth-token",
+    value: "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"),
+    url: baseURL!,
+  }]);
+
+  // Show the banner for this test; the shared setup declines consent.
+  await page.addInitScript(() => localStorage.removeItem("myticket_consent"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/account/password", { waitUntil: "networkidle" });
+  await expect(page).toHaveURL(/\/account\/password$/);
+  await expect(page.locator(".as-root")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in to continue" })).toHaveCount(0);
+  await expect(page.locator(".mt-consent")).toBeVisible();
+
+  for (const width of [390, 1023, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const desktop = width >= 1024;
+    const footer = page.locator(".as-root > .as-desk-chrome footer.hm-foot");
+    if (desktop) await expect(footer).toBeVisible();
+    else await expect(footer).toBeHidden();
+    await expect.poll(async () => page.evaluate((desktop) => {
+      const reserve = Number.parseFloat(document.documentElement.style.getPropertyValue("--mt-consent-reserve"));
+      const root = document.querySelector(".as-root")!;
+      const footer = document.querySelector(".as-root > .as-desk-chrome footer.hm-foot")!;
+      const padding = Number.parseFloat(getComputedStyle(root).paddingBottom);
+      const body = Number.parseFloat(getComputedStyle(document.body).paddingBottom);
+      if (!(reserve > 0) || body !== 0) return false;
+      if (!desktop) return Math.abs(padding - reserve) <= 1;
+      const gap = document.documentElement.scrollHeight - (footer.getBoundingClientRect().bottom + window.scrollY);
+      const footerPadding = Number.parseFloat(getComputedStyle(footer).paddingBottom);
+      return padding === 0 && gap <= 1 && Math.abs(footerPadding - (32 + reserve)) <= 1;
+    }, desktop), { message: "/account/password at " + width }).toBe(true);
+  }
+});

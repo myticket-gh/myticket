@@ -167,10 +167,16 @@
 
 /* Consent banner clearance on account and admin screens. */
 .ac-page,
-.as-root,
 .ad-root,
 .ao-root {
   padding-bottom: var(--mt-consent-reserve, 0px);
+}
+
+/* Account security shows the shared footer from 1024px; the footer reserves this space there. */
+@media (max-width: 1023px) {
+  .as-root {
+    padding-bottom: var(--mt-consent-reserve, 0px);
+  }
 }
 
 /* Single focus ring on account security fields (resting border stays, ring is the outline). */
