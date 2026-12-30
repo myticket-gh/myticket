@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 export function ProfilePhotoField({
   logoUrl,
@@ -11,6 +11,14 @@ export function ProfilePhotoField({
 }) {
   const [preview, setPreview] = useState<string | null>(logoUrl ?? null);
   const inputId = useId();
+  const objectUrl = useRef<string | null>(null);
+
+  function releasePreview() {
+    if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+    objectUrl.current = null;
+  }
+
+  useEffect(() => releasePreview, []);
   return (
     <div className="og-profile-photo">
       <label className="hb-avatar hb-avatar-link og-profile-photo-hit" htmlFor={inputId}>
@@ -25,7 +33,10 @@ export function ProfilePhotoField({
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (!file) return;
-            setPreview(URL.createObjectURL(file));
+            releasePreview();
+            const next = URL.createObjectURL(file);
+            objectUrl.current = next;
+            setPreview(next);
           }}
         />
       </label>

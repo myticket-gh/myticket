@@ -90,7 +90,7 @@ export function TicketsScreen({
                     <span className={`og-badge og-badge-${status}`}>{statusLabel(status)}</span>
                   </span>
                 </button>
-                {tiers.length > 1 ? (
+                {live && tiers.length > 1 ? (
                   <form action={live ? "/api/organizer" : undefined} method="post" className="og-tier-remove">
                     <input type="hidden" name="action" value="delete-tier" />
                     <input type="hidden" name="eventId" value={eventId} />

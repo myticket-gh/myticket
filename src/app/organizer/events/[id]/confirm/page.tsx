@@ -58,8 +58,6 @@ export default function ConfirmYouPage() {
           </p>
         ) : null}
         <p>
-          <Link href="/">Home</Link>
-          {" · "}
           <Link href="/organizer">Back</Link>
         </p>
       </form>

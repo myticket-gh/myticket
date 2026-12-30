@@ -31,7 +31,14 @@ export default async function OrganizerProfilePage({
           <Link href="/organizer">Back to organiser</Link>
         </p>
         <h1>Organiser profile</h1>
-        {noticeText(notice) ? <p role="status">{noticeText(notice)}</p> : null}
+        {noticeText(notice) ? (
+          <p
+            className={notice === "photo-type" || notice === "photo-store" || notice === "organiser_setup_failed" ? "note note-danger" : "note note-ok"}
+            role={notice === "photo-type" || notice === "photo-store" || notice === "organiser_setup_failed" ? "alert" : "status"}
+          >
+            {noticeText(notice)}
+          </p>
+        ) : null}
         <form action="/api/organizer" method="post" encType="multipart/form-data">
           <input type="hidden" name="action" value="avatar" />
           <ProfilePhotoField logoUrl={logoUrl} initial={initial} />

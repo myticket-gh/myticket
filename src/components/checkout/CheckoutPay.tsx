@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 
+import { NetworkLogo } from "@/components/organizer/money/NetworkLogo";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { CodeField } from "@/components/ui/CodeField";
@@ -68,10 +69,10 @@ export type CheckoutPayProps = {
   submit?: boolean;
 };
 
-const NETWORKS: { id: PayNetwork; label: string; color: string }[] = [
-  { id: "mtn", label: "MTN MoMo", color: "#FFCC00" },
-  { id: "telecel", label: "Telecel Cash", color: "#E30613" },
-  { id: "at", label: "AT Money", color: "#0057B8" },
+const NETWORKS: { id: PayNetwork; label: string }[] = [
+  { id: "mtn", label: "MTN MoMo" },
+  { id: "telecel", label: "Telecel Cash" },
+  { id: "at", label: "AT Money" },
 ];
 
 function heldUntil(holdMs: number): string {
@@ -456,13 +457,7 @@ function Details(props: CheckoutPayProps) {
                         chooseNetwork(item.id);
                       }}
                     >
-                      <span className="ck-swatch" style={{ background: item.color }} aria-hidden="true">
-                        {selected ? (
-                          <svg className="ck-net-check" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                            <path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                        ) : null}
-                      </span>
+                      <NetworkLogo network={item.id} />
                       {item.label}
                     </button>
                   );

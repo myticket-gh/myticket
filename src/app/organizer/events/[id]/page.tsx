@@ -15,6 +15,38 @@ import { guestCounts } from "@/lib/organizer/frame-model";
 import { loadGuestBoard } from "@/lib/organizer/live-frames";
 import { eventCapacity } from "@/lib/organizer/live-frames";
 
+const ERROR_NOTICES = new Set([
+  "poster-type",
+  "poster-store",
+  "draft_tier_failed",
+  "draft_save_failed",
+  "draft_dates",
+  "draft_details",
+  "needs_fix",
+  "needs_payout",
+]);
+
+/**
+ * Absolute site origin for share links. Prefers the configured site URL and never
+ * trusts x-forwarded-host, which a client can spoof. Falls back to the Host header
+ * only when it is a plain host name.
+ */
+function publicSiteOrigin(h: { get(name: string): string | null }): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) {
+    try {
+      const url = new URL(configured);
+      if (url.protocol === "https:" || url.protocol === "http:") return url.origin;
+    } catch {
+      // Fall through to the request host.
+    }
+  }
+  const host = (h.get("host") ?? "").trim().toLowerCase();
+  if (!/^[a-z0-9.-]+(:\d{1,5})?$/.test(host)) return "https://myticket.gh";
+  const local = host.startsWith("localhost") || host.startsWith("127.0.0.1");
+  return `${local ? "http" : "https"}://${host}`;
+}
+
 function whenLabel(startsAt: string, endsAt: string, visibility: string, draft = false): string {
   const start = new Date(startsAt);
   const end = new Date(endsAt);
@@ -30,7 +62,7 @@ export default async function EventEditor({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ notice?: string; reference?: string; trxref?: string }>;
+  searchParams: Promise<{ notice?: string; published?: string; reference?: string; trxref?: string }>;
 }) {
   const { id } = await params;
   const query = await searchParams;
@@ -90,7 +122,11 @@ export default async function EventEditor({
 
   const extras = (
     <div className="hb-live-extra">
-      {notice && notice !== "published" ? <p className="note" role="status">{noticeText(notice) ?? notice}</p> : null}
+      {notice && notice !== "published" ? (
+        <p className={ERROR_NOTICES.has(notice) ? "note note-danger" : "note"} role={ERROR_NOTICES.has(notice) ? "alert" : "status"}>
+          {noticeText(notice) ?? notice}
+        </p>
+      ) : null}
       {noSales ? (
         <EmptySales
           title={event.title}
@@ -236,11 +272,10 @@ export default async function EventEditor({
     );
   }
 
-  const host = (await headers()).get("x-forwarded-host") ?? (await headers()).get("host") ?? "";
-  const proto = (await headers()).get("x-forwarded-proto") ?? "https";
-  const publicUrl = host ? proto + "://" + host + publicHref : publicHref;
+  const publicUrl = publicSiteOrigin(await headers()) + publicHref;
   const whatsappHref = "https://wa.me/?text=" + encodeURIComponent(event.title + " " + publicUrl);
-  const showLiveCard = notice === "published" || event.status === "published";
+  // Only the redirect right after publishing carries published=1. Later visits stay quiet.
+  const showLiveCard = query.published === "1" && event.status === "published";
 
   return (
     <>

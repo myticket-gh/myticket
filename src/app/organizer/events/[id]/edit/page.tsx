@@ -7,17 +7,8 @@ import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
 import { loadOrganiser, noticeText } from "@/lib/organizer/actions";
 import { createClient } from "@/lib/supabase/server";
 import { headers } from "next/headers";
-import { cityCookieName, normaliseCity } from "@/lib/organizer/display-name";
+import { cityCookieName, normaliseCity, readCookieValue } from "@/lib/organizer/display-name";
 
-
-function readCookie(header: string | null, name: string): string | undefined {
-  if (!header) return undefined;
-  for (const part of header.split(";")) {
-    const [key, ...rest] = part.trim().split("=");
-    if (key === name) return decodeURIComponent(rest.join("="));
-  }
-  return undefined;
-}
 
 /** Splits a stored timestamp into Ghana (GMT) date and time for the editor inputs. */
 function ghanaParts(iso: string): { date: string; time: string } {
@@ -94,7 +85,7 @@ export default async function EditEventPage({
       price: (item.pricePesewas / 100).toFixed(2),
       quantity: String(item.quantity),
     })),
-    city: normaliseCity(readCookie((await headers()).get("cookie"), cityCookieName(event.id))) ?? null,
+    city: normaliseCity(readCookieValue((await headers()).get("cookie"), cityCookieName(event.id))) ?? null,
   };
   return (
     <CreateEventScreen

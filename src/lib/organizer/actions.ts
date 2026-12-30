@@ -53,6 +53,8 @@ const NOTICES: Record<string, string> = {
   "poster-stub": "Poster checked. File storage isn't configured, so a stand-in poster is shown instead.",
   "poster-type": "Use a JPG, PNG, or WebP poster under 5 MB.",
   "poster-store": "The poster could not be saved. Try again.",
+  "photo-type": "Use a JPG, PNG, or WebP profile photo under 5 MB.",
+  "photo-store": "The profile photo could not be saved. Try again.",
   saved: "Saved.",
   draft_dates: "Nothing was saved. The event must end after it starts. Check the dates and times.",
   draft_details: "Nothing was saved. Enter an event name, a valid ticket price, and at least one ticket.",
@@ -485,7 +487,8 @@ async function handleLocal(action: string, form: FormData): Promise<never> {
   }
   if (action === "publish") {
     const result = store.publish(String(form.get("eventId")));
-    go(`/organizer/events/${String(form.get("eventId"))}`, result.ok ? "published" : result.error);
+    if (result.ok) redirect(`/organizer/events/${String(form.get("eventId"))}?published=1`);
+    go(`/organizer/events/${String(form.get("eventId"))}`, result.error);
   }
   if (action === "visibility") {
     const visibility = form.get("visibility") === "private" ? "private" : "public";
@@ -594,16 +597,17 @@ async function maybeStorePoster(
   organizerId: string,
   eventId: string,
   form: FormData,
-): Promise<void> {
+): Promise<PosterNotice> {
   const file = form.get("poster");
-  if (!(file instanceof File) || file.size === 0) return;
+  // No file chosen: keep the current poster and report nothing.
+  if (!(file instanceof File) || file.size === 0) return null;
   const inspected = await inspectPosterUpload(file);
-  if (!inspected.ok) return;
+  if (!inspected.ok) return "poster-type";
   let objectPath: string;
   try {
     objectPath = posterStoragePath(organizerId, eventId, inspected.ext);
   } catch {
-    return;
+    return "poster-store";
   }
   const bucket = postersBucketName();
   const storageClient = createServiceClient() ?? supabase;
@@ -611,10 +615,36 @@ async function maybeStorePoster(
     contentType: inspected.mime,
     upsert: false,
   });
-  if (uploaded.error) return;
+  if (uploaded.error) return "poster-store";
   const publicUrl = storageClient.storage.from(bucket).getPublicUrl(objectPath).data.publicUrl;
-  if (!publicUrl) return;
-  await supabase.from("events").update({ poster_url: publicUrl }).eq("id", eventId).eq("organizer_id", organizerId);
+  if (!publicUrl) {
+    await storageClient.storage.from(bucket).remove([objectPath]).catch(() => undefined);
+    return "poster-store";
+  }
+  const saved = await supabase
+    .from("events")
+    .update({ poster_url: publicUrl })
+    .eq("id", eventId)
+    .eq("organizer_id", organizerId)
+    .select("id");
+  if (saved.error || !saved.data?.length) {
+    await storageClient.storage.from(bucket).remove([objectPath]).catch(() => undefined);
+    return "poster-store";
+  }
+  return null;
+}
+
+type PosterNotice = "poster-type" | "poster-store" | null;
+
+function tierRpcSaved(data: unknown, error: unknown): boolean {
+  // organiser_save_tier reports validation and permission failures in its returned JSON.
+  return (
+    !error &&
+    data !== null &&
+    typeof data === "object" &&
+    !Array.isArray(data) &&
+    (data as { ok?: unknown }).ok === true
+  );
 }
 
 async function provisionOrganiser(
@@ -683,7 +713,7 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
     const file = form.get("avatar");
     if (file instanceof File && file.size > 0) {
       const inspected = await inspectPosterUpload(file);
-      if (!inspected.ok) go("/organizer/profile", "poster-type");
+      if (!inspected.ok) go("/organizer/profile", "photo-type");
       const organizer = safeStorageSegment(String(org.id));
       const objectPath = organizer + "/avatar/" + crypto.randomUUID() + "." + inspected.ext;
       const bucket = postersBucketName();
@@ -692,11 +722,11 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
         contentType: inspected.mime,
         upsert: true,
       });
-      if (uploaded.error) go("/organizer/profile", "poster-store");
+      if (uploaded.error) go("/organizer/profile", "photo-store");
       const publicUrl = storageClient.storage.from(bucket).getPublicUrl(objectPath).data.publicUrl;
-      if (publicUrl) {
-        await supabase.from("organizers").update({ logo_url: publicUrl }).eq("id", org.id);
-      }
+      if (!publicUrl) go("/organizer/profile", "photo-store");
+      const savedPhoto = await supabase.from("organizers").update({ logo_url: publicUrl }).eq("id", org.id).select("id");
+      if (savedPhoto.error || !savedPhoto.data?.length) go("/organizer/profile", "photo-store");
     }
     go("/organizer/profile", "saved");
   }
@@ -761,8 +791,8 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
       });
     }
     await rememberCity(event.id, form);
-    await maybeStorePoster(supabase, String(org.id), event.id, form);
-    go(`/organizer/events/${event.id}`, "saved");
+    const posterNotice = await maybeStorePoster(supabase, String(org.id), event.id, form);
+    go(`/organizer/events/${event.id}`, posterNotice ?? "saved");
   }
 
   if (action === "event-update") {
@@ -847,21 +877,38 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
     for (const row of submitted.slice(1)) {
       const extraPrice = cedisToPesewas(row.price);
       const extraQty = Number(row.quantity);
-      if (extraPrice == null || !Number.isInteger(extraQty) || extraQty < 1) continue;
+      if (extraPrice == null || !Number.isInteger(extraQty) || extraQty < 1) go(back, "draft_tier_failed");
       if (row.id) {
-        await supabase
+        // ticket_tiers has no UPDATE policy, so a direct update silently changes 0 rows.
+        // The security-definer RPC updates the tier and checks event ownership.
+        const { data: current } = await supabase
           .from("ticket_tiers")
-          .update({ name: row.name, price_pesewas: extraPrice, quantity: extraQty })
+          .select("sales_opens_at, sales_closes_at, hide_after_close, max_per_order")
           .eq("id", row.id)
-          .eq("event_id", editId);
+          .eq("event_id", editId)
+          .maybeSingle();
+        if (!current) go(back, "draft_tier_failed");
+        const { data: savedExtra, error: extraError } = await supabase.rpc("organiser_save_tier", {
+          p_event_id: editId,
+          p_tier_id: row.id,
+          p_name: row.name,
+          p_price_pesewas: extraPrice,
+          p_quantity: extraQty,
+          p_sales_opens_at: asSqlRpcOptional(current.sales_opens_at ?? null),
+          p_sales_closes_at: asSqlRpcOptional(current.sales_closes_at ?? null),
+          p_hide_after_close: current.hide_after_close ?? false,
+          p_max_per_order: asSqlRpcOptional(current.max_per_order ?? null),
+        });
+        if (!tierRpcSaved(savedExtra, extraError)) go(back, "draft_tier_failed");
       } else {
-        await supabase.from("ticket_tiers").insert({
+        const inserted = await supabase.from("ticket_tiers").insert({
           event_id: editId,
           name: row.name,
           price_pesewas: extraPrice,
           quantity: extraQty,
           admits_count: 1,
         });
+        if (inserted.error) go(back, "draft_tier_failed");
       }
     }
     const remaining = existingTiers ?? [];
@@ -879,8 +926,8 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
       }
     }
     await rememberCity(editId, form);
-    await maybeStorePoster(supabase, String(org.id), editId, form);
-    go(manage, "saved");
+    const posterNotice = await maybeStorePoster(supabase, String(org.id), editId, form);
+    go(manage, posterNotice ?? "saved");
   }
 
   const eventId = String(form.get("eventId") ?? "");
@@ -911,7 +958,8 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
   if (action === "publish") {
     const { data } = await supabase.rpc("publish_event", { p_event_id: eventId });
     const result = data as { ok?: boolean; error?: string } | null;
-    go(`/organizer/events/${eventId}`, result?.ok ? "published" : (result?.error ?? "needs_payout"));
+    if (result?.ok) redirect(`/organizer/events/${eventId}?published=1`);
+    go(`/organizer/events/${eventId}`, result?.error ?? "needs_payout");
   }
   if (action === "visibility") {
     const visibility = form.get("visibility") === "private" ? "private" : "public";

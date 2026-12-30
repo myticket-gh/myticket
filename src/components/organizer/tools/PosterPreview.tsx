@@ -1,15 +1,26 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 export function PosterPreview({ src, inputName = "poster" }: { src?: string | null; inputName?: string }) {
   const usable = src && !src.includes("example-poster") ? src : null;
   const [preview, setPreview] = useState<string | null>(usable);
   const inputId = useId();
+  const objectUrl = useRef<string | null>(null);
+
+  function releasePreview() {
+    if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+    objectUrl.current = null;
+  }
+
+  useEffect(() => releasePreview, []);
 
   function onFile(file: File | undefined) {
     if (!file) return;
-    setPreview(URL.createObjectURL(file));
+    releasePreview();
+    const next = URL.createObjectURL(file);
+    objectUrl.current = next;
+    setPreview(next);
   }
 
   return (

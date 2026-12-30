@@ -49,6 +49,21 @@ export function cityFromVenue(venue: string): OrganiserCity {
   return bestAt >= 0 ? best : "Accra";
 }
 
+/** Reads one cookie value. Malformed percent-encoding returns undefined instead of throwing. */
+export function readCookieValue(header: string | null | undefined, name: string): string | undefined {
+  if (!header) return undefined;
+  for (const part of header.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key !== name) continue;
+    try {
+      return decodeURIComponent(rest.join("="));
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
 export function isStandInPoster(url: string | null | undefined): boolean {
   if (!url) return true;
   return url.includes("example-poster");

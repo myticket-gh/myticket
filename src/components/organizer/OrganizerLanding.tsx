@@ -25,9 +25,7 @@ export function OrganizerLanding({
   return (
     <main className="hm-gate hm-wrap">
       <p className="hm-gate-back">
-        <Link href="/">Home</Link>
-        {" · "}
-        <Link href="/events">Browse events</Link>
+        <Link href="/events">← Browse events</Link>
       </p>
       <div className="hm-gate-card hm-org-land">
         <div className="og-profile-head">

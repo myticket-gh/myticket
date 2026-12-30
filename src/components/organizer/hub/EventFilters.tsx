@@ -78,21 +78,6 @@ export function EventFilters({ rows, payoutLine }: { rows: MyEventRow[]; payoutL
 
   return (
     <>
-      {drafts.length ? (
-        <section className="hb-drafts" aria-labelledby="my-events-drafts">
-          <h2 id="my-events-drafts">Drafts · {drafts.length}</h2>
-          <ul>
-            {drafts.map((draft) => (
-              <li key={draft.href}>
-                <span>{draft.title}</span>
-                <Link className="hb-btn" href={draft.editHref ?? draft.href}>
-                  Continue editing
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
       <div className="hb-tabs" role="group" aria-label="Event filters">
         {tabs.map((tab) => (
           <button
@@ -106,10 +91,10 @@ export function EventFilters({ rows, payoutLine }: { rows: MyEventRow[]; payoutL
           </button>
         ))}
       </div>
-      {showDrafts && drafts.length ? <p className="hb-group">DRAFTS</p> : null}
-      {showDrafts ? <EventGroup rows={drafts} desktopHead /> : null}
       {showLive && live.length ? <p className="hb-group">LIVE</p> : null}
       {showLive ? <EventGroup rows={live} desktopHead /> : null}
+      {showDrafts && drafts.length ? <p className="hb-group">DRAFTS</p> : null}
+      {showDrafts ? <EventGroup rows={drafts} desktopHead /> : null}
       {showEnded && ended.length ? <p className="hb-group">ENDED</p> : null}
       {showEnded ? <EventGroup rows={ended} desktopHead /> : null}
       <Link className="hb-jump hb-list" href="/organizer/payouts" style={{ marginTop: 16 }}>

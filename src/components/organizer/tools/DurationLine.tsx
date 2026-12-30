@@ -19,8 +19,24 @@ export function durationText(startDate: string, startTime: string, endDate: stri
   const parts: string[] = [];
   if (hours > 0) parts.push(hours + (hours === 1 ? " hour" : " hours"));
   if (mins > 0) parts.push(mins + (mins === 1 ? " minute" : " minutes"));
-  const nextDay = endDate > startDate;
-  return "Lasts " + parts.join(" ") + (nextDay ? " · ends next day" : "");
+  const days = calendarDaysBetween(startDate, endDate);
+  const suffix = days === 1 ? " · ends next day" : days > 1 ? " · ends " + days + " days later" : "";
+  return "Lasts " + parts.join(" ") + suffix;
+}
+
+export function durationIsError(text: string): boolean {
+  return text === "The event must end after it starts" || text === "Check the start and end dates";
+}
+
+function calendarDaysBetween(startDate: string, endDate: string): number {
+  const parse = (value: string) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    return match ? Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : Number.NaN;
+  };
+  const start = parse(startDate);
+  const end = parse(endDate);
+  if (Number.isNaN(start) || Number.isNaN(end)) return 0;
+  return Math.round((end - start) / 86_400_000);
 }
 
 export function DurationLine({
@@ -51,5 +67,6 @@ export function DurationLine({
     };
   }, [startDate, startTime, endDate, endTime]);
 
-  return <span className="ot-ok">{text}</span>;
+  const error = durationIsError(text);
+  return <span className={error ? "og-duration-error" : "ot-ok"}>{text}</span>;
 }

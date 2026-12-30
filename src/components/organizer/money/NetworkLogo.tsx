@@ -1,31 +1,43 @@
+const LOGOS = {
+  mtn: { src: "/images/momo/mtn-momo.svg", alt: "MTN MoMo" },
+  telecel: { src: "/images/momo/telecel-cash.png", alt: "Telecel Cash" },
+  at: { src: "/images/momo/at-money.png", alt: "AT Money" },
+} as const;
+
+/**
+ * Official MTN MoMo, Telecel and AT brand marks on a neutral white badge.
+ * Badge styles are inline so buyer checkout pages, which do not load the organiser
+ * stylesheet, render the same crisp badge.
+ */
 export function NetworkLogo({ network }: { network: "mtn" | "telecel" | "at" }) {
-  if (network === "mtn") {
-    return (
-      <svg className="om-logo" viewBox="0 0 48 32" width="40" height="28" aria-hidden="true">
-        <rect width="48" height="32" rx="6" fill="#FFCC00" />
-        <ellipse cx="24" cy="16" rx="16" ry="10" fill="none" stroke="#111111" strokeWidth="2.2" />
-        <text x="24" y="20" textAnchor="middle" fontSize="9" fontWeight="800" fill="#111111" fontFamily="Arial, sans-serif">
-          MTN
-        </text>
-      </svg>
-    );
-  }
-  if (network === "telecel") {
-    return (
-      <svg className="om-logo" viewBox="0 0 48 32" width="40" height="28" aria-hidden="true">
-        <rect width="48" height="32" rx="6" fill="#E30613" />
-        <text x="24" y="20" textAnchor="middle" fontSize="8" fontWeight="800" fill="#ffffff" fontFamily="Arial, sans-serif">
-          Telecel
-        </text>
-      </svg>
-    );
-  }
+  const logo = LOGOS[network];
   return (
-    <svg className="om-logo" viewBox="0 0 48 32" width="40" height="28" aria-hidden="true">
-      <rect width="48" height="32" rx="6" fill="#0033A0" />
-      <text x="24" y="20" textAnchor="middle" fontSize="11" fontWeight="800" fill="#ffffff" fontFamily="Arial, sans-serif">
-        AT
-      </text>
-    </svg>
+    <span
+      className="om-logo"
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flex: "none",
+        width: 44,
+        height: 36,
+        padding: 2,
+        boxSizing: "border-box",
+        borderRadius: 6,
+        border: "1px solid #e2e2e2",
+        background: "#ffffff",
+        overflow: "hidden",
+      }}
+    >
+      <img
+        className="om-logo-img"
+        src={logo.src}
+        alt={logo.alt}
+        width={34}
+        height={22}
+        decoding="async"
+        style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }}
+      />
+    </span>
   );
 }
