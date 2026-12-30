@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { checkoutMessage } from "@/lib/checkout/copy";
 import { whatsappEventLink } from "@/lib/whatsapp/link";
 import type { EventPreview } from "@/lib/events/preview";
-import { blockReason, relatedFirst, type BlockReason } from "@/lib/events/page-state";
+import { blockReason, type BlockReason } from "@/lib/events/page-state";
 import { relatedRows } from "@/lib/events/related";
 import { eventSchedule, venueCity } from "@/lib/events/schedule";
 import type { PublicEvent } from "@/lib/events/types";
@@ -99,8 +99,12 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
   const badge = statusBadge(reason);
   const schedule = eventSchedule(event.startsAt, event.endsAt);
   const city = event.venue ? venueCity(event.venue) : null;
-  const maps = event.venue ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.venue)}` : "";
-  const showRelatedFirst = relatedFirst(reason);
+  const mapsQuery = event.venue ? [event.venue, /ghana/i.test(event.venue) ? "" : "Ghana"].filter(Boolean).join(", ") : "";
+  const maps = mapsQuery ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}` : "";
+  // Direct embed URL (the ?output=embed form redirects through a SAMEORIGIN response, which blocks framing).
+  const mapEmbed = mapsQuery
+    ? `https://www.google.com/maps/embed?origin=mfe&pb=!1m2!2m1!1s${encodeURIComponent(mapsQuery)}`
+    : "";
   const rows = relatedRows(event);
   const hostEvents = rows.hostTitle && rows.host.length > 0 ? rows.host : null;
   const hostRow = (place: "phone" | "desk") =>
@@ -166,14 +170,24 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
   const location = event.venue ? (
     <section className="ev-section" aria-labelledby="ev-location">
       <h2 id="ev-location">Location</h2>
-      <div className="ev-map" aria-hidden="true">
-        <PinIcon />
+      <div className="ev-map">
+        <span className="ev-map-fallback" aria-hidden="true">
+          <PinIcon />
+        </span>
+        <iframe
+          className="ev-map-frame"
+          title={`Map showing ${event.venue}`}
+          src={mapEmbed}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          allowFullScreen
+        />
       </div>
       <p className="ev-loc-copy">
         <strong>{event.venue}</strong>
       </p>
       <p className="ev-loc-copy">
-        <a className="ev-map-link" href={maps}>
+        <a className="ev-map-link" href={maps} target="_blank" rel="noopener noreferrer">
           Open in Maps
         </a>
       </p>
@@ -320,7 +334,7 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
                     <PinIcon />
                   </span>
                   <b>{event.venue}</b>
-                  <a className="ev-map-link" href={maps}>
+                  <a className="ev-map-link" href={maps} target="_blank" rel="noopener noreferrer">
                     Map
                   </a>
                 </div>
@@ -332,7 +346,7 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
                     <span className="ev-block-title">{event.venue}</span>
                     <span className="ev-muted">
                       {city ? `${city} · ` : null}
-                      <a className="ev-map-link" href={maps}>
+                      <a className="ev-map-link" href={maps} target="_blank" rel="noopener noreferrer">
                         Open in Maps
                       </a>
                     </span>
@@ -359,12 +373,11 @@ export function EventView({ event, preview }: { event: PublicEvent; preview?: Ev
                 Get tickets on WhatsApp
               </a>
             ) : null}
-            {showRelatedFirst ? hostRow("phone") : null}
-            {showRelatedFirst ? likeRow : null}
+            {hostRow("phone")}
             {details}
-            {showRelatedFirst ? null : hostRow("phone")}
           </div>
-          {showRelatedFirst ? null : likeRow}
+          {/* "More like this" always closes the event content, below About and Location, on every screen size. */}
+          {likeRow}
           <div className="ev-report-slot">
             <ReportEventForm
               eventId={event.id}

@@ -39,46 +39,51 @@ async function expectPostersLoaded(page: Page) {
 }
 
 test.describe("ux batch b", () => {
-  test("desktop mouse drag changes the active hero slide", async ({ page, browserName }) => {
+  test("desktop mouse drag changes the active hero card in the stacked deck", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "desktop mouse drag is checked in Chromium");
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await dismissConsent(page);
-    const track = page.locator(".hm-hero-track");
-    await expect(track).toBeVisible();
-    await expect(page.locator(".hm-hero-cards .hm-sr")).toHaveText("1 of 6");
-    const box = await track.boundingBox();
+    const deck = page.locator(".hm-hero-deck");
+    await expect(deck).toBeVisible();
+    await expect(page.locator(".hm-hero-cards .hm-sr")).toContainText("1 of 6");
+    const front = deck.locator('.hm-hero-card[data-deck-pos="0"]');
+    const box = await front.boundingBox();
     expect(box).toBeTruthy();
-    const startX = (box?.x ?? 0) + (box?.width ?? 0) * 0.72;
-    const endX = (box?.x ?? 0) + (box?.width ?? 0) * 0.18;
+    const startX = (box?.x ?? 0) + (box?.width ?? 0) * 0.75;
+    const endX = (box?.x ?? 0) + (box?.width ?? 0) * 0.15;
     const y = (box?.y ?? 0) + (box?.height ?? 0) * 0.45;
     await page.mouse.move(startX, y);
     await page.mouse.down();
     await page.mouse.move(endX, y, { steps: 16 });
     await page.mouse.up();
-    await expect.poll(async () => track.evaluate((node) => node.scrollLeft)).toBeGreaterThan(40);
-    await expect(page.locator(".hm-hero-cards .hm-sr")).not.toHaveText("1 of 6");
+    await expect(page.locator(".hm-hero-cards .hm-sr")).toContainText("2 of 6");
     await expect(page).toHaveURL("/");
+    // Keyboard arrows on the front card cycle the deck too.
+    await deck.locator('.hm-hero-card[data-deck-pos="0"]').focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.locator(".hm-hero-cards .hm-sr")).toContainText("1 of 6");
   });
 
-  test("mobile swipe changes the hero slide and tap opens the event", async ({ page, browserName }) => {
+  test("mobile swipe changes the hero card and tapping the front card opens the event", async ({ page, browserName }) => {
     test.skip(browserName !== "webkit", "mobile swipe is checked in WebKit");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     await dismissConsent(page);
-    const track = page.locator(".hm-hero-track");
-    await expect(track).toBeVisible();
-    const box = await track.boundingBox();
+    const deck = page.locator(".hm-hero-deck");
+    await expect(deck).toBeVisible();
+    const front = deck.locator('.hm-hero-card[data-deck-pos="0"]');
+    const box = await front.boundingBox();
     expect(box).toBeTruthy();
     const y = (box?.y ?? 0) + (box?.height ?? 0) * 0.4;
-    const startX = (box?.x ?? 0) + Math.min(280, (box?.width ?? 300) - 24);
-    const endX = (box?.x ?? 0) + 36;
+    const startX = (box?.x ?? 0) + (box?.width ?? 0) - 24;
+    const endX = (box?.x ?? 0) + 24;
     await page.mouse.move(startX, y);
     await page.mouse.down();
     await page.mouse.move(endX, y, { steps: 12 });
     await page.mouse.up();
-    await expect.poll(async () => track.evaluate((node) => node.scrollLeft)).toBeGreaterThan(20);
-    const card = page.locator(".hm-hero-card").nth(1);
+    await expect(page.locator(".hm-hero-cards .hm-sr")).toContainText("2 of 6");
+    const card = deck.locator('.hm-hero-card[data-deck-pos="0"]');
     const href = await card.getAttribute("href");
     await card.click();
     await expect(page).toHaveURL(href ?? /\/e\//);

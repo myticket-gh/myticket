@@ -2,7 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 
 import { CITIES, buildHome, type CityId, type HomeEvent } from "@/lib/events/home";
 import "@/styles/hero.css";
@@ -30,12 +40,31 @@ function posterAlt(title: string): string {
   return `${title} event poster`;
 }
 
+/** How many cards peek out behind the front card. */
+const PEEK = 2;
+const SWIPE_DISTANCE = 48;
+const FLICK_VELOCITY = 0.45; // px per ms
+
+type DragState = {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  lastX: number;
+  lastT: number;
+  velocity: number;
+  axis: "none" | "x" | "y";
+  moved: boolean;
+};
+
 export function Hero({ city, cityOpen, onOpenCity }: { city: string; cityOpen: boolean; onOpenCity: () => void }) {
   const events = useMemo(() => heroEvents(city), [city]);
-  const track = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ pointerId: number; startX: number; startScroll: number; moved: boolean } | null>(null);
+  const count = events.length;
+  const deck = useRef<HTMLDivElement>(null);
+  const drag = useRef<DragState | null>(null);
   const dragged = useRef(false);
   const [index, setIndex] = useState(0);
+  const [dx, setDx] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
@@ -48,76 +77,121 @@ export function Hero({ city, cityOpen, onOpenCity }: { city: string; cityOpen: b
 
   useEffect(() => {
     setIndex(0);
-    const node = track.current;
-    if (node) node.scrollLeft = 0;
+    setDx(0);
   }, [city]);
-
-  const publishIndex = useCallback(() => {
-    const node = track.current;
-    if (!node || events.length === 0) return;
-    const slides = [...node.querySelectorAll<HTMLElement>("[data-hero-slide]")];
-    const first = slides[0];
-    const second = slides[1];
-    const size = !first ? node.clientWidth : !second ? first.offsetWidth : second.offsetLeft - first.offsetLeft || first.offsetWidth;
-    const next = Math.max(0, Math.min(events.length - 1, Math.round(node.scrollLeft / Math.max(size, 1))));
-    setIndex((current) => (current === next ? current : next));
-  }, [events.length]);
 
   const goTo = useCallback(
     (next: number) => {
-      const node = track.current;
-      if (!node || events.length === 0) return;
-      const clamped = Math.max(0, Math.min(events.length - 1, next));
-      const slides = [...node.querySelectorAll<HTMLElement>("[data-hero-slide]")];
-      const target = slides[clamped];
-      if (!target) return;
-      node.scrollTo({ left: target.offsetLeft - slides[0]!.offsetLeft, behavior: reduceMotion ? "auto" : "smooth" });
-      setIndex(clamped);
+      if (count === 0) return;
+      setIndex(((next % count) + count) % count);
+      setDx(0);
     },
-    [events.length, reduceMotion],
+    [count],
   );
+
+  const next = useCallback(() => goTo(index + 1), [goTo, index]);
+  const prev = useCallback(() => goTo(index - 1), [goTo, index]);
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
-    const node = track.current;
-    if (!node) return;
+    if (count < 2) return;
     dragged.current = false;
-    drag.current = { pointerId: event.pointerId, startX: event.clientX, startScroll: node.scrollLeft, moved: false };
+    drag.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastT: event.timeStamp,
+      velocity: 0,
+      axis: "none",
+      moved: false,
+    };
   }
 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
     const state = drag.current;
-    const node = track.current;
+    const node = deck.current;
     if (!state || !node || state.pointerId !== event.pointerId) return;
-    const delta = event.clientX - state.startX;
-    if (!state.moved && Math.abs(delta) <= 8) return;
-    if (!state.moved) {
-      state.moved = true;
-      node.setPointerCapture(event.pointerId);
+    const deltaX = event.clientX - state.startX;
+    const deltaY = event.clientY - state.startY;
+    if (state.axis === "none") {
+      if (Math.abs(deltaX) < 8 && Math.abs(deltaY) < 8) return;
+      // Let vertical page scrolling win when the gesture is mostly vertical.
+      state.axis = Math.abs(deltaX) > Math.abs(deltaY) ? "x" : "y";
+      if (state.axis === "x") {
+        state.moved = true;
+        try {
+          node.setPointerCapture(event.pointerId);
+        } catch {
+          // Pointer capture is best-effort.
+        }
+        setDragging(true);
+      }
     }
-    node.scrollLeft = state.startScroll - delta;
+    if (state.axis !== "x") return;
+    const dt = Math.max(1, event.timeStamp - state.lastT);
+    state.velocity = (event.clientX - state.lastX) / dt;
+    state.lastX = event.clientX;
+    state.lastT = event.timeStamp;
+    // Follow the finger 1:1, with light resistance past the card width.
+    const limit = node.clientWidth || 240;
+    const eased = Math.abs(deltaX) > limit ? Math.sign(deltaX) * (limit + (Math.abs(deltaX) - limit) * 0.3) : deltaX;
+    setDx(eased);
   }
 
-  function onPointerUp(event: PointerEvent<HTMLDivElement>) {
+  function endDrag(event: PointerEvent<HTMLDivElement>) {
     const state = drag.current;
-    const node = track.current;
+    const node = deck.current;
     if (!state || state.pointerId !== event.pointerId) return;
-    dragged.current = state.moved;
     drag.current = null;
     if (node?.hasPointerCapture(event.pointerId)) node.releasePointerCapture(event.pointerId);
-    publishIndex();
-    if (state.moved) goTo(indexFromScroll());
+    setDragging(false);
+    if (!state.moved) {
+      setDx(0);
+      return;
+    }
+    dragged.current = true;
+    const deltaX = event.clientX - state.startX;
+    const flick = Math.abs(state.velocity) > FLICK_VELOCITY;
+    if (deltaX <= -SWIPE_DISTANCE || (flick && state.velocity < 0 && deltaX < -12)) {
+      next();
+    } else if (deltaX >= SWIPE_DISTANCE || (flick && state.velocity > 0 && deltaX > 12)) {
+      prev();
+    } else {
+      setDx(0);
+    }
   }
 
-  function indexFromScroll(): number {
-    const node = track.current;
-    if (!node || events.length === 0) return 0;
-    const slides = [...node.querySelectorAll<HTMLElement>("[data-hero-slide]")];
-    const first = slides[0];
-    const second = slides[1];
-    const size = !first ? node.clientWidth : !second ? first.offsetWidth : second.offsetLeft - first.offsetLeft || first.offsetWidth;
-    return Math.max(0, Math.min(events.length - 1, Math.round(node.scrollLeft / Math.max(size, 1))));
+  function onCardClick(click: MouseEvent<HTMLAnchorElement>, position: number) {
+    if (dragged.current) {
+      click.preventDefault();
+      dragged.current = false;
+      return;
+    }
+    if (position !== 0) {
+      // Tapping a peeking card brings it to the front instead of navigating.
+      click.preventDefault();
+      goTo(index + position);
+    }
   }
+
+  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      event.preventDefault();
+      next();
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      event.preventDefault();
+      prev();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      goTo(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      goTo(count - 1);
+    }
+  }
+
+  const active = events[index];
 
   return (
     <section className="hm-hero" aria-labelledby="hm-hero-heading">
@@ -150,104 +224,99 @@ export function Hero({ city, cityOpen, onOpenCity }: { city: string; cityOpen: b
             Explore events
           </a>
         </div>
-        {events.length > 0 ? (
-          <div className="hm-hero-cards" aria-roledescription="carousel" aria-label={`Events in ${city}`}>
+        {count > 0 && active ? (
+          <div
+            className="hm-hero-cards hm-hero-deck-wrap"
+            role="group"
+            aria-roledescription="card deck"
+            aria-label={`Events in ${city}`}
+          >
             <div
-              className="hm-hero-track"
-              ref={track}
-              tabIndex={0}
-              onScroll={publishIndex}
+              className={dragging ? "hm-hero-deck is-dragging" : "hm-hero-deck"}
+              ref={deck}
+              data-reduce-motion={reduceMotion ? "true" : undefined}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
-              onPointerUp={onPointerUp}
-              onPointerCancel={onPointerUp}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
               onDragStart={(event) => event.preventDefault()}
-              onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-                if (event.key === "ArrowRight") {
-                  event.preventDefault();
-                  goTo(index + 1);
-                }
-                if (event.key === "ArrowLeft") {
-                  event.preventDefault();
-                  goTo(index - 1);
-                }
-              }}
             >
-              {events.map((event, eventIndex) => (
-                <Link
-                  key={event.id}
-                  className="hm-hero-card"
-                  href={event.href ?? "/events"}
-                  data-hero-slide=""
-                  draggable={false}
-                  aria-label={`${event.title}, ${event.whenLabel}`}
-                  onDragStart={(event) => event.preventDefault()}
-                  onClick={(click: MouseEvent<HTMLAnchorElement>) => {
-                    if (dragged.current) {
-                      click.preventDefault();
-                      dragged.current = false;
-                    }
-                  }}
-                >
-                  <span className="hm-hero-card-poster">
-                    {event.poster ? (
-                      <Image
-                        src={event.poster}
-                        alt={posterAlt(event.title)}
-                        width={event.posterWidth}
-                        height={event.posterHeight}
-                        unoptimized
-                        draggable={false}
-                        priority={eventIndex === 0}
-                        onDragStart={(dragEvent) => dragEvent.preventDefault()}
-                      />
-                    ) : (
-                      <span className="hm-hero-card-fallback" aria-hidden="true" />
-                    )}
-                  </span>
-                  <span className="hm-hero-card-body">
-                    <span className="hm-hero-card-when">{event.whenLabel}</span>
-                    <span className="hm-hero-card-title">{event.title}</span>
-                    <span className="hm-hero-card-where">{event.venue}</span>
-                    <span className="hm-hero-card-price">{event.priceLabel}</span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-            <div className="hm-hero-controls">
-              <button
-                type="button"
-                className="hm-hero-nav"
-                aria-label="Previous hero event"
-                aria-disabled={index <= 0}
-                onClick={() => goTo(index - 1)}
-              >
-                ‹
-              </button>
-              <div className="hm-hero-dots" aria-label="Hero events">
-                {events.map((event, eventIndex) => (
-                  <button
+              {events.map((event, eventIndex) => {
+                const position = (eventIndex - index + count) % count;
+                const visible = position <= PEEK;
+                const isFront = position === 0;
+                const style = {
+                  "--deck-pos": String(position),
+                  "--deck-drag": isFront ? `${dx}px` : "0px",
+                  "--deck-tilt": isFront ? `${Math.max(-14, Math.min(14, dx / 14))}deg` : "0deg",
+                  zIndex: count - position,
+                } as CSSProperties;
+                return (
+                  <Link
                     key={event.id}
-                    type="button"
-                    className="hm-hero-dot"
-                    aria-current={eventIndex === index ? "true" : undefined}
-                    aria-label={`Show ${event.title}`}
-                    onClick={() => goTo(eventIndex)}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                className="hm-hero-nav"
-                aria-label="Next hero event"
-                aria-disabled={index >= events.length - 1}
-                onClick={() => goTo(index + 1)}
-              >
-                ›
-              </button>
+                    className="hm-hero-card"
+                    href={event.href ?? "/events"}
+                    data-hero-slide=""
+                    data-deck-pos={visible ? String(position) : "hidden"}
+                    data-active={isFront ? "true" : "false"}
+                    aria-hidden={isFront ? undefined : true}
+                    tabIndex={isFront ? 0 : -1}
+                    draggable={false}
+                    style={style}
+                    onDragStart={(dragEvent) => dragEvent.preventDefault()}
+                    onClick={(click) => onCardClick(click, position)}
+                    onKeyDown={isFront ? onKeyDown : undefined}
+                  >
+                    <span className="hm-hero-card-poster">
+                      {event.poster ? (
+                        <Image
+                          src={event.poster}
+                          alt={posterAlt(event.title)}
+                          width={event.posterWidth}
+                          height={event.posterHeight}
+                          unoptimized
+                          draggable={false}
+                          priority={eventIndex === 0}
+                          onDragStart={(dragEvent) => dragEvent.preventDefault()}
+                        />
+                      ) : (
+                        <span className="hm-hero-card-fallback" aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="hm-hero-card-body">
+                      <span className="hm-hero-card-when">{event.whenLabel}</span>
+                      <span className="hm-hero-card-title">{event.title}</span>
+                      <span className="hm-hero-card-where">{event.venue}</span>
+                      <span className="hm-hero-card-price">{event.priceLabel}</span>
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
+            {count > 1 ? (
+              <div className="hm-hero-controls">
+                <button type="button" className="hm-hero-nav" aria-label="Previous hero event" onClick={prev}>
+                  ‹
+                </button>
+                <div className="hm-hero-dots" aria-label="Event cards">
+                  {events.map((event, eventIndex) => (
+                    <button
+                      key={event.id}
+                      type="button"
+                      className="hm-hero-dot"
+                      aria-current={eventIndex === index ? "true" : undefined}
+                      aria-label={`Show ${event.title}`}
+                      onClick={() => goTo(eventIndex)}
+                    />
+                  ))}
+                </div>
+                <button type="button" className="hm-hero-nav" aria-label="Next hero event" onClick={next}>
+                  ›
+                </button>
+              </div>
+            ) : null}
             <p className="hm-sr" aria-live="polite">
-              {index + 1} of {events.length}
+              {index + 1} of {count}: {active.title}
             </p>
           </div>
         ) : null}
