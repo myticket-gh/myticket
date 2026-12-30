@@ -1,7 +1,7 @@
 import { isPastOrder, readBuyerOrder } from "@/lib/tickets/my-tickets";
 import type { Appearance } from "@/lib/ui/appearance";
 import { isAppearance } from "@/lib/ui/appearance";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, hasAuthCookie } from "@/lib/supabase/server";
 
 import {
   blockedWhen,
@@ -35,6 +35,11 @@ export type AccountLoad = {
   menu: MenuModel;
 };
 
+export type NavAccount = {
+  signedIn: boolean;
+  name: string;
+};
+
 const EMPTY_PERSON: SettingsPerson = {
   name: "",
   email: "",
@@ -53,23 +58,52 @@ const EMPTY_PERSON: SettingsPerson = {
   passwordLabel: null,
 };
 
+/** Lightweight nav-only account lookup for public pages like /. Zero network calls when signed out. */
+export async function loadNavAccount(): Promise<NavAccount> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return { signedIn: false, name: "" };
+  }
+  if (!(await hasAuthCookie())) {
+    return { signedIn: false, name: "" };
+  }
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getUser();
+    const user = data.user;
+    if (!user) return { signedIn: false, name: "" };
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("display_name")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    const name = profile?.display_name?.trim() || user.email || "My Ticket";
+    return { signedIn: true, name };
+  } catch {
+    return { signedIn: false, name: "" };
+  }
+}
+
 export async function loadAccount(): Promise<AccountLoad | "signin"> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return "signin";
+  if (!(await hasAuthCookie())) return "signin";
   try {
     const supabase = await createClient();
     const { data } = await supabase.auth.getUser();
     const user = data.user;
     if (!user) return "signin";
 
-    const profile = await readProfile(supabase, user.id);
+    const [profile, saved, blocked, upcoming] = await Promise.all([
+      readProfile(supabase, user.id),
+      readSaved(supabase),
+      readBlocked(supabase),
+      readUpcomingCount(supabase),
+    ]);
+
     const email = user.email ?? "";
     const name = profile?.display_name?.trim() || email || "My Ticket";
     const phone = profile?.phone?.trim() ?? "";
     const appearance: Appearance = isAppearance(profile?.appearance) ? profile.appearance : "system";
     const organiser = profile?.role === "organiser" || profile?.role === "admin";
-    const saved = await readSaved(supabase);
-    const blocked = await readBlocked(supabase);
-    const upcoming = await readUpcomingCount(supabase);
 
     const person: SettingsPerson = {
       ...EMPTY_PERSON,

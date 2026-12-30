@@ -6,7 +6,7 @@ import { LoggedOutToast } from "@/components/account/LoggedOutToast";
 import { HomeScreen } from "@/components/home/HomeScreen";
 import { HomeOffline } from "@/components/discover/OfflineBanner";
 import { liveHrefs } from "@/lib/account/hrefs";
-import { loadAccount } from "@/lib/account/load";
+import { loadAccount, loadNavAccount } from "@/lib/account/load";
 import { buildHome, type CityId } from "@/lib/events/home";
 import { cityFromUrl } from "@/lib/nav/public-links";
 import "@/styles/home.css";
@@ -47,10 +47,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const city = requestedCity(params.city);
   const offline = flag(params.offline);
   const home = buildHome(new Date(), city);
-  const account = await loadAccount();
-  const signedIn = account !== "signin";
-  const accountName = signedIn ? account.menu.name : "";
   if (flag(params.menu)) {
+    const account = await loadAccount();
     if (account === "signin") redirect(`/auth/sign-in?returnTo=${encodeURIComponent("/?menu=1")}`);
     return (
       <>
@@ -60,10 +58,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       </>
     );
   }
+  const nav = await loadNavAccount();
   return (
     <>
       <HomeOffline forced={offline} />
-      <HomeScreen home={home} signedIn={signedIn} accountName={accountName} />
+      <HomeScreen home={home} signedIn={nav.signedIn} accountName={nav.name} />
       {flag(params.loggedOut) ? <LoggedOutToast /> : null}
     </>
   );

@@ -4,7 +4,7 @@ import { allInPesewas } from "@/lib/checkout/server";
 import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
 import { displayEventFromSeed } from "@/lib/events/display";
 import type { PublicEvent, PublicTier } from "@/lib/events/types";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/server";
 
 type RemoteTier = {
   id: string;
@@ -110,12 +110,14 @@ export async function fetchPublicEvent(slug: string, key = ""): Promise<PublicEv
 }
 
 async function loadRemoteEvent(slug: string, key = ""): Promise<RemoteLookup> {
+  let eventTimer: ReturnType<typeof setTimeout> | undefined;
+  let flagTimer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const supabase = await createClient();
+    const supabase = createPublicClient();
     const { data, error } = await Promise.race([
       supabase.rpc("public_event", { p_slug: slug, p_key: key }),
       new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error("public_event timed out")), 4000);
+        eventTimer = setTimeout(() => reject(new Error("public_event timed out")), 4000);
       }),
     ]);
     if (error) return { status: "error" };
@@ -125,15 +127,21 @@ async function loadRemoteEvent(slug: string, key = ""): Promise<RemoteLookup> {
     try {
       const flag = await Promise.race([
         supabase.rpc("event_has_date_change", { p_event_id: mapped.id }),
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+        new Promise<null>((resolve) => {
+          flagTimer = setTimeout(() => resolve(null), 1500);
+        }),
       ]);
       if (flag && typeof flag === "object" && "data" in flag && flag.data === true) mapped.postponed = true;
     } catch {
       return { status: "found", event: mapped };
+    } finally {
+      if (flagTimer) clearTimeout(flagTimer);
     }
     return { status: "found", event: mapped };
   } catch {
     return { status: "error" };
+  } finally {
+    if (eventTimer) clearTimeout(eventTimer);
   }
 }
 
