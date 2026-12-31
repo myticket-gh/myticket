@@ -4,6 +4,10 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 
 import { BackButton, OrganiserShell } from "@/components/organizer/frames/Shell";
+import { PosterPreview } from "@/components/organizer/tools/PosterPreview";
+import { DurationLine } from "@/components/organizer/tools/DurationLine";
+import { TicketTierFields } from "@/components/organizer/tools/TicketTierFields";
+import { cityFromVenue, normaliseCity } from "@/lib/organizer/display-name";
 import { PACK_FACE_PESEWAS } from "@/lib/checkout/packs";
 import { formatCedis, grossUpPaymentFee } from "@/lib/fees/quote";
 import { buyerPaysPesewas, couponCard } from "@/lib/organizer/setup-model";
@@ -230,14 +234,10 @@ export type CreateEventDraft = {
   quantity: number;
   priceCedis: string;
   status: string;
+  posterUrl?: string | null;
+  city?: string | null;
+  tiers?: { key: string; id: string; name: string; price: string; quantity: string }[];
 };
-
-const CITY_NAMES = ["Accra", "Kumasi", "Tema", "Takoradi"];
-
-function cityFromVenue(venue: string): string {
-  const found = CITY_NAMES.find((name) => venue.toLowerCase().includes(name.toLowerCase()));
-  return found ?? "Accra";
-}
 
 /** Copies the visible date and time inputs into the hidden starts/ends fields the server reads. */
 function syncWhen(form: HTMLFormElement) {
@@ -274,7 +274,7 @@ export function CreateEventScreen({
 }) {
   const editing = Boolean(draft);
   const [paid, setPaid] = useState(true);
-  const [city, setCity] = useState(draft ? cityFromVenue(draft.venue) : "Accra");
+  const [city, setCity] = useState(normaliseCity(draft?.city) ?? (draft ? cityFromVenue(draft.venue) : "Accra"));
   const [venue, setVenue] = useState(draft ? draft.venue : live ? "Pavilion, Accra" : "Skybar 25, Cantonments");
   const [category, setCategory] = useState("Music");
   const description = draft
@@ -308,6 +308,7 @@ export function CreateEventScreen({
           id="ot-create"
           action={live ? "/api/organizer" : undefined}
           method="post"
+          encType="multipart/form-data"
           onSubmit={
             live
               ? (event) => syncWhen(event.currentTarget)
@@ -316,16 +317,16 @@ export function CreateEventScreen({
         >
           <input type="hidden" name="action" value={draft ? "event-update" : "event"} />
           {draft ? <input type="hidden" name="eventId" value={draft.id} /> : null}
-          {draft?.tierId ? <input type="hidden" name="tierId" value={draft.tierId} /> : null}
           <input type="hidden" name="visibility" value={draft?.visibility ?? "public"} />
+          <input type="hidden" name="city" value={city} />
           <input type="hidden" name="admits" value="1" />
           <h1 className="ot-h">{editing ? "Edit event" : "New event"}</h1>
           <div className="ot-hero">
-            <div className="ot-poster" aria-hidden="true"><span>SUN<br />SET</span></div>
+            {live ? <PosterPreview src={draft?.posterUrl} /> : <div className="ot-poster" aria-hidden="true"><span>SUN<br />SET</span></div>}
             <div className="ot-hero-main">
               <label className="ot-label" htmlFor="ot-title">Event name</label>
-              <input id="ot-title" className="ot-field" name="title" required maxLength={80} defaultValue={draft ? draft.title : live ? "Listening night" : "Accra Sunset Sessions"} />
-              <span className="ot-change">Change poster</span>
+              <input id="ot-title" className="ot-field" name="title" required maxLength={80} defaultValue={draft ? draft.title : live ? "" : "Accra Sunset Sessions"} placeholder={live && !draft ? "Event name" : undefined} />
+              {live ? null : <span className="ot-change">Change poster</span>}
             </div>
           </div>
           <h2 className="ot-sec">When</h2>
@@ -354,7 +355,7 @@ export function CreateEventScreen({
               </label>
             </div>
             <div className="ot-when-foot">
-              <span className="ot-ok"><CheckIcon /> Lasts 9 hours · ends next day</span>
+              <DurationLine startDate={startDate} startTime={startTime} endDate={endDate} endTime={endTime} />
               <Link className="ot-pill" href={datesHref}>Runs over several days?</Link>
               <span className="ot-meta" style={{ margin: 0 }}>Ghana time (GMT)</span>
             </div>
@@ -397,7 +398,7 @@ export function CreateEventScreen({
           ) : null}
           <div className="ot-chips ot-city-chips" style={{ marginTop: 10 }} role="group" aria-label="City">
             {["Accra", "Kumasi", "Tema", "Takoradi"].map((item) => (
-              <button key={item} className="ot-chip" type="button" aria-pressed={city === item} onClick={() => setCity(item)}>{item}</button>
+              <button key={item} className="ot-chip" type="button" aria-pressed={city === item} onClick={() => { const next = normaliseCity(item); if (next) setCity(next); }}>{item}</button>
             ))}
           </div>
           <h2 className="ot-sec">Category</h2>
@@ -442,18 +443,17 @@ export function CreateEventScreen({
             <Link className="ot-chip" href={freeHref} style={{ flex: 1, justifyContent: "center", background: "transparent" }}>Free</Link>
           </div>
           {live ? (
-            <div className="ot-card ot-tier">
-              <div className="ot-main">
-                <input className="ot-field" name="tier" required defaultValue={draft ? draft.tierName : "General"} aria-label="Ticket name" />
-                <span className="ot-sub">
-                  <input className="ot-qty" name="quantity" inputMode="numeric" required defaultValue={draft ? String(draft.quantity) : "50"} aria-label="Quantity" /> tickets
-                </span>
-              </div>
-              <label>
-                <span className="ot-sr">Price in cedis</span>
-                <input className="ot-field" name="price" inputMode="decimal" required defaultValue={draft ? draft.priceCedis : "100"} aria-describedby="price-hint" style={{ width: 110 }} />
-              </label>
-            </div>
+            <TicketTierFields
+              initial={(draft?.tiers && draft.tiers.length
+                ? draft.tiers
+                : [{
+                    key: "tier-0",
+                    id: draft?.tierId ?? "",
+                    name: draft ? draft.tierName : "General",
+                    price: draft ? draft.priceCedis : "100",
+                    quantity: draft ? String(draft.quantity) : "50",
+                  }])}
+            />
           ) : (
             <>
               <div className="ot-card ot-tier">
@@ -475,7 +475,7 @@ export function CreateEventScreen({
             </>
           )}
           {live ? <p id="price-hint" className="ot-help">Use 0 for a free ticket. Guests see the all-in price, including fees.</p> : null}
-          <button className="ot-add" type="button"><PlusIcon /> Add a ticket type</button>
+
           <div className="ot-note-ok">
             <b>Buyers see {live ? formatCedis(buyerPaysPesewas(10000)) : "GH¢ 271.80"} all-in.</b> You get the full {live ? "GH¢ 100.00" : "GH¢ 250.00"} per ticket.
           </div>

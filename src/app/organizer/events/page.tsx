@@ -43,6 +43,7 @@ export default async function EventList() {
       sold: draft ? undefined : sold,
       status: draft ? "draft" : ended ? "ended" : "live",
       thumb: thumbOf(event.title),
+      posterUrl: event.posterUrl ?? null,
       editHref: draft ? `/organizer/events/${event.id}/edit` : undefined,
     });
   }

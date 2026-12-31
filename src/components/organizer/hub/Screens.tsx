@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { ProfileAvatar } from "@/components/organizer/ProfileAvatar";
 
 import { formatCedis, quoteOrder } from "@/lib/fees/quote";
 
@@ -50,6 +51,7 @@ export type ManageHubModel = {
   overlay?: ReactNode;
   /** Overrides the "On sale" badge, e.g. "Draft" before publishing. */
   statusLabel?: string;
+  posterUrl?: string | null;
 };
 
 function buyerPays(pricePesewas: number, admitsCount: number): string {
@@ -84,9 +86,15 @@ export function ManageHubScreen(model: ManageHubModel) {
     <HubFrame organiserName={model.organiserName} viewHref={model.viewHref} title="Manage event" backHref={model.backHref} more={more} solo overlay={model.overlay}>
       <div className="hb-event">
         <div className="hb-thumb" aria-hidden="true">
-          SUN
-          <br />
-          SET
+          {model.posterUrl && !model.posterUrl.includes("example-poster") ? (
+            <img className="hb-thumb-img" src={model.posterUrl} alt="" />
+          ) : (
+            <>
+              SUN
+              <br />
+              SET
+            </>
+          )}
         </div>
         <div>
           <h2 style={{ margin: 0, fontSize: 16 }}>{model.title}</h2>
@@ -433,20 +441,23 @@ export function StartScreen({
   organiserName,
   firstName,
   initial,
+  logoUrl,
+  notice,
 }: {
   organiserName: string;
   firstName: string;
   initial: string;
+  logoUrl?: string | null;
+  notice?: string | null;
 }) {
   return (
     <HubFrame organiserName={organiserName} viewHref="/" title="My Ticket" hideBar solo>
       <div className="hb-hello">
         <strong>My Ticket</strong>
-        <span className="hb-avatar" aria-hidden="true">
-          {initial}
-        </span>
+        <ProfileAvatar initial={initial} logoUrl={logoUrl} />
       </div>
-      <h2 className="hb-hello-title">Akwaaba, {firstName}</h2>
+      <h2 className="hb-hello-title">{firstName ? "Akwaaba, " + firstName : "Welcome"}</h2>
+      {notice ? <p className="note note-danger" role="status">{notice}</p> : null}
       <p className="hb-lead">You have no events yet.</p>
       <section className="hb-card hb-free">
         <div className="hb-green-row">

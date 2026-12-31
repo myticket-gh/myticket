@@ -6,6 +6,9 @@ import { PageChrome } from "@/components/shell/PageChrome";
 import { isLocalPreview, memoryStore } from "@/lib/checkout/memory";
 import { loadOrganiser, noticeText } from "@/lib/organizer/actions";
 import { createClient } from "@/lib/supabase/server";
+import { headers } from "next/headers";
+import { cityCookieName, normaliseCity, readCookieValue } from "@/lib/organizer/display-name";
+
 
 /** Splits a stored timestamp into Ghana (GMT) date and time for the editor inputs. */
 function ghanaParts(iso: string): { date: string; time: string } {
@@ -74,6 +77,15 @@ export default async function EditEventPage({
     quantity: tier?.quantity ?? 50,
     priceCedis: tier ? (tier.pricePesewas / 100).toFixed(2) : "0",
     status: event.status,
+    posterUrl: event.posterUrl ?? null,
+    tiers: event.tiers.map((item, index) => ({
+      key: item.id || ("tier-" + index),
+      id: item.id,
+      name: item.name,
+      price: (item.pricePesewas / 100).toFixed(2),
+      quantity: String(item.quantity),
+    })),
+    city: normaliseCity(readCookieValue((await headers()).get("cookie"), cityCookieName(event.id))) ?? null,
   };
   return (
     <CreateEventScreen

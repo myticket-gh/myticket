@@ -26,7 +26,7 @@ const LOADING = [
     name: "organiser",
     file: "src/app/organizer/loading.tsx",
     Component: OrganizerLoading,
-    label: /loading organiser/i,
+    label: /aria-label="Loading"/,
   },
   {
     name: "admin",

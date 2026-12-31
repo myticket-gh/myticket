@@ -14,6 +14,7 @@ export type MyEventRow = {
   status: "live" | "draft" | "ended";
   thumb: string;
   thumbClass?: string;
+  posterUrl?: string | null;
   editHref?: string;
 };
 
@@ -33,9 +34,13 @@ function EventGroup({ rows, desktopHead }: { rows: MyEventRow[]; desktopHead?: b
       {rows.map((row) => (
         <Link className="hb-row" href={row.editHref ?? row.href} key={row.title} style={{ padding: "12px 0" }}>
           <span className={`hb-thumb ${row.thumbClass ?? ""}`} aria-hidden="true">
-            {row.thumb.split("\n").map((line) => (
-              <span key={line}>{line}</span>
-            ))}
+            {row.posterUrl && !row.posterUrl.includes("example-poster") ? (
+              <img className="hb-thumb-img" src={row.posterUrl} alt="" />
+            ) : (
+              row.thumb.split("\n").map((line) => (
+                <span key={line}>{line}</span>
+              ))
+            )}
           </span>
           <span>
             <strong>{row.title}</strong>
@@ -48,7 +53,7 @@ function EventGroup({ rows, desktopHead }: { rows: MyEventRow[]; desktopHead?: b
           <span className="hb-row-end">
             {row.amount ? <strong>{row.amount}</strong> : null}
             {row.sold ? <span className="hb-sub">{row.sold}</span> : null}
-            {row.status === "draft" ? <span className="hb-edit">Edit</span> : null}
+            {row.status === "draft" ? <span className="hb-edit">Continue editing</span> : null}
           </span>
         </Link>
       ))}

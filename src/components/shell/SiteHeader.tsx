@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { nameInitial } from "@/lib/account/model";
 import { headerHref } from "@/lib/nav/public-links";
@@ -40,6 +40,22 @@ export function SiteHeader({
   const [accountOpen, setAccountOpen] = useState(false);
   const accountId = useId();
   const accountRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const syncedQuery = useRef(query);
+
+  // The header search is uncontrolled so text typed before hydration is not
+  // wiped when React attaches. Later parent changes (clear filter, suggestion)
+  // still write through when the query prop itself changes.
+  useLayoutEffect(() => {
+    const input = searchRef.current;
+    if (!input) return;
+    if (query !== syncedQuery.current) {
+      input.value = query;
+      syncedQuery.current = query;
+      return;
+    }
+    if (input.value !== query) onQuery(input.value);
+  }, [query, onQuery]);
 
   useEffect(() => {
     if (!accountOpen) return;
@@ -83,17 +99,18 @@ export function SiteHeader({
           </label>
           <SearchIcon />
           <input
+            ref={searchRef}
             id="hm-search"
             name="q"
             type="search"
             enterKeyHint="search"
             placeholder="Search events"
-            value={query}
+            defaultValue={query}
             onChange={(event) => onQuery(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== "Enter") return;
               event.preventDefault();
-              const trimmed = event.currentTarget.value.trim();
+              const trimmed = (searchRef.current?.value ?? event.currentTarget.value).trim();
               const params = new URLSearchParams();
               if (trimmed) params.set("q", trimmed);
               window.location.assign(trimmed ? `/search?${params.toString()}` : "/search");

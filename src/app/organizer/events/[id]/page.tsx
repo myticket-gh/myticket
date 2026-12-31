@@ -7,11 +7,45 @@ import { CancelledManageScreen, type HubLink, type HubTier } from "@/components/
 import { verifyAndMark } from "@/lib/checkout/server";
 import { isConfigMissing } from "@/lib/env/myticket";
 import { formatCedis } from "@/lib/fees/quote";
-import { FREE_PACKS, loadCoupons, loadOrganiser, loadSales } from "@/lib/organizer/actions";
+import { FREE_PACKS, loadCoupons, loadOrganiser, loadSales, noticeText } from "@/lib/organizer/actions";
+import { PublishSuccess } from "@/components/organizer/hub/PublishSuccess";
+import { headers } from "next/headers";
 import { loadFreeUsage } from "@/lib/organizer/manage-data";
 import { guestCounts } from "@/lib/organizer/frame-model";
 import { loadGuestBoard } from "@/lib/organizer/live-frames";
 import { eventCapacity } from "@/lib/organizer/live-frames";
+
+const ERROR_NOTICES = new Set([
+  "poster-type",
+  "poster-store",
+  "draft_tier_failed",
+  "draft_save_failed",
+  "draft_dates",
+  "draft_details",
+  "needs_fix",
+  "needs_payout",
+]);
+
+/**
+ * Absolute site origin for share links. Prefers the configured site URL and never
+ * trusts x-forwarded-host, which a client can spoof. Falls back to the Host header
+ * only when it is a plain host name.
+ */
+function publicSiteOrigin(h: { get(name: string): string | null }): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) {
+    try {
+      const url = new URL(configured);
+      if (url.protocol === "https:" || url.protocol === "http:") return url.origin;
+    } catch {
+      // Fall through to the request host.
+    }
+  }
+  const host = (h.get("host") ?? "").trim().toLowerCase();
+  if (!/^[a-z0-9.-]+(:\d{1,5})?$/.test(host)) return "https://myticket.gh";
+  const local = host.startsWith("localhost") || host.startsWith("127.0.0.1");
+  return `${local ? "http" : "https"}://${host}`;
+}
 
 function whenLabel(startsAt: string, endsAt: string, visibility: string, draft = false): string {
   const start = new Date(startsAt);
@@ -28,7 +62,7 @@ export default async function EventEditor({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ notice?: string; reference?: string; trxref?: string }>;
+  searchParams: Promise<{ notice?: string; published?: string; reference?: string; trxref?: string }>;
 }) {
   const { id } = await params;
   const query = await searchParams;
@@ -88,7 +122,11 @@ export default async function EventEditor({
 
   const extras = (
     <div className="hb-live-extra">
-      {notice ? <p className="note" role="status">{notice}</p> : null}
+      {notice && notice !== "published" ? (
+        <p className={ERROR_NOTICES.has(notice) ? "note note-danger" : "note"} role={ERROR_NOTICES.has(notice) ? "alert" : "status"}>
+          {noticeText(notice) ?? notice}
+        </p>
+      ) : null}
       {noSales ? (
         <EmptySales
           title={event.title}
@@ -234,12 +272,22 @@ export default async function EventEditor({
     );
   }
 
+  const publicUrl = publicSiteOrigin(await headers()) + publicHref;
+  const whatsappHref = "https://wa.me/?text=" + encodeURIComponent(event.title + " " + publicUrl);
+  // Only the redirect right after publishing carries published=1. Later visits stay quiet.
+  const showLiveCard = query.published === "1" && event.status === "published";
+
   return (
+    <>
+    {showLiveCard ? (
+      <PublishSuccess publicHref={publicHref} publicUrl={publicUrl} whatsappHref={whatsappHref} />
+    ) : null}
     <LiveManage
       eventBase={base}
       extras={extras}
       model={{
         organiserName,
+        posterUrl: event.posterUrl ?? null,
         viewHref: publicHref,
         backHref: "/organizer/events",
         title: event.title,
@@ -260,5 +308,6 @@ export default async function EventEditor({
         tiers,
       }}
     />
+  </>
   );
 }

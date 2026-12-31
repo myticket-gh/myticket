@@ -318,7 +318,7 @@
   padding: 0 12px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   cursor: pointer;
 }
 
@@ -732,22 +732,42 @@
 
 .mp-nets {
   display: flex;
-  flex-wrap: nowrap;
-  gap: 8px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  gap: 4px;
 }
 
 .mp-net {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-width: 44px;
+  max-width: 100%;
   min-height: 44px;
   border: 0;
   border-radius: 999px;
   background: var(--sand);
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
-  padding: 0 12px;
+  padding: 0 6px;
   white-space: nowrap;
   cursor: pointer;
+}
+
+/* Compact brand badge so logo + label stay on one line inside the pill. */
+.mp-net .om-logo {
+  width: 18px !important;
+  height: 18px !important;
+  padding: 1px !important;
+  border-radius: 4px !important;
 }
 
 @media (max-width: 360px) {

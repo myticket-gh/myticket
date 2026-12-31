@@ -117,7 +117,7 @@ export async function loadPayoutHistory(
   organizerId: string | undefined,
   events: { id: string; title: string; startsAt: string; endsAt: string; status: string }[],
 ): Promise<EventMoneyRow[]> {
-  if (isLocalPreview() || !organizerId) {
+  if (isLocalPreview()) {
     const sample = events[0];
     return [
       {
@@ -158,6 +158,7 @@ export async function loadPayoutHistory(
       },
     ];
   }
+  if (!organizerId) return [];
   const supabase = await createClient();
   const rows: EventMoneyRow[] = [];
   for (const event of events) {
