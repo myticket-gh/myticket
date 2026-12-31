@@ -100,7 +100,16 @@ export function registerLayoutTests(part: 0 | 1) {
           else await expect(whatsapp).toBeHidden();
           const poster = await page.locator(".poster").boundingBox();
           expect(poster, size.label).toBeTruthy();
-          if (size.width < 1280) {
+          if (size.width <= 360 && size.height <= 640) {
+            expect(poster!.height, size.label).toBeGreaterThanOrEqual(160);
+            expect(poster!.height, size.label).toBeLessThanOrEqual(240);
+            const title = await page.locator(".ev-page h1").boundingBox();
+            const bar = await page.locator(".ev-card-action").boundingBox();
+            expect(title, size.label).toBeTruthy();
+            expect(bar, size.label).toBeTruthy();
+            expect(title!.y, size.label).toBeGreaterThanOrEqual(0);
+            expect(title!.y + title!.height, size.label).toBeLessThanOrEqual(bar!.y);
+          } else if (size.width < 1280) {
             expect(poster!.height, size.label).toBeGreaterThan(270);
             expect(poster!.height, size.label).toBeLessThan(330);
           } else {

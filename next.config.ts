@@ -47,6 +47,9 @@ const nextConfig: NextConfig = {
       { source: "/signup", destination: "/auth/sign-in", permanent: false },
       { source: "/register", destination: "/auth/sign-in", permanent: false },
       { source: "/gate", destination: "/gate-scanner", permanent: false },
+      { source: "/browse", destination: "/events", permanent: false },
+      { source: "/legal/terms", destination: "/terms", permanent: false },
+      { source: "/legal/privacy", destination: "/privacy", permanent: false },
     ];
   },
   ...(stagingSiteKey ? { env: { NEXT_PUBLIC_TURNSTILE_SITE_KEY: stagingSiteKey } } : {}),

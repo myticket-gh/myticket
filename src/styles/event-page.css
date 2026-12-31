@@ -2237,3 +2237,72 @@
     height: 112px;
   }
 }
+
+/* Small phones: put price and purchase action side by side so the bottom bar leaves the event details visible. */
+@media (max-width: 360px) {
+  html:has(.ev-page .ev-card-action) {
+    --ev-buy-bar: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hm-root .ev-page .ev-card-action {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hm-root .ev-page .ev-bar-phone {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .hm-root .ev-page .ev-bar-phone .ev-from-label,
+  .hm-root .ev-page .ev-bar-phone .ev-price {
+    display: inline;
+  }
+
+  .hm-root .ev-page .ev-bar-phone .ev-from-label {
+    margin-right: 4px;
+    font-size: 12px;
+  }
+
+  .hm-root .ev-page .ev-bar-phone .ev-price {
+    font-size: 18px;
+    line-height: 1.15;
+  }
+
+  .hm-root .ev-page .ev-bar-phone .ev-allin,
+  .hm-root .ev-page .ev-bar-phone p.ev-muted,
+  .hm-root .ev-page .ev-bar-phone .ev-bar-title {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .hm-root .ev-page .ev-buy-btn.sc-btn.ev-buy-phone,
+  .hm-root .ev-page .ev-buy-btn.sc-btn.ev-buy-phone.is-narrow {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 48%;
+    min-height: 48px;
+    padding: 4px 10px;
+    font-size: 15px;
+    line-height: 1.15;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .hm-root .ev-page .ev-main {
+    padding-top: 6px;
+  }
+
+  .hm-root .ev-page h1 {
+    margin-top: 2px;
+  }
+}
+
+/* Short, narrow phones: size the poster to the viewport so even multi-line titles fit above the buy bar and consent banner. */
+@media (max-width: 360px) and (max-height: 640px) {
+  .hm-root .ev-page .poster {
+    height: 220px;
+    height: clamp(160px, 39svh, 240px);
+  }
+}
