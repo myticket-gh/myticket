@@ -63,13 +63,20 @@ export function applyCacheHeaders(
   response: NextResponse,
   options: { cacheablePublic: boolean; hasAuthCookie: boolean },
 ): NextResponse {
+  // Non-2xx responses MUST never carry public cache headers.
+  if (response.status < 200 || response.status >= 300) {
+    response.headers.set("Cache-Control", PRIVATE_NO_STORE);
+    response.headers.set("CDN-Cache-Control", PRIVATE_NO_STORE);
+    return response;
+  }
+
   if (options.hasAuthCookie) {
     response.headers.set("Cache-Control", PRIVATE_NO_STORE);
     response.headers.set("CDN-Cache-Control", PRIVATE_NO_STORE);
     return response;
   }
 
-  if (options.cacheablePublic && response.status >= 200 && response.status < 300) {
+  if (options.cacheablePublic) {
     response.headers.set("Cache-Control", PUBLIC_PAGE_CACHE_CONTROL);
     response.headers.set("CDN-Cache-Control", PUBLIC_PAGE_CACHE_CONTROL);
     return response;
