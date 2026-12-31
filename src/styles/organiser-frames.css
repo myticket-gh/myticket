@@ -1409,6 +1409,15 @@ select.ot-field:focus-visible {
   cursor: pointer;
 }
 
+.ot-poster-error {
+  margin: 0;
+  max-width: 180px;
+  color: var(--danger, #b42318);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
 .ot-tier-card {
   display: flex;
   flex-direction: column;
@@ -1507,6 +1516,43 @@ select.ot-field:focus-visible {
 
 .og-profile-photo-hit {
   position: relative;
+}
+
+/* organiser-hub.css (which sizes .hb-avatar) is not loaded on /organizer/profile,
+   so size the profile photo here: an 80px circular avatar with a cropped image. */
+.og-profile-photo .hb-avatar {
+  width: 80px;
+  height: 80px;
+  flex: none;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: #111111;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.og-profile-photo .hb-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 9999px;
+  display: block;
+}
+
+:root[data-theme="dark"] .og-profile-photo .hb-avatar {
+  background: #f3ede3;
+  color: #16120e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .og-profile-photo .hb-avatar {
+    background: #f3ede3;
+    color: #16120e;
+  }
 }
 
 .og-profile-file {

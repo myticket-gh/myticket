@@ -62,7 +62,7 @@ export function NetworkPicker({ initial = "mtn" }: { initial?: string }) {
           aria-checked={value === network.id}
           onClick={() => setValue(network.id)}
         >
-          <NetworkLogo network={network.id} />
+          <NetworkLogo network={network.id} compact />
           {network.label}
         </button>
       ))}
