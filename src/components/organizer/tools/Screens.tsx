@@ -423,7 +423,7 @@ export function CreateEventScreen({
               <span style={{ marginLeft: "auto" }}>▣</span>
             </div>
             {live ? (
-              <textarea className="ot-field" name="description" rows={4} maxLength={400} defaultValue={description} aria-label="Description" style={{ borderRadius: 0, boxShadow: "none" }} />
+              <textarea className="ot-field ot-description" name="description" rows={4} maxLength={400} defaultValue={description} aria-label="Description" />
             ) : (
               <div className="ot-tx">
                 Golden-hour sets from <b>DJ Kwame Boateng</b> and friends on Accra&apos;s highest rooftop.

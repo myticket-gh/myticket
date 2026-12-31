@@ -42,6 +42,41 @@ export function SiteHeader({
   const accountRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const syncedQuery = useRef(query);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  // Organisers can upload a profile photo (organizers.logo_url). Show it in the
+  // header avatar circle; fall back to the initial when missing or broken.
+  useEffect(() => {
+    if (!signedIn) {
+      setAvatarUrl(null);
+      return;
+    }
+    let cancelled = false;
+    try {
+      const supabase = createClient();
+      void supabase
+        .from("organizers")
+        .select("logo_url")
+        .limit(1)
+        .then(
+          ({ data }) => {
+            if (cancelled) return;
+            const url = (data?.[0] as { logo_url?: string | null } | undefined)?.logo_url ?? null;
+            setAvatarFailed(false);
+            setAvatarUrl(typeof url === "string" && url.trim() ? url : null);
+          },
+          () => {
+            if (!cancelled) setAvatarUrl(null);
+          },
+        );
+    } catch {
+      setAvatarUrl(null);
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn]);
 
   // The header search is uncontrolled so text typed before hydration is not
   // wiped when React attaches. Later parent changes (clear filter, suggestion)
@@ -141,7 +176,25 @@ export function SiteHeader({
               aria-controls={accountId}
               onClick={() => setAccountOpen((open) => !open)}
             >
-              <span aria-hidden="true">{nameInitial(accountName || "A")}</span>
+              {avatarUrl && !avatarFailed ? (
+                <img
+                  className="hm-account-avatar"
+                  src={avatarUrl}
+                  alt=""
+                  aria-hidden="true"
+                  decoding="async"
+                  onError={() => setAvatarFailed(true)}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover",
+                    borderRadius: "9999px",
+                  }}
+                />
+              ) : (
+                <span aria-hidden="true">{nameInitial(accountName || "A")}</span>
+              )}
             </button>
             {accountOpen ? (
               <div className="hm-account-menu" id={accountId} role="menu">

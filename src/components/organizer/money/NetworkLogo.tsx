@@ -1,5 +1,5 @@
 const LOGOS = {
-  mtn: { src: "/images/momo/mtn-momo.svg", alt: "MTN MoMo" },
+  mtn: { src: "/images/momo/mtn-momo.png", alt: "MTN MoMo" },
   telecel: { src: "/images/momo/telecel-cash.png", alt: "Telecel Cash" },
   at: { src: "/images/momo/at-money.png", alt: "AT Money" },
 } as const;
@@ -12,12 +12,19 @@ const LOGOS = {
 export function NetworkLogo({
   network,
   decorative = true,
+  compact = false,
 }: {
   network: "mtn" | "telecel" | "at";
   /** Set to false when the logo is shown without an adjacent network name. */
   decorative?: boolean;
+  /** Compact pill (manage page): use the square MTN MoMo icon, which stays legible at 18px. */
+  compact?: boolean;
 }) {
   const logo = LOGOS[network];
+  const src = network === "mtn" && compact ? "/images/momo/mtn-momo.svg" : logo.src;
+  // The MTN MoMo mark is the official icon stacked over the official "MoMo" wordmark,
+  // so the badge is taller than the square Telecel / AT badges.
+  const mtnLockup = network === "mtn" && !compact;
   return (
     <span
       className="om-logo"
@@ -26,8 +33,8 @@ export function NetworkLogo({
         alignItems: "center",
         justifyContent: "center",
         flex: "none",
-        width: 44,
-        height: 36,
+        width: mtnLockup ? 48 : 44,
+        height: mtnLockup ? 60 : 36,
         padding: 2,
         boxSizing: "border-box",
         borderRadius: 6,
@@ -38,7 +45,7 @@ export function NetworkLogo({
     >
       <img
         className="om-logo-img"
-        src={logo.src}
+        src={src}
         alt={decorative ? "" : logo.alt}
         aria-hidden={decorative ? "true" : undefined}
         width={34}
