@@ -20,6 +20,7 @@ import {
   saveWhatsappLocal,
 } from "@/lib/organizer/manage-data";
 import { asSqlRpcOptional } from "@/lib/supabase/sql-rpc-null";
+import { getAuthenticatedUser } from "@/lib/supabase/auth-user";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { cityCookieName, normaliseCity, organiserDisplayName } from "@/lib/organizer/display-name";
@@ -43,6 +44,7 @@ const POSTER = STAND_IN_POSTER;
 
 const NOTICES: Record<string, string> = {
   "needs_payout": "Paid events need Get paid before they can go live. Free events can publish now.",
+  needs_tier: "Add at least one ticket type before publishing this event.",
   "needs_fix": "The account name doesn't match the organiser name, so nothing was sent to Paystack.",
   organiser_setup_failed: "We couldn't set up your organiser account, so the event was not saved. Please try again.",
   tier_removed: "Ticket type removed.",
@@ -102,6 +104,38 @@ export const FREE_PACKS = [50, 100, 150, 250].map((size) => {
     pricePesewas: quote.buyerTotalPesewas,
   };
 });
+
+export class TransientAuthError extends Error {
+  constructor(message = "Could not verify your session right now. Please try again.") {
+    super(message);
+    this.name = "TransientAuthError";
+  }
+}
+
+export class PublishValidationError extends Error {
+  readonly eventId: string;
+  readonly code: string;
+
+  constructor(eventId: string, code: string, message: string) {
+    super(message);
+    this.name = "PublishValidationError";
+    this.eventId = eventId;
+    this.code = code;
+  }
+}
+
+export function hasValidTicketTier(
+  tiers: readonly { name?: string | null; quantity?: number | null }[],
+): boolean {
+  return tiers.some(
+    (tier) =>
+      typeof tier.name === "string" &&
+      tier.name.trim().length > 0 &&
+      typeof tier.quantity === "number" &&
+      Number.isFinite(tier.quantity) &&
+      tier.quantity > 0,
+  );
+}
 
 export function noticeText(code: string | undefined): string | null {
   if (!code) return null;
@@ -696,8 +730,10 @@ async function rememberCity(eventId: string, form: FormData): Promise<void> {
 
 async function handleRemote(action: string, form: FormData): Promise<never> {
   const supabase = await createClient();
-  const { data: user } = await supabase.auth.getUser();
-  if (!user.user) redirect("/auth/sign-in?returnTo=/organizer");
+  const auth = await getAuthenticatedUser(supabase);
+  if (auth.transientError) throw new TransientAuthError();
+  if (!auth.user) redirect("/auth/sign-in?returnTo=/organizer");
+  const user = { user: auth.user };
 
   if (action === "avatar") {
     const { data: orgs } = await supabase.from("organizers").select("id, display_name").limit(1);
@@ -956,6 +992,20 @@ async function handleRemote(action: string, form: FormData): Promise<never> {
     go(back, "tier_removed");
   }
   if (action === "publish") {
+    const { data: tiers, error: tierError } = await supabase
+      .from("ticket_tiers")
+      .select("id, name, quantity")
+      .eq("event_id", eventId);
+    if (tierError) {
+      throw new PublishValidationError(
+        eventId,
+        "needs_tier",
+        "Could not verify ticket types for this event. Please try again.",
+      );
+    }
+    if (!hasValidTicketTier(tiers ?? [])) {
+      throw new PublishValidationError(eventId, "needs_tier", NOTICES.needs_tier);
+    }
     const { data } = await supabase.rpc("publish_event", { p_event_id: eventId });
     const result = data as { ok?: boolean; error?: string } | null;
     if (result?.ok) redirect(`/organizer/events/${eventId}?published=1`);

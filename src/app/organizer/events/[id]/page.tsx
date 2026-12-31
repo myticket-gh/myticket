@@ -24,6 +24,7 @@ const ERROR_NOTICES = new Set([
   "draft_details",
   "needs_fix",
   "needs_payout",
+  "needs_tier",
 ]);
 
 /**
@@ -152,13 +153,26 @@ export default async function EventEditor({
         </section>
       ) : null}
       {event.status !== "published" && event.status !== "cancelled" ? (
-        <form action="/api/organizer" method="post">
-          <input type="hidden" name="action" value="publish" />
-          <input type="hidden" name="eventId" value={event.id} />
-          <button className="btn btn-primary" type="submit">
-            Publish
-          </button>
-        </form>
+        (() => {
+          const hasValidTier = event.tiers.some((tier) => tier.name.trim().length > 0 && tier.quantity > 0);
+          return (
+            <div>
+              {!hasValidTier ? (
+                <p className="note note-danger" role="alert">
+                  Add at least one ticket type before publishing.{" "}
+                  <Link href={`${base}/tickets`}>Add a ticket type</Link>
+                </p>
+              ) : null}
+              <form action="/api/organizer" method="post">
+                <input type="hidden" name="action" value="publish" />
+                <input type="hidden" name="eventId" value={event.id} />
+                <button className="btn btn-primary" type="submit" disabled={!hasValidTier}>
+                  Publish
+                </button>
+              </form>
+            </div>
+          );
+        })()
       ) : null}
       <form className="form-stack" action="/api/organizer" method="post" encType="multipart/form-data">
         <input type="hidden" name="action" value="poster" />
