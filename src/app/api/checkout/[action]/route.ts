@@ -16,7 +16,8 @@ type Body = Record<string, unknown>;
 
 async function readBody(request: Request): Promise<Body> {
   try {
-    return (await request.json()) as Body;
+    const parsed: unknown = await request.json();
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Body) : {};
   } catch {
     return {};
   }
@@ -74,15 +75,39 @@ export async function POST(request: Request, context: { params: Promise<{ action
     const blocked = await limited(request, action, body);
     if (blocked) return blocked;
     if (action === "hold") {
+      const eventId = text(body.eventId).trim();
+      const tierId = text(body.tierId).trim();
+      const quantity = whole(body.quantity);
+      if (!eventId || !tierId || !Number.isInteger(quantity) || quantity < 1) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: "invalid_request",
+            message: "Provide a valid eventId, tierId, and quantity (at least 1).",
+          },
+          { status: 422, headers: { "Content-Type": "application/json" } },
+        );
+      }
       const result = await placeHold({
-        eventId: text(body.eventId),
-        tierId: text(body.tierId),
-        quantity: whole(body.quantity),
+        eventId,
+        tierId,
+        quantity,
         idempotencyKey: text(body.idempotencyKey),
         turnstileToken: text(body.turnstileToken) || null,
         remoteIp: ip,
       });
-      return NextResponse.json(result, { status: result.ok ? 200 : result.error === "turnstile" ? 422 : 409 });
+      const status = result.ok ? 200 : result.error === "turnstile" ? 422 : 409;
+      const payload = result.ok
+        ? result
+        : {
+            ...result,
+            error: typeof result.error === "string" && result.error ? result.error : "hold_failed",
+            message:
+              typeof result.message === "string" && result.message
+                ? result.message
+                : "Could not hold tickets. Check your selection and try again.",
+          };
+      return NextResponse.json(payload, { status, headers: { "Content-Type": "application/json" } });
     }
     if (action === "coupon") {
       const result = await redeemCoupon(text(body.orderId), text(body.code));

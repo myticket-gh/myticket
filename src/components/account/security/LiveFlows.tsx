@@ -34,12 +34,13 @@ function codeOf(digits: string[]) {
   return digits.join("");
 }
 
-function NeedSignIn({ unconfigured = false }: { unconfigured?: boolean }) {
+function NeedSignIn({ unconfigured = false, returnTo }: { unconfigured?: boolean; returnTo?: string }) {
+  const signInHref = returnTo ? `/auth/sign-in?returnTo=${encodeURIComponent(returnTo)}` : "/auth/sign-in";
   return (
     <SecurityChrome signedIn={false}>
       <main className="as-main">
         <div className="as-bar">
-          <BackButton href="/auth/sign-in" />
+          <BackButton href={signInHref} />
           <h1>Account</h1>
           <span />
         </div>
@@ -50,7 +51,7 @@ function NeedSignIn({ unconfigured = false }: { unconfigured?: boolean }) {
               ? "Account changes are not configured in this environment."
               : "This page uses the signed-in account. It does not show anyone else's details."}
           </p>
-          <a className="as-btn" href="/auth/sign-in">
+          <a className="as-btn" href={signInHref}>
             Sign in
           </a>
         </div>
@@ -395,8 +396,8 @@ export function ConfirmFlow({ action }: { action: StepAction }) {
   );
 }
 
-export function PasswordFlow() {
-  const [who, setWho] = useState<Awaited<ReturnType<typeof accountWhoami>> | null>(null);
+export function PasswordFlow({ initialWho }: { initialWho?: AccountWhoami }) {
+  const [who, setWho] = useState<AccountWhoami | null>(initialWho ?? null);
   const [ready, setReady] = useState(false);
   const [digits, setDigits] = useState(EMPTY);
   const [password, setPassword] = useState("");
@@ -406,14 +407,39 @@ export function PasswordFlow() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    void accountWhoami().then(async (next) => {
-      setWho(next);
-      if (next.signedIn) await startStepUp("set_password");
-    }).catch(() => setWho({ signedIn: false }));
-  }, []);
+    let cancelled = false;
+    async function init() {
+      let current = initialWho;
+      if (!current) {
+        try {
+          current = await accountWhoami();
+        } catch {
+          current = { signedIn: false, transientError: true };
+        }
+        if (cancelled) return;
+        setWho(current);
+      }
+      if (!current.signedIn) return;
+      try {
+        const step = await startStepUp("set_password");
+        if (!cancelled && !step.ok) {
+          setFail(step);
+        }
+      } catch {
+        if (!cancelled) setFail({ ok: false, error: "save" });
+      }
+    }
+    void init();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialWho]);
 
   if (!who) return <Note title="Account" body="Loading your account." />;
-  if (!who.signedIn) return <NeedSignIn unconfigured={who.unconfigured} />;
+  if (!who.signedIn && who.transientError) {
+    return <Note title="Account" body="We couldn't check your session right now. Reload the page to try again." />;
+  }
+  if (!who.signedIn) return <NeedSignIn unconfigured={who.unconfigured} returnTo="/account/password" />;
 
   async function confirm() {
     setBusy(true);

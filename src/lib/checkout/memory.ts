@@ -379,6 +379,8 @@ class MemoryStore {
   publish(id: string) {
     const event = this.events.find((item) => item.id === id);
     if (!event) return { ok: false as const, error: "not_found" };
+    const hasValidTier = event.tiers.some((tier) => tier.name.trim().length > 0 && tier.quantity > 0);
+    if (!hasValidTier) return { ok: false as const, error: "needs_tier" };
     const paid = event.tiers.some((tier) => tier.pricePesewas > 0);
     if (paid && !this.organiser.payoutReady) return { ok: false as const, error: "needs_payout" };
     event.status = "published";

@@ -4,6 +4,8 @@ import { cookies, headers } from "next/headers";
 
 import type { Database } from "./database.types";
 
+export type { AuthenticatedUserResult } from "./auth-user";
+export { getAuthenticatedUser, isRetryableAuthError } from "./auth-user";
 export type { SupabaseDbClient, SupabaseRpcName } from "./rpc-dynamic";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
@@ -52,6 +54,7 @@ export async function createClient() {
           cookiesToSet.forEach(({ name, value, options }) =>
             cookieStore.set(name, value, {
               ...options,
+              path: options?.path ?? "/",
               secure: isHttps ? true : options?.secure,
               sameSite: options?.sameSite ?? "lax",
             }),

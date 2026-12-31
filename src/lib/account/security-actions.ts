@@ -1,6 +1,7 @@
 "use server";
 
 import { ghanaMobile } from "@/lib/auth/profile";
+import { getAuthenticatedUser } from "@/lib/supabase/auth-user";
 import { createClient, hasAuthCookie } from "@/lib/supabase/server";
 
 export type StepAction = "change_email" | "add_passkey" | "set_password" | "remove_sign_in" | "delete_account";
@@ -57,7 +58,7 @@ function isStepAction(value: string): value is StepAction {
 }
 
 export type AccountWhoami =
-  | { signedIn: false; unconfigured?: boolean }
+  | { signedIn: false; unconfigured?: boolean; transientError?: boolean }
   | { signedIn: true; email: string; phone: string; name: string };
 
 export async function accountWhoami(): Promise<AccountWhoami> {
@@ -70,16 +71,17 @@ export async function accountWhoami(): Promise<AccountWhoami> {
   try {
     const supabase = await db();
     if (!supabase) return { signedIn: false, unconfigured: true };
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) return { signedIn: false };
+    const auth = await getAuthenticatedUser(supabase);
+    if (auth.transientError) return { signedIn: false, transientError: true };
+    if (!auth.user) return { signedIn: false };
     const { data: profile } = await supabase
       .from("profiles")
       .select("display_name, phone")
-      .eq("user_id", data.user.id)
+      .eq("user_id", auth.user.id)
       .maybeSingle();
     return {
       signedIn: true,
-      email: data.user.email ?? "",
+      email: auth.user.email ?? "",
       phone: profile?.phone ?? "",
       name: profile?.display_name ?? "",
     };
